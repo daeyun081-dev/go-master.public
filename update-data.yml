@@ -1,4 +1,4 @@
-name: update-data
+name: .github/workflows/update-data.yml
 
 # 30분마다 Smogon에 새 통계가 올라왔는지 확인하고, 있으면 data/champions.json 을 자동으로 교체·커밋합니다.
 # (이미 최신이면 아무것도 바뀌지 않아서 커밋도 생기지 않습니다.)
