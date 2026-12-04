@@ -10494,22 +10494,42 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             var s = window.__monStatNow(kind), o = window.__monStatOpts(kind).filter(function (x) { return x[0] === s; })[0];
             return o ? o[1] : '총합';
         };
-        window.__monSortLabel = function (kind) { return window.__monSortMode === 'name' ? '이름 순' : (window.__monSortMode === 'bst' ? '종족값(' + window.__monStatName(kind) + ') 높은 순' : '도감 순'); };
+        // 정렬 방향: 번호순·이름순은 오름차순이 기본, 종족값순은 내림차순(높은 순)이 기본. 정렬을 바꾸면 그 정렬의 기본 방향부터 시작한다
+        window.__monDirDefault = function (m) { return m === 'bst' ? 'desc' : 'asc'; };
+        window.__monSortDir = (function () { try { var v = localStorage.getItem('monSortDir'); if (v === 'asc' || v === 'desc') return v; } catch (e) {} return window.__monDirDefault(window.__monSortMode); })();
+        window.__monMenuOpen = null;   // 방금 누른 정렬 버튼의 드롭다운을 목록을 다시 그린 뒤에도 열어 둘 때만 잠깐 켜진다
+        window.__monMenuStay = 0;
+        window.__monSortLabel = function (kind) {
+            var md = window.__monSortMode, desc = window.__monSortDir === 'desc';
+            if (md === 'name') return desc ? '이름 역순' : '이름 순';
+            if (md === 'bst') return '종족값(' + window.__monStatName(kind) + ') ' + (desc ? '높은 순' : '낮은 순');
+            return desc ? '도감 역순' : '도감 순';
+        };
         window.__monSortBtns = function (fn, kind) {
             var on = 'bg-cyan-600 text-white shadow', off = 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700';
-            var k = kind === 'cc' ? 'cc' : 'go', md = window.__monSortMode, cur = window.__monStatNow(k), isB = md === 'bst';
-            var b = function (m, t) { return '<button type="button" onclick="' + fn + '(\'' + m + '\')" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (md === m ? on : off) + '">' + t + '</button>'; };
-            var cls = ' py-0.5 text-[10.5px] font-bold transition ' + (isB ? on : off);
-            var menu = window.__monStatOpts(k).map(function (o) {
-                return '<button type="button" onclick="' + fn + '(\'bst\',\'' + o[0] + '\')" style="display:block;width:100%;text-align:left;white-space:nowrap" class="px-3 py-1.5 text-[11px] font-bold ' + (isB && cur === o[0] ? 'text-cyan-400' : 'text-gray-300 hover:text-white hover:bg-gray-800') + '">' + o[1] + '</button>';
+            var k = kind === 'cc' ? 'cc' : 'go', md = window.__monSortMode, cur = window.__monStatNow(k), desc = window.__monSortDir === 'desc';
+            var item = 'display:block;width:100%;text-align:left;white-space:nowrap';
+            // 방향 토글 1개: 누를 때마다 오름차순 ↔ 내림차순으로 바뀐다
+            var flip = function (m) {
+                return '<button type="button" onclick="__monSortFlip(\'' + fn + '\',\'' + m + '\')" style="' + item + '" class="px-3 py-1.5 text-[11px] font-bold text-cyan-300 hover:text-white hover:bg-gray-800">' + (desc ? '▼ 내림차순' : '▲ 오름차순') + '</button>';
+            };
+            var dd = function (m, label, menuHtml, right) {
+                var act = md === m, shown = act && window.__monMenuOpen === m;
+                return '<span class="mon-sort-dd" style="position:relative;display:inline-flex">'
+                    + '<button type="button" onclick="' + (act ? '__monSortMenu(this)' : '__monSortPick(\'' + fn + '\',\'' + m + '\')') + '" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (act ? on : off) + '">' + label + (act ? (desc ? ' ▼' : ' ▲') : '') + '</button>'
+                    + '<div class="mon-sort-menu bg-gray-900 border border-gray-700 rounded-lg shadow-lg py-1" style="display:' + (shown ? 'block' : 'none') + ';position:absolute;' + (right ? 'right:0' : 'left:0') + ';top:100%;margin-top:4px;z-index:40;min-width:96px">' + menuHtml + '</div>'
+                    + '</span>';
+            };
+            var stats = window.__monStatOpts(k).map(function (o) {
+                return '<button type="button" onclick="' + fn + '(\'bst\',\'' + o[0] + '\')" style="' + item + '" class="px-3 py-1.5 text-[11px] font-bold ' + (md === 'bst' && cur === o[0] ? 'text-cyan-400' : 'text-gray-300 hover:text-white hover:bg-gray-800') + '">' + o[1] + '</button>';
             }).join('');
-            return '<span class="inline-flex gap-1 align-middle whitespace-nowrap">' + b('num', '번호순') + b('name', '이름순')
-                + '<span class="mon-sort-dd" style="position:relative;display:inline-flex">'
-                + '<button type="button" onclick="' + (isB ? '__monSortMenu(this)' : fn + '(\'bst\')') + '" style="white-space:nowrap" class="px-2 rounded-md' + cls + '">종족값순</button>'
-                + '<div class="mon-sort-menu bg-gray-900 border border-gray-700 rounded-lg shadow-lg py-1" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;z-index:40;min-width:96px">' + menu + '</div>'
-                + '</span></span>';
+            return '<span class="inline-flex gap-1 align-middle whitespace-nowrap">'
+                + dd('num', '번호순', flip('num'), false)
+                + dd('name', '이름순', flip('name'), false)
+                + dd('bst', '종족값순', flip('bst') + '<div style="height:1px;margin:4px 8px;background:#374151"></div>' + stats, true)   // 종족값순: 맨 위에 방향 토글, 구분선 아래에 능력치 기준
+                + '</span>';
         };
-        window.__monSortMenu = function (btn) {   // ▾ 버튼: 종족값 기준 드롭다운 열기/닫기
+        window.__monSortMenu = function (btn) {   // 이미 켜진 정렬 버튼을 누르면: 방향(번호·이름) / 방향+능력치(종족값) 드롭다운 열기/닫기
             if (btn.disabled) return;
             var menu = btn.parentNode.querySelector('.mon-sort-menu'); if (!menu) return;
             var wasOpen = menu.style.display !== 'none';
@@ -10517,15 +10537,29 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             if (!wasOpen) menu.style.display = 'block';
         };
         document.addEventListener('click', function (e) {   // 드롭다운 바깥을 누르면 닫기
+            if (Date.now() < window.__monMenuStay) return;   // 방금 목록을 다시 그린 직후엔 열어 둔 메뉴를 닫지 않는다
             if (e.target && e.target.closest && e.target.closest('.mon-sort-dd')) return;
             document.querySelectorAll('.mon-sort-menu').forEach(function (m) { m.style.display = 'none'; });
         });
+        // 아직 꺼져 있던 정렬 버튼을 누르면: 그 정렬을 켜고, 방향 메뉴(오름차순/내림차순)를 바로 보여 준다
+        window.__monSortPick = function (fn, m, s) {
+            window.__monMenuOpen = m; window.__monMenuStay = Date.now() + 80;
+            try { window[fn](m, s); } finally { window.__monMenuOpen = null; }
+        };
+        // 방향 토글: 누를 때마다 오름차순 ↔ 내림차순, 메뉴는 열어 둔 채로 다시 그린다
+        window.__monSortFlip = function (fn, m) {
+            window.__monSortDir = window.__monSortDir === 'desc' ? 'asc' : 'desc';
+            try { localStorage.setItem('monSortDir', window.__monSortDir); } catch (e) {}
+            window.__monMenuOpen = m; window.__monMenuStay = Date.now() + 80;
+            try { window[fn](m); } finally { window.__monMenuOpen = null; }
+        };
         // m: 'num' | 'name' | 'bst', s: 종족값순일 때 고른 능력치(없으면 이미 종족값순이면 그대로, 새로 켜는 거면 총합)
         window.__monSortApply = function (m, s, kind) {
             var st = window.__monSortStat, k = kind === 'cc' ? 'cc' : 'go';
             if (m === 'bst' && s) st[k] = s;   // 고른 기준은 번호순·이름순을 다녀와도 그대로 유지 (처음 기본값만 총합)
             try { localStorage.setItem('monSortStat', JSON.stringify(st)); } catch (e) {}
-            window.__monSortMode = m; try { localStorage.setItem('monSortMode', m); } catch (e) {}
+            if (m !== window.__monSortMode) window.__monSortDir = window.__monDirDefault(m);   // 다른 정렬로 바꾸면 그 정렬의 기본 방향부터
+            window.__monSortMode = m; try { localStorage.setItem('monSortMode', m); localStorage.setItem('monSortDir', window.__monSortDir); } catch (e) {}
         };
         // ===== 기술 목록 정렬 토글: 이름순 / 위력순 (포켓몬GO 검색에서 기술이 나열되는 모든 목록 공통) =====
         window.__mvSortMode = (function () { try { var v = localStorage.getItem('mvSortMode'); return (v === 'pow' || v === 'en') ? v : 'name'; } catch (e) { return 'name'; } })();
@@ -10604,9 +10638,9 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         };
         // list: 이미 도감 순인 배열, keyOf(x) → {name, id}. kind: 'go'(포켓몬GO) | 'cc'(포챔스). 번호순이면 그대로, 아니면 정렬한 복사본 (포챔스 종족값 표를 아직 못 받았으면 받아서 redraw 호출)
         window.__monSortList = function (list, keyOf, redraw, kind) {
-            var md = window.__monSortMode;
+            var md = window.__monSortMode, desc = window.__monSortDir === 'desc';
             if (md === 'name') {
-                return list.map(function (x, i) { return [x, i, keyOf(x).name || '']; }).sort(function (p, q) { return String(p[2]).localeCompare(String(q[2]), 'ko') || (p[1] - q[1]); }).map(function (p) { return p[0]; });
+                return list.map(function (x, i) { return [x, i, keyOf(x).name || '']; }).sort(function (p, q) { var c = String(p[2]).localeCompare(String(q[2]), 'ko'); return (desc ? -c : c) || (p[1] - q[1]); }).map(function (p) { return p[0]; });
             }
             if (md === 'bst') {
                 var k = kind === 'cc' ? 'cc' : 'go', s = window.__monStatNow(k), val;
@@ -10616,9 +10650,9 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     var ix = { hp: 0, atk: 1, def: 2, spa: 3, spd: 4, spe: 5 };
                     val = function (x) { var a = window.__monStats[keyOf(x).id]; return a ? (s === 'tot' ? a[0] + a[1] + a[2] + a[3] + a[4] + a[5] : a[ix[s]]) : -1; };
                 }
-                return list.map(function (x, i) { var t = val(x); return [x, i, t == null ? -1 : t]; }).sort(function (p, q) { return (q[2] - p[2]) || (p[1] - q[1]); }).map(function (p) { return p[0]; });
+                return list.map(function (x, i) { var t = val(x); return [x, i, t == null ? -1 : t]; }).sort(function (p, q) { var pu = p[2] < 0, qu = q[2] < 0; if (pu !== qu) return pu ? 1 : -1; return (desc ? q[2] - p[2] : p[2] - q[2]) || (p[1] - q[1]); }).map(function (p) { return p[0]; });
             }
-            return list;
+            return desc ? list.slice().reverse() : list;
         };
         // '모든 포켓몬'·세대 목록 정렬값: 지역폼은 원래 종 옆이 아니라 그 지역 세대의 맨 뒤(알로라→7세대 끝, 가라르·히스이→8세대 끝, 팔데아→9세대 끝)에 모인다. 지역폼이 아니면 null
         window.__regionSortKey = function (idOrSlug, dex) {
@@ -21876,7 +21910,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             return (ra - rb) || (a.sort - b.sort);
         });
         if (window.__monSortList) {   // 번호순/이름순/종족값순 — 포켓몬이 나열되는 모든 화면 공통
-            if (window.__monSortMode === 'num') items.sort(function (a, b) { return a.sort - b.sort; });
+            if (window.__monSortMode === 'num') { items.sort(function (a, b) { return a.sort - b.sort; }); if (window.__monSortDir === 'desc') items.reverse(); }
             else items = window.__monSortList(items, function (x) { return { name: x.name, id: x.id }; }, function () { renderAbility(); }, 'cc');
         }
         var total = items.length, ranked = items.filter(function (x) { return x.r; }).length;
