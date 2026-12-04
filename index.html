@@ -1200,7 +1200,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         @property --dn-y { syntax: '<percentage>'; initial-value: 17%; inherits: false; }
         @keyframes fxDayNight {
             0%, 36%, 100% { --dn-bn:1; --dn-s1:#171b4a; --dn-s2:#3a2a78; --dn-s3:#b8497f; --dn-s4:#f7a56b; --dn-h1:#101736; --dn-h2:#0b1029; --dn-a1:rgba(167,139,250,.40); --dn-a2:rgba(94,234,212,.36); --dn-core:rgba(240,232,196,.88); --dn-glow:rgba(230,215,165,.27); --dn-r1:2.5px; --dn-r3:9.5px; --dn-y:17%; }
-            50%, 86% { --dn-bn:0; --dn-s1:#1479e6; --dn-s2:#3fa6f7; --dn-s3:#8bd3ff; --dn-s4:#d4f2ff; --dn-h1:#57bf4e; --dn-h2:#35a35a; --dn-a1:rgba(167,139,250,0); --dn-a2:rgba(94,234,212,0); --dn-core:rgba(255,224,50,1); --dn-glow:rgba(255,222,70,.65); --dn-r1:6px; --dn-r3:17px; --dn-y:17%; }
+            50%, 86% { --dn-bn:0; --dn-s1:#2f7fe6; --dn-s2:#5fb0f4; --dn-s3:#a8dcfb; --dn-s4:#ffe8c6; --dn-h1:#4cb866; --dn-h2:#2a9561; --dn-a1:rgba(255,232,170,.34); --dn-a2:rgba(255,196,220,.26); --dn-core:rgba(255,226,80,.92); --dn-glow:rgba(255,222,90,.52); --dn-r1:6px; --dn-r3:15px; --dn-y:17%; }
         }
         @supports (color: color-mix(in srgb, red, blue)) {
             .ring-bgd {
@@ -1210,9 +1210,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(circle at 80% var(--dn-y), var(--dn-core) 0 var(--dn-r1), var(--dn-glow) calc(var(--dn-r1) + 1px), transparent var(--dn-r3)),
                     radial-gradient(ellipse 34% 8% at 30% 58%, rgba(255,255,255,calc(.30 + .68*(1 - var(--dn-bn)))) calc(62% * (1 - var(--dn-bn))), transparent 100%),
                     radial-gradient(ellipse 30% 7% at 70% 38%, color-mix(in srgb, rgb(255,255,255) calc(100% * (1 - var(--dn-bn))), rgba(255,235,245,.26)) calc(58% * (1 - var(--dn-bn))), transparent 100%),
-                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.8px),
-                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.6px),
-                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.5px),
+                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.8px),
+                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.6px),
+                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.5px),
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
@@ -1715,9 +1715,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(circle at 80% var(--dn-y), var(--dn-core) 0 var(--dn-r1), var(--dn-glow) calc(var(--dn-r1) + 1px), transparent var(--dn-r3)),
                     radial-gradient(ellipse 34% 8% at 30% 58%, rgba(255,255,255,calc(.30 + .68*(1 - var(--dn-bn)))) calc(62% * (1 - var(--dn-bn))), transparent 100%),
                     radial-gradient(ellipse 30% 7% at 70% 38%, color-mix(in srgb, rgb(255,255,255) calc(100% * (1 - var(--dn-bn))), rgba(255,235,245,.26)) calc(58% * (1 - var(--dn-bn))), transparent 100%),
-                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.8px),
-                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.6px),
-                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.5px),
+                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.8px),
+                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.6px),
+                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.5px),
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
@@ -1738,9 +1738,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(circle at 80% var(--dn-y), var(--dn-core) 0 var(--dn-r1), var(--dn-glow) calc(var(--dn-r1) + 1px), transparent var(--dn-r3)),
                     radial-gradient(ellipse 34% 8% at 30% 58%, rgba(255,255,255,calc(.30 + .68*(1 - var(--dn-bn)))) calc(62% * (1 - var(--dn-bn))), transparent 100%),
                     radial-gradient(ellipse 30% 7% at 70% 38%, color-mix(in srgb, rgb(255,255,255) calc(100% * (1 - var(--dn-bn))), rgba(255,235,245,.26)) calc(58% * (1 - var(--dn-bn))), transparent 100%),
-                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.8px),
-                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.6px),
-                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.5px),
+                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.8px),
+                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.6px),
+                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.5px),
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
@@ -1760,9 +1760,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(circle at 80% var(--dn-y), var(--dn-core) 0 var(--dn-r1), var(--dn-glow) calc(var(--dn-r1) + 1px), transparent var(--dn-r3)),
                     radial-gradient(ellipse 34% 8% at 30% 58%, rgba(255,255,255,calc(.30 + .68*(1 - var(--dn-bn)))) calc(62% * (1 - var(--dn-bn))), transparent 100%),
                     radial-gradient(ellipse 30% 7% at 70% 38%, color-mix(in srgb, rgb(255,255,255) calc(100% * (1 - var(--dn-bn))), rgba(255,235,245,.26)) calc(58% * (1 - var(--dn-bn))), transparent 100%),
-                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.8px),
-                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.6px),
-                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.5px),
+                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.8px),
+                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.6px),
+                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.5px),
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
@@ -1782,9 +1782,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(circle at 80% var(--dn-y), var(--dn-core) 0 var(--dn-r1), var(--dn-glow) calc(var(--dn-r1) + 1px), transparent var(--dn-r3)),
                     radial-gradient(ellipse 34% 8% at 30% 58%, rgba(255,255,255,calc(.30 + .68*(1 - var(--dn-bn)))) calc(62% * (1 - var(--dn-bn))), transparent 100%),
                     radial-gradient(ellipse 30% 7% at 70% 38%, color-mix(in srgb, rgb(255,255,255) calc(100% * (1 - var(--dn-bn))), rgba(255,235,245,.26)) calc(58% * (1 - var(--dn-bn))), transparent 100%),
-                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.8px),
-                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.6px),
-                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.5px),
+                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.8px),
+                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.6px),
+                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.5px),
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
@@ -1804,9 +1804,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(circle at 80% var(--dn-y), var(--dn-core) 0 var(--dn-r1), var(--dn-glow) calc(var(--dn-r1) + 1px), transparent var(--dn-r3)),
                     radial-gradient(ellipse 34% 8% at 30% 58%, rgba(255,255,255,calc(.30 + .68*(1 - var(--dn-bn)))) calc(62% * (1 - var(--dn-bn))), transparent 100%),
                     radial-gradient(ellipse 30% 7% at 70% 38%, color-mix(in srgb, rgb(255,255,255) calc(100% * (1 - var(--dn-bn))), rgba(255,235,245,.26)) calc(58% * (1 - var(--dn-bn))), transparent 100%),
-                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.8px),
-                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.6px),
-                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.5px),
+                    radial-gradient(circle at 18% 22%, rgba(255,255,255,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.8px),
+                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.6px),
+                    radial-gradient(circle at 40% 44%, rgba(214,232,255,calc((.95 - .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.5px),
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
@@ -1827,9 +1827,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(circle at 80% var(--dn-y), var(--dn-core) 0 var(--dn-r1), var(--dn-glow) calc(var(--dn-r1) + 1px), transparent var(--dn-r3)),
                     radial-gradient(ellipse 34% 8% at 30% 58%, rgba(255,246,216,calc(.30 + .32*(1 - var(--dn-bn)))), transparent 100%),
                     radial-gradient(ellipse 30% 7% at 70% 38%, rgba(255,236,212,calc(.26 + .30*(1 - var(--dn-bn)))), transparent 100%),
-                    radial-gradient(circle at 18% 22%, rgba(255,246,216,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.8px),
-                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.6px),
-                    radial-gradient(circle at 40% 44%, rgba(234,234,216,calc((.95 - .5*var(--fxp)) * var(--dn-bn))) 0, transparent 1.5px),
+                    radial-gradient(circle at 18% 22%, rgba(255,246,216,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.8px),
+                    radial-gradient(circle at 56% 12%, rgba(255,246,214,calc((.45 + .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.6px),
+                    radial-gradient(circle at 40% 44%, rgba(234,234,216,calc((.95 - .5*var(--fxp)) * (.4 + .6*var(--dn-bn)))) 0, transparent 1.5px),
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
