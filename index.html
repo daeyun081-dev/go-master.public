@@ -2414,12 +2414,14 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
             letter-spacing: -0.01em;
             -webkit-font-smoothing: antialiased;
         }
-        /* 내 포켓몬 총합(가운데 숫자): 배경 없이 금색 + 가장 굵게 + 한 치수 크게 강조 (줄 높이는 위·아래 숫자와 같게 유지) */
+        /* 내 포켓몬 총합(가운데 숫자): 은은한 청록색 + 글꼴만 살짝 다르게(둥근 계열) + 다른 수치(600)보다 미세하게만 굵고(700) 아주 조금만 크게 (줄 높이는 위·아래 숫자와 같게 유지) */
         #tab3 #skillInfoBox .go-st-total b.mine-total-mid {
-            color: #fbbf24 !important; font-weight: 900 !important;
-            font-size: 1.22em; line-height: calc(1.8em / 1.22);
+            color: #38b2a3 !important; font-weight: 700 !important;
+            font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", Roboto, sans-serif !important;
+            letter-spacing: 0.01em;
+            font-size: 1.1em; line-height: calc(1.8em / 1.1);
         }
-        html.light #tab3 #skillInfoBox .go-st-total b.mine-total-mid { color: #c2410c !important; }
+        html.light #tab3 #skillInfoBox .go-st-total b.mine-total-mid { color: #0f766e !important; }
         /* 포챔스 특성 검색 카드: 아랫줄(순위)·대전하기 버튼이 카드 폭을 넘지 않게 */
         #ccSkillResultsBox .learner-bottom, #ccMvResultsBox .learner-bottom { min-width: 0; grid-template-columns: minmax(0, 1fr); }
         #ccSkillResultsBox .learner-stats, #ccMvResultsBox .learner-stats { min-width: 0; overflow: hidden; }
