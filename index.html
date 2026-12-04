@@ -2218,6 +2218,18 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         .learner-bottom > * { grid-area: 1 / 1; }
         .learner-stats { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 2px; font-size: 10px; line-height: 1.2; white-space: nowrap; color: var(--ls-col); font-weight: var(--ls-w); }
         .learner-stats b { color: var(--ls-b-col); font-weight: 700; }
+        /* 3번 탭에서 포켓몬을 검색하면 맨 위에 뜨는 포켓몬 정보 박스(포고·포챔스)의 수치(HP·공격·방어·총합…)만: 숫자·영문은 Rajdhani(각지고 날렵), 한글은 Noto Sans KR, 굵기 800 (Rajdhani는 700이 최대라 숫자·영문은 700으로 표시됨). 숫자는 폭을 고정(tabular)해서 또렷하게 */
+        #tab3 #skillInfoBox .go-st, #tab3 #skillInfoBox .go-st *,
+        #tab3 #skillInfoBox .pm-hdr-stats, #tab3 #skillInfoBox .pm-hdr-stats *,
+        #tab3 #ccSkillInfoBox .pm-hdr-stats, #tab3 #ccSkillInfoBox .pm-hdr-stats *,
+        #tab3 #ccMvInfoBox .pm-hdr-stats, #tab3 #ccMvInfoBox .pm-hdr-stats * {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            font-weight: 500 !important;
+            font-variant-numeric: tabular-nums lining-nums;
+            font-feature-settings: "tnum" 1, "lnum" 1;
+            letter-spacing: -0.01em;
+            -webkit-font-smoothing: antialiased;
+        }
         /* 포챔스 특성 검색 카드: 아랫줄(순위)·대전하기 버튼이 카드 폭을 넘지 않게 */
         #ccSkillResultsBox .learner-bottom, #ccMvResultsBox .learner-bottom { min-width: 0; grid-template-columns: minmax(0, 1fr); }
         #ccSkillResultsBox .learner-stats, #ccMvResultsBox .learner-stats { min-width: 0; overflow: hidden; }
@@ -3501,6 +3513,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
 .ss-help .ss-k { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 6px; white-space: nowrap; }
 .ss-help .ss-d { font-size: 12px; font-weight: 400; }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
@@ -10198,9 +10211,9 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         <div class="go-st flex-1 min-w-0 text-xs text-gray-400 whitespace-nowrap" style="display:grid;grid-template-columns:max-content 1fr max-content 1fr;column-gap:0;align-items:center;margin-right:-17px">
                             <div style="line-height:1.8;display:grid;grid-template-columns:max-content max-content;column-gap:14px;align-content:start">
                                 <span>Lv50 CP</span><b class="text-gray-200" style="justify-self:end">${__maxCp}</b>
-                                <span>공격</span><b style="justify-self:end">${Math.round(d.baseAtk)}</b>
-                                <span>방어</span><b style="justify-self:end">${Math.round(d.baseDef)}</b>
-                                <span>HP</span><b style="justify-self:end">${Math.round(d.baseHp)}</b>
+                                <span>공격</span><b class="text-gray-200" style="justify-self:end">${Math.round(d.baseAtk)}</b>
+                                <span>방어</span><b class="text-gray-200" style="justify-self:end">${Math.round(d.baseDef)}</b>
+                                <span>HP</span><b class="text-gray-200" style="justify-self:end">${Math.round(d.baseHp)}</b>
                             </div>
                             <div class="go-st-total" style="grid-column:3;align-self:start;display:grid;grid-template-rows:repeat(4,auto);justify-items:center;line-height:1.8"><span>총합</span><b class="text-gray-200">${__ovGreat}</b><b class="text-gray-200">${__ovUltra}</b><b class="text-gray-200">${__overall}</b></div>
                         </div>
