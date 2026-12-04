@@ -1,11 +1,9 @@
-name: .github/workflows/update-data.yml
+name: update-data
 
-# 30분마다 Smogon에 새 통계가 올라왔는지 확인하고, 있으면 data/champions.json 을 자동으로 교체·커밋합니다.
-# (이미 최신이면 아무것도 바뀌지 않아서 커밋도 생기지 않습니다.)
 on:
   schedule:
     - cron: '*/30 * * * *'
-  workflow_dispatch:      # Actions 탭에서 수동 실행(테스트)도 가능
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -25,13 +23,19 @@ jobs:
           node-version: 22
       - name: 포챔스 사용률 크롤링
         run: node scripts/update-champions.mjs
+      - name: 포챔스 게임 데이터(메가·패치·기술목록) 크롤링
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/update-game-data.mjs
       - name: 바뀐 게 있으면 커밋
+        if: always()
         run: |
           if [ -n "$(git status --porcelain data/)" ]; then
             git config user.name "data-bot"
             git config user.email "data-bot@users.noreply.github.com"
             git add data/
-            git commit -m "data: 포챔스 사용률 자동 갱신 ($(date -u +%F))"
+            git commit -m "data: 포챔스 데이터 자동 갱신 ($(date -u +%F))"
             git pull --rebase origin "${GITHUB_REF_NAME}" || true
             git push
           else
