@@ -512,12 +512,19 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         .quality-preset-btn[data-quality="excellent"].quality-preset-active { background: #eab308 !important; color: #1f2430 !important; border-color: #eab308 !important; }
         .quality-preset-btn[data-quality="great"].quality-preset-active { background: #15803d !important; color: #f3eef2 !important; border-color: #15803d !important; }
         .quality-preset-btn[data-quality="nice"].quality-preset-active { background: #1d4ed8 !important; color: #f3eef2 !important; border-color: #1d4ed8 !important; }
-        .quality-preset-btn[data-quality="none"].quality-preset-active { background: #ea580c !important; color: #f3eef2 !important; border-color: #ea580c !important; }
+        .quality-preset-btn[data-quality="none"].quality-preset-active { background: #cb622b !important; color: #f3eef2 !important; border-color: #cb622b !important; }
         /* 스킬 판정 펼치기 버튼: 옆에 여백이 남지 않도록 가로 전체를 채우는 얇은 바 형태 */
         /* 화살표 바: 위(구분선~바)와 아래(바~평타/스킬 버튼) 간격을 똑같이 4px로 맞춤 (ActionWrap pt-1 + gap-1) */
         .quality-toggle-bar { min-height: 0; height: 14px; line-height: 1; padding: 0; }
-        .quality-toggle-bar svg { transition: transform 0.15s ease; }
-        .quality-toggle-bar.quality-toggle-open svg { transform: rotate(180deg); }
+        .quality-toggle-label { font-size: 9px; font-weight: 700; letter-spacing: 0.02em; }
+        .quality-toggle-label[data-quality="excellent"] { color: #facc15; }
+        .quality-toggle-label[data-quality="great"] { color: #4ade80; }
+        .quality-toggle-label[data-quality="nice"] { color: #60a5fa; }
+        .quality-toggle-label[data-quality="none"] { color: #e09557; }
+        html.light .quality-toggle-label[data-quality="excellent"] { color: #a16207; }
+        html.light .quality-toggle-label[data-quality="great"] { color: #15803d; }
+        html.light .quality-toggle-label[data-quality="nice"] { color: #1d4ed8; }
+        html.light .quality-toggle-label[data-quality="none"] { color: #a94c25; }
         /* KO 표시: 기울어진 빨간 외곽선 글씨 대신, 앱 분위기에 맞는 작고 부드러운 알약 모양 (다크/라이트 각각 차분한 색) */
         /* KO 표시: 직접 만든 KO 이미지를 일러스트 위에 쾅 하고 찍는다 (글자는 숨기고 배경 이미지로 표시) */
         .ko-text { position: absolute; left: 50%; top: 50%; width: 45px; height: 45px; transform: translate(-50%, -50%); font-size: 0; line-height: 0; color: transparent; padding: 0; border: 0; background: url(data:image/webp;base64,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) center / contain no-repeat; filter: drop-shadow(0 2px 5px rgba(0,0,0,.55)); z-index: 20; opacity: 0; pointer-events: none; overflow: hidden; }
@@ -3674,17 +3681,6 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 </div>
 
                 <div id="p1ActionWrap" class="mt-auto pt-1 border-t border-gray-800 flex flex-col gap-1">
-                    <div id="p1QualityPresetRow" class="flex items-center gap-1">
-                        <button type="button" onclick="toggleQualityPreset(1)" id="p1QualityToggleBtn" class="quality-toggle-bar w-full flex items-center justify-center bg-gray-800/70 border border-gray-700 rounded text-gray-300 hover:bg-gray-700 hover:text-white transition">
-                            <span id="p1QualityToggleArrow" class="inline-flex text-amber-400"><svg width="9" height="9" viewBox="0 0 20 20" fill="none"><path d="M5 7l5 5 5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                        </button>
-                        <div id="p1QualityPreset" class="flex gap-1 flex-grow" style="display:none">
-                            <button type="button" data-quality="excellent" onclick="setChargeQualityPreset(1,'excellent')" class="quality-preset-btn quality-preset-active flex-1 py-1 font-bold rounded text-[9px]">엑설</button>
-                            <button type="button" data-quality="great" onclick="setChargeQualityPreset(1,'great')" class="quality-preset-btn flex-1 py-1 font-bold rounded text-[9px]">그레</button>
-                            <button type="button" data-quality="nice" onclick="setChargeQualityPreset(1,'nice')" class="quality-preset-btn flex-1 py-1 font-bold rounded text-[9px]">나이스</button>
-                            <button type="button" data-quality="none" onclick="setChargeQualityPreset(1,'none')" class="quality-preset-btn flex-1 py-1 font-bold rounded text-[9px]">없음</button>
-                        </div>
-                    </div>
                     <div id="p1ActionRow" class="act-row flex gap-2">
                     <button id="p1FastBtn" onclick="userTapFast(1)" disabled title="T1 혼자 평타" class="flex-grow py-2 bg-gray-800 text-gray-500 font-bold rounded-lg text-xs transition">
                         <span class="mv-nm" id="p1FastBtnText">평타</span><span class="mv-en" id="p1FastBtnNum"></span>
@@ -3881,17 +3877,6 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 </div>
 
                 <div id="p2ActionWrap" class="mt-auto pt-1 border-t border-gray-800 flex flex-col gap-1">
-                    <div id="p2QualityPresetRow" class="flex items-center gap-1">
-                        <button type="button" onclick="toggleQualityPreset(2)" id="p2QualityToggleBtn" class="quality-toggle-bar w-full flex items-center justify-center bg-gray-800/70 border border-gray-700 rounded text-gray-300 hover:bg-gray-700 hover:text-white transition">
-                            <span id="p2QualityToggleArrow" class="inline-flex text-amber-400"><svg width="9" height="9" viewBox="0 0 20 20" fill="none"><path d="M5 7l5 5 5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                        </button>
-                        <div id="p2QualityPreset" class="flex gap-1 flex-grow" style="display:none">
-                            <button type="button" data-quality="excellent" onclick="setChargeQualityPreset(2,'excellent')" class="quality-preset-btn quality-preset-active flex-1 py-1 font-bold rounded text-[9px]">엑설</button>
-                            <button type="button" data-quality="great" onclick="setChargeQualityPreset(2,'great')" class="quality-preset-btn flex-1 py-1 font-bold rounded text-[9px]">그레</button>
-                            <button type="button" data-quality="nice" onclick="setChargeQualityPreset(2,'nice')" class="quality-preset-btn flex-1 py-1 font-bold rounded text-[9px]">나이스</button>
-                            <button type="button" data-quality="none" onclick="setChargeQualityPreset(2,'none')" class="quality-preset-btn flex-1 py-1 font-bold rounded text-[9px]">없음</button>
-                        </div>
-                    </div>
                     <div id="p2ActionRow" class="act-row flex gap-2">
                     <button id="p2FastBtn" onclick="userTapFast(2)" disabled title="T2 혼자 평타" class="flex-grow py-2 bg-gray-800 text-gray-500 font-bold rounded-lg text-xs transition">
                         <span class="mv-nm" id="p2FastBtnText">평타</span><span class="mv-en" id="p2FastBtnNum"></span>
@@ -4298,7 +4283,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             <div class="bg-poke-inner p-4 rounded-xl border border-gray-800 mb-5">
                 <label class="block text-xs font-bold text-cyan-400 mb-2">포켓몬 · 기술 이름으로 검색 (묶음 검색 가능)</label>
                 <div class="relative">
-                    <input type="text" id="skillSearchInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" oninput="filterSkillSearch(); updateSkillClearBtn()" onfocus="filterSkillSearch(); updateSkillClearBtn()" placeholder="예: 냉동빔, ice beam · 둘 다: 지진&스톤에지 · 또는: 지진,냉동빔 · 모든 포켓몬" class="w-full bg-gray-900 border border-gray-700 rounded-lg pl-3 pr-8 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500">
+                    <input type="text" id="skillSearchInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" oninput="filterSkillSearch(); updateSkillClearBtn()" onfocus="filterSkillSearch(); updateSkillClearBtn()" placeholder="예: 냉동빔, ice beam · 둘 다: 지진&스톤에지 · 또는: 지진,냉동빔 · 모든 포켓몬 · 메가 포켓몬" class="w-full bg-gray-900 border border-gray-700 rounded-lg pl-3 pr-8 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500">
                     <button type="button" id="skillClearBtn" aria-label="검색어 지우기" onmousedown="event.preventDefault()" onclick="clearSkillSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-700 hover:bg-gray-600 text-gray-200 text-[11px] leading-none items-center justify-center">✕</button>
                     <div id="skillSearchDropdown" class="hidden absolute top-full left-0 right-0 z-30 bg-poke-inner border border-gray-700 rounded-lg mt-1 dropdown-menu shadow-2xl"></div>
                 </div>
@@ -4315,7 +4300,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 <div class="bg-poke-inner p-4 rounded-xl border border-gray-800 mb-5">
                     <label class="block text-xs font-bold text-cyan-400 mb-2">포켓몬·기술·특성 이름으로 검색 (묶음 검색 가능)</label>
                     <div class="relative">
-                        <input type="text" id="ccMvSearchInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" oninput="ccMvFilter()" onfocus="ccMvFilter()" placeholder="예: 지진, 위협, earthquake · 둘 다: 지진&위협 · 또는: 지진,위협 · 모든 포켓몬" class="w-full bg-gray-900 border border-gray-700 rounded-lg pl-3 pr-8 py-2.5 text-xs text-white outline-none focus:border-cyan-500">
+                        <input type="text" id="ccMvSearchInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" oninput="ccMvFilter()" onfocus="ccMvFilter()" placeholder="예: 지진, 위협, earthquake · 둘 다: 지진&위협 · 또는: 지진,위협 · 모든 포켓몬 · 메가 포켓몬" class="w-full bg-gray-900 border border-gray-700 rounded-lg pl-3 pr-8 py-2.5 text-xs text-white outline-none focus:border-cyan-500">
                         <button type="button" id="ccMvClearBtn" aria-label="검색어 지우기" onmousedown="event.preventDefault()" onclick="ccMvClear()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-700 hover:bg-gray-600 text-white text-[10px] items-center justify-center">✕</button>
                         <div id="ccMvDropdown" class="hidden absolute top-full left-0 right-0 z-30 bg-poke-inner border border-gray-700 rounded-lg mt-1 dropdown-menu shadow-2xl"></div>
                     </div>
@@ -5652,7 +5637,12 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             }
             return pokemonMatchesBase(p, q);
         }
+        // '메가' / '메가몬' / '메가 포켓몬' / 'mega' 만 치면 메가 폼 전부를 묶어서 보여준다
+        window.__ccBuild = '2026-12-04-r5';   // 새 파일이 제대로 올라갔는지 확인용: 콘솔에서 window.__ccDiag()
+        window.__ccDiag = function () { var P = window.__ccPatch, R = window.__CC_ROSTER; return { build: window.__ccBuild, megasInRoster: R && R.megas ? R.megas.length : 0, hasTatsugiriMega: !!(R && R.megas && R.megas.some(function (m) { return m.slug === 'tatsugiri-mega'; })), patch: P ? P.info() : null, dondozoYawn: P ? P.canLearn('dondozo', 'yawn') : null, dondozoFissure: P ? P.canLearn('dondozo', 'fissure') : null }; };
+        window.__ccIsMegaQ = function (q) { return /^(메가|메가몬|메가포켓몬|메가진화|메가진화포켓몬|mega|megas|megamon|megapokemon)$/.test(String(q || '').toLowerCase().replace(/[\s_\-()]+/g, '')); };
         function pokemonMatchesBase(p, q) {
+            if (window.__ccIsMegaQ(q)) return /(^|_)mega(_|$)/.test(String(p.name || '').toLowerCase());
             const nq = normSearch(q);
             if (!nq) return false;
             // 영어도 한글처럼 "이름의 첫 글자부터"만 검색 (중간 글자는 안 봄: 'cian' → 자시안(Zacian) 안 나옴).
@@ -5911,6 +5901,9 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         // 스킬(차징 기술) 발동 시 뜨던 "버블 등급 선택" 팝업 대신, 스킬을 누르기 전에
         // 미리 정해두는 방식. 각 플레이어별로 마지막으로 고른 등급을 기억했다가 그대로 사용한다.
         let chargeQualityPreset = { 1: 'excellent', 2: 'excellent' };
+        // 우클릭/꾹 눌러서 고른 등급: 그 한 번만 적용되고 바로 사라진다 (평소엔 항상 엑설)
+        let chargeQualityOnce = { 1: null, 2: null };
+        function takeChargeQuality(n) { const q = chargeQualityOnce[n]; chargeQualityOnce[n] = null; return q || 'excellent'; }
 
         let gameMasterTimestamp = null;
 
@@ -6979,17 +6972,22 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             if (!row || !wrap) return;
             const rowGap = parseFloat(getComputedStyle(wrap).rowGap) || 0;
             const extra = row.getBoundingClientRect().height + rowGap;
+            // 줄여야 하는 높이를 한 곳에서 몰아서 깎으면(예전: 스킬 선택칸 아래를 0까지) 토글이 스킬칸에 딱 붙어 보인다.
+            // 그래서 각 여백이 줄일 수 있는 만큼에 비례해서 고르게 나눠 깎고, 스킬 선택칸 아래는 최소 8px을 남긴다.
+            // (총 줄어드는 높이는 동일하므로 패널 전체 높이는 그대로)
             const targets = [
-                { el: document.getElementById(`p${pNum}SetupSection3`), base: 12 }, // mb-3 (화살표 바로 위 블록 → 최우선으로 줄임)
-                { el: document.getElementById(`p${pNum}RankBlock`), base: 12 },     // mb-3
-                { el: document.getElementById(`p${pNum}SetupSection2`), base: 12 }, // mb-3
-                { el: document.getElementById(`p${pNum}HpBlock`), base: 8 },        // mb-2
+                { el: document.getElementById(`p${pNum}SetupSection3`), base: 12, floor: 8 }, // mb-3 (토글 바로 위)
+                { el: document.getElementById(`p${pNum}RankBlock`), base: 12, floor: 0 },     // mb-3
+                { el: document.getElementById(`p${pNum}SetupSection2`), base: 12, floor: 0 }, // mb-3
+                { el: document.getElementById(`p${pNum}HpBlock`), base: 8, floor: 0 },        // mb-2
             ];
+            const totalAvail = targets.reduce((t, x) => t + (x.el ? x.base - x.floor : 0), 0);
+            const ratio = totalAvail > 0 ? Math.min(1, extra / totalAvail) : 0;
             let remaining = extra;
-            targets.forEach(({ el, base }) => {
-                if (!el || remaining <= 0) return;
-                const cut = Math.min(base, remaining);
-                el.style.marginBottom = `${base - cut}px`;
+            targets.forEach(({ el, base, floor }) => {
+                if (!el) return;
+                const cut = Math.min(remaining, (base - floor) * ratio);
+                el.style.marginBottom = `${(base - cut).toFixed(1)}px`;
                 remaining -= cut;
             });
             console.log(`[스킬판정 높이보정] P${pNum}: 추가된 높이 ${extra.toFixed(1)}px, 남은 미보정분 ${Math.max(0, remaining).toFixed(1)}px (0이면 완전히 상쇄됨)`);
@@ -8528,50 +8526,93 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         //  이제는 스킬을 누르기 "전"에 액션 영역의 등급 선택 버튼으로 미리 정해두는 방식으로 바꿨다.)
         // 반환값은 CHARGE_QUALITY_MULTIPLIER의 키 중 하나('none'|'nice'|'great'|'excellent').
         function promptChargeQualityModal(pName, moveName, pNum) {
-            return Promise.resolve(chargeQualityPreset[pNum] || 'excellent');
+            return Promise.resolve(takeChargeQuality(pNum));
         }
-        // 스킬 판정(엑설/그레/나이스/없음) 버튼 줄은 평소엔 접혀 있다가,
-        // 화살표를 누르면 그때만 펼쳐지도록 토글한다. (선택된 등급 값 자체는
-        // 숨겨져 있어도 chargeQualityPreset에 그대로 유지되므로 기능엔 영향 없음)
-        function toggleQualityPreset(pNum) {
-            const box = document.getElementById(`p${pNum}QualityPreset`);
-            const btn = document.getElementById(`p${pNum}QualityToggleBtn`);
-            if (!box) return;
-            const show = box.style.display === 'none';
-            box.style.display = show ? 'flex' : 'none';
-            if (btn) {
-                // 접혀있을 땐 화살표 바가 가로 전체를 채우고, 펼치면 화살표는 작게 줄어들어
-                // 등급 버튼 4개(엑설/그레/나이스/없음)와 같은 줄에 나란히 표시된다.
-                btn.classList.toggle('w-full', !show);
-                btn.classList.toggle('w-7', show);
-                btn.classList.toggle('flex-shrink-0', show);
-                btn.classList.toggle('bg-gray-700', show);
-                btn.classList.toggle('border-amber-500', show);
-                btn.classList.toggle('text-white', show);
-                btn.classList.toggle('quality-toggle-open', show);
+        // ==========================================
+        // 스킬 등급(엑설/그레이트/나이스/없음): 평소엔 무조건 엑설.
+        // PC는 스킬 버튼 우클릭, 모바일은 꾹 누르면 작은 메뉴가 뜨고, 고른 등급으로 "이번 한 번만" 그 스킬을 쓴다.
+        // (한 번 바꿔도 다음 스킬은 다시 엑설)
+        // ==========================================
+        function setChargeQualityPreset(pNum, quality) { chargeQualityPreset[pNum] = 'excellent'; }   // 호환용: 고정값은 항상 엑설
+        (function () {
+            var ITEMS = [['excellent', '엑설'], ['great', '그레이트'], ['nice', '나이스'], ['none', '없음']];
+            var menu = null, suppressClickUntil = 0, pressTimer = null, pressStart = null;
+            function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+            function parseBtn(el) {
+                var b = el && el.closest ? el.closest('button') : null;
+                if (!b) return null;
+                var m = /^p([12])Charge([123])Btn$/.exec(b.id || '');
+                return m ? { btn: b, n: +m[1], i: +m[2] } : null;
             }
-            compensateQualityPresetRow(pNum);
-            if (typeof syncLogHeight === 'function') syncLogHeight();
-        }
-        // 액션 버튼 위의 미니 등급 선택기에서 호출됨: 다음에 낼 스킬의 등급을 미리 지정
-        function setChargeQualityPreset(pNum, quality) {
-            chargeQualityPreset[pNum] = quality;
-            const wrap = document.getElementById(`p${pNum}QualityPreset`);
-            if (!wrap) return;
-            wrap.querySelectorAll('button').forEach(btn => {
-                const active = btn.dataset.quality === quality;
-                btn.classList.toggle('quality-preset-active', active);
+            function openMenu(info) {
+                if (info.btn.disabled) return;
+                closeMenu();
+                suppressClickUntil = Date.now() + 700;
+                menu = document.createElement('div');
+                menu.id = 'qualityPopupMenu';
+                menu.style.cssText = 'position:fixed;z-index:99999;display:flex;gap:3px;padding:3px;border-radius:8px;background:var(--g900,#121622);border:1px solid var(--bd700,#374151);box-shadow:0 10px 30px rgba(0,0,0,.55);';
+                ITEMS.forEach(function (it) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.dataset.quality = it[0];
+                    b.textContent = it[1];
+                    b.className = 'qpm-btn font-bold rounded';
+                    b.addEventListener('click', function (e) {
+                        e.preventDefault(); e.stopPropagation();
+                        closeMenu();
+                        chargeQualityOnce[info.n] = it[0];
+                        try { userTapCharge(info.n, info.i); } finally { chargeQualityOnce[info.n] = null; }
+                    });
+                    menu.appendChild(b);
+                });
+                document.body.appendChild(menu);
+                var r = info.btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+                var left = Math.max(6, Math.min(r.left + r.width / 2 - mw / 2, window.innerWidth - mw - 6));
+                var top = r.top - mh - 6; if (top < 6) top = r.bottom + 6;
+                menu.style.left = left + 'px'; menu.style.top = top + 'px';
+            }
+            // PC: 우클릭 (모바일 롱프레스로 생기는 기본 메뉴도 여기서 막는다)
+            document.addEventListener('contextmenu', function (e) {
+                var info = parseBtn(e.target);
+                if (!info) return;
+                e.preventDefault();
+                if (!menu) openMenu(info);
             });
-            // 4개 중 하나를 고르면 자동으로 접힌다.
-            wrap.style.display = 'none';
-            const toggleBtn = document.getElementById(`p${pNum}QualityToggleBtn`);
-            if (toggleBtn) {
-                toggleBtn.classList.add('w-full');
-                toggleBtn.classList.remove('w-7', 'flex-shrink-0', 'bg-gray-700', 'border-amber-500', 'text-white', 'quality-toggle-open');
-            }
-            compensateQualityPresetRow(pNum);
-            if (typeof syncLogHeight === 'function') syncLogHeight();
-        }
+            // 모바일: 꾹 누르기
+            document.addEventListener('touchstart', function (e) {
+                var info = parseBtn(e.target);
+                if (!info || info.btn.disabled || e.touches.length !== 1) return;
+                pressStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                clearTimeout(pressTimer);
+                pressTimer = setTimeout(function () { pressTimer = null; openMenu(info); }, 700);
+            }, { passive: true });
+            document.addEventListener('touchmove', function (e) {
+                if (!pressTimer || !pressStart) return;
+                var t = e.touches[0];
+                if (Math.abs(t.clientX - pressStart.x) > 10 || Math.abs(t.clientY - pressStart.y) > 10) { clearTimeout(pressTimer); pressTimer = null; }
+            }, { passive: true });
+            ['touchend', 'touchcancel'].forEach(function (ev) {
+                document.addEventListener(ev, function () { clearTimeout(pressTimer); pressTimer = null; }, { passive: true });
+            });
+            // 꾹 눌러서 메뉴가 뜬 뒤 손을 떼도 스킬이 그냥 발동되지 않게 클릭을 막는다
+            document.addEventListener('click', function (e) {
+                if (Date.now() < suppressClickUntil && parseBtn(e.target)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
+            }, true);
+            // 메뉴 밖을 누르거나 스크롤/크기 변경/ESC면 닫기
+            document.addEventListener('pointerdown', function (e) { if (menu && !menu.contains(e.target)) closeMenu(); }, true);
+            window.addEventListener('resize', closeMenu);
+            window.addEventListener('scroll', closeMenu, true);
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+            // 스킬 버튼: 길게 눌렀을 때 글자 선택/복사 팝업이 뜨지 않게
+            var st = document.createElement('style');
+            st.textContent = '.qpm-btn{padding:6px 8px;font-size:11px;line-height:1.1;white-space:nowrap;min-width:40px;border:0;cursor:pointer;color:#ece8ea;}'
+                + '.qpm-btn[data-quality="excellent"]{background:#bba037;color:#1f2430;}'
+                + '.qpm-btn[data-quality="great"]{background:#4a7a5a;}'
+                + '.qpm-btn[data-quality="nice"]{background:#4f6fa3;}'
+                + '.qpm-btn[data-quality="none"]{background:#a56b4c;}'
+                + '#p1Charge1Btn,#p1Charge2Btn,#p1Charge3Btn,#p2Charge1Btn,#p2Charge2Btn,#p2Charge3Btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}';
+            document.head.appendChild(st);
+        })();
 
 
         // 배틀이 시작되면(턴이 1 이상) 평타/차징 기술 선택칸을 잠그고, 배틀 리셋(턴 0)이면 다시 푼다.
@@ -10292,12 +10333,14 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 window.__mvRedraw();
                 return;
             }
-            // 모든 포켓몬: 도감 번호 순
-            inp.value = '모든 포켓몬'; updateSkillClearBtn();
+            // 모든 포켓몬: 도감 번호 순  (what === 'mega' 면 메가 폼만)
+            const __isMega = what === 'mega';
+            inp.value = __isMega ? '메가 포켓몬' : '모든 포켓몬'; updateSkillClearBtn();
             const __sk = p => { const k = window.__regionSortKey(p.speciesId, p.dex); return k == null ? (p.dex || 0) : k; };
-            const list = Object.values(POKEMON_DB).filter(p => p && !isSecondaryForm(p.speciesId))
+            const list = Object.values(POKEMON_DB).filter(p => p && !isSecondaryForm(p.speciesId) && (!__isMega || /(^|_)mega(_|$)/.test(String(p.speciesId).toLowerCase())))
                 .sort((a, b) => (__sk(a) - __sk(b)) || String(a.speciesId).localeCompare(String(b.speciesId)));
-            infoBox.innerHTML = box('📖 모든 포켓몬 <b class="text-cyan-400">' + list.length + '</b>마리를 도감 번호 순서로 보여줘요.');
+            infoBox.innerHTML = box((__isMega ? '💠 메가 포켓몬 ' : '📖 모든 포켓몬 ') + '<b class="text-cyan-400">' + list.length + '</b>마리를 도감 번호 순서로 보여줘요.' + (__isMega ? ' <span class="text-gray-500">(포켓몬GO에 있는 메가만 나와요 · 챔피언스 전용 메가는 ⚔️ 포챔스 검색에서 볼 수 있어요)</span>' : ''));
+            if (!list.length) { resultsBox.innerHTML = '<div class="text-gray-500 text-center py-10 text-xs">조건에 맞는 포켓몬이 없습니다.</div>'; return; }
             if (!window.__keepSkillShiny) {
                 for (const k in SKILL_SEARCH_DECIDED) delete SKILL_SEARCH_DECIDED[k];
                 try { sessionStorage.removeItem('noglareSkillShinyDecided'); } catch (e) {}
@@ -15595,7 +15638,7 @@ var size = Math.max(11, Math.min(20, Math.round(Math.min(w, h) * 0.26)));
                 setVal(`p${n}_lvl`, s.lvl); setVal(`p${n}_ivAtk`, s.ivAtk); setVal(`p${n}_ivDef`, s.ivDef); setVal(`p${n}_ivHp`, s.ivHp);
                 validateLevel(n); updatePokemonStats(n);
                 if (typeof s.shields === 'number') { p.shields = s.shields; p.shieldSetting = s.shields; }
-                if (['excellent', 'great', 'nice', 'none'].indexOf(s.quality) >= 0) setChargeQualityPreset(n, s.quality);
+                /* 등급은 항상 엑설이 기본 — 저장본에서 복원하지 않음 */
                 renderPokemonCard(n);
             } catch (e) { console.warn('state sim', n, e); }
         }
@@ -16188,7 +16231,7 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
             var mv = getChargeBySlot(p, act.slot);
             if (mv && p.energy >= mv.energy) {
                 p.queuedCharge = mv;
-                p.queuedChargeQuality = (typeof chargeQualityPreset !== 'undefined' && chargeQualityPreset[n]) || 'excellent';
+                p.queuedChargeQuality = takeChargeQuality(n);
                 return;
             }
         }
@@ -17389,6 +17432,398 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
 })();
 </script>
 <script>
+/* ===== 깃허브 액션이 만들어 두는 게임 데이터(data/game-data.json) 읽기 =====
+ *  · 새 메가 · 기술/특성 패치 · 포챔스에서 배울 수 있는 기술 목록이 들어 있다 (scripts/update-game-data.mjs 가 30분마다 갱신)
+ *  · 같은 사이트 안의 data/game-data.json 을 읽고, 아래 GH_DATA_BASE 가 있으면 깃허브 raw 주소도 같이 읽어 더 최신(updated)인 쪽을 쓴다.
+ *  · GH_DATA_BASE 예: 'https://raw.githubusercontent.com/내아이디/저장소이름/main/data/'  (끝에 / 필수)
+ *    → 이걸 적어 두면 사이트를 다시 배포하지 않아도, 깃허브에 새 데이터가 올라오는 즉시(최대 5분) 반영된다. */
+window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/daeyun081-dev/go-master.public/main/data/';
+(function () {
+  var cache = null, at = 0, GAP = 10 * 60 * 1000;
+  function one(url) {
+    return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (j) { return (j && j.schema === 1 && j.roster && j.patch) ? j : null; })
+      .catch(function () { return null; });
+  }
+  window.__ccGameData = function () {
+    if (cache && Date.now() - at < GAP) return cache;
+    var urls = []; if (window.GH_DATA_BASE) urls.push(String(window.GH_DATA_BASE).replace(/\/*$/, '/') + 'game-data.json');
+    urls.push('data/game-data.json');
+    at = Date.now();
+    cache = Promise.all(urls.map(one)).then(function (arr) {
+      var best = null; arr.forEach(function (j) { if (j && (!best || String(j.updated || '') > String(best.updated || ''))) best = j; });
+      window.__CC_GD = best; return best;
+    });
+    return cache;
+  };
+})();
+</script>
+<script>
+/* ===== 포챔스 패치 레이어 =====
+ *  본편(PokeAPI·스칼렛바이올렛) 기준 기술·특성 자료 위에, '지금 랭킹이 따르는 게임'(포챔스)의 패치를 덮어씌운다.
+ *  ① 실시간: Pokémon Showdown 저장소의 data/mods/<게임>/moves.ts · abilities.ts (= 그 게임 전용 수정분)를 브라우저가 직접 읽어서 해석
+ *  ② 보험: 위 파일을 못 읽을 때를 위한 내장 표(CC_PATCH_MOVES / CC_PATCH_AB, 출처: Serebii 포챔스 변경 목록)
+ *  적용 순서: 본편 자료 < 내장 표 < 실시간 Showdown 수정분(항상 최우선)
+ *  게임은 window.__CC_LIVE 의 series(예: champions)에서 따라간다 → 새 게임 랭킹으로 갈아타면 그 게임의 mod 를 읽는다.
+ */
+(function () {
+  var RAW = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/';
+  var LS = 'ccPatch_v2', RECHECK = 6 * 3600 * 1000, WAIT_MS = 5000;
+  var TY_KO = { normal: '노말', fire: '불꽃', water: '물', grass: '풀', electric: '전기', ice: '얼음', fighting: '격투', poison: '독', ground: '땅', flying: '비행', psychic: '에스퍼', bug: '벌레', rock: '바위', ghost: '고스트', dragon: '드래곤', dark: '악', steel: '강철', fairy: '페어리' };
+  var CAT_KO = { physical: '물리', special: '특수', status: '변화' };
+
+  // ---- 내장 표(보험) : 포챔스 값. 키 = PokeAPI slug.  pw 위력 · ac 명중(0=필중) · pp · ty 타입 · sc 추가효과 확률(%)
+  var CC_PATCH_MOVES = {
+    'screech': { pp: 20, ac: 100 }, 'crabhammer': { pw: 100, ac: 95, pp: 12 },
+    'rock-slide': { pw: 75, ac: 95, pp: 12, sc: 20 }, 'slash': { pw: 80, pp: 20 }, 'bone-rush': { pw: 30, ac: 90, pp: 12 },
+    'steel-wing': { pw: 70, ac: 100, pp: 20 }, 'metal-sound': { ac: 100, pp: 20 }, 'iron-head': { pw: 80, ac: 100, pp: 16, sc: 20 },
+    'crush-grip': { pp: 8 }, 'frost-breath': { pw: 60, ac: 100, pp: 12 }, 'night-daze': { pw: 90, ac: 95, pp: 12 },
+    'moonblast': { pw: 95, ac: 100, pp: 16, sc: 10 }, 'first-impression': { pw: 100, pp: 12 }, 'spirit-shackle': { pw: 90, pp: 12 },
+    'fire-lash': { pw: 90, pp: 16 }, 'trop-kick': { pw: 85, pp: 16 }, 'beak-blast': { pw: 120, pp: 8 }, 'snipe-shot': { pw: 85, pp: 16 },
+    'snap-trap': { pw: 35, pp: 16, ty: 'steel' }, 'apple-acid': { pw: 90, pp: 12 }, 'grav-apple': { pw: 90, pp: 12 },
+    'meteor-assault': { pw: 170, pp: 8 }, 'dire-claw': { pw: 80, pp: 16 }, 'psyshield-bash': { pw: 90, ac: 90, pp: 12 },
+    'mountain-gale': { pw: 120, ac: 85, pp: 12 }, 'infernal-parade': { pw: 65, pp: 16 }, 'make-it-rain': { pw: 120, ac: 95, pp: 8 },
+    'syrup-bomb': { pw: 60, ac: 90, pp: 12 }, 'hard-press': { pp: 12 }
+  };
+  // 특성: 한글 설명을 직접 적은 것(PokeAPI 본편 설명 대신 이걸 보여줌)
+  var CC_PATCH_AB = {
+    'toxic-boost': '독·맹독 상태일 때 물리 기술의 위력이 2배가 된다. (포챔스 패치: 상승폭 +100%)',
+    'unseen-fist': '접촉하는 기술이 "방어" 같은 막기 기술을 뚫고 들어간다. 단, 막은 상대에게는 피해가 25%로 줄어든다. (포챔스 패치)',
+    'run-away': '배틀 중에도 교체를 막는 효과를 무시하고 다른 포켓몬으로 바꿀 수 있다. (포챔스 패치: 배틀에서 작동)'
+  };
+
+  var st = { mod: '', moves: null, abilities: null, learn: null, at: 0, ok: false };   // learn: { 포켓몬id: '기술id,기술id,…' } (포챔스에서 배울 수 있는 기술 전체) · moves/abilities: { id: { ...overrides } } (Showdown에서 읽은 것)
+  var readyP = null, refreshP = null;
+
+  function toID(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+
+  /* ---------- Showdown mod 파일(.ts) 해석 : 필요한 숫자·문자 값만 뽑고 함수 본문은 건너뛴다 ---------- */
+  function parseTable(src) {
+    var i = 0, n = src.length;
+    function ws() {
+      for (;;) {
+        while (i < n && /\s/.test(src[i])) i++;
+        if (src[i] === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; }
+        else if (src[i] === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2); i = i < 0 ? n : i + 2; }
+        else break;
+      }
+    }
+    function skipStr(q) {   // src[i] === q
+      i++;
+      while (i < n && src[i] !== q) { if (src[i] === '\\') i++; else if (q === '`' && src[i] === '$' && src[i + 1] === '{') { i += 2; var d = 1; while (i < n && d) { if (src[i] === '{') d++; else if (src[i] === '}') d--; i++; } continue; } i++; }
+      i++;
+    }
+    function readStr() { var q = src[i], s = i + 1; skipStr(q); return src.slice(s, i - 1).replace(/\\(.)/g, '$1'); }
+    function skipBalanced() {   // 열린 괄호 하나를 짝 맞춰 건너뜀
+      var d = 0;
+      do {
+        var c = src[i];
+        if (c === '"' || c === "'" || c === '`') { skipStr(c); continue; }
+        if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+        if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2); i = i < 0 ? n : i + 2; continue; }
+        if (c === '{' || c === '[' || c === '(') d++; else if (c === '}' || c === ']' || c === ')') d--;
+        i++;
+      } while (i < n && d > 0);
+    }
+    function skipExpr() {   // 값 하나(함수·식 등)를 최상위 ',' 또는 닫는 '}' 앞까지 건너뜀
+      var d = 0;
+      while (i < n) {
+        var c = src[i];
+        if (c === '"' || c === "'" || c === '`') { skipStr(c); continue; }
+        if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+        if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2); i = i < 0 ? n : i + 2; continue; }
+        if (c === '{' || c === '[' || c === '(') d++;
+        else if (c === '}' || c === ']' || c === ')') { if (d === 0) return; d--; }
+        else if (c === ',' && d === 0) return;
+        i++;
+      }
+    }
+    function parseArr() {   // src[i] === '[' : 문자열 배열만 값으로 읽고, 그 밖의 원소(객체 등)는 건너뜀
+      var a = []; i++;
+      for (;;) {
+        ws();
+        if (i >= n) return a;
+        var c = src[i];
+        if (c === ']') { i++; return a; }
+        if (c === ',') { i++; continue; }
+        if (c === '"' || c === "'") { a.push(readStr()); continue; }
+        var before = i; skipExpr(); if (i === before) i++;
+      }
+    }
+    function parseValue() {
+      ws();
+      var c = src[i];
+      if (c === '{') return parseObj();
+      if (c === '[') return parseArr();
+      if (c === '"' || c === "'") { var s = readStr(); ws(); if (src[i] === ',' || src[i] === '}' || src[i] === ']' || i >= n) return s; skipExpr(); return undefined; }
+      var m = /^-?\d+(?:\.\d+)?(?![\w.])/.exec(src.slice(i, i + 24));
+      if (m) { var save = i; i += m[0].length; ws(); if (src[i] === ',' || src[i] === '}' || i >= n) return +m[0]; i = save; skipExpr(); return undefined; }
+      m = /^(true|false|null)(?![\w$])/.exec(src.slice(i, i + 8));
+      if (m) { var sv = i; i += m[0].length; ws(); if (src[i] === ',' || src[i] === '}' || i >= n) return m[0] === 'true' ? true : m[0] === 'false' ? false : null; i = sv; skipExpr(); return undefined; }
+      skipExpr(); return undefined;   // 함수 · 배열 · 식 등
+    }
+    function parseObj() {   // src[i] === '{'
+      var o = {}; i++;
+      for (;;) {
+        ws();
+        if (i >= n) return o;
+        if (src[i] === '}') { i++; return o; }
+        if (src[i] === ',') { i++; continue; }
+        if (src[i] === '.' && src.substr(i, 3) === '...') { i += 3; skipExpr(); continue; }
+        var key;
+        if (src[i] === '"' || src[i] === "'") key = readStr();
+        else if (src[i] === '[') { skipBalanced(); key = null; }
+        else { var m = /^[A-Za-z_$][\w$]*|^\d+/.exec(src.slice(i, i + 80)); if (!m) { i++; continue; } key = m[0]; i += key.length; }
+        ws();
+        if (src[i] === ':') { i++; var v = parseValue(); if (key !== null && v !== undefined) o[key] = v; ws(); }
+        else if (src[i] === '(') { skipBalanced(); ws(); if (src[i] === '{') skipBalanced(); }   // 메서드 onHit(...) { ... }
+        /* 그 밖(축약 속성 등)은 무시 */
+      }
+    }
+    // "export const Moves ... = {" 같은 첫 객체 리터럴을 찾는다
+    var m0 = /export\s+const\s+\w+[^=]*=\s*\{/.exec(src);
+    if (!m0) throw new Error('표를 못 찾음');
+    i = m0.index + m0[0].length - 1;
+    return parseObj();
+  }
+
+  /* ---------- Showdown 항목 → 우리가 쓰는 덮어쓰기 값 ---------- */
+  function moveOverride(e) {
+    var o = {};
+    if (typeof e.basePower === 'number') o.pw = e.basePower;
+    if (typeof e.accuracy === 'number') o.ac = e.accuracy; else if (e.accuracy === true) o.ac = 0;
+    if (typeof e.pp === 'number') o.pp = e.pp;
+    if (typeof e.priority === 'number') o.pr = e.priority;
+    if (typeof e.critRatio === 'number') o.cr = Math.max(0, e.critRatio - 1);
+    if (typeof e.type === 'string') o.ty = e.type.toLowerCase();
+    if (typeof e.category === 'string') o.cat = e.category.toLowerCase();
+    if (e.secondary === null) { o.sc = 0; }
+    else if (e.secondary && typeof e.secondary === 'object') {
+      if (typeof e.secondary.chance === 'number') {
+        o.sc = e.secondary.chance;
+        o.sk = e.secondary.volatileStatus === 'flinch' ? 'flinch' : e.secondary.status ? 'ail' : 'stat';
+      }
+    }
+    return Object.keys(o).length ? o : null;
+  }
+  function build(movesSrc, abSrc) {
+    var moves = {}, ab = {}, nm = 0, na = 0;
+    if (movesSrc) {
+      var T = parseTable(movesSrc);
+      Object.keys(T).forEach(function (id) {
+        var e = T[id]; if (!e || typeof e !== 'object') return;
+        if (e.inherit !== true) return;   // 본편에 이미 있는 기술의 수정분만 (포챔스에 새로 생긴 기술은 PokeAPI에 없어 대상 아님)
+        var o = moveOverride(e); if (o) { moves[id] = o; nm++; }
+      });
+    }
+    if (abSrc) {
+      var A = parseTable(abSrc);
+      Object.keys(A).forEach(function (id) { var e = A[id]; if (e && typeof e === 'object' && e.inherit === true) { ab[id] = 1; na++; } });
+    }
+    return { moves: moves, abilities: ab, nm: nm, na: na };
+  }
+
+  // 포챔스 mod 의 learnsets.ts → { 포켓몬id: '기술id,…' }  (learnset 을 통째로 적어 둔 포켓몬만. 안 적힌 포켓몬은 본편 목록 그대로)
+  function buildLearn(src) {
+    var out = {}, cnt = 0, T = parseTable(src);
+    Object.keys(T).forEach(function (id) {
+      var e = T[id]; if (!e || typeof e !== 'object' || !e.learnset || typeof e.learnset !== 'object') return;
+      var ids = Object.keys(e.learnset).filter(function (k) { var v = e.learnset[k]; return !Array.isArray(v) || v.length; });
+      if (ids.length >= 4) { out[id] = ids.join(','); cnt++; }
+    });
+    return cnt >= 50 ? out : null;   // 이상하게 적게 읽혔으면 쓰지 않음(기술 목록이 망가지는 사고 방지)
+  }
+  var learnSets = {};   // 포켓몬id → { 기술id:1 } (메모리 캐시)
+  function learnOf(slug) {   // 이 포켓몬의 포챔스 기술 목록(없으면 null = 걸러내지 않음)
+    var L = st.learn; if (!L) return null;
+    var id = toID(slug), tries = [id, id.replace(/mega[xyz]?$/, '')];
+    for (var k = 0; k < tries.length; k++) {
+      var t = tries[k];
+      if (!t || !L[t]) continue;
+      if (!learnSets[t] || learnSets[t].__src !== L[t]) { var o = { __src: L[t] }; L[t].split(',').forEach(function (m) { o[m] = 1; }); learnSets[t] = o; }
+      return learnSets[t];
+    }
+    return null;
+  }
+  function canLearn(slug, moveSlug) { var s = learnOf(slug); return !s || s[toID(moveSlug)] === 1; }
+  function filterLearn(slug, list) {   // 기술 slug 배열에서 포챔스에서 못 배우는 기술(땅가르기·하품 등)을 뺀다
+    var s = learnOf(slug); if (!s || !list || !list.length) return list;
+    var r = list.filter(function (m) { return s[toID(m)] === 1; });
+    return r.length ? r : list;
+  }
+
+  /* ---------- 읽기 · 저장 ---------- */
+  /* ---------- '지금 랭킹이 따르는 게임' → Showdown mod 폴더 자동 찾기 ----------
+     랭킹 파일 이름(gen9championsvgc2026regmc …)에서 세대·시리즈·규정을 읽고, Showdown 저장소의 data/mods 폴더 목록을 보고
+     그 게임의 폴더를 알아서 고른다 (규정 전용 폴더 → 시리즈 폴더 → 세대+시리즈 폴더 → 이름이 비슷한 폴더 순).
+     · 시리즈 이름이 없는 본편(10세대 포함)은 Showdown 기본 데이터가 곧 그 게임이라 덮어쓸 패치가 없다 → 패치 없음.
+     · 어떤 폴더를 읽었는지 콘솔에서 window.__ccPatch.info().dirs 로 볼 수 있다. */
+  function liveInfo() {
+    var L = window.__CC_LIVE, d = L && (L.single || L.double), f = String((d && d.format) || '');
+    var m = /^gen(\d+)([a-z]*?)(?:bss|vgc|battlestadium)/.exec(f);
+    if (!m) return { gen: '9', series: 'champions', reg: '' };
+    var r = /reg([a-z0-9]+)$/i.exec(f);
+    return { gen: m[1], series: m[2] || '', reg: r ? r[1].toLowerCase() : '' };
+  }
+  function curMod() { var i = liveInfo(); return i.gen + ':' + i.series; }
+  var modDirsP = null, usedDirs = [];
+  function dirsFor(info) {
+    var key = info.gen + ':' + info.series + ':' + info.reg;
+    if (modDirsP && modDirsP.key === key) return modDirsP.p;
+    var s = info.series, g = 'gen' + info.gen + s, reg = info.reg;
+    var p = !s ? Promise.resolve([]) : fetch('https://api.github.com/repos/smogon/pokemon-showdown/contents/data/mods').then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function (list) {
+      var names = (list || []).map(function (x) { return String((x && x.name) || ''); }), out = [];
+      function add(n) { if (n && out.indexOf(n) < 0) out.push(n); }
+      if (reg) names.filter(function (n) { return (n.indexOf(s) === 0 || n.indexOf(g) === 0) && n.toLowerCase().slice(-reg.length) === reg; }).forEach(add);
+      if (names.indexOf(s) >= 0) add(s);
+      if (names.indexOf(g) >= 0) add(g);
+      if (!out.length) names.filter(function (n) { return n.indexOf(s) === 0 || n.indexOf(g) === 0; }).sort(function (x, y) { return x.length - y.length || (x < y ? -1 : 1); }).forEach(add);
+      return out;
+    }).catch(function () { return [s, g].filter(function (n) { return /^[a-z0-9]+$/.test(n); }); });   // 목록을 못 읽으면 흔한 이름으로 추측
+    modDirsP = { key: key, p: p }; return p;
+  }
+  function getModFile(dirs, file) {   // 앞 폴더부터 차례로 시도
+    var i = 0;
+    return (function next() {
+      if (i >= dirs.length) return Promise.reject(new Error('mod 폴더에 ' + file + ' 없음'));
+      var d = dirs[i++];
+      return fetchText(RAW + d + '/' + file).then(function (t) { if (usedDirs.indexOf(d) < 0) usedDirs.push(d); return t; }, next);
+    })();
+  }
+  function isChamps() { return liveInfo().series === 'champions'; }   // 내장 표(CC_PATCH_*)는 포챔스 값이라 포챔스일 때만 쓴다
+  function fetchText(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); });
+  }
+  function loadCache() {
+    try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.moves && c.mod === curMod()) { st.mod = c.mod; st.moves = c.moves; st.abilities = c.abilities || {}; st.learn = c.learn || null; st.at = c.at || 0; st.ok = true; return true; } } catch (e) {}
+    return false;
+  }
+  // 깃허브 액션이 만들어 둔 data/game-data.json 의 패치를 먼저 깔아 둔다 (브라우저가 Showdown 을 직접 못 읽는 환경 · 새 게임 직후에도 동작).
+  // 이어서 실시간 Showdown 읽기가 성공하면 그 값이 덮어쓴다(항상 최신 우선).
+  function gdSeed(mod) {
+    if (!window.__ccGameData) return Promise.resolve();
+    return window.__ccGameData().then(function (gd) {
+      if (!gd || gd.mod !== mod || !gd.patch) return;
+      var p = gd.patch;
+      if (!Object.keys(p.moves || {}).length && !Object.keys(p.abilities || {}).length && !p.learn) return;
+      learnSets = {};
+      st = { mod: mod, moves: p.moves || {}, abilities: p.abilities || {}, learn: p.learn || null, at: st.mod === mod && st.at ? st.at : Date.now(), ok: true, gd: gd.updated || '' };
+      try { if (window.__ccPatchChanged) window.__ccPatchChanged(); } catch (e) {}
+    }).catch(function () {});
+  }
+  function refresh() {
+    if (refreshP) return refreshP;
+    var mod = curMod(), info = liveInfo();
+    refreshP = gdSeed(mod).then(function () { return dirsFor(info); }).then(function (dirs) {
+      usedDirs = [];
+      if (!dirs.length) {   // 이 게임은 덮어쓸 mod 가 없다(본편 등) → 패치 없이 원본 그대로
+        learnSets = {}; st = { mod: mod, moves: {}, abilities: {}, learn: null, at: Date.now(), ok: true };
+        try { localStorage.setItem(LS, JSON.stringify({ mod: mod, moves: {}, abilities: {}, learn: null, at: st.at })); } catch (e) {}
+        try { if (window.__ccPatchChanged) window.__ccPatchChanged(); } catch (e) {}
+        return true;
+      }
+      return Promise.all([
+        getModFile(dirs, 'moves.ts').catch(function () { return ''; }),
+        getModFile(dirs, 'abilities.ts').catch(function () { return ''; }),
+        getModFile(dirs, 'learnsets.ts').catch(function () { return ''; })
+      ]).then(function (r) {
+        if (!r[0] && !r[1] && !r[2]) throw new Error('Showdown mod 파일을 하나도 못 읽음 (폴더: ' + dirs.join(', ') + ')');
+        var b = r[0] ? build(r[0], r[1]) : { moves: {}, abilities: r[1] ? build('', r[1]).abilities : {}, nm: 0 }, lr = null;
+        try { lr = r[2] ? buildLearn(r[2]) : null; } catch (e) { console.warn('기술 목록(learnsets) 해석 실패:', e && e.message || e); }
+        learnSets = {};
+        var keep = st.mod === mod;   // 일부 파일만 못 읽었으면 그 부분은 방금 깔아 둔 값(깃허브 데이터 · 이전 캐시)을 그대로 쓴다
+        st = { mod: mod, moves: r[0] ? b.moves : ((keep && st.moves) || {}), abilities: r[1] ? b.abilities : ((keep && st.abilities) || {}), learn: lr || (keep ? st.learn : null), at: Date.now(), ok: true };
+        try { localStorage.setItem(LS, JSON.stringify({ mod: mod, moves: b.moves, abilities: b.abilities, learn: st.learn, at: st.at })); } catch (e) {}
+        try { if (window.__ccPatchChanged) window.__ccPatchChanged(); } catch (e) {}
+        return true;
+      });
+    }).then(function (v) { refreshP = null; return v; }, function (e) { console.warn('패치 파일 읽기 실패(내장 표로 대체):', e && e.message || e); refreshP = null; return false; });
+    return refreshP;
+  }
+
+  function ready() {   // 기술 목록을 그리기 전에 한 번 기다린다(캐시가 있으면 즉시, 없으면 최대 5초)
+    if (readyP) return readyP;
+    var had = loadCache();
+    var fresh = had && (Date.now() - st.at < RECHECK) && (st.learn || !isChamps());   // 포챔스인데 기술 목록이 비어 있으면 캐시가 신선해도 다시 읽는다
+    if (fresh) readyP = Promise.resolve();
+    else if (had) { refresh(); readyP = Promise.resolve(); }   // 오래된 캐시는 일단 쓰고 뒤에서 갱신
+    else readyP = Promise.race([refresh(), new Promise(function (res) { setTimeout(res, WAIT_MS); })]).then(function () {});
+    return readyP;
+  }
+
+  /* ---------- 조회 · 적용 ---------- */
+  function ovr(slug) {   // 최종 덮어쓰기 값 (내장 표 위에 실시간 값)
+    var a = isChamps() ? CC_PATCH_MOVES[slug] : null, b = st.moves && st.moves[toID(slug)];
+    if (!a && !b) return null;
+    var o = {}; [a, b].forEach(function (x) { if (x) Object.keys(x).forEach(function (k) { o[k] = x[k]; }); });
+    return o;
+  }
+  function tyKo(t) { return TY_KO[t] || t; }
+  // 계산기용 [한글, 타입, 분류, 위력, 명중, 급소, 우선도] → 패치 반영본(원본은 건드리지 않음)
+  function moveArr(slug, v) {
+    var o = ovr(slug); if (!o || !v) return v;
+    var r = v.slice();
+    if (o.ty) r[1] = o.ty;
+    if (o.cat) r[2] = o.cat;
+    if (o.pw !== undefined && (+v[3] > 0 || o.pw > 0)) r[3] = o.pw;
+    if (o.ac !== undefined) r[4] = o.ac;
+    if (o.cr !== undefined) r[5] = o.cr;
+    if (o.pr !== undefined) r[6] = o.pr;
+    r.patched = true; return r;
+  }
+  // PokeAPI 기술 객체(3번 탭)에 패치를 입히고, 바뀐 항목을 ['위력 70→80', ...] 로 돌려준다
+  function applyApiMove(slug, m) {
+    var o = ovr(slug), diff = []; if (!o || !m) return diff;
+    var me = m.meta = m.meta || {};
+    if (o.ty && m.type && m.type.name !== o.ty) { diff.push('타입 ' + tyKo(m.type.name) + '→' + tyKo(o.ty)); m.type = { name: o.ty }; }
+    if (o.cat && m.damage_class && m.damage_class.name !== o.cat) { diff.push('분류 ' + (CAT_KO[m.damage_class.name] || m.damage_class.name) + '→' + (CAT_KO[o.cat] || o.cat)); m.damage_class = { name: o.cat }; }
+    if (o.pw !== undefined && (+m.power || 0) !== o.pw && (+m.power > 0 || o.pw > 0)) { diff.push('위력 ' + (m.power || '변동') + '→' + o.pw); m.power = o.pw; }
+    if (o.ac !== undefined && (+m.accuracy || 0) !== o.ac) { diff.push('명중 ' + (m.accuracy ? m.accuracy + '%' : '필중') + '→' + (o.ac ? o.ac + '%' : '필중')); m.accuracy = o.ac || null; }
+    if (o.pp !== undefined && (+m.pp || 0) !== o.pp) { diff.push('PP ' + (m.pp || '—') + '→' + o.pp); m.pp = o.pp; }
+    if (o.pr !== undefined && (+m.priority || 0) !== o.pr) { diff.push('우선도 ' + (m.priority || 0) + '→' + o.pr); m.priority = o.pr; }
+    if (o.cr !== undefined && (+me.crit_rate || 0) !== o.cr) { diff.push('급소 +' + (me.crit_rate || 0) + '→+' + o.cr); me.crit_rate = o.cr; }
+    if (o.sc !== undefined) {
+      var k = o.sk || (me.flinch_chance > 0 ? 'flinch' : me.ailment_chance > 0 ? 'ail' : me.stat_chance > 0 ? 'stat' : ''),
+        field = k === 'flinch' ? 'flinch_chance' : k === 'ail' ? 'ailment_chance' : k === 'stat' ? 'stat_chance' : '';
+      var old = field ? +me[field] || 0 : +m.effect_chance || 0;
+      if (old !== o.sc) {
+        diff.push((k === 'flinch' ? '풀죽음 ' : '추가효과 ') + (old || 0) + '→' + o.sc + '%');
+        if (field) me[field] = o.sc;
+        if (m.effect_chance) m.effect_chance = o.sc;
+      }
+    }
+    return diff;
+  }
+  function moveDiff(slug, baseApi) { var c = JSON.parse(JSON.stringify(baseApi)); return applyApiMove(slug, c); }
+  // 특성: 직접 쓴 한글 설명(있으면) / 실시간 수정분에 이름이 있으면 '효과가 바뀐 특성' 표시
+  function abText(slug) { return isChamps() ? (CC_PATCH_AB[slug] || null) : null; }
+  function abChanged(slug) { return !!((isChamps() && CC_PATCH_AB[slug]) || (st.abilities && st.abilities[toID(slug)])); }
+  function abNote(slug) { return abChanged(slug) && !(isChamps() && CC_PATCH_AB[slug]) ? '⚠ 포챔스에서 효과가 바뀐 특성이에요. 위 설명은 본편 기준이라 다를 수 있어요.' : ''; }
+  // 랭킹 기술 칩 색: 이름(영문)→타입약어 표에 패치된 타입을 반영
+  var ABBR = { normal: 'nor', fire: 'fir', water: 'wat', electric: 'ele', grass: 'gra', ice: 'ice', fighting: 'fig', poison: 'poi', ground: 'gro', flying: 'fly', psychic: 'psy', bug: 'bug', rock: 'roc', ghost: 'gho', dragon: 'dra', dark: 'dar', steel: 'ste', fairy: 'fai' };
+  function fixMvType(tbl) {
+    if (!tbl) return;
+    var byId = {}; if (isChamps()) Object.keys(CC_PATCH_MOVES).forEach(function (s) { if (CC_PATCH_MOVES[s].ty) byId[toID(s)] = CC_PATCH_MOVES[s].ty; });
+    if (st.moves) Object.keys(st.moves).forEach(function (id) { if (st.moves[id].ty) byId[id] = st.moves[id].ty; });
+    Object.keys(tbl).forEach(function (name) { var t = byId[toID(name)]; if (t && ABBR[t]) tbl[name] = ABBR[t]; });
+  }
+
+  function onGame() {   // 랭킹이 다른 게임(mod)으로 갈아탔으면 그 게임의 패치 파일로 다시 읽는다
+    if (st.mod && st.mod !== curMod()) { st = { mod: '', moves: null, abilities: null, learn: null, at: 0, ok: false }; learnSets = {}; modDirsP = null; readyP = null; refreshP = null; try { localStorage.removeItem(LS); } catch (e) {} ready(); }
+  }
+  window.__ccPatch = {
+    onGame: onGame, ready: ready, refresh: refresh, moveArr: moveArr, applyApiMove: applyApiMove, moveDiff: moveDiff,
+    abText: abText, abChanged: abChanged, abNote: abNote, fixMvType: fixMvType, ovr: ovr, canLearn: canLearn, filterLearn: filterLearn,
+    info: function () { return { game: liveInfo(), dirs: usedDirs.slice(), mod: st.mod || curMod(), live: st.ok, at: st.at, moves: st.moves ? Object.keys(st.moves).length : 0, abilities: st.abilities ? Object.keys(st.abilities).length : 0, learnSpecies: st.learn ? Object.keys(st.learn).length : 0, baked: Object.keys(CC_PATCH_MOVES).length }; },
+    _build: build, _parse: parseTable, _buildLearn: buildLearn
+  };
+  // 페이지가 열릴 때 미리 한 번 읽어 둔다 (랭킹 데이터가 먼저 자리잡도록 살짝 뒤에)
+  setTimeout(function () { try { ready(); } catch (e) {} }, 1500);
+})();
+
+</script>
+<script>
 /* 랭킹 줄을 누르면 "대전하기" 버튼이 뜸 (3번 탭 카드와 동일하게 한 번에 하나만) */
 (function () {
     var box = document.getElementById('rkList'); if (!box) return;
@@ -17937,6 +18372,7 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
             Object.keys(__ccl.mvKo || {}).forEach(function (k) { MV_KO[k] = __ccl.mvKo[k]; });
             Object.keys(__ccl.mvType || {}).forEach(function (k) { MV_T[k] = __ccl.mvType[k]; });
         }
+        try { if (window.__ccPatch) window.__ccPatch.fixMvType(MV_T); } catch (e) {}   // 포챔스에서 타입이 바뀐 기술 반영
         function mvHtml(e) {
             var mv = (curMode === 'single' ? MV_S : MV_D)[e.slug || ('d' + e.dex + (e.flag || ''))];
             if (!mv) return '<div class="cc-moves"></div>';
@@ -18061,6 +18497,7 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
             $('ccRankMode_double').className = m === 'double' ? BTN_ON : BTN_OFF;
             try { ['single', 'double'].forEach(function (k) { var sp = $('ccRankMode_' + k).querySelector('span'); if (sp) sp.textContent = '전체 ' + lists[k].length; }); } catch (e) {}
             $('ccRankInfo').textContent = '총 ' + list.length + '종 · 사용률 = ' + M.info;
+            try { if (window.__ccPaintStatus) window.__ccPaintStatus(); } catch (e) {}
             if ($('ccRankDescMode')) $('ccRankDescMode').textContent = M.label;
             if ($('ccRankDescFmt')) $('ccRankDescFmt').textContent = M.fmt;
             if ($('ccRankDescLink')) $('ccRankDescLink').href = M.url;
@@ -18333,8 +18770,21 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
     var AB_DESC_FIX = {"good-as-gold": "황금의 몸이 상대의 변화 기술을 막는다. (자신이 쓴 기술이나 범위 기술은 막지 않는다)", "vessel-of-ruin": "재앙의 힘으로 자신을 뺀 모든 포켓몬의 특수공격을 떨어뜨린다.", "sword-of-ruin": "재앙의 힘으로 자신을 뺀 모든 포켓몬의 방어를 떨어뜨린다.", "tablets-of-ruin": "재앙의 힘으로 자신을 뺀 모든 포켓몬의 공격을 떨어뜨린다.", "beads-of-ruin": "재앙의 힘으로 자신을 뺀 모든 포켓몬의 특수방어를 떨어뜨린다.", "orichalcum-pulse": "등장하면 날씨를 쾌청으로 만든다. 날씨가 쾌청일 때 공격이 올라간다.", "hadron-engine": "등장하면 일렉트릭필드를 만든다. 일렉트릭필드일 때 특수공격이 올라간다.", "opportunist": "상대의 능력이 올라가면 자신도 같은 만큼 능력을 올린다.", "cud-chew": "나무열매를 먹으면 다음 턴이 끝날 때 한 번 더 먹는다.", "sharpness": "베어 가르는 기술의 위력이 올라간다.", "supreme-overlord": "등장했을 때 쓰러진 아군의 수가 많을수록 공격과 특수공격이 올라간다.", "costar": "등장하면 아군의 능력 변화를 복사한다.", "toxic-debris": "물리 공격을 받으면 상대 쪽 필드에 독압정을 뿌린다.", "armor-tail": "상대가 선제 기술을 쓰지 못하게 한다. (자신과 아군 모두 지킨다)", "earth-eater": "땅 타입 기술을 받으면 데미지를 입지 않고 HP를 회복한다.", "mycelium-might": "변화 기술을 쓸 때 늦게 움직이지만, 상대 특성의 영향을 받지 않는다.", "hospitality": "등장하면 아군의 HP를 조금 회복시킨다.", "minds-eye": "노말·격투 기술이 고스트 타입에게 맞는다. 명중률이 떨어지지 않고, 상대의 회피율 상승도 무시한다.", "embody-aspect-teal": "등장하면 가면의 힘으로 스피드가 올라간다.", "embody-aspect-wellspring": "등장하면 가면의 힘으로 특수방어가 올라간다.", "embody-aspect-hearthflame": "등장하면 가면의 힘으로 공격이 올라간다.", "embody-aspect-cornerstone": "등장하면 가면의 힘으로 방어가 올라간다.", "tera-shift": "등장하면 테라스탈폼으로 변신한다.", "tera-shell": "HP가 가득 차 있으면 받는 기술의 효과가 항상 별로가 된다.", "teraform-zero": "스텔라폼이 되면 날씨와 필드의 효과를 모두 없앤다.", "poison-puppeteer": "자신의 기술로 독 상태가 된 상대는 혼란 상태도 된다.", "lingering-aroma": "접촉 기술로 공격해 온 상대의 특성을 잔향으로 바꿔 버린다.", "seed-sower": "공격을 받으면 그래스필드를 만든다.", "thermal-exchange": "불꽃 타입 기술을 받으면 공격이 올라간다. 화상에 걸리지 않는다.", "anger-shell": "HP가 절반 이하가 되면 공격·특수공격·스피드가 올라가고 방어·특수방어가 떨어진다.", "purifying-salt": "상태이상에 걸리지 않는다. 고스트 타입 기술로 받는 데미지가 반감된다.", "well-baked-body": "불꽃 타입 기술을 받아도 데미지를 입지 않고 방어가 크게 올라간다.", "wind-rider": "순풍이 불거나 바람 기술을 받으면 공격이 올라간다. 바람 기술로는 데미지를 입지 않는다.", "guard-dog": "위협에 공격이 오히려 올라간다. 기술이나 도구로 강제로 교체되지 않는다.", "rocky-payload": "바위 타입 기술의 위력이 올라간다.", "wind-power": "바람 기술을 받으면 충전 상태가 된다.", "zero-to-hero": "교체되어 들어갔다 나오면 마이티폼으로 변신한다.", "commander": "등장했을 때 같은 편에 어지리더가 있으면 그 입속으로 들어가 지휘한다.", "electromorphosis": "데미지를 받으면 충전 상태가 된다.", "protosynthesis": "날씨가 쾌청이거나 부스트에너지를 지니고 있으면 가장 높은 능력이 올라간다.", "quark-drive": "일렉트릭필드이거나 부스트에너지를 지니고 있으면 가장 높은 능력이 올라간다.", "supersweet-syrup": "처음 등장하면 상대의 회피율을 떨어뜨린다. (한 번만)", "toxic-chain": "기술로 공격하면 일정 확률로 상대를 맹독 상태로 만든다.", "unseen-fist": "접촉 기술이면 막기·방어 효과를 무시하고 상대에게 닿는다.", "dauntless-shield": "등장하면 방어가 올라간다.", "intrepid-sword": "등장하면 공격이 올라간다.", "libero": "기술을 쓰면 그 기술과 같은 타입으로 변한다.", "cotton-down": "공격을 받으면 자신을 뺀 모든 포켓몬의 스피드를 떨어뜨린다.", "ripen": "나무열매의 효과가 2배가 된다.", "curious-medicine": "등장하면 아군의 능력 변화를 원래대로 되돌린다.", "ice-face": "물리 공격을 한 번 막아 주는 얼음 머리를 가졌다. 얼음 머리가 깨지면 날씨가 싸라기눈·설경일 때 다시 돌아온다.", "power-spot": "옆에 있는 아군의 기술 위력이 올라간다.", "mirror-armor": "상대에게서 능력이 떨어지는 효과를 받으면 그대로 되돌려 준다.", "gulp-missile": "파도타기나 다이빙을 쓰면 먹이를 문다. 공격을 받으면 그 먹이를 쏴서 반격한다.", "stalwart": "상대의 끌어들이는 효과(분노가루 등)의 영향을 받지 않는다.", "propeller-tail": "상대의 끌어들이는 효과(분노가루 등)의 영향을 받지 않는다.", "steam-engine": "불꽃·물 타입 기술을 받으면 스피드가 크게 올라간다.", "punk-rock": "소리 기술의 위력이 올라가고, 소리 기술로 받는 데미지가 줄어든다.", "sand-spit": "공격을 받으면 모래바람을 일으킨다.", "ice-scales": "특수 공격으로 받는 데미지가 반감된다.", "mimicry": "필드의 상태에 따라 자신의 타입이 변한다.", "screen-cleaner": "등장하면 양쪽 필드의 리플렉터·빛의장막·오로라베일을 없앤다.", "neutralizing-gas": "이 포켓몬이 필드에 있는 동안 모든 포켓몬의 특성이 효과를 잃는다.", "pastel-veil": "자신과 아군이 독 상태가 되지 않는다.", "hunger-switch": "턴이 끝날 때마다 배부른 모습과 배고픈 모습으로 번갈아 변한다.", "quick-draw": "가끔 먼저 행동할 수 있다.", "perish-body": "접촉 기술을 받으면 상대와 자신 모두 3턴 후에 쓰러진다.", "wandering-spirit": "접촉 기술을 받으면 상대와 서로의 특성을 바꾼다.", "gorilla-tactics": "공격이 올라가지만 같은 기술만 쓸 수 있게 된다.", "transistor": "전기 타입 기술의 위력이 올라간다.", "dragons-maw": "드래곤 타입 기술의 위력이 올라간다.", "chilling-neigh": "상대를 쓰러뜨리면 공격이 올라간다.", "grim-neigh": "상대를 쓰러뜨리면 특수공격이 올라간다.", "as-one-glastrier": "백마 버드렉스의 두 가지 특성 ‘긴장감’과 ‘백마의울음’을 함께 가진다.", "as-one-spectrier": "흑마 버드렉스의 두 가지 특성 ‘긴장감’과 ‘흑마의울음’을 함께 가진다.", "dragonize": "노말 타입 기술이 드래곤 타입이 되고 위력이 올라간다.", "mega-sol": "날씨와 상관없이 항상 쾌청 상태인 것처럼 기술을 쓴다.", "spicy-spray": "공격을 받으면 상대를 화상 상태로 만든다.", "piercing-drill": "접촉 기술이 막기·방어 효과를 뚫고 들어간다. (데미지는 줄어든다)", "aura-guard": "접촉 기술로 입는 데미지가 반감된다.", "eelevate": "공중에 떠올라 땅타입 기술과 압정뿌리기·독압정·끈적끈적네트의 영향을 받지 않는다. 기술로 상대를 쓰러뜨리면 가장 높은 능력이 1단계 올라간다.", "fire-mane": "불꽃타입 기술의 위력이 1.5배가 된다.", "steely-spirit": "자신과 아군이 쓰는 강철타입 기술의 위력이 올라간다.", "ball-fetch": "지닌 도구가 없으면 처음으로 실패한 몬스터볼을 주워 온다. (대전에서는 효과가 없다)"};
     function abFixKo(sl, ko) { return window.__ccAbKoFix ? window.__ccAbKoFix(sl, ko) : (ko || sl); }
     function abMsgHtml(t) { return '<div class="px-3 py-2 text-xs text-gray-500 text-center">' + t + '</div>'; }
+    // 포챔스에서 바뀐 특성: 직접 적은 한글 설명으로 바꾸거나, 실시간 패치에 이름이 있으면 '본편 기준 설명일 수 있음' 안내를 덧붙인다 (화면 메모리에서만, 저장분은 원본 유지)
+    var abBase = {};
+    function abApplyPatch() {
+        var P = window.__ccPatch; if (!P || !abIdx) return;
+        Object.keys(abIdx).forEach(function (k) {
+            var e = abIdx[k]; if (!e) return;
+            if (abBase[k] === undefined) abBase[k] = e[1] || '';
+            var t = P.abText(k), n = P.abNote(k);
+            e[1] = t ? t : (n ? (abBase[k] ? abBase[k] + ' ' : '') + n : abBase[k]);
+        });
+    }
+    var __abPrevChanged = window.__ccPatchChanged;
+    window.__ccPatchChanged = function () { try { abApplyPatch(); } catch (e) {} try { if (__abPrevChanged) __abPrevChanged(); } catch (e) {} };
     function abLoad() {
-        if (abIdx && spMap) return Promise.resolve();
+        if (abIdx && spMap) { abApplyPatch(); return Promise.resolve(); }
         if (abPromise) return abPromise;
         try { var c = JSON.parse(localStorage.getItem(AB_LS) || 'null'); if (c && Object.keys(c).length > 200) { Object.keys(c).forEach(function (k) { if (c[k] && c[k][0] !== undefined) c[k][0] = abFixKo(k, c[k][0]); }); abIdx = c; } } catch (e) {}
         try { var sp = localStorage.getItem(SP_LS); if (sp) { spMap = {}; sp.split(',').forEach(function (x) { var k = x.split(':'); spMap[k[0]] = +k[1]; }); } } catch (e) {}
@@ -18370,9 +18820,48 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
                 if (Object.keys(idx).length >= 250) { try { localStorage.setItem(AB_LS, JSON.stringify(idx)); } catch (e) {} }
             });
         }));
-        abPromise = Promise.all(tasks).then(function () { abPromise = null; }).catch(function (e) { abPromise = null; throw e; });
+        abPromise = Promise.all(tasks).then(function () { abPromise = null; try { rsMerge(); } catch (e) { console.warn('로스터 병합 실패', e); } abApplyPatch(); }).catch(function (e) { abPromise = null; throw e; });
         return abPromise;
     }
+    // ===== [자동 로스터] 새로 나온 메가 등을 특성 인덱스(abIdx)에 합쳐서, 이름 검색 · 특성 검색 · '가진 포켓몬'에 바로 뜨게 한다 =====
+    //  원본은 live-data 스크립트가 Showdown / PokeAPI 에서 받아 window.__CC_ROSTER 에 넣어 준다 (직접 적어 넣는 목록 아님).
+    //  브라우저에 저장되는 특성 캐시(AB_LS)는 건드리지 않고 메모리에서만 합친다 → 로스터가 바뀌면 지난 병합분을 걷어내고 깨끗하게 다시 합침.
+    //  이미 abIdx(PokeAPI)에 있는 포켓몬은 그대로 두고, 없는 것만 추가한다.
+    var RS_ID0 = 20000000, rsTokens = [], rsNewAb = {};
+    function rsMerge() {
+        var R = window.__CC_ROSTER; if (!abIdx || !R || !R.megas) return 0;
+        rsTokens.forEach(function (t) {
+            var e = abIdx[t.sl]; if (!e) return;
+            e[2] = String(e[2] || '').split(';').filter(function (x) { return x && x !== t.tok; }).join(';');
+        });
+        Object.keys(rsNewAb).forEach(function (sl) { if (abIdx[sl] && !abIdx[sl][2]) delete abIdx[sl]; });
+        rsTokens = []; rsNewAb = {};
+        var have = {}, added = 0;
+        Object.keys(abIdx).forEach(function (sl) { String(abIdx[sl][2] || '').split(';').forEach(function (t) { var f = t.split(','); if (f[1]) have[f[1]] = 1; }); });
+        R.megas.forEach(function (m, i) {
+            if (!m || !m.slug || have[m.slug] || !(m.ab && m.ab.length)) return;
+            var id = (m.id > 10000 && m.id < RS_ID0) ? m.id : RS_ID0 + i;
+            m.ab.forEach(function (a) {
+                var sl = a && a.s; if (!sl) return;
+                if (!abIdx[sl]) {
+                    var info = (R.abil && R.abil[sl]) || {};
+                    var ko = abFixKo(sl, info.ko || '');
+                    if (!ko || ko === sl) ko = info.en || abTitle(sl);
+                    abIdx[sl] = [ko, info.kd || ((!AB_DESC_FIX[sl] && info.sd) ? '(영문) ' + info.sd : ''), ''];
+                    rsNewAb[sl] = 1;
+                }
+                var tok = id + ',' + m.slug + ',' + (a.h ? 1 : 0);
+                abIdx[sl][2] = abIdx[sl][2] ? abIdx[sl][2] + ';' + tok : tok;
+                rsTokens.push({ sl: sl, tok: tok });
+            });
+            if (m.st && m.st.length === 6 && !stCache[m.slug]) stCache[m.slug] = m.st.slice();   // 종족값 칸이 '…'로 남지 않게
+            if (m.types && m.types.length && !tyCache[m.slug]) tyCache[m.slug] = m.types.map(ccCap);   // 타입 알약
+            added++;
+        });
+        pmFormsKey = -1; pmAbKey = -1;   // 폼 목록 / 특성→포켓몬 표를 다시 만들게
+        return added;
+    }
+    window.__ccRosterApply = function () { try { return rsMerge(); } catch (e) { console.warn('로스터 병합 실패', e); return 0; } };
     window.ccAbPreload = function () {
         /* 기술·특성 통합 검색: 둘 다 미리 불러온다 */
         mvLoad().catch(function () {}); spLoad().catch(function () {}); if (!abIdx || !spMap) abLoad().catch(function () {});
@@ -18763,8 +19252,8 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
         if (pmMoveCache[key] !== undefined) return pmMoveCache[key];
         if (!pmMovePending[key]) {
             pmMovePending[key] = 1;
-            var names = function (j) { return (j.moves || []).map(function (m) { return m.move.name; }); };
-            abJson(AB_API + 'pokemon/' + key).then(function (j) {
+            var names = function (j) { var l = (j.moves || []).map(function (m) { return m.move.name; }); return window.__ccPatch ? window.__ccPatch.filterLearn(j.name, l) : l; };
+            Promise.resolve(window.__ccPatch ? window.__ccPatch.ready().catch(function () {}) : 0).then(function () { return abJson(AB_API + 'pokemon/' + key); }).then(function (j) {
                 var l = names(j);
                 if (!l.length && e.dex && String(e.dex) !== String(key)) return abJson(AB_API + 'pokemon/' + e.dex).then(names);   // 메가진화 등은 원래 포켓몬 기술로
                 return l;
@@ -19525,13 +20014,31 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
         andHideDd();
         window.__ccBackReset('mv'); window.__ccBackReset('ab');   // 두 화면 비우기 (검색창 글자도 같이 비워지므로 아래에서 다시 채움)
         window.__ccAndEntry = null; window.__ccAndSlugs = null; window.__ccAndKinds = null; window.__ccAndMixed = false; window.__ccAndSel = -1; window.__ccAndOr = false; window.__ccAndGrpStart = null; window.__ccAllMon = false;
-        andSetInputs(what === 'mon' ? '모든 포켓몬' : what === 'skill' ? '모든 기술' : '모든 특성');
+        andSetInputs(what === 'mon' ? '모든 포켓몬' : what === 'mega' ? '메가 포켓몬' : what === 'skill' ? '모든 기술' : '모든 특성');
         resetShinyRoll();
         abEn = false; abOnlyRank = false; abPage = 0;
         var loading = '<div class="text-gray-500 text-center py-10 text-xs">불러오는 중…</div>';
-        var fail = function () { if (my !== andTok) return; var b = $id(what === 'mon' ? 'ccSkillResultsBox' : 'ccMvResultsBox'); if (b) b.innerHTML = '<div class="text-gray-500 text-center py-10 text-xs">불러오지 못했어요 (인터넷 연결을 확인해 주세요)</div>'; };
+        var fail = function () { if (my !== andTok) return; var b = $id((what === 'mon' || what === 'mega') ? 'ccSkillResultsBox' : 'ccMvResultsBox'); if (b) b.innerHTML = '<div class="text-gray-500 text-center py-10 text-xs">불러오지 못했어요 (인터넷 연결을 확인해 주세요)</div>'; };
         var koSort = function (nameOf) { return function (a, b) { var ha = /[가-힣]/.test(nameOf(a)), hb = /[가-힣]/.test(nameOf(b)); if (ha !== hb) return ha ? -1 : 1; return nameOf(a).localeCompare(nameOf(b), 'ko'); }; };
         var head = function (t) { return '<div class="bg-poke-inner border border-gray-800 rounded-xl p-4 text-xs text-gray-300">' + t + '</div>'; };
+        if (what === 'mega') {   // "메가" / "메가 포켓몬" : 메가 폼만 (자동 로스터로 새로 생긴 메가 포함) 도감 번호 순
+            abKind = 'ab'; abCur = '__and';
+            window.ccSkillSub('ab');
+            var bxm = $id('ccSkillResultsBox'), ixm = $id('ccSkillInfoBox');
+            if (ixm) ixm.innerHTML = ''; if (bxm) { bxm.style.minHeight = ''; bxm.innerHTML = loading; }
+            Promise.all([spLoad().catch(function () {}), abIdx ? 0 : abLoad().catch(function () {})]).then(function () {
+                if (my !== andTok) return;
+                try { if (window.__ccRosterApply) window.__ccRosterApply(); } catch (e) {}   // 로스터가 늦게 도착했어도 바로 합쳐서 보여준다
+                var seenM = {}, mg = pmFormList().filter(function (e) { return /(^|-)mega(-|$)/.test(e.slug) && !seenM[e.slug] && (seenM[e.slug] = 1); });
+                mg.sort(function (p, q) { return ((p.dex || 0) - (q.dex || 0)) || (p.slug < q.slug ? -1 : 1); });
+                if (!mg.length) { if (bxm) bxm.innerHTML = '<div class="text-gray-500 text-center py-10 text-xs">메가 포켓몬 목록을 아직 못 불러왔어요. 잠시 뒤 다시 시도해 주세요.</div>'; return; }
+                window.__ccAllMon = true; window.__ccSortable = true;
+                window.__ccAndEntry = ['메가 포켓몬', '메가 폼 ' + mg.length + '종을 도감 번호 순서대로 보여줘요. (챔피언스 신규 메가 자동 포함)', mg.map(function (p) { return p.id + ',' + p.slug + ',0'; }).join(';'), 0, []];
+                abKind = 'ab'; abCur = '__and';
+                renderAbility();
+            }).catch(fail);
+            return;
+        }
         if (what === 'mon') {
             abKind = 'ab'; abCur = '__and';
             window.ccSkillSub('ab');
@@ -19751,6 +20258,35 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
             return (ccHidAll = out);
         });
     }
+    // 전용기 검색: SIG_CORE 는 "후보"일 뿐이다. 후보마다 sgIsSig(그 기술을 배우는 포켓몬이 전부 같은 진화 계열인가)로 확인해서
+    // 폴터가이스트처럼 여러 계열이 쓰는 기술은 걸러낸다. (확인이 끝난 결과는 저장해 두었다가 다음엔 바로 보여준다)
+    var ccSigAll = null, CC_SIG_LS = 'cc_sig_verified_v1';
+    function ccSigLoad() {
+        if (ccSigAll) return Promise.resolve(ccSigAll);
+        var seen = {}, cand = SIG_CORE.filter(function (sl) { if (!mvIdx || !mvIdx[sl] || seen[sl]) return false; seen[sl] = 1; return true; });
+        try {
+            var sv = JSON.parse(localStorage.getItem(CC_SIG_LS) || 'null');
+            if (sv && sv.n === cand.length && sv.keys && sv.keys.length) { sv.keys.forEach(function (sl) { sgSig[sl] = true; }); return Promise.resolve(ccSigAll = sv.keys.filter(function (sl) { return mvIdx[sl]; }).sort(function (a, c) { return mvIdx[a][0].localeCompare(mvIdx[c][0], 'ko'); })); }
+        } catch (e) {}
+        return spLoad().catch(function () {}).then(function () {
+            var ok = {}, unknown = [];
+            function check(list) {
+                return abPool(list, 6, function (sl) {
+                    return sgIsSig(sl).then(function (v) { if (v === true) ok[sl] = 1; else if (v === null) unknown.push(sl); });
+                });
+            }
+            return check(cand).then(function () {
+                if (!unknown.length) return;
+                var again = unknown.slice(); unknown = [];   // 못 불러온 것만 한 번 더
+                return check(again);
+            }).then(function () {
+                var keys = cand.filter(function (sl) { return ok[sl]; }).sort(function (a, c) { return mvIdx[a][0].localeCompare(mvIdx[c][0], 'ko'); });
+                if (!keys.length) throw new Error('nodata');   // 인터넷이 안 되면 틀린 목록을 보여주느니 "불러오지 못했어요"로 안내
+                if (!unknown.length) { try { localStorage.setItem(CC_SIG_LS, JSON.stringify({ n: cand.length, keys: keys })); } catch (e) {} }
+                return (ccSigAll = keys);
+            });
+        });
+    }
     function ccKwBundle(val) {
         var t = String(val || '').replace(/\s+/g, '').toLowerCase(); if (!t) return null;
         var kw = null;
@@ -19759,9 +20295,7 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
         var b = { kind: kw.kind, title: kw.title, label: kw.label, info: kw.info, hid: kw.hid || 0, keys: [] };
         if (kw.id === 'sig') {
             if (!mvIdx) return null;
-            var seen = {};
-            b.keys = SIG_CORE.filter(function (sl) { if (!mvIdx[sl] || seen[sl]) return false; seen[sl] = 1; return true; })
-                .sort(function (a, c) { return mvIdx[a][0].localeCompare(mvIdx[c][0], 'ko'); });
+            b.load = ccSigLoad;   // 손으로 적은 후보 목록을 그대로 믿지 않고, 실제로 그 기술을 배우는 포켓몬이 한 진화 계열뿐인지 확인한 것만 보여준다
         } else if (kw.id === 'evt') {
             if (!mvIdx) return null;
             b.keys = Object.keys(EVT_MV).filter(function (sl) { return mvIdx[sl]; }).sort(function (a, c) { return mvIdx[a][0].localeCompare(mvIdx[c][0], 'ko'); });
@@ -20666,8 +21200,9 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
     window.__ccMoveTags = function (sl, isDamage, ko) { return mvFlagsLoad().catch(function () {}).then(function () { return mvTagsOf(sl, isDamage, ko); }); };
     function mvFetch(sl) {
         if (mvData[sl]) return Promise.resolve();
-        return Promise.all([abJson(AB_API + 'move/' + sl), mvFlagsLoad().catch(function () { return null; })]).then(function (r) {
+        return Promise.all([abJson(AB_API + 'move/' + sl), mvFlagsLoad().catch(function () { return null; }), window.__ccPatch ? window.__ccPatch.ready().catch(function () {}) : null]).then(function (r) {
             var m = r[0];
+            m.__ccDiff = window.__ccPatch ? window.__ccPatch.applyApiMove(sl, m) : [];   // 포챔스 패치 반영 (바뀐 항목 목록은 아래 info 에 표시)
             var fl = (m.flavor_text_entries || []).filter(function (f) { return f.language && f.language.name === 'ko'; });
             fl = fl.length ? String(fl[fl.length - 1].flavor_text).replace(/\s+/g, ' ') : '';
             // 본가(게임 안) 한글 설명이 일반 조회에 없으면 → 2차 조회(GraphQL)로 한글 문구를 다시 찾는다
@@ -20685,10 +21220,13 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
             if (m.damage_class) info.push(MV_CLASS[m.damage_class.name] || m.damage_class.name);
             if (m.power) info.push('위력 ' + m.power);
             if (m.pp) info.push('PP ' + m.pp);
+            if (m.__ccDiff && m.__ccDiff.length) info.push('🔧 포챔스 패치: ' + m.__ccDiff.join(', '));
             var mons = [], seen = {};
             (m.learned_by_pokemon || []).forEach(function (x) {
                 var q = /\/pokemon\/(\d+)\/?$/.exec(x.url); if (!q) return;
-                var id = +q[1]; if (seen[id]) return; seen[id] = 1; mons.push(id + ',' + x.name + ',0');
+                var id = +q[1]; if (seen[id]) return; seen[id] = 1;
+                if (window.__ccPatch && !window.__ccPatch.canLearn(x.name, sl)) return;   // 포챔스에서 이 기술을 못 배우는 포켓몬은 뺀다
+                mons.push(id + ',' + x.name + ',0');
             });
             mvData[sl] = [mvIdx[sl] ? mvIdx[sl][0] : sl, info.join(' · ') + (fl ? ' — ' + fl : ''), mons.join(';'), m.id, mvDetails(m, mvTagsOf(sl, !!(m.damage_class && m.damage_class.name !== 'status'), mvIdx[sl] ? mvIdx[sl][0] : '')), m.type ? ccCap(m.type.name) : '', fl || ''];   // [6] = 효과 설명 글만 (종류·위력·PP는 칩으로 보여주므로 뺀 것)
         });
@@ -22020,7 +22558,7 @@ window.__ccIsGoOnlyForm = function (id) {
         }
         if (!sv) { dd.classList.add('hidden'); return; }
         if (typeof allPokemonList === 'undefined') return;
-        var matches = __pmAll(sv).filter(function (p) { return !isSecondaryForm(p.name) && !window.__ccIsGoOnlyForm(p.name) && pokemonMatches(p, sv); }).slice(0, 40);
+        var matches = __pmAll(sv).filter(function (p) { return !isSecondaryForm(p.name) && !window.__ccIsGoOnlyForm(p.name) && pokemonMatches(p, sv); }).slice(0, window.__ccIsMegaQ(sv) ? 400 : 40);
         if (!matches.length) {   // 한영 오타
             var kq = koFallbackQueryP(raw);
             if (kq) { sv = kq; matches = __pmAll(sv).filter(function (p) { return !isSecondaryForm(p.name) && !window.__ccIsGoOnlyForm(p.name) && pokemonMatches(p, sv); }).slice(0, 40); }
@@ -22275,11 +22813,18 @@ window.__ccIsGoOnlyForm = function (id) {
     var moveCache = {};
     try { moveCache = JSON.parse(localStorage.getItem('ccMoveCache_v1') || '{}') || {}; } catch (e) { moveCache = {}; }
     function saveMoveCache() { try { localStorage.setItem('ccMoveCache_v1', JSON.stringify(moveCache)); } catch (e) {} }
+    // 기술 자료 = 본편(PokeAPI) 위에 '지금 랭킹이 따르는 게임(포챔스)'의 패치를 덮어쓴 값. moveCache 에는 본편 원본만 저장하고, 화면·계산에는 패치 반영본(moveView)을 쓴다.
+    var moveView = {};
+    function ccMv(slug) { return moveView[slug] || moveCache[slug]; }
     function fetchMove(slug) {
-        if (moveCache[slug] && moveCache[slug].length >= 7) return Promise.resolve(moveCache[slug]);   // 예전 저장분(명중·급소 없음)은 다시 받아 채움
-        return getJson(API + 'move/' + slug).then(function (j) {
-            var v = [koName(j, slug), j.type.name, j.damage_class.name, j.power || 0, j.accuracy || 0, (j.meta && j.meta.crit_rate) || 0, j.priority || 0];
-            moveCache[slug] = v; return v;
+        var P = window.__ccPatch, rd = P ? P.ready().catch(function () {}) : Promise.resolve();
+        return rd.then(function () {
+            var base = (moveCache[slug] && moveCache[slug].length >= 7) ? Promise.resolve(moveCache[slug])   // 예전 저장분(명중·급소 없음)은 다시 받아 채움
+                : getJson(API + 'move/' + slug).then(function (j) {
+                    var v = [koName(j, slug), j.type.name, j.damage_class.name, j.power || 0, j.accuracy || 0, (j.meta && j.meta.crit_rate) || 0, j.priority || 0];
+                    moveCache[slug] = v; return v;
+                });
+            return base.then(function (v) { moveView[slug] = P ? P.moveArr(slug, v) : v; return moveView[slug]; });
         });
     }
     function moveSub(v) {   // 기술 선택창 둘째 줄: 명중·급소율·우선도
@@ -22334,7 +22879,8 @@ window.__ccIsGoOnlyForm = function (id) {
         (json.moves || []).forEach(function (m) {
             (m.version_group_details || []).forEach(function (d) { (groups[d.version_group.name] = groups[d.version_group.name] || []).push(m.move.name); });
         });
-        for (var k = 0; k < VG.length; k++) if (groups[VG[k]] && groups[VG[k]].length) return { slugs: groups[VG[k]], vg: VG[k] };
+        var PL = window.__ccPatch;   // 포챔스에서 못 배우게 된 기술(땅가르기·하품 등)은 목록에서 뺀다
+        for (var k = 0; k < VG.length; k++) if (groups[VG[k]] && groups[VG[k]].length) return { slugs: PL ? PL.filterLearn(json.name, groups[VG[k]]) : groups[VG[k]], vg: VG[k] };
         return { slugs: [], vg: '' };
     }
 
@@ -22352,7 +22898,16 @@ window.__ccIsGoOnlyForm = function (id) {
     function ccFallbackJson(url) {   // PokeAPI에 없는 챔피언스 전용 메가: 내장 종족값 사용
         var m = String(url).match(/\/pokemon\/([a-z\-]+)$/), slug = m && m[1];
         if (slug && !CC_FB[slug] && /^meowstic-(male|female)-mega$/.test(slug)) slug = 'meowstic-mega';
-        var f = slug && CC_FB[slug]; if (!f) return null;
+        var f = slug && CC_FB[slug];
+        if (!f && slug && window.__ccRosterBySlug) {   // [자동 로스터] 직접 적어 둔 CC_FB 에 없는 새 메가는 라이브 로스터(Showdown/PokeAPI)에서
+            var rr = window.__ccRosterBySlug(slug);
+            if (rr && rr.st && rr.st.length === 6 && rr.types && rr.types.length) {
+                var nm2 = ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed'];
+                return { name: slug, id: (rr.id > 10000 && rr.id < 20000000) ? rr.id : undefined, abilities: (rr.ab || []).map(function (a, i) { return { slot: i + 1, is_hidden: !!a.h, ability: { name: a.s } }; }),
+                    types: rr.types.map(function (t) { return { type: { name: t } }; }), stats: nm2.map(function (n, i) { return { base_stat: rr.st[i], stat: { name: n } }; }) };
+            }
+        }
+        if (!f) return null;
         var nm = ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed'];
         return { name: m[1], abilities: [], types: f[0].split(',').map(function (t) { return { type: { name: t } }; }), stats: nm.map(function (n, i) { return { base_stat: f[i + 1], stat: { name: n } }; }) };
     }
@@ -22363,17 +22918,30 @@ window.__ccIsGoOnlyForm = function (id) {
             var nm = function (t) { var x = String(t || '').toLowerCase(); return typeof normSearch === 'function' ? normSearch(x) : x.replace(/[\s_\-()]+/g, ''); };
             var jm = function (t) { return typeof toJamo === 'function' ? toJamo(t) : t; };
             var qs = [nm(raw)]; if (typeof koFallbackQuery === 'function') { var kq = koFallbackQueryP(raw); if (kq) qs.push(nm(kq)); }
+            var grpMega = window.__ccIsMegaQ && window.__ccIsMegaQ(raw);
             var seen = {}, out = '';
             ['single', 'double'].forEach(function (m) { (L[m] || []).forEach(function (e) {
                 if (!e.slug || seen[e.slug]) return; seen[e.slug] = 1;
                 if (typeof POKEMON_DB !== 'undefined' && POKEMON_DB[e.slug.replace(/-/g, '_')]) return;   // GO에 있으면 기존 검색 결과에 이미 있음
                 var jn = jm(nm(e.name)), jb = jm(nm(e.base)), ns = nm(e.slug);
-                var hit = qs.some(function (q) { var jq = jm(q); return q && (jn.indexOf(jq) === 0 || jb.indexOf(jq) === 0 || ns.indexOf(q) === 0); });
+                var hit = grpMega ? /(^|-)mega(-|$)/.test(e.slug) : qs.some(function (q) { var jq = jm(q); return q && (jn.indexOf(jq) === 0 || jb.indexOf(jq) === 0 || ns.indexOf(q) === 0); });
                 if (!hit) return;
                 var isEn = false, shownN = isEn ? window.enNameOfSlugGlobal(e.slug) : e.name;
                 var item = window.__ccRankItem ? window.__ccRankItem(e) : '', nmq = shownN.replace(/'/g, "\\'");
                 out += '<div onclick="ccSelectSlug(\'' + side + '\', \'' + e.slug + '\', \'' + nmq + '\', ' + e.dex + ', \'' + item + '\')" class="px-3 py-2 hover:bg-cyan-600/30 cursor-pointer flex justify-between items-center text-xs border-b border-gray-800 text-white"><span class="font-bold">' + shownN + (window.__uiLangNow() === 'ko' ? ' <span class="text-gray-500 font-normal">(' + e.slug + ')</span>' : '') + '</span><span class="text-[10px] text-cyan-400">포챔스</span></div>';
             }); });
+            // [자동 로스터] 랭킹에도, 직접 적은 목록에도 없는 새 메가(예: 메가 싸리용)도 검색되게
+            ((window.__CC_ROSTER && window.__CC_ROSTER.megas) || []).forEach(function (m) {
+                if (!m.slug || seen[m.slug]) return; seen[m.slug] = 1;
+                if (typeof POKEMON_DB !== 'undefined' && POKEMON_DB[m.slug.replace(/-/g, '_')]) return;
+                var nmK = window.__ccRosterKo ? window.__ccRosterKo(m) : '', baseK = nmK.replace(/^메가 /, '').replace(/[XYZ]$/, '');
+                var jn = jm(nm(nmK)), jb = jm(nm(baseK)), ns = nm(m.slug);
+                var hit = grpMega ? true : qs.some(function (q) { var jq = jm(q); return q && (jn.indexOf(jq) === 0 || jb.indexOf(jq) === 0 || ns.indexOf(q) === 0); });
+                if (!hit) return;
+                var item = ''; try { item = window.__ccRankItem ? window.__ccRankItem({ flag: 'M' + (m.x || ''), slug: m.slug, dex: m.dex }) : ''; } catch (er) {}
+                var nmq = nmK.replace(/'/g, "\\'");
+                out += '<div onclick="ccSelectSlug(\'' + side + '\', \'' + m.slug + '\', \'' + nmq + '\', ' + m.dex + ', \'' + (item || '') + '\')" class="px-3 py-2 hover:bg-cyan-600/30 cursor-pointer flex justify-between items-center text-xs border-b border-gray-800 text-white"><span class="font-bold">' + nmK + (window.__uiLangNow() === 'ko' ? ' <span class="text-gray-500 font-normal">(' + m.slug + ')</span>' : '') + '</span><span class="text-[10px] text-cyan-400">포챔스</span></div>';
+            });
             return out;
         } catch (err) { return ''; }
     }
@@ -22409,7 +22977,7 @@ window.__ccIsGoOnlyForm = function (id) {
         }).then(function (slugs) {
             saveMoveCache();
             if (my !== token.atk) return;
-            var rows = slugs.map(function (sl) { return { sl: sl, v: moveCache[sl] }; })
+            var rows = slugs.map(function (sl) { return { sl: sl, v: ccMv(sl) }; })
                 .filter(function (x) { return x.v && x.v[3] > 0 && x.v[2] !== 'status'; })
                 .sort(function (a, b) { return a.v[0].localeCompare(b.v[0], 'ko'); });
             sel.innerHTML = '<option value="">기술 선택 (' + rows.length + '개)' + note + '</option>' + rows.map(function (x) {
@@ -22423,7 +22991,7 @@ window.__ccIsGoOnlyForm = function (id) {
 
     window.ccPickMove = function () {
         window.__ccMoveSlug = $('ccMoveSelect').value || '';
-        var v = moveCache[$('ccMoveSelect').value];
+        var v = ccMv($('ccMoveSelect').value);
         if (!v) return;
         $('ccPower').value = v[3];
         $('ccCat').value = v[2] === 'physical' ? 'phys' : 'spec';
@@ -27259,12 +27827,13 @@ function formsCollect() {
 (function () {
     var RE = [
         ['mon',   /^(모든(포켓몬|몬|포켓몬스터)|ev(e)?ry(mon|pokemon|poke|pkmn))$/i],
+        ['mega',  /^(메가포켓몬들?|메가진화포켓몬|mega(pokemon|pokemons|poke|pkmn))$/i],   // '메가' / '메가몬' / 'mega' 만 친 건 명령이 아니라 원래대로 이름 예측(메가 폼 목록)
         ['skill', /^(모든(기술|스킬|무브)|ev(e)?ry(skil|skill|move))$/i],
         ['abil',  /^(모든(특성|어빌리티)|ev(e)?ry(abil|ability))$/i],
         ['fast',  /^(모든(평타|펑타)(기술|스킬|무브)?|ev(e)?ry(fast)(skil|skill|move)?)$/i],
         ['charge',/^(모든(차징|차지)(기술|스킬|무브)?|ev(e)?ry(charge|charged)(skil|skill|move)?)$/i]
     ];
-    var LABEL = { mon: ['모든 포켓몬', '도감 번호 순서로 전부 보기'], skill: ['모든 기술', '가나다 순으로 전부 보기'], abil: ['모든 특성', '가나다 순으로 전부 보기'], fast: ['모든 평타기술', '가나다 순으로 평타만 보기'], charge: ['모든 차징기술', '가나다 순으로 차징만 보기'] };
+    var LABEL = { mon: ['모든 포켓몬', '도감 번호 순서로 전부 보기'], mega: ['메가 포켓몬', '메가 폼만 도감 순으로 모아 보기'], skill: ['모든 기술', '가나다 순으로 전부 보기'], abil: ['모든 특성', '가나다 순으로 전부 보기'], fast: ['모든 평타기술', '가나다 순으로 평타만 보기'], charge: ['모든 차징기술', '가나다 순으로 차징만 보기'] };
     var KIND = { skillSearchInput: 'go', ccMvSearchInput: 'cc' };
 
     // ---- 포켓몬GO 검색 전용: "전용기" / "레거시" / "레거시&전용기" / "전용기,레거시" ----
@@ -27296,6 +27865,7 @@ function formsCollect() {
     //  (치는 도중의 앞부분 글자만으로는 명령어로 보지 않는다 → 일반 이름 검색 목록을 가리지 않음)
     var TARGETS = [
         ['mon', '모든포켓몬'], ['mon', '모든포켓몬스터'], ['mon', '모든몬'], ['mon', 'everymon'], ['mon', 'everypokemon'], ['mon', 'everypoke'], ['mon', 'everypkmn'],
+        ['mega', '메가포켓몬'], ['mega', 'megapokemon'],
         ['skill', '모든기술'], ['skill', '모든스킬'], ['skill', '모든무브'], ['skill', 'everyskill'], ['skill', 'everyskil'], ['skill', 'everymove'],
         ['abil', '모든특성'], ['abil', '모든어빌리티'], ['abil', 'everyabil'], ['abil', 'everyability'],
         ['fast', '모든평타기술'], ['fast', '모든평타'], ['fast', 'everyfast'], ['fast', 'everyfastmove'],
@@ -27541,19 +28111,33 @@ function formsCollect() {
     var LEG_SETS = { leg: new Set([144,145,146,150,243,244,245,249,250,377,378,379,380,381,382,383,384,480,481,482,483,484,485,486,487,488,638,639,640,641,642,643,644,645,646,716,717,718,772,773,785,786,787,788,789,790,791,792,800,888,889,890,891,892,894,895,896,897,898,905,1001,1002,1003,1004,1007,1008,1014,1015,1016,1017,1024]), myth: new Set([151,251,385,386,489,490,491,492,493,494,647,648,649,719,720,721,801,802,807,808,809,893,1025]) };
     var LEG_NAME = { leg: '전설', myth: '환상' };
     window.__legSets = LEG_SETS; window.__legName = LEG_NAME;
-    var LEG_EXACT = { '전설': 'leg', 'legendary': 'leg', 'legendaries': 'leg', 'legend': 'leg', '환상': 'myth', 'mythical': 'myth', 'mythicals': 'myth', 'mythic': 'myth' };
-    var LEG_KEYS = { 'wjstjf': 'leg', 'ghksdk': 'myth' };   // 영문 자판 상태로 친 "전설" / "환상"
+    // 묶음 검색어는 반드시 "전설몬" / "환상몬"처럼 뒤에 '몬'(포켓몬)을 붙여서 쳐야 뜬다. "전설"·"환상"만 쳐서는 뜨지 않는다.
+    var LEG_BASE = { '전설': 'leg', 'legendary': 'leg', 'legendaries': 'leg', 'legend': 'leg', '환상': 'myth', 'mythical': 'myth', 'mythicals': 'myth', 'mythic': 'myth' };
+    var LEG_KEYS = { 'wjstjfahs': 'leg', 'ghksdkahs': 'myth' };   // 영문 자판 상태로 친 "전설몬" / "환상몬"
+    var LEG_SUF = '(?:포켓몬스터|포켓몬들|포켓몬|포캣몬|pokemon|mon|몬)';
+    var LEG_RE = new RegExp('^(.+?)(?:의)?' + LEG_SUF + '$');
     function legParse(v) {   // {k:'leg'|'myth', typo} 또는 null
         var raw = String(v || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
         if (!raw || raw.length > 24 || /[&＆,，_＿:]/.test(raw)) return null;
-        var base = raw, tl = raw.match(/^(.+?)의?(포켓몬스터|포켓몬들|포켓몬|포캣몬|포켓들|포켓|pokemon|poke|mon|애들|얘들|몬|들)$/);
-        if (tl) base = tl[1];
-        if (LEG_EXACT.hasOwnProperty(base)) return { k: LEG_EXACT[base], typo: false };
-        if (LEG_KEYS.hasOwnProperty(base)) return { k: LEG_KEYS[base], typo: true };
-        if (/^[가-힣]{2}$/.test(base)) {   // 자음·모음 하나만 비슷한 것으로 바뀐 오타(전선·잔설·환샹 …)만 인식. 글자를 빼먹은 말(화상 등)은 다른 말이라 건드리지 않는다
-            var bj = jamoOf(base), kk = null;
-            [['전설', 'leg'], ['환상', 'myth']].forEach(function (T) { if (dist(bj, jamoOf(T[0])) <= 0.5) kk = T[1]; });
+        if (LEG_KEYS.hasOwnProperty(raw)) return { k: LEG_KEYS[raw], typo: true };
+        var tl = raw.match(LEG_RE);
+        if (tl && LEG_BASE.hasOwnProperty(tl[1])) return { k: LEG_BASE[tl[1]], typo: false };   // 전설몬 · 환상몬 · 전설의포켓몬 · legendary pokemon …
+        // 오타: 글자 3개(○○몬) 전체에서 자음·모음 하나만 틀린 경우를 인식 (전선몬·잔설몬·환샹몬·화상몬·전설본·전설못·전설모 …)
+        var m = raw.match(/^([가-힣]{2})([가-힣])$/);
+        if (m) {
+            var sj = dist(jamoOf(m[2]), jamoOf('몬')), kk = null, best = 99;
+            [['전설', 'leg'], ['환상', 'myth']].forEach(function (T) {
+                var tot = dist(jamoOf(m[1]), jamoOf(T[0])) + sj;
+                if (tot > 0 && tot <= 1 && tot < best) { best = tot; kk = T[1]; }
+            });
             if (kk) return { k: kk, typo: true };
+        }
+        // 영문/한글 섞인 긴 오타: 전설포켓본 · 환상포켓문 처럼 '포켓몬' 쪽이 틀린 경우
+        var m2 = raw.match(/^([가-힣]{2})의?(포켓[가-힣]|포[가-힣]몬)$/);
+        if (m2) {
+            var b2 = jamoOf(m2[1]), kk2 = null;
+            [['전설', 'leg'], ['환상', 'myth']].forEach(function (T) { if (dist(b2, jamoOf(T[0])) <= 0.5) kk2 = T[1]; });
+            if (kk2) return { k: kk2, typo: true };
         }
         return null;
     }
@@ -27595,7 +28179,7 @@ function formsCollect() {
         var label = '', desc = '', typo = false, b, g, t;
         if (what === 'bst') { b = bstParse(v); if (!b) return ''; label = b.n + '족 포켓몬'; desc = '엔터 · 종족값 합계 ' + b.n + ' 포켓몬 보기'; typo = b.typo; }
         else if (what === 'gen') { g = genParse(v); if (!g) return ''; var rg = GEN_RANGE[g.g]; label = g.g + '세대 포켓몬'; desc = '엔터 · 도감 ' + rg[0] + '~' + rg[1] + '번 보기'; typo = g.typo; }
-        else if (what === 'leg') { var lq = legParse(v); if (!lq) return ''; label = LEG_NAME[lq.k] + ' 포켓몬'; desc = '엔터 · 도감 번호 순으로 보기'; typo = lq.typo; }
+        else if (what === 'leg') { var lq = legParse(v); if (!lq) return ''; label = LEG_NAME[lq.k] + '몬'; desc = '엔터 · 도감 번호 순으로 보기'; typo = lq.typo; }
         else if (what === 'type') { t = typeParse(v); if (!t || t.bad !== null || !t.groups.length) return ''; label = t.shown.replace(/,/g, ' 또는 ') + ' 타입 전체'; desc = kind === 'go' ? '엔터 · 포켓몬 + 기술 보기' : '엔터 · 포켓몬 + 기술 + 특성 보기'; }
         else if (what === 'tpk') { var tk = tpkParse(v); if (!tk) return ''; label = tk.label.replace(/,/g, ' 또는 ') + ' 타입 포켓몬'; desc = '엔터 · 도감 순으로 보기'; }
         else if (what === 'tmv') { var tm = tmvParse(v); if (!tm) return ''; label = tm.shown.replace(/,/g, ' 또는 ') + ' 타입 기술'; desc = '엔터 · 가나다 순으로 기술 보기'; }
@@ -27989,15 +28573,17 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
 })();
 </script>
 <script id="live-data">
-/* ===== 실시간 데이터 동기화 =====
-   · 포챔스 : data/champions.json (크롤러가 Smogon 새 통계를 감지하면 자동 교체됨)
-              → 접속할 때 + 5분마다 확인, 바뀌면 열려 있는 순위표를 그 자리에서 다시 그림
+/* ===== 실시간 데이터 동기화 (깃허브/서버 없이 전부 브라우저에서 직접) =====
+   · 포챔스 : 브라우저가 Smogon 통계 사이트를 직접 열어서(공개 CORS 프록시 경유) 최신 달 사용률을 그 자리에서 계산.
+              - 스모곤은 한 달에 한 번만 갱신되므로, 접속 시 + 6시간마다 한 번씩만 다시 확인(불필요한 부하 방지).
+              - 결과는 이 브라우저의 localStorage에 캐시해서 다음 접속 때는 즉시 적용 + 백그라운드로만 재확인.
+              - data/champions.json(깃허브 액션으로 올려둔 파일)이 있으면 그것도 계속 보조로 확인해서, 둘 중 더 최신(updated) 걸 씀.
+              - 프록시가 전부 막혀도 조용히 실패하고 앱 내장 데이터로 계속 동작 — 절대 화면이 비는 일은 없음.
    · 포켓몬GO: PvPoke 랭킹이 바뀌면 열어둔 화면도 자동 갱신 / 기술·능력치(gamemaster)가 바뀌면 '새로고침' 안내
-   · 어떤 단계든 실패하면 조용히 넘어가고, 앱에 내장된 데이터로 계속 동작한다.
    · (선택) window.LIVE_DATA_URLS = ['https://raw.githubusercontent.com/내아이디/저장소/main/data/champions.json'];
-     를 이 스크립트보다 위에 두면 사이트 재배포 없이 저장소의 최신 파일을 바로 읽는다. */
+     를 이 스크립트보다 위에 두면, 그 파일도 보조 소스로 같이 확인한다(필수 아님). */
 (function () {
-  var URLS = (window.LIVE_DATA_URLS || []).concat(['data/champions.json']);
+  var URLS = (window.LIVE_DATA_URLS || []).concat(window.GH_DATA_BASE ? [String(window.GH_DATA_BASE).replace(/\/*$/, '/') + 'champions.json'] : [], ['data/champions.json']);
   var TICK = 5 * 60 * 1000, GO_GAP = 14 * 60 * 1000;
   var sig = '', lastGo = 0, lastTick = Date.now(), goSha = {};
 
@@ -28021,7 +28607,7 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
     } catch (e) {}
   }
 
-  /* ---------- 포챔스 ---------- */
+  /* ---------- 포챔스 : 공통 유틸 ---------- */
   function rows(s) { return s && typeof s.raw === 'string' && s.raw ? s.raw.split(';').length : 0; }
   function clean(j) {   // 내용이 이상하면 쓰지 않는다 (순위표가 텅 비는 사고 방지)
     if (!j || j.schema !== 1 || j.seed) return null;
@@ -28040,26 +28626,497 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
       if (window.ccRankSetMode) window.ccRankSetMode(mode);
       var inp2 = document.getElementById('ccRankSearch');
       if (inp2 && q) { inp2.value = q; inp2.dispatchEvent(new Event('input')); }
-      toast('📊 포챔스 랭킹이 업데이트됐어요');
+      toast('📊 ' + ccGameKo(window.__CC_LIVE && (window.__CC_LIVE.single || window.__CC_LIVE.double)) + ' 랭킹이 업데이트됐어요');
     } catch (e) { console.warn('포챔스 순위표 갱신 실패', e); }
   }
-  function fetchLive() {
+  // 더 최신(updated) 데이터일 때만 받아들인다 — 느리게 끝난 응답이 방금 받은 새 데이터를 덮어쓰는 사고 방지
+  function applyChamps(j) {
+    var o = clean(j); if (!o) return false;
+    if (window.__CC_LIVE && window.__CC_LIVE.updated && o.updated && o.updated <= window.__CC_LIVE.updated) return false;
+    var s = sigOf(o); if (s === sig) return false;
+    var __prev = window.__CC_LIVE, __pk = __prev ? ccGameKey(__prev.single || __prev.double) : '', __nk = ccGameKey(o.single || o.double);
+    sig = s; window.__CC_LIVE = o; try { if (window.__ccPatch) window.__ccPatch.onGame(); } catch (e) {} refreshChamps();
+    if (__pk && __nk && __pk !== __nk) toast('🆕 새 게임 랭킹으로 바뀌었어요: ' + ccGameKo(o.single || o.double) + ' (' + ((o.single || o.double).label || '') + ')');
+    return true;
+  }
+  function fetchLive() {   // 보조: data/champions.json(깃허브 액션을 올려둔 경우에만 존재) — 없어도 전혀 문제 없음
     var i = 0;
     (function next() {
       if (i >= URLS.length) return;
       var u = URLS[i++];
       fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (j) {
-          var o = clean(j); if (!o) { if (j && j.seed) return; throw 0; }
-          var s = sigOf(o); if (s === sig) return;
-          var first = !sig; sig = s; window.__CC_LIVE = o;
-          if (first && !window.__CC_LIVE_TOAST) { /* 첫 로드는 조용히 (이미 열려 있으면 아래에서 다시 그림) */ }
-          refreshChamps();
-        })
+        .then(function (j) { if (j && j.seed) return; applyChamps(j); })
         .catch(next);
     })();
   }
+
+  /* ---------- 포챔스 : 브라우저에서 직접 Smogon 긁어오기 (깃허브 불필요) ---------- */
+  var CC_LS_KEY = 'ccLiveV1', CC_LS_AT = CC_LS_KEY + '_at';
+  var CC_RECHECK_GAP = 6 * 60 * 60 * 1000;   // 성공하면 6시간마다 확인(Smogon은 한 달에 한 번 갱신) · 실패하면 30분 뒤 재시도 · 탭이 열려 있으면 계속 반복
+  var CC_STATS = 'https://www.smogon.com/stats/', CC_SD = 'https://play.pokemonshowdown.com/data/';
+  var CC_PKAPI = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/';
+  var CC_RATING_PREF = [1760, 1630, 1500, 0];
+  var CC_MIN_BATTLES = { single: 3000, double: 20000 };
+  var CC_MAX_ROWS = 400, CC_MIN_USAGE = 0.01, CC_MONTHS_TO_SCAN = 4;
+  var CC_TYPE_ABBR = { Normal: 'nor', Fire: 'fir', Water: 'wat', Electric: 'ele', Grass: 'gra', Ice: 'ice', Fighting: 'fig', Poison: 'poi', Ground: 'gro', Flying: 'fly', Psychic: 'psy', Bug: 'bug', Rock: 'roc', Ghost: 'gho', Dragon: 'dra', Dark: 'dar', Steel: 'ste', Fairy: 'fai' };
+  // ── 게임(세대·시리즈) 자동 인식 ──────────────────────────────────────────────
+  //  Smogon 파일 이름(gen9championsvgc2026regmc-1760.json 같은 것)을 하드코딩 없이 해석해서
+  //  '가장 최신 게임의 규정 래더'를 자동으로 고른다. 10세대·11세대·레전드 시리즈 래더가 올라와도 코드 수정 없이 바뀐다.
+  //   · 우선순위: ① 세대 번호(클수록 최신) → ② 시리즈(아래 목록, 앞일수록 최신 / 목록에 없는 새 시리즈는 자동으로 가장 최신 취급)
+  //               → ③ VGC 연도 → ④ 규정(Reg) 알파벳 → ⑤ 월(최신 달)
+  //   · 싱글 = bss / battlestadiumsingles, 더블 = vgc / battlestadiumdoubles (bo3 제외)
+  var CC_SERIES_ORDER = ['champions', 'legends'];
+  var CC_SERIES_KO = { champions: '포챔스', legends: '레전드 시리즈' };
+  var CC_FILE_RE = /^(gen(\d+)([a-z]*?)(bss|vgc|battlestadiumsingles|battlestadiumdoubles)(\d{4})?(?:reg)?([a-z0-9]*?)(bo3)?)-(\d+)\.json$/;
+  var CC_MAX_TRY = 8;   // 한 모드에서 최대 몇 개 후보까지 내려받아 볼지 (표본이 모자란 신규 규정이 연달아 있어도 무한정 받지 않게)
+  var ccDiscP = null;
+  function ccParseFile(f) {
+    var m = String(f).match(CC_FILE_RE); if (!m || m[7]) return null;   // bo3 제외
+    var rating = +m[8]; if (CC_RATING_PREF.indexOf(rating) < 0) return null;
+    return { file: f, format: m[1], gen: +m[2], series: m[3] || '', kind: /^(vgc|battlestadiumdoubles)$/.test(m[4]) ? 'double' : 'single', yr: m[5] || '', reg: m[6] || '', rating: rating };
+  }
+  function ccSeriesRank(s) {
+    if (!s) return 99;   // 시리즈 이름이 없는 본편(gen9vgc2025regg 등)은 가장 뒤
+    for (var i = 0; i < CC_SERIES_ORDER.length; i++) if (s.indexOf(CC_SERIES_ORDER[i]) === 0) return i;
+    return -1;           // 처음 보는 시리즈 = 새 게임 → 가장 앞
+  }
+  function ccRegKey(c) { return c.yr + '|' + String(c.reg.length).padStart(2, '0') + c.reg; }
+  function ccCmpFormat(a, b) {   // 앞쪽(음수)이 더 최신
+    return (b.gen - a.gen) || (ccSeriesRank(a.series) - ccSeriesRank(b.series)) || ccRegKey(b).localeCompare(ccRegKey(a)) || (a.month < b.month ? 1 : a.month > b.month ? -1 : 0)
+      || (CC_RATING_PREF.indexOf(a.rating) - CC_RATING_PREF.indexOf(b.rating));
+  }
+  function ccLabel(c) {
+    var reg = /^m[a-z]$/.test(c.reg) ? ('M-' + c.reg.charAt(1).toUpperCase()) : c.reg.toUpperCase();
+    var game = c.series ? (c.series.charAt(0).toUpperCase() + c.series.slice(1)) : (c.gen !== 9 ? ('Gen ' + c.gen) : '');
+    var regPart = reg ? ' Reg ' + reg : '';
+    if (c.kind === 'double') return ((c.series === 'champions' || !game) ? '' : game + ' ') + 'VGC' + (c.yr ? ' ' + c.yr : '') + regPart;
+    return (game ? game + ' ' : '') + 'BSS' + regPart;
+  }
+  function ccGameKey(d) { var m = String((d && d.format) || '').match(/^gen(\d+)([a-z]*?)(?:bss|vgc|battlestadium)/); return m ? m[1] + ':' + m[2] : ''; }
+  function ccGameKo(d) {   // 토스트 등에 쓰는 한글 게임 이름: 포챔스 / 레전드 시리즈 / 10세대 …
+    var m = String((d && d.format) || '').match(/^gen(\d+)([a-z]*?)(?:bss|vgc|battlestadium)/); if (!m) return '배틀';
+    var ser = m[2]; if (!ser) return m[1] + '세대';
+    for (var k in CC_SERIES_KO) if (ser.indexOf(k) === 0) return CC_SERIES_KO[k];
+    return m[1] + '세대 ' + ser.toUpperCase();
+  }
+  window.__ccGameKo = ccGameKo;
+  function ccRegLabel(r) { return /^m[a-z]$/.test(r) ? ('M-' + r[1].toUpperCase()) : r.toUpperCase(); }
+  function ccToID(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  function ccToSlug(s) { return String(s || '').toLowerCase().replace(/[.'’:]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  // smogon.com은 브라우저 직접 요청(CORS)을 막아둬서, 공개 프록시를 순서대로 시도한다. 전부 막히면 그냥 실패 → 내장 데이터 유지.
+  var CC_PROXIES = [
+    function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
+    function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+    function (u) { return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u); },
+    function (u) { return 'https://thingproxy.freeboard.io/fetch/' + u; },
+    function (u) { return 'https://yacdn.org/proxy/' + u; }
+  ];
+  var CC_MY_PROXY = 'https://smogon-proxy.daetwhew113.workers.dev';   // 내 전용 중계 주소를 여기에 적어도 되고(예: 'https://smogon-proxy.내이름.workers.dev'), 화면의 '중계 주소 설정'으로 넣어도 됩니다.
+  function ccMyProxy() { var m = ''; try { m = localStorage.getItem('ccMyProxy') || ''; } catch (e) {} return (m || CC_MY_PROXY || '').replace(/\/+$/, ''); }
+  function ccProxies() {   // 내 중계가 있으면 맨 앞
+    var list = CC_PROXIES.slice(), my = ccMyProxy();
+    if (my) list.unshift(function (u) { return my + (my.indexOf('?') < 0 ? '?' : '&') + 'url=' + encodeURIComponent(u); });
+    return list;
+  }
+  var ccGoodProxy = -1;   // 마지막으로 성공한 프록시(다음 요청에서 제일 먼저 시도)
+  function ccFetch(url, kind) {
+    var big = kind === 'json' && /\/chaos\//.test(url);   // 월간 통계 파일은 커서 오래 기다린다
+    function go(u, ms) {   // 응답이 없으면 멈춰 있지 않고 시간 초과로 다음 프록시로 넘어간다
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null, to = ctl ? setTimeout(function () { ctl.abort(); }, ms) : 0;
+      return fetch(u, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { clearTimeout(to); if (!r.ok) throw new Error('http ' + r.status); return kind === 'json' ? r.json() : r.text(); }, function (e) { clearTimeout(to); throw e; });
+    }
+    var PX = ccProxies();
+    var order = PX.map(function (_, i) { return i; });
+    if (ccGoodProxy >= 0) order = [ccGoodProxy].concat(order.filter(function (i) { return i !== ccGoodProxy; }));
+    function viaProxy(k) {
+      if (k >= order.length) return Promise.reject(new Error('모든 프록시 실패'));
+      return go(PX[order[k]](url), big ? 60000 : 20000).then(function (r) { ccGoodProxy = order[k]; return r; }, function () { return viaProxy(k + 1); });
+    }
+    function raceAll() {   // 목록(작은 요청)은 모든 프록시에 동시에 물어보고 먼저 성공한 걸 쓴다
+      return new Promise(function (resolve, reject) {
+        var left = PX.length;
+        PX.forEach(function (p, i) { go(p(url), 20000).then(function (r) { ccGoodProxy = i; resolve(r); }, function () { if (--left === 0) reject(new Error('모든 프록시 실패')); }); });
+      });
+    }
+    return go(url, 8000).catch(function () { return big ? viaProxy(0) : raceAll(); });
+  }
+  function ccHrefs(html) { var out = [], re = /href="([^"?#]+)"/g, m; while ((m = re.exec(html))) { try { out.push(decodeURIComponent(m[1]).replace(/^\.?\//, '')); } catch (e) {} } return out; }
+
+  function ccDiscoverAll() {   // 최근 몇 달의 Smogon 파일을 한 번만 훑어서 전부 해석 (싱글·더블이 같이 씀)
+    if (ccDiscP) return ccDiscP;
+    return (ccDiscP = ccFetch(CC_STATS, 'text').then(function (rootHtml) {
+      var root = ccHrefs(rootHtml), months = []; ccDiscOK = true;
+      root.forEach(function (h) { var mm = h.match(/^(\d{4}-\d{2})\/?$/); if (mm && months.indexOf(mm[1]) < 0) months.push(mm[1]); });
+      months.sort().reverse(); months = months.slice(0, CC_MONTHS_TO_SCAN);
+      var all = [], chain = Promise.resolve();
+      months.forEach(function (month) {
+        chain = chain.then(function () {
+          return ccFetch(CC_STATS + month + '/chaos/', 'text').then(function (html) {
+            var byFormat = {};
+            ccHrefs(html).forEach(function (h) {
+              var c = ccParseFile(h); if (!c) return; c.month = month;
+              var cur = byFormat[c.format];   // 같은 규정은 가장 높은 실력대 파일 하나만
+              if (!cur || CC_RATING_PREF.indexOf(c.rating) < CC_RATING_PREF.indexOf(cur.rating)) byFormat[c.format] = c;
+            });
+            Object.keys(byFormat).forEach(function (k) { all.push(byFormat[k]); });
+          }).catch(function () {});
+        });
+      });
+      return chain.then(function () { return all; });
+    }).catch(function (e) { ccDiscP = null; throw e; }));
+  }
+  function ccDiscover(kind) {   // kind('single'|'double')의 후보를 '가장 최신 게임·규정' 순으로
+    return ccDiscoverAll().then(function (all) { return all.filter(function (c) { return c.kind === kind; }).sort(ccCmpFormat); });
+  }
+
+  function ccResolveMon(name, DEX, known) {
+    var mega = '', rest = name;
+    var mm = rest.match(/-Mega(?:-([XYZ]))?$/); if (mm) { mega = 'M' + (mm[1] || ''); rest = rest.slice(0, mm.index); }
+    var region = '';
+    var rm = rest.match(/-(Alola|Galar|Hisui)(?=$|-)/); if (rm) region = { Alola: 'A', Galar: 'G', Hisui: 'H' }[rm[1]];
+    var female = /-F$/.test(rest), male = /-M$/.test(rest);
+    var full = DEX[ccToID(name)];
+    var sp = full || DEX[ccToID(rest)] || DEX[ccToID(rest.replace(/-[MF]$/, ''))] || DEX[ccToID(rest.split('-')[0])];
+    if (!sp || !(sp.num > 0)) return null;
+    var flag = mega || region || (female ? 'F' : '');
+    if (mega && female) flag = mega;
+    var isForm = !!(mega || region || female || male || (sp.forme && (full || rest !== sp.name)) || (full && full.baseSpecies && full.baseSpecies !== full.name && !/^(Porygon-Z|Ho-Oh|Jangmo-o|Hakamo-o|Kommo-o|Type: Null|Mr\. (Mime|Rime)|Nidoran-[MF]|Mime Jr\.|Flabébé|Farfetch.d|Sirfetch.d)$/.test(full.name)));
+    var slug = '';
+    if (isForm) {
+      slug = ccToSlug(name).replace(/-f$/, '-female').replace(/-m$/, '-male').replace(/^(tauros-paldea-(?:combat|blaze|aqua))$/, '$1-breed');
+      if (male && !mega) slug = ccToSlug(name).replace(/-m$/, '-male');
+    }
+    var types = ((full && full.types) || []).map(function (t) { return CC_TYPE_ABBR[t]; }).filter(Boolean);
+    if (slug && known[slug] && known[slug].types && known[slug].types.length && !types.length) types = known[slug].types;
+    if (!types.length) types = ((sp.types) || []).map(function (t) { return CC_TYPE_ABBR[t]; }).filter(Boolean);
+    if (!types.length) return null;
+    var ko = (slug && known[slug] && known[slug].ko) || '';
+    return { dex: sp.num, flag: flag, types: types, slug: slug, ko: ko };
+  }
+  function ccPctOf(w, total) { return total > 0 ? (w / total) * 100 : 0; }
+  function ccSumVals(o) { var s = 0; for (var k in (o || {})) s += (+o[k] || 0); return s; }
+  function ccReduceChaos(json, kind, DEX, MOVES, ITEMS, known) {
+    var info = json.info || {};
+    var battles = +((info['number of battles'] != null ? info['number of battles'] : info.numberOfBattles) || 0);
+    var data = json.data;
+    if (!data || typeof data !== 'object') throw new Error('data 없음');
+    var rows = [];
+    Object.keys(data).forEach(function (name) {
+      var d = data[name]; if (!d || typeof d !== 'object') return;
+      var raw = +d['Raw count'] || 0;
+      var use = (typeof d.usage === 'number') ? d.usage * 100 : (battles ? (raw / (2 * battles)) * 100 : 0);
+      if (use < CC_MIN_USAGE) return;
+      rows.push({ name: name, use: use, raw: raw, d: d });
+    });
+    rows.sort(function (a, b) { return b.use - a.use || b.raw - a.raw; });
+    var out = [], moves = {}, items = {}, newMoveNames = {}, mvType = {}, seen = {};
+    for (var i = 0; i < rows.length && out.length < CC_MAX_ROWS; i++) {
+      var r = rows[i], m = ccResolveMon(r.name, DEX, known);
+      if (!m) continue;
+      var key = m.slug || ('d' + m.dex + m.flag), dedupe = m.dex + '|' + m.flag + '|' + m.slug;
+      if (seen[dedupe]) continue; seen[dedupe] = 1;
+      out.push([m.dex, m.flag, r.use.toFixed(1), m.types.join('/'), m.slug, m.ko].join(',').replace(/,+$/, ''));
+      var total = ccSumVals(r.d.Abilities) || ccSumVals(r.d.Items) || ccSumVals(r.d.Moves);
+      var mv = Object.keys(r.d.Moves || {}).filter(function (id) { return id && id !== 'nomove' && r.d.Moves[id] > 0; })
+        .map(function (id) { return [id, r.d.Moves[id]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4)
+        .map(function (e) { var id = e[0], w = e[1]; var nm = (MOVES[id] && MOVES[id].name) || id; newMoveNames[nm] = 1; if (MOVES[id] && CC_TYPE_ABBR[MOVES[id].type]) mvType[nm] = CC_TYPE_ABBR[MOVES[id].type]; return [nm, Math.round(ccPctOf(w, total) * 10) / 10]; });
+      if (mv.length) moves[key] = mv;
+      var itemEntries = Object.keys(r.d.Items || {}).filter(function (id) { return id && id !== 'nothing'; }).map(function (id) { return [id, r.d.Items[id]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      var top = itemEntries[0];
+      if (top && ccPctOf(top[1], total) >= 20 && ITEMS[top[0]]) items[key] = ccToSlug(ITEMS[top[0]].name);
+    }
+    if (!out.length) throw new Error('변환 결과 비어 있음');
+    return { battles: battles, raw: out.join(';'), rows: out.length, moves: moves, items: items, newMoveNames: newMoveNames, mvType: mvType };
+  }
+  function ccParseCsv(t) {
+    return t.split('\n').slice(1).filter(Boolean).map(function (l) {
+      var o = [], cur = '', q = false;
+      for (var i = 0; i < l.length; i++) { var c = l[i]; if (c === '"') q = !q; else if (c === ',' && !q) { o.push(cur); cur = ''; } else cur += c; }
+      o.push(cur.replace(/\r$/, '')); return o;
+    });
+  }
+  function ccKoMoveNames(names) {
+    if (!names.length) return Promise.resolve({});
+    return Promise.all([ccFetch(CC_PKAPI + 'moves.csv', 'text'), ccFetch(CC_PKAPI + 'move_names.csv', 'text')]).then(function (r) {
+      var idOf = {}; ccParseCsv(r[0]).forEach(function (row) { idOf[row[1]] = row[0]; });
+      var koOf = {}; ccParseCsv(r[1]).forEach(function (row) { if (row[1] === '3') koOf[row[0]] = row[2]; });
+      var res = {}; names.forEach(function (n) { var id = idOf[ccToSlug(n)]; if (id && koOf[id]) res[n] = koOf[id]; });
+      return res;
+    }).catch(function () { return {}; });
+  }
+  function ccComputeLive() {
+    var prev = null; try { prev = JSON.parse(localStorage.getItem(CC_LS_KEY) || 'null'); } catch (e) {}
+    var known = {};
+    if (prev) ['single', 'double'].forEach(function (k) {
+      var raw = prev[k] && prev[k].raw; if (!raw) return;
+      raw.split(';').forEach(function (ln) { var f = ln.split(','); if (f[4]) known[f[4]] = { types: (f[3] || '').split('/').filter(Boolean), ko: f[5] || '' }; });
+    });
+    ccDiscP = null;   // 이번 확인에서는 Smogon 목록을 새로 읽는다
+    var next = prev ? JSON.parse(JSON.stringify(prev)) : { schema: 1, single: {}, double: {}, moves: { single: {}, double: {} }, items: { single: {}, double: {} }, mvKo: {}, mvType: {} };
+    next.schema = 1; delete next.seed;
+    var changed = false, allNew = {}, DEX = {}, MOVES = {}, ITEMS = {}, dictsP = null;
+    function ensureDicts() {
+      if (!dictsP) dictsP = Promise.all([
+        ccFetch(CC_SD + 'pokedex.json', 'json').catch(function () { return {}; }),
+        ccFetch(CC_SD + 'moves.json', 'json').catch(function () { return {}; }),
+        ccFetch(CC_SD + 'items.json', 'json').catch(function () { return {}; })
+      ]).then(function (r) { DEX = r[0]; MOVES = r[1]; ITEMS = r[2]; });
+      return dictsP;
+    }
+    function processKind(kind) {
+      return ccDiscover(kind).catch(function () { return []; }).then(function (cands) {
+        if (!cands.length) return;
+        return ensureDicts().then(function () {
+          function tryNext(i) {
+            if (i >= cands.length) return;
+            if (i >= CC_MAX_TRY) return;
+            var c = cands[i], cur = next[kind] || {};
+            if (cur.format === c.format && cur.month === c.month && cur.rating === c.rating) return;   // 이미 최신
+            return ccFetch(CC_STATS + c.month + '/chaos/' + c.file, 'json').then(function (json) {
+              var red;
+              try { red = ccReduceChaos(json, kind, DEX, MOVES, ITEMS, known); } catch (e) { ccFileErr = ccFileErr || '통계 파일 해석 실패'; return tryNext(i + 1); }
+              if (red.battles && red.battles < CC_MIN_BATTLES[kind]) return tryNext(i + 1);
+              next[kind] = { format: c.format, label: ccLabel(c), gen: c.gen, series: c.series, month: c.month, rating: c.rating, battles: red.battles, raw: red.raw };
+              next.moves[kind] = red.moves; next.items[kind] = red.items;
+              Object.keys(red.mvType).forEach(function (k) { next.mvType[k] = red.mvType[k]; });
+              Object.keys(red.newMoveNames).forEach(function (n) { allNew[n] = 1; });
+              changed = true;
+            }).catch(function (e) { ccFileErr = ccFileErr || (e && e.message) || '다운로드 실패'; return tryNext(i + 1); });
+          }
+          return tryNext(0);
+        });
+      });
+    }
+    return Promise.all(['single', 'double'].map(processKind)).then(function () {
+      if (!changed) return null;
+      var missing = Object.keys(allNew).filter(function (n) { return !next.mvKo[n]; });
+      return ccKoMoveNames(missing).then(function (ko) {
+        Object.keys(ko).forEach(function (k) { next.mvKo[k] = ko[k]; });
+        next.updated = new Date().toISOString();
+        return next;
+      });
+    });
+  }
+  function ccTryLiveCrawlAndCache() {
+    if (ccBusy) return; ccBusy = true; ccChecking = true; ccPaintStatus();
+    try { localStorage.setItem(CC_LS_AT, String(Date.now())); } catch (e) {}   // 동시에 여러 번 돌지 않게 먼저 찍어 둔다 (실패하면 아래에서 30분 뒤로 다시 당김)
+    ccDiscOK = false; ccFileErr = '';
+    function done(ok, msg) {
+      ccBusy = false; ccChecking = false;
+      ccSetStatus({ ok: ok, at: Date.now(), msg: msg || '' });
+      // 실패했으면 6시간을 기다리지 않고 30분 뒤에 다시 시도
+      if (!ok) { try { localStorage.setItem(CC_LS_AT, String(Date.now() - CC_RECHECK_GAP + 30 * 60 * 1000)); } catch (e) {} }
+    }
+    ccComputeLive().then(function (next) {
+      if (next) { try { localStorage.setItem(CC_LS_KEY, JSON.stringify(next)); } catch (e) {} applyChamps(next); }
+      if (!ccDiscOK) done(false, 'Smogon에 연결 못 함(중계 막힘)');
+      else if (ccFileErr) done(false, '통계 파일 받기 실패(' + ccFileErr + ')');
+      else done(true, next ? '새 데이터로 교체됨' : '이미 최신');
+    }).catch(function (e) { console.warn('포챔스 직접 크롤링 실패(기존 데이터 유지):', e); done(false, String(e && e.message || e)); });
+  }
+  var ccBusy = false, ccDiscOK = false, ccFileErr = '', ccChecking = false;
+  function ccDue() {   // 확인할 때가 됐나: 상태 기록이 없으면(처음/예전 버전에서 업데이트) 무조건 확인
+    var hasSt = false; try { hasSt = !!localStorage.getItem('ccLiveStatusV1'); } catch (e) {}
+    return !hasSt || Date.now() - (+(localStorage.getItem(CC_LS_AT) || 0)) > CC_RECHECK_GAP;
+  }
+  var CC_LS_ST = 'ccLiveStatusV1';
+  function ccSetStatus(s) { try { localStorage.setItem(CC_LS_ST, JSON.stringify(s)); } catch (e) {} ccPaintStatus(); }
+  function ccAgo(ms) { var m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
+  function ccPaintStatus() {   // 랭킹 위 설명줄 끝에 '지금 어떤 데이터가 얼마나 최신인지' 표시
+    var box = document.getElementById('ccRankInfo'); if (!box) return;
+    var s = null; try { s = JSON.parse(localStorage.getItem(CC_LS_ST) || 'null'); } catch (e) {}
+    var L = window.__CC_LIVE, d = L && (L.single || L.double), el = document.getElementById('ccLiveStat');
+    if (!el) { el = document.createElement('div'); el.id = 'ccLiveStat'; el.className = 'mt-0.5'; box.appendChild(el); }
+    var game = d ? ((d.label || '') + ' · ' + d.month + ' 통계') : '내장 데이터';
+    var old = false; if (d && d.month) { var mm = String(d.month).split('-'), now = new Date(); old = ((now.getFullYear() - +mm[0]) * 12 + (now.getMonth() + 1 - +mm[1])) >= 2; }
+    var chk = ccChecking ? '⏳ 확인 중… (최대 1분)' : s ? (s.ok ? '✓ ' + ccAgo(Date.now() - s.at) + ' 확인' : '' + ccAgo(Date.now() - s.at) + ' 확인 실패 — ' + s.msg) : '아직 확인 전';
+    el.innerHTML = '';
+    var sp = document.createElement('span'); sp.textContent = '📊 ' + game + ' · ' + chk + (old && s && s.ok ? ' · 원본(Smogon)에 이후 달 파일이 아직 없어요' : '') + ' ';
+    sp.style.color = '';   // 위 설명줄과 같은 글자색(주황 경고색 제거)
+    if (s && !s.ok) sp.style.opacity = '.85';
+    var a = document.createElement('a'); a.textContent = '지금 다시 확인'; a.href = '#'; a.style.textDecoration = 'underline';
+    a.onclick = function (ev) { ev.preventDefault(); window.__ccForceLive(); };
+    el.appendChild(sp); el.appendChild(a);
+    var b = document.createElement('a'); b.textContent = ccMyProxy() ? ' · 중계 주소 변경' : ' · 중계 주소 설정'; b.href = '#'; b.style.textDecoration = 'underline'; b.style.marginLeft = '6px';
+    b.onclick = function (ev) {
+      ev.preventDefault();
+      var v = prompt('내 전용 중계 주소를 붙여 넣으세요 (예: https://smogon-proxy.이름.workers.dev)\n비우고 확인하면 설정이 지워져요.', ccMyProxy());
+      if (v === null) return; v = String(v).trim();
+      if (v && !/^https:\/\/[^\s]+$/.test(v)) { alert('https:// 로 시작하는 주소를 넣어 주세요.'); return; }
+      try { if (v) localStorage.setItem('ccMyProxy', v); else localStorage.removeItem('ccMyProxy'); } catch (e) {}
+      ccGoodProxy = -1; window.__ccForceLive();
+    };
+    el.appendChild(b);
+  }
+  window.__ccPaintStatus = ccPaintStatus;
+  window.__ccForceLive = function () { if (ccBusy) return; try { localStorage.setItem(CC_LS_AT, '0'); } catch (e) {} ccTryLiveCrawlAndCache(); };
+  (function initLiveChamps() {
+    try { var cached = JSON.parse(localStorage.getItem(CC_LS_KEY) || 'null'); if (cached) applyChamps(cached); } catch (e) {}
+    try { if (ccDue()) ccTryLiveCrawlAndCache(); } catch (e) { ccTryLiveCrawlAndCache(); }
+  })();
+
+  /* ---------- 포챔스 로스터 자동 추가 : 새 메가가 나오면 검색(이름·특성·가진 포켓몬)·계산기에 저절로 추가 ----------
+     · 원본 1: Pokémon Showdown pokedex.json  (메가 폼의 도감번호·타입·종족값·특성이 한꺼번에 들어 있음)
+     · 원본 2: PokeAPI                        (Showdown 에 없거나 Showdown 접속이 막힌 경우의 보조)
+     · 결과는 이 브라우저에 저장(ccRosterV1)해 두고 3시간마다 다시 확인. 새 메가가 생기면 토스트로 알려준다.
+     · 직접 적어 넣은 목록이 아니라서, 다음에 또 새 메가가 나와도 아무것도 안 고쳐도 된다. */
+  var RS_KEY = 'ccRosterV2', RS_AT = RS_KEY + '_at', RS_GAP = 3 * 60 * 60 * 1000, RS_RETRY = 30 * 60 * 1000, RS_RUNNING = false;
+  var RS_PK = 'https://pokeapi.co/api/v2/';
+  function rsKo(m) {   // '메가 싸리용', '메가 리자몽X' (도감 한글 이름은 앱에 이미 있는 KO_DEX 사용)
+    var ko = ''; try { ko = (typeof KO_DEX_OVERRIDE !== 'undefined' && KO_DEX_OVERRIDE[m.dex]) || (typeof KO_DEX !== 'undefined' && KO_DEX[m.dex]) || ''; } catch (e) {}
+    return '메가 ' + (ko || ('#' + m.dex)) + (m.x || '');
+  }
+  window.__ccRosterKo = rsKo;
+  window.__ccRosterBySlug = function (slug) { var M = window.__CC_ROSTER_MAP; return (M && M[slug]) || null; };
+  function rsPk(path) { return fetch(RS_PK + path).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
+  function rsPool(items, n, fn) {
+    return new Promise(function (resolve) {
+      if (!items.length) { resolve(); return; }
+      var i = 0, done = 0;
+      function next() {
+        if (i >= items.length) return;
+        var it = items[i++];
+        fn(it).catch(function () {}).then(function () { done++; if (done >= items.length) resolve(); else next(); });
+      }
+      for (var k = 0; k < Math.min(n, items.length); k++) next();
+    });
+  }
+  function rsTitle(sl) { return String(sl).split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
+  function rsXOf(slug) { var m = /-mega-([xyz])$/.exec(slug); return m ? m[1].toUpperCase() : ''; }
+
+  // Showdown 도감 → 메가 폼 목록. 이름 대신 baseSpecies + forme 로 슬러그를 만들어서(예: tatsugiri-mega, charizard-mega-x),
+  // 겉모습만 다른 폼(싸리용 모양 등)이나 성별 폼이 따로 잡히지 않게 한다.
+  function rsFromShowdown(sd) {
+    var out = {};
+    Object.keys(sd || {}).forEach(function (k) {
+      var e = sd[k];
+      if (!e || typeof e.forme !== 'string' || !/(^|-)Mega(-[XYZ])?$/.test(e.forme) || !e.baseSpecies || !(e.num > 0) || !e.baseStats || !e.types || !e.abilities) return;
+      if (e.isNonstandard === 'CAP' || e.isNonstandard === 'Custom') return;
+      var fx = /Mega-([XYZ])$/.exec(e.forme), slug = ccToSlug(e.baseSpecies) + '-mega' + (fx ? '-' + fx[1].toLowerCase() : '');
+      if (out[slug]) return;
+      var b = e.baseStats, ab = [], seen = {};
+      Object.keys(e.abilities).forEach(function (key) {
+        if (key === 'S') return;
+        var nm = e.abilities[key], sl = ccToSlug(nm);
+        if (!sl || seen[sl]) return; seen[sl] = 1;
+        ab.push({ s: sl, en: nm, h: key === 'H' ? 1 : 0 });
+      });
+      var st = [b.hp, b.atk, b.def, b.spa, b.spd, b.spe];
+      if (!ab.length || st.some(function (n) { return typeof n !== 'number'; })) return;
+      out[slug] = { slug: slug, dex: e.num, x: rsXOf(slug), types: e.types.map(function (t) { return String(t).toLowerCase(); }), st: st, ab: ab };
+    });
+    return out;
+  }
+
+  function rsCompute() {
+    var prev = null; try { prev = JSON.parse(localStorage.getItem(RS_KEY) || 'null'); } catch (e) {}
+    var prevMap = {}; if (prev && prev.megas) prev.megas.forEach(function (m) { prevMap[m.slug] = m; });
+    return Promise.all([
+      ccFetch(CC_SD + 'pokedex.json', 'json').catch(function () { return null; }),
+      rsPk('pokemon?limit=4000').catch(function () { return null; })
+    ]).then(function (r) {
+      var sd = r[0], pk = r[1];
+      if (!sd && !pk) throw new Error('Showdown·PokeAPI 둘 다 접속 실패');
+      var recs = sd ? rsFromShowdown(sd) : {}, pkId = {}, pkNames = [];
+      ((pk && pk.results) || []).forEach(function (x) {
+        if (!/-mega(-[xyz])?$/.test(x.name)) return;
+        var q = /\/pokemon\/(\d+)\/?$/.exec(x.url || ''); if (!q) return;
+        pkId[x.name] = +q[1]; pkNames.push(x.name);
+      });
+      Object.keys(recs).forEach(function (sl) { if (pkId[sl]) recs[sl].id = pkId[sl]; });
+      // Showdown 에 없는 PokeAPI 메가만 상세 조회 (이미 저장돼 있는 건 다시 안 받음)
+      var need = pkNames.filter(function (n) { return !recs[n] && !prevMap[n]; });
+      Object.keys(prevMap).forEach(function (sl) { if (!recs[sl]) recs[sl] = prevMap[sl]; });   // 이전에 찾은 건 계속 유지(원본이 잠깐 못 읽혀도 사라지지 않게)
+      return rsPool(need, 4, function (name) {
+        return rsPk('pokemon/' + pkId[name]).then(function (j) {
+          var sp = /\/pokemon-species\/(\d+)\/?$/.exec((j.species && j.species.url) || ''), m = {};
+          (j.stats || []).forEach(function (t) { m[t.stat.name] = t.base_stat; });
+          var st = [m['hp'], m['attack'], m['defense'], m['special-attack'], m['special-defense'], m['speed']];
+          if (!sp || st.some(function (n) { return typeof n !== 'number'; })) return;
+          var types = (j.types || []).slice().sort(function (a, b) { return a.slot - b.slot; }).map(function (t) { return t.type.name; });
+          var ab = (j.abilities || []).slice().sort(function (a, b) { return a.slot - b.slot; }).map(function (a) { return { s: a.ability.name, en: rsTitle(a.ability.name), h: a.is_hidden ? 1 : 0 }; });
+          if (!types.length || !ab.length) return;
+          recs[name] = { slug: name, dex: +sp[1], id: pkId[name], x: rsXOf(name), types: types, st: st, ab: ab };
+        });
+      }).then(function () {
+        // 새로 생긴 특성(앱이 모르는 특성)의 이름·설명을 받아 둔다: Showdown 영문 설명 + PokeAPI 한글 (PokeAPI에 없으면 영문으로 표시)
+        var abil = {}; if (prev && prev.abil) Object.keys(prev.abil).forEach(function (k) { abil[k] = prev.abil[k]; });
+        var fresh = {}; Object.keys(recs).forEach(function (sl) { if (!prevMap[sl]) (recs[sl].ab || []).forEach(function (a) { if (!abil[a.s]) fresh[a.s] = a.en || rsTitle(a.s); }); });
+        var freshList = Object.keys(fresh);
+        if (!freshList.length) return { recs: recs, abil: abil, prev: prev };
+        var sdAb = null;
+        return ccFetch(CC_SD + 'abilities.json', 'json').catch(function () { return null; }).then(function (ja) {
+          sdAb = ja || {};
+          var bySlug = {}; Object.keys(sdAb).forEach(function (k) { var a = sdAb[k]; if (a && a.name) bySlug[ccToSlug(a.name)] = a; });
+          return rsPool(freshList, 4, function (sl) {
+            var rec = { en: (bySlug[sl] && bySlug[sl].name) || fresh[sl] };
+            if (bySlug[sl]) rec.sd = String(bySlug[sl].shortDesc || bySlug[sl].desc || '').slice(0, 300);
+            abil[sl] = rec;
+            return rsPk('ability/' + sl).then(function (a) {
+              var ko = ((a.names || []).filter(function (n) { return n.language && n.language.name === 'ko'; })[0] || {}).name;
+              var fl = (a.flavor_text_entries || []).filter(function (f) { return f.language && f.language.name === 'ko'; });
+              if (ko) rec.ko = ko;
+              if (fl.length) rec.kd = String(fl[fl.length - 1].flavor_text).replace(/\s+/g, ' ');
+            });
+          });
+        }).then(function () { return { recs: recs, abil: abil, prev: prev }; });
+      });
+    }).then(function (res) {
+      var dd = {}; Object.keys(res.recs).forEach(function (k) { var r = res.recs[k], key = r.dex + '|' + (r.x || ''); if (!dd[key] || r.slug.length < dd[key].slug.length) dd[key] = r; });
+      Object.keys(res.recs).forEach(function (k) { var r = res.recs[k]; if (dd[r.dex + '|' + (r.x || '')] !== r) delete res.recs[k]; });
+      var megas = Object.keys(res.recs).map(function (k) { return res.recs[k]; }).sort(function (a, b) { return (a.dex - b.dex) || (a.slug < b.slug ? -1 : 1); });
+      if (megas.length < 5) throw new Error('메가 목록이 너무 적음 — 저장 안 함');   // 이상한 응답으로 목록이 망가지는 사고 방지
+      var prevSlugs = {}; if (res.prev && res.prev.megas) res.prev.megas.forEach(function (m) { prevSlugs[m.slug] = 1; });
+      var isNew = res.prev ? megas.filter(function (m) { return !prevSlugs[m.slug]; }) : [];
+      return { o: { v: 1, updated: new Date().toISOString(), megas: megas, abil: res.abil }, fresh: isNew };
+    });
+  }
+  function rsApply(o) {
+    if (!o || !o.megas || !o.megas.length) return false;
+    window.__CC_ROSTER = o;
+    var map = {}; o.megas.forEach(function (m) { map[m.slug] = m; }); window.__CC_ROSTER_MAP = map;
+    try { if (window.__ccRosterApply) window.__ccRosterApply(); } catch (e) {}
+    return true;
+  }
+  function rsRun() {
+    if (RS_RUNNING) return; RS_RUNNING = true;
+    try { localStorage.setItem(RS_AT, String(Date.now() - RS_GAP + RS_RETRY)); } catch (e) {}   // 일단 30분 뒤 재시도로 잡아 두고, 성공하면 아래에서 3시간으로 늘림
+    rsFromGD();
+    rsCompute().then(function (r) {
+      try { localStorage.setItem(RS_KEY, JSON.stringify(r.o)); localStorage.setItem(RS_AT, String(Date.now())); } catch (e) {}
+      rsApply(r.o);
+      if (r.fresh.length) toast('🆕 포챔스 새 메가 ' + r.fresh.length + '종 추가: ' + r.fresh.slice(0, 4).map(rsKo).join(', ') + (r.fresh.length > 4 ? ' 외' : ''));
+    }).catch(function (e) { console.warn('포챔스 로스터 자동 추가 실패(기존 데이터 유지):', e); })
+      .then(function () { RS_RUNNING = false; });
+  }
+  // 깃허브 액션이 만들어 둔 로스터(data/game-data.json)를 합친다 — 브라우저가 Showdown/PokeAPI 를 못 읽어도 새 메가가 들어온다.
+  function rsFromGD() {
+    if (!window.__ccGameData) return Promise.resolve();
+    return window.__ccGameData().then(function (gd) {
+      var R = gd && gd.roster; if (!R || !R.megas || R.megas.length < 5) return;
+      var cur = null; try { cur = JSON.parse(localStorage.getItem(RS_KEY) || 'null'); } catch (e) {}
+      var map = {}, had = {};
+      ((cur && cur.megas) || []).forEach(function (m) { map[m.slug] = m; had[m.slug] = 1; });
+      var fresh = [];
+      R.megas.forEach(function (m) { if (!m || !m.slug) return; if (!had[m.slug]) fresh.push(m); map[m.slug] = Object.assign({}, map[m.slug] || {}, m); });
+      var dd = {}; Object.keys(map).forEach(function (k) { var r = map[k], key = r.dex + '|' + (r.x || ''); if (!dd[key] || r.slug.length < dd[key].slug.length) dd[key] = r; });
+      var megas = Object.keys(dd).map(function (k) { return dd[k]; }).sort(function (a, b) { return (a.dex - b.dex) || (a.slug < b.slug ? -1 : 1); });
+      var abil = Object.assign({}, cur && cur.abil, R.abil || {});
+      var same = cur && cur.megas && cur.megas.length === megas.length && !fresh.length && Object.keys(cur.abil || {}).length === Object.keys(abil).length;
+      if (same) return;
+      var o = { v: 1, updated: new Date().toISOString(), megas: megas, abil: abil };
+      try { localStorage.setItem(RS_KEY, JSON.stringify(o)); } catch (e) {}
+      rsApply(o);
+      if (cur && fresh.length) toast('🆕 포챔스 새 메가 ' + fresh.length + '종 추가: ' + fresh.slice(0, 4).map(rsKo).join(', ') + (fresh.length > 4 ? ' 외' : ''));
+    }).catch(function () {});
+  }
+  function rsMaybeRun() { try { if (Date.now() - (+(localStorage.getItem(RS_AT) || 0)) > RS_GAP) rsRun(); } catch (e) { rsRun(); } }
+  (function initRoster() {
+    try { var c = JSON.parse(localStorage.getItem(RS_KEY) || 'null'); if (c) rsApply(c); } catch (e) {}
+    rsFromGD();   // 깃허브 데이터는 바로(캐시가 있어도 매번) 확인 — 가볍고, 새 메가가 제일 빨리 들어오는 길
+    setTimeout(rsMaybeRun, 1500);   // 앱이 다 뜬 뒤 백그라운드로
+  })();
 
   /* ---------- 포켓몬GO (PvPoke) ---------- */
   function lastCommit(path) {
@@ -28092,6 +29149,8 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
     lastTick = Date.now();
     if (document.hidden) return;
     fetchLive();
+    try { if (ccDue()) ccTryLiveCrawlAndCache(); } catch (e) {}
+    rsMaybeRun();
     if (Date.now() - lastGo > GO_GAP) checkGo();
   }
   fetchLive();

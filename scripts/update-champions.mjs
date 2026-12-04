@@ -10,6 +10,7 @@
  *
  *  - Smogon은 한 달에 한 번 파일을 올리므로, 새 달 파일이 올라오면 이 스크립트가 알아서 감지해서 교체한다.
  *  - 새 규정(Reg M-D 등)이 생기면 파일 이름 패턴으로 가장 최신 규정을 자동 선택한다.
+ *  - 10세대·11세대·레전드 시리즈 등 새 게임의 래더가 올라와도 세대 번호·시리즈 이름으로 자동 인식해서 갈아탄다(코드 수정 불필요).
  *  - 이미 최신이면 아무것도 다운로드/수정하지 않는다(→ 커밋도 생기지 않음).
  */
 import fs from 'node:fs';
@@ -31,13 +32,43 @@ const MIN_BATTLES = { single: 3000, double: 20000 };   // 이보다 적으면 �
 const MAX_ROWS = 400;
 const MIN_USAGE = 0.01;   // %
 
+// 싱글/더블 구분과 환경변수만 남기고, 파일 이름 해석은 아래 parseFile()이 게임(세대·시리즈)에 상관없이 처리한다.
 const KINDS = {
-  // 싱글: gen9championsbssregmc-1760.json  /  더블: gen9championsvgc2026regmc-1760.json  (bo3 제외)
-  single: { re: /^(gen9championsbssreg([a-z0-9]+))-(\d+)\.json$/, env: 'SINGLE_FORMAT',
-            label: reg => `Champions BSS Reg ${regLabel(reg)}` },
-  double: { re: /^(gen9championsvgc(\d{4})reg([a-z0-9]+))-(\d+)\.json$/, env: 'DOUBLE_FORMAT',
-            label: (reg, yr) => `VGC ${yr} Reg ${regLabel(reg)}` },
+  single: { env: 'SINGLE_FORMAT' },   // bss / battlestadiumsingles
+  double: { env: 'DOUBLE_FORMAT' },   // vgc / battlestadiumdoubles
 };
+
+/* ---- 게임(세대·시리즈) 자동 인식 ----
+ *  gen9championsvgc2026regmc-1760.json 같은 이름을 하드코딩 없이 해석해서 '가장 최신 게임의 규정 래더'를 고른다.
+ *  10세대·11세대·레전드 시리즈 래더가 올라와도 코드 수정이 필요 없다.
+ *  우선순위: ① 세대 번호(클수록 최신) → ② 시리즈(SERIES_ORDER 앞일수록 최신, 목록에 없는 새 시리즈는 자동으로 가장 최신)
+ *            → ③ VGC 연도 → ④ 규정(Reg) → ⑤ 월(최신 달)                                                            */
+const SERIES_ORDER = ['champions', 'legends'];
+const FILE_RE = /^(gen(\d+)([a-z]*?)(bss|vgc|battlestadiumsingles|battlestadiumdoubles)(\d{4})?(?:reg)?([a-z0-9]*?)(bo3)?)-(\d+)\.json$/;
+const MAX_TRY = 8;   // 한 모드에서 최대 몇 개 후보까지 내려받아 볼지
+
+function parseFile(f) {
+  const m = String(f).match(FILE_RE); if (!m || m[7]) return null;   // bo3 제외
+  const rating = +m[8]; if (!RATING_PREF.includes(rating)) return null;
+  return { file: f, format: m[1], gen: +m[2], series: m[3] || '', kind: /^(vgc|battlestadiumdoubles)$/.test(m[4]) ? 'double' : 'single', yr: m[5] || '', reg: m[6] || '', rating };
+}
+function seriesRank(s) {
+  if (!s) return 99;   // 시리즈 이름이 없는 본편은 가장 뒤
+  const i = SERIES_ORDER.findIndex(x => s.startsWith(x));
+  return i >= 0 ? i : -1;   // 처음 보는 시리즈 = 새 게임 → 가장 앞
+}
+const regKey = c => c.yr + '|' + String(c.reg.length).padStart(2, '0') + c.reg;
+function cmpFormat(a, b) {   // 앞쪽(음수)이 더 최신
+  return (b.gen - a.gen) || (seriesRank(a.series) - seriesRank(b.series)) || regKey(b).localeCompare(regKey(a))
+    || (a.month < b.month ? 1 : a.month > b.month ? -1 : 0) || (RATING_PREF.indexOf(a.rating) - RATING_PREF.indexOf(b.rating));
+}
+function labelOf(c) {
+  const reg = /^m[a-z]$/.test(c.reg) ? `M-${c.reg[1].toUpperCase()}` : c.reg.toUpperCase();
+  const game = c.series ? c.series[0].toUpperCase() + c.series.slice(1) : (c.gen !== 9 ? `Gen ${c.gen}` : '');
+  const regPart = reg ? ` Reg ${reg}` : '';
+  if (c.kind === 'double') return `${(c.series === 'champions' || !game) ? '' : game + ' '}VGC${c.yr ? ' ' + c.yr : ''}${regPart}`;
+  return `${game ? game + ' ' : ''}BSS${regPart}`;
+}
 
 const log = (...a) => console.log(...a);
 const warn = m => console.log(`::warning::${m}`);
@@ -82,30 +113,30 @@ for (const k of ['single', 'double']) {
 }
 
 /* ---------------- Smogon 파일 찾기 ---------------- */
-// 반환: 새 달 → 오래된 달 순. 같은 달 안에서는 최신 규정 먼저, 규정마다 가장 높은 실력대 파일 하나.
-async function discover(kind) {
-  const cfg = KINDS[kind];
-  const forced = process.env[cfg.env];   // 예) SINGLE_FORMAT=gen9championsbssregmc
+// 반환: 가장 최신 게임·규정 → 오래된 순. 규정마다 달마다 가장 높은 실력대 파일 하나.
+let _all = null;
+async function discoverAll() {
+  if (_all) return _all;
   const root = hrefs(await get(STATS));
   const months = [...new Set(root.map(h => (h.match(/^(\d{4}-\d{2})\/?$/) || [])[1]).filter(Boolean))].sort().reverse().slice(0, MONTHS_TO_SCAN);
-  const regRank = c => c.yr + '|' + String(c.reg.length).padStart(2, '0') + c.reg;
-  const found = [];
+  const all = [];
   for (const month of months) {
     let files;
     try { files = hrefs(await get(`${STATS}${month}/chaos/`)).filter(h => h.endsWith('.json')); }
     catch (e) { continue; }
     const byFormat = {};
     for (const f of files) {
-      const m = f.match(cfg.re); if (!m) continue;
-      const reg = kind === 'single' ? m[2] : m[3], yr = kind === 'double' ? m[2] : '', rating = +m[kind === 'single' ? 3 : 4];
-      if (/bo3$/.test(reg) || !RATING_PREF.includes(rating)) continue;
-      if (forced && m[1] !== forced) continue;
-      const cur = byFormat[m[1]];
-      if (!cur || RATING_PREF.indexOf(rating) < RATING_PREF.indexOf(cur.rating)) byFormat[m[1]] = { month, file: f, format: m[1], reg, yr, rating };
+      const c = parseFile(f); if (!c) continue; c.month = month;
+      const cur = byFormat[c.format];
+      if (!cur || RATING_PREF.indexOf(c.rating) < RATING_PREF.indexOf(cur.rating)) byFormat[c.format] = c;
     }
-    found.push(...Object.values(byFormat).sort((a, b) => regRank(b).localeCompare(regRank(a))));
+    all.push(...Object.values(byFormat));
   }
-  return found;
+  return (_all = all);
+}
+async function discover(kind) {
+  const forced = process.env[KINDS[kind].env];   // 예) SINGLE_FORMAT=gen9championsbssregmc
+  return (await discoverAll()).filter(c => c.kind === kind && (!forced || c.format === forced)).sort(cmpFormat);
 }
 
 /* ---------------- Showdown 사전 (이름 → 도감번호/타입, 기술/도구 id → 이름) ---------------- */
@@ -218,7 +249,7 @@ async function main() {
     if (!cands.length) { warn(`${kind}: Smogon에서 맞는 파일을 못 찾음 — 파일 이름 규칙이 바뀌었는지 확인 필요 (SINGLE_FORMAT / DOUBLE_FORMAT 환경변수로 지정 가능)`); continue; }
 
     let done = false;
-    for (const c of cands) {
+    for (const c of cands.slice(0, MAX_TRY)) {
       const cur = next[kind] || {};
       if (!FORCE && prev && !prev.seed && cur.format === c.format && cur.month === c.month && cur.rating === c.rating) { log(`[${kind}] 이미 최신: ${c.format} ${c.month} (${c.rating}+)`); done = true; break; }
       let json;
@@ -229,7 +260,7 @@ async function main() {
       try { red = reduceChaos(json, kind); }
       catch (e) { warn(`[${kind}] ${c.format} ${c.month} 변환 실패: ${e.message}`); continue; }
       if (red.battles && red.battles < MIN_BATTLES[kind]) { log(`[${kind}] ${c.month} 은 아직 ${red.battles}전뿐이라 건너뜀 → 이전 달 확인`); continue; }
-      next[kind] = { format: c.format, label: KINDS[kind].label(c.reg, c.yr), month: c.month, rating: c.rating, battles: red.battles, raw: red.raw };
+      next[kind] = { format: c.format, label: labelOf(c), gen: c.gen, series: c.series, month: c.month, rating: c.rating, battles: red.battles, raw: red.raw };
       next.moves[kind] = red.moves; next.items[kind] = red.items;
       Object.assign(next.mvType, red.mvType);
       red.newMoveNames.forEach(n => allNew.add(n));
