@@ -10541,10 +10541,10 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             if (e.target && e.target.closest && e.target.closest('.mon-sort-dd')) return;
             document.querySelectorAll('.mon-sort-menu').forEach(function (m) { m.style.display = 'none'; });
         });
-        // 아직 꺼져 있던 정렬 버튼을 누르면: 그 정렬을 켜고, 방향 메뉴(오름차순/내림차순)를 바로 보여 준다
+        // 아직 꺼져 있던 정렬 버튼을 누르면: 그 정렬만 켠다(기본 방향으로). 메뉴는 안 뜨고, 켜진 버튼을 한 번 더 눌러야 뜬다
         window.__monSortPick = function (fn, m, s) {
-            window.__monMenuOpen = m; window.__monMenuStay = Date.now() + 80;
-            try { window[fn](m, s); } finally { window.__monMenuOpen = null; }
+            window.__monMenuOpen = null;
+            window[fn](m, s);
         };
         // 방향 토글: 누를 때마다 오름차순 ↔ 내림차순, 메뉴는 열어 둔 채로 다시 그린다
         window.__monSortFlip = function (fn, m) {
