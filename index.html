@@ -2161,6 +2161,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
             .tab1-league-wrap:hover .tab1-league-popover { opacity: 1; visibility: visible; pointer-events: auto; }
         }
         .tab1-league-popover.force-show { opacity: 1; visibility: visible; pointer-events: auto; }
+        /* 3번 탭 정렬 버튼(번호순·이름순·종족값순): PC에서는 "지금 골라져 있는" 버튼에 마우스를 올리면 메뉴가 뜬다.
+           안 골라진 버튼에 올려도 안 뜨고, 방금 눌러서 켠 직후(.mon-suppress)에도 한 번 벗어났다 올 때까지는 안 뜬다. */
+        .mon-sort-menu::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+        @media (hover: hover) and (pointer: fine) {
+            html:not(.touch-dev) .mon-sort-dd.mon-act:not(.mon-suppress):hover .mon-sort-menu { display: block !important; }
+        }
         #tabBtn1 { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
         /* 개체값 순위 계산기: 폰에서는 "종족값" 아랫줄에 공격/방어/체력을 따로 적어 두 줄로 어색하게 꺾이지 않게 한다 (PC·태블릿은 기존 한 줄 그대로) */
@@ -10499,6 +10505,14 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         window.__monSortDir = (function () { try { var v = localStorage.getItem('monSortDir'); if (v === 'asc' || v === 'desc') return v; } catch (e) {} return window.__monDirDefault(window.__monSortMode); })();
         window.__monMenuOpen = null;   // 방금 누른 정렬 버튼의 드롭다운을 목록을 다시 그린 뒤에도 열어 둘 때만 잠깐 켜진다
         window.__monMenuStay = 0;
+        window.__monSuppress = null;   // 방금 눌러서 켠 정렬 버튼: 마우스가 한 번 벗어났다 와야 호버 메뉴가 뜬다 (1번 탭 리그 팝오버와 같은 방식)
+        window.__monHoverOK = function () {   // PC(마우스)에서만 호버로 메뉴를 연다. 터치 기기는 눌러서 연다
+            try { return !document.documentElement.classList.contains('touch-dev') && window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; }
+        };
+        window.__monSortLeave = function (el) {   // 마우스가 정렬 버튼 영역을 벗어남
+            el.classList.remove('mon-suppress'); window.__monSuppress = null;
+            if (window.__monHoverOK()) { var m = el.querySelector('.mon-sort-menu'); if (m) m.style.display = 'none'; window.__monMenuOpen = null; }
+        };
         window.__monSortLabel = function (kind) {
             var md = window.__monSortMode, desc = window.__monSortDir === 'desc';
             if (md === 'name') return desc ? '이름 역순' : '이름 순';
@@ -10515,7 +10529,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             };
             var dd = function (m, label, menuHtml, right) {
                 var act = md === m, shown = act && window.__monMenuOpen === m;
-                return '<span class="mon-sort-dd" style="position:relative;display:inline-flex">'
+                return '<span class="mon-sort-dd' + (act ? ' mon-act' : '') + (act && window.__monSuppress === m ? ' mon-suppress' : '') + '" onmouseleave="__monSortLeave(this)" style="position:relative;display:inline-flex">'
                     + '<button type="button" onclick="' + (act ? '__monSortMenu(this)' : '__monSortPick(\'' + fn + '\',\'' + m + '\')') + '" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (act ? on : off) + '">' + label + (act ? (desc ? ' ▼' : ' ▲') : '') + '</button>'
                     + '<div class="mon-sort-menu bg-gray-900 border border-gray-700 rounded-lg shadow-lg py-1" style="display:' + (shown ? 'block' : 'none') + ';position:absolute;' + (right ? 'right:0' : 'left:0') + ';top:100%;margin-top:4px;z-index:40;min-width:96px">' + menuHtml + '</div>'
                     + '</span>';
@@ -10531,6 +10545,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         };
         window.__monSortMenu = function (btn) {   // 이미 켜진 정렬 버튼을 누르면: 방향(번호·이름) / 방향+능력치(종족값) 드롭다운 열기/닫기
             if (btn.disabled) return;
+            if (window.__monHoverOK()) return;   // PC: 호버로만 열린다 (클릭은 아무 일 없음)
             var menu = btn.parentNode.querySelector('.mon-sort-menu'); if (!menu) return;
             var wasOpen = menu.style.display !== 'none';
             document.querySelectorAll('.mon-sort-menu').forEach(function (m) { m.style.display = 'none'; });
@@ -10543,7 +10558,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         });
         // 아직 꺼져 있던 정렬 버튼을 누르면: 그 정렬만 켠다(기본 방향으로). 메뉴는 안 뜨고, 켜진 버튼을 한 번 더 눌러야 뜬다
         window.__monSortPick = function (fn, m, s) {
-            window.__monMenuOpen = null;
+            window.__monMenuOpen = null; window.__monSuppress = m;
             window[fn](m, s);
         };
         // 방향 토글: 누를 때마다 오름차순 ↔ 내림차순, 메뉴는 열어 둔 채로 다시 그린다
