@@ -4655,7 +4655,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         <select id="mpMvC2" onchange="__mp.mvSync(this)" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2 py-2 text-xs text-white outline-none focus:border-cyan-500"></select>
                     </div>
                 </div>
-                <div class="mb-3"><div class="text-[10px] text-gray-500 mb-1">사진 (최대 3장 · 사진이나 위쪽 포켓몬 그림을 누르면 일러스트/3D/사진1/사진2/사진3 중 대표를 고를 수 있어요)</div>
+                <div class="mb-3"><div class="text-[10px] text-gray-500 mb-1">사진 (최대 3장 · 사진이나 위쪽 포켓몬 그림을 누르면 일러스트/3D/사진1/사진2/사진3 중 대표를 고를 수 있어요 · 다이맥스·거다이맥스를 체크하면 그 모습도 일러스트/3D 뒤에 같이 나와요)</div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div id="mpPhotos" class="flex flex-wrap gap-2"></div>
                         <label id="mpPhotoAdd" class="w-16 h-16 rounded-lg border border-dashed border-gray-600 hover:border-cyan-500 text-gray-400 hover:text-white flex flex-col items-center justify-center text-[10px] cursor-pointer gap-0.5"><span class="text-base leading-none">📷</span>사진 추가<input id="mpPhotoIn" type="file" accept="image/*" multiple class="hidden" onchange="__mp.addPhotos(this)"></label>
@@ -26353,23 +26353,28 @@ function formsCollect() {
         var ph = (r && r.photos) || [], c = (r && typeof r.cover === 'number') ? r.cover : (ph.length ? 0 : -1);
         var mc = megaCoverOf(r);   // 메가 상태 기록은 일러스트/3D 대표가 항상 메가 폼 것 (일반 그림은 안 나옴)
         if (mc && !mc.photo) return -10 - Math.max(0, megaFormsOf(r.speciesId).indexOf(mc.id)) * 2 - (mc.three ? 1 : 0);   // (사진이 대표인 메가 기록은 사진 번호 그대로)
+        if (c === -3 || c === -4) return dmxOn(r) ? c : (c === -4 ? -2 : -1);   // -3/-4 = 다이맥스·거다이맥스 일러스트/3D (체크가 풀렸거나 메가면 일반 일러스트/3D 로)
         if (c === -2) return -2;
         if (c <= -10) return -1;
         return (c >= 0 && c < ph.length) ? c : -1;
     }
     // 대표 고르는 창의 장면 순서: 일러스트(0) → 3D(1) → 사진1, 사진2, 사진3 (2~4)
     // (메가 폼 장면은 사진 뒤에 붙는다: 사진 수 np 에 따라 번호가 밀림)
-    function slideOfCover(c, np, ms) {
-        np = np || 0;
-        if (c <= -10) { var k = -10 - c, j = -1; (ms || []).forEach(function (x, i) { if (j < 0 && x.fi * 2 + (x.three ? 1 : 0) === k) j = i; }); return j < 0 ? 0 : 2 + np + j; }
-        return c === -1 ? 0 : (c === -2 ? 1 : c + 2);
+    // dx = 다이맥스/거다이맥스 장면 수 (체크했을 때만 2: 일러스트·3D). 이 장면들은 일러스트·3D 바로 뒤, 사진 앞에 붙어서 사진이 늘 맨 마지막에 온다
+    function slideOfCover(c, np, ms, dx) {
+        np = np || 0; dx = dx || 0;
+        if (c <= -10) { var k = -10 - c, j = -1; (ms || []).forEach(function (x, i) { if (j < 0 && x.fi * 2 + (x.three ? 1 : 0) === k) j = i; }); return j < 0 ? 0 : 2 + dx + np + j; }
+        if (c === -3 || c === -4) return dx ? (c === -3 ? 2 : 3) : (c === -3 ? 0 : 1);
+        return c === -1 ? 0 : (c === -2 ? 1 : c + 2 + dx);
     }
-    function coverOfSlide(n, np, ms) {
-        np = np || 0;
-        if (n >= 2 + np) { var x = (ms || [])[n - 2 - np]; return x ? -10 - (x.fi * 2 + (x.three ? 1 : 0)) : -1; }
-        return n <= 0 ? -1 : (n === 1 ? -2 : n - 2);
+    function coverOfSlide(n, np, ms, dx) {
+        np = np || 0; dx = dx || 0;
+        if (n >= 2 + dx + np) { var x = (ms || [])[n - 2 - dx - np]; return x ? -10 - (x.fi * 2 + (x.three ? 1 : 0)) : -1; }
+        if (dx && (n === 2 || n === 3)) return n === 2 ? -3 : -4;
+        return n <= 0 ? -1 : (n === 1 ? -2 : n - 2 - dx);
     }
     function coverLabel(c) {
+        if (c === -3 || c === -4) return (($('mpGmax') && $('mpGmax').checked) ? '거다이맥스' : '다이맥스') + (c === -4 ? ' 3D' : ' 일러스트');
         if (c <= -10) { var n = -10 - c, ids = megaFormsOf(pick && pick.speciesId); return (ids[Math.floor(n / 2)] ? megaName(ids[Math.floor(n / 2)]) : '메가') + (n % 2 ? ' 3D' : ' 일러스트'); }
         return c === -2 ? '3D' : (c < 0 ? '일러스트' : '사진 ' + (c + 1));
     }
@@ -26457,6 +26462,49 @@ function formsCollect() {
         var c = threeDCands(r); if (!c.length) return '';
         return '<img src="' + esc(c[0]) + '" data-alts="' + esc(JSON.stringify(c.slice(1))) + '" data-k="' + esc(threeDKey(r)) + '" data-dex="' + esc(r.dex) + '" onerror="__mp.altErr(this)" onload="__mp.d3ok(this)" class="' + cls + '">';
     }
+    // ---------- 다이맥스 / 거다이맥스 대표 그림 (대표 고르는 창에 장면으로 추가됨) ----------
+    // 거다이맥스 전용 모습이 있는 포켓몬(도감번호 → Showdown 파일 이름 / PokeAPI 거다이 폼 번호). 다이맥스(일반)는 기본 모습에 빨간 빛 테두리, 거다이맥스는 전용 모습이 있으면 그 모습 + 보라 빛 테두리
+    var GMAX_SD = { 3: 'venusaur', 6: 'charizard', 9: 'blastoise', 12: 'butterfree', 25: 'pikachu', 52: 'meowth', 68: 'machamp', 94: 'gengar', 99: 'kingler', 131: 'lapras', 133: 'eevee', 143: 'snorlax', 569: 'garbodor', 809: 'melmetal', 812: 'rillaboom', 815: 'cinderace', 818: 'inteleon', 823: 'corviknight', 826: 'orbeetle', 834: 'drednaw', 839: 'coalossal', 841: 'flapple', 842: 'appletun', 844: 'sandaconda', 849: 'toxtricity', 851: 'centiskorch', 858: 'hatterene', 861: 'grimmsnarl', 869: 'alcremie', 879: 'copperajah', 884: 'duraludon', 892: 'urshifu' };
+    var GMAX_PID = { 3: 10195, 6: 10196, 9: 10197, 12: 10198, 25: 10199, 52: 10200, 68: 10201, 94: 10202, 99: 10203, 131: 10204, 133: 10205, 143: 10206, 569: 10207, 809: 10208, 812: 10209, 815: 10210, 818: 10211, 823: 10212, 826: 10213, 834: 10214, 839: 10215, 841: 10216, 842: 10217, 844: 10218, 849: 10219, 851: 10220, 858: 10221, 861: 10222, 869: 10223, 879: 10224, 884: 10225, 892: 10226 };
+    function dmxOn(r) { return !!(r && (r.dmax || r.gmax) && !r.mega); }
+    function dmxDex(r) { return r.dex || ((typeof POKEMON_DB !== 'undefined' && POKEMON_DB[r.speciesId]) ? POKEMON_DB[r.speciesId].dex : 0); }
+    function gmaxInfo(r) {   // 거다이맥스 전용 그림 주소들 (없으면 null → 기본 모습 + 보라 빛으로 대체)
+        var dex = dmxDex(r), nm = GMAX_SD[dex]; if (!nm) return null;
+        var sid = String((typeof baseSpeciesId === 'function' ? baseSpeciesId(r.speciesId) : r.speciesId) || '').toLowerCase();
+        var pid = GMAX_PID[dex], sdn = nm + '-gmax';
+        if (dex === 849 && /low_?key/.test(sid)) { sdn = 'toxtricity-lowkey-gmax'; pid = 10228; }
+        else if (dex === 892 && /rapid/.test(sid)) { sdn = 'urshifu-rapidstrike-gmax'; pid = 10227; }
+        else if (dex !== 849 && dex !== 869 && dex !== 892) {   // 알로라·가라르 같은 다른 폼은 거다이맥스 모습이 없음
+            try { sdNames(sid, dex); var ft = sdNames.lastForm || []; if (!ft.every(function (t) { return SD_TRIVIAL[t]; })) return null; } catch (e) {}
+        }
+        var pb = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/', sh = r.shiny ? 'shiny/' : '';
+        return { ill: [pb + 'official-artwork/' + sh + pid + '.png', pb + 'home/' + sh + pid + '.png'], three: [SD3 + 'ani' + (r.shiny ? '-shiny' : '') + '/' + sdn + '.gif'] };
+    }
+    function dmxIllCands(r) {   // 일러스트 후보 (앞에서부터 시도, 마지막은 기본 일러스트)
+        var d = (typeof POKEMON_DB !== 'undefined') ? POKEMON_DB[r.speciesId] : null, dex = dmxDex(r) || 1;
+        var norm = d ? resolveSpriteSrc(spriteUrl(dex, r.speciesId, r.shiny ? 1 : Infinity)) : 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + dex + '.png';
+        var g = r.gmax ? gmaxInfo(r) : null;
+        return (g ? g.ill.slice() : []).concat([norm]);
+    }
+    function dmxThreeKey(r) { return threeDKey(r) + ':' + (r.gmax ? 'gx' : 'dx'); }
+    function dmxThreeCands(r) {   // 3D 후보: 거다이맥스 전용 모습 → 기본 3D
+        var key = dmxThreeKey(r); if (D3_OK[key]) return [D3_OK[key]];
+        var g = r.gmax ? gmaxInfo(r) : null;
+        return (g ? g.three.slice() : []).concat(threeDCands(r)).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    }
+    function dmxThreeDImg(r, cls) {
+        var c = dmxThreeCands(r); if (!c.length) return '';
+        return '<img src="' + esc(c[0]) + '" data-alts="' + esc(JSON.stringify(c.slice(1))) + '" data-k="' + esc(dmxThreeKey(r)) + '" data-dex="' + esc(dmxDex(r)) + '" onerror="__mp.altErr(this)" onload="__mp.d3ok(this)" class="' + cls + '">';
+    }
+    function dmxSlidesFor(r) {   // 대표 고르는 창에 붙는 장면 2개: [다이/거다이 일러스트, 다이/거다이 3D]
+        if (!dmxOn(r)) return [];
+        var nm = r.gmax ? '거다이맥스' : '다이맥스', fx = r.gmax ? 'mp-dmx-g' : 'mp-dmx-d', dex = dmxDex(r);
+        var ic = dmxIllCands(r), c3 = dmxThreeCands(r);
+        return [
+            { label: nm + ' 일러스트', src: ic[0], alts: ic.slice(1), ill: true, dex: dex, fx: fx },
+            c3.length ? { label: nm + ' 3D', src: c3[0], alts: c3.slice(1), key: dmxThreeKey(r), ill: true, three: true, dex: dex, fx: fx } : { label: nm + ' 3D', src: ic[ic.length - 1], ill: true, three: true, dex: dex, fx: fx }
+        ];
+    }
     function renderPhotoEdit() {
         var box = $('mpPhotos'); if (!box) return;
         if (cover >= photos.length) cover = -1;
@@ -26510,12 +26558,18 @@ function formsCollect() {
         var track = document.createElement('div'); track.style.cssText = 'display:flex;height:100%;width:100%;will-change:transform';
         slides.forEach(function (sl) {
             var cell = document.createElement('div'); cell.style.cssText = 'flex:0 0 100%;width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:6px 52px;box-sizing:border-box';
-            var im = document.createElement('img'); im.draggable = false; im.src = sl.src;
+            var im = document.createElement('img'); im.draggable = false; im.src = sl.src; if (sl.fx) im.className = sl.fx;
             var alts = (sl.alts || []).slice();
             if (sl.dex != null) { im.setAttribute('data-dex', sl.dex); im.onerror = function () { if (alts.length) { im.src = alts.shift(); return; } try { handleImageError(im); } catch (e) {} }; }
             if (sl.key) im.onload = function () { try { im.style.imageRendering = /\/gen5ani/.test(im.src) ? 'pixelated' : ''; } catch (e) {} if (/pokemonshowdown\.com|\/other\/(home|showdown)\//.test(im.src)) D3_OK[sl.key] = im.src; };
             im.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;' + (sl.ill ? 'background:' + C.imBg + ';padding:12px;width:min(' + (sl.three ? 320 : 420) + 'px,100%);height:min(' + (sl.three ? 320 : 420) + 'px,100%)' : '');
-            cell.appendChild(im); track.appendChild(cell);
+            if (sl.fx) {   // 다이/거다이: 배경 상자는 따로 두고, 빛은 캐릭터 모양 그대로(그림 자체)에만
+                var bx = document.createElement('div'), sz2 = sl.three ? 320 : 420;
+                bx.style.cssText = 'background:' + C.imBg + ';border-radius:10px;padding:12px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:min(' + sz2 + 'px,100%);height:min(' + sz2 + 'px,100%)';
+                im.style.cssText = 'max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain';
+                bx.appendChild(im); cell.appendChild(bx);
+            } else cell.appendChild(im);
+            track.appendChild(cell);
         });
         stage.appendChild(track);
         function arrow(side) {
@@ -26607,9 +26661,10 @@ function formsCollect() {
         document.body.appendChild(o);
         paint(false);
     }
-    function slidesFor(photoArr, illSrc, illDex, d3, extra) {
+    function slidesFor(photoArr, illSrc, illDex, d3, extra, dmx) {
         var arr = [{ label: '일러스트', src: illSrc, ill: true, dex: illDex }];
         if (d3 && d3.cands && d3.cands.length) arr.push({ label: '3D', src: d3.cands[0], alts: d3.cands.slice(1), key: d3.key, ill: true, three: true, dex: illDex });
+        (dmx || []).forEach(function (x) { arr.push(x); });   // 다이맥스/거다이맥스 일러스트·3D (체크했을 때만) — 사진보다 앞
         photoArr.forEach(function (p, i) { arr.push({ label: '사진 ' + (i + 1), src: p }); });
         (extra || []).forEach(function (x) { arr.push(x); });   // 메가 폼 일러스트/3D
         return arr;
@@ -26621,8 +26676,9 @@ function formsCollect() {
         var rr = { speciesId: pick.speciesId, dex: pick.dex, shiny: !!($('mpShiny') && $('mpShiny').checked) };
         var np = photos.length;
         var mci = megaOn() ? megaCollect() : null, ms = mci ? megaSlidesFor(pick.speciesId, rr.shiny, function (id) { return mci[id]; }) : [];
-        var start = (typeof i === 'number') ? i + 2 : slideOfCover(cover, np, ms);
-        openViewer(slidesFor(photos, ill, pick.dex, { cands: threeDCands(rr), key: threeDKey(rr) }, ms), start, function (n) { cover = coverOfSlide(n, np, ms); renderPhotoEdit(); });
+        var dm = dmxSlidesFor({ speciesId: pick.speciesId, dex: pick.dex, shiny: rr.shiny, dmax: !!($('mpDmax') && $('mpDmax').checked), gmax: !!($('mpGmax') && $('mpGmax').checked), mega: megaOn() }), dx = dm.length;
+        var start = (typeof i === 'number') ? i + 2 + dx : slideOfCover(cover, np, ms, dx);
+        openViewer(slidesFor(photos, ill, pick.dex, { cands: threeDCands(rr), key: threeDKey(rr) }, ms, dm), start, function (n) { cover = coverOfSlide(n, np, ms, dx); renderPhotoEdit(); });
     }
     // 목록 카드에서: 닫는 순간 바로 대표로 저장 (저장 버튼 없음)
     function openCover(id) {
@@ -26632,14 +26688,15 @@ function formsCollect() {
         var before = effCover(r);
         var np = (r.photos || []).length, ms = r.mega ? megaSlidesFor(r.speciesId, r.shiny, function (id) { return megaInfoOf(r, id); }, megaOnlyOf(r)) : [];
         var megaOnly = !!(r.mega && ms.length);
+        var dm = megaOnly ? [] : dmxSlidesFor(r), dx = dm.length;
         var slides, startAt;
         if (megaOnly) {   // 메가 상태: 일반 일러스트/3D 는 빼고 메가(원시) 일러스트/3D + 사진만
             slides = ms.concat((r.photos || []).map(function (p, i) { return { label: '사진 ' + (i + 1), src: p }; }));
             if (before >= 0) startAt = ms.length + before;
             else { var kk = -10 - before; startAt = 0; ms.forEach(function (x, i) { if (x.fi * 2 + (x.three ? 1 : 0) === kk) startAt = i; }); }
-        } else { slides = slidesFor(r.photos || [], ill, r.dex, { cands: threeDCands(r), key: threeDKey(r) }, []); startAt = slideOfCover(before, np, []); }
+        } else { slides = slidesFor(r.photos || [], ill, r.dex, { cands: threeDCands(r), key: threeDKey(r) }, [], dm); startAt = slideOfCover(before, np, [], dx); }
         openViewer(slides, startAt, function (n) {
-            var c = megaOnly ? (n < ms.length ? -10 - (ms[n].fi * 2 + (ms[n].three ? 1 : 0)) : n - ms.length) : coverOfSlide(n, np, []);
+            var c = megaOnly ? (n < ms.length ? -10 - (ms[n].fi * 2 + (ms[n].three ? 1 : 0)) : n - ms.length) : coverOfSlide(n, np, [], dx);
             if (c === before) return;
             r.cover = c; render();
             if (user && db) db.collection('users').doc(user.uid).collection('pokemon').doc(id).update({ cover: c })
@@ -26733,7 +26790,7 @@ function formsCollect() {
             dmax: $('mpDmax').checked, gmax: $('mpGmax').checked, bgd: $('mpBg').checked, spec: $('mpSpecial').checked, glit: $('mpGlit').checked, xxs: $('mpXxs').checked, xxl: $('mpXxl').checked, shadow: !!(legacyFx.shadow || /_shadow$/i.test(String(pick.speciesId || ''))), purified: $('mpPurified').checked, apex: !!legacyFx.apex, mega: megaOn(),
             megaInfo: megaOn() ? megaCollect() : null, megaForm: null, megaH: null, megaW: null, megaLv: null,
             fast: $('mpMvFast').value || '', c1: $('mpMvC1').value || '', c2: $('mpMvC2').value || '',
-            photos: photos.slice(), cover: (cover <= -10 ? (megaOn() ? cover : -1) : (cover === -2 ? -2 : (photos.length ? Math.min(cover, photos.length - 1) : -1))), updatedAt: Date.now()
+            photos: photos.slice(), cover: (cover <= -10 ? (megaOn() ? cover : -1) : (cover === -2 ? -2 : ((cover === -3 || cover === -4) ? ((!megaOn() && ($('mpDmax').checked || $('mpGmax').checked)) ? cover : (cover === -4 ? -2 : -1)) : (photos.length ? Math.min(cover, photos.length - 1) : -1)))), updatedAt: Date.now()
         };
         formStash(pick.speciesId);   // 지금 보이는 폼의 값도 폼별 기록에 반영
         phStash(); rec.altPh = phAltJson(); rec.phv = 1;   // 일반/메가 폼마다 따로 붙인 사진 (지금 보이는 폼의 사진은 photos 에 그대로)
@@ -26857,6 +26914,8 @@ function formsCollect() {
             if (mc.three) { var t3 = threeDCands(mv); return t3.length ? t3[0] : null; }
             return resolveSpriteSrc(spriteUrl(mv.dex, mc.id, r.shiny ? 1 : Infinity));
         }
+        if (cv === -4) { var t4 = dmxThreeCands(r); return t4.length ? t4[0] : null; }   // 다이맥스/거다이맥스 3D가 대표
+        if (cv === -3) return dmxIllCands(r)[0];   // 다이맥스/거다이맥스 일러스트가 대표
         if (cv === -2) { var t = threeDCands(r); return t.length ? t[0] : null; }   // 3D가 대표
         return (cv >= 0 && r.photos && r.photos[cv]) ? r.photos[cv] : null;
     }
@@ -26876,7 +26935,10 @@ function formsCollect() {
     // 대표 사진은 내 포켓몬 목록처럼 칸을 꽉 채워서(잘라서) 보여준다. 일러스트로 돌아가면 원래 모양으로 복귀
     (function () {
         var st = document.createElement('style');
-        st.textContent = 'img.mine-photo{object-fit:cover !important;padding:0 !important;}'
+        st.textContent = '@keyframes mpDmxD{0%,100%{filter:drop-shadow(0 0 2px rgba(251,113,133,.5)) drop-shadow(0 0 5px rgba(244,63,94,.3))}50%{filter:drop-shadow(0 0 4px rgba(251,113,133,.75)) drop-shadow(0 0 10px rgba(244,63,94,.5))}}'
+            + '@keyframes mpDmxG{0%,100%{filter:drop-shadow(0 0 2px rgba(232,121,249,.5)) drop-shadow(0 0 5px rgba(168,85,247,.3))}50%{filter:drop-shadow(0 0 4px rgba(232,121,249,.75)) drop-shadow(0 0 10px rgba(168,85,247,.5))}}'
+            + '.mp-dmx-d{animation:mpDmxD 3.6s ease-in-out infinite}.mp-dmx-g{animation:mpDmxG 3.6s ease-in-out infinite}'
+            + 'img.mine-photo{object-fit:cover !important;padding:0 !important;}'
             + '.mine-nick{display:none;font-size:12px;font-weight:400;color:#67e8f9}html.light .mine-nick{color:#0a566a;font-weight:600}'
             + '@media (min-width:768px){.mine-nick{display:inline}}'
             + '.mine-info{font-size:12px;line-height:1.5;width:100%;box-sizing:border-box}'
@@ -27406,7 +27468,7 @@ function formsCollect() {
     // 이로치 3D 연출: 3D 모델은 일러스트처럼 이로치 색 차이가 한눈에 안 보여서, 대표가 3D 인 이로치에만 가끔 별이 터지게 한다
     function is3dCover(r) {
         var cv = effCover(r);
-        if (cv === -2) return true;
+        if (cv === -2 || cv === -4) return true;
         if (cv <= -10) { var mc = megaCoverOf(r); return !!(mc && mc.three); }
         return false;
     }
@@ -27512,11 +27574,18 @@ function formsCollect() {
             var cv = effCover(r); if (mc && cv <= -10) cv = mc.three ? -2 : -1;
             var szK = mpSizeK(r), sz = (cv < 0 && szK !== 1), shy = !!((r.shiny && cv === -2) || (r.shiny && isPur(r))), gl = cv < 0 ? (r.glit ? (r.shiny ? 'g' : 'c') : (shy ? 's' : '')) : '';   // XXS/XXL: 배경·테두리 이펙트는 박스(thumb)에, 그림만 확대·축소 / shy: 이로치 3D 별 연출
             var imgCls = sz ? 'p-1 object-contain' : 'bg-gray-900 rounded p-1 object-contain ' + mpRing(r);
+            var dmxC = (cv === -3 || cv === -4) ? (r.gmax ? ' mp-dmx-g' : ' mp-dmx-d') : '';   // 다이맥스 = 빨간 빛, 거다이맥스 = 보라 빛
+            var dmxBox = function (h) { return h ? '<span class="block w-16 h-16 ' + imgCls + '">' + h + '</span>' : ''; };   // 배경 상자는 바깥, 빛은 캐릭터 그림에만
+            var dmxIll = function () { var ic = dmxIllCands(r); return dmxBox('<img src="' + esc(ic[0]) + '" data-alts="' + esc(JSON.stringify(ic.slice(1))) + '" data-dex="' + esc(r.dex) + '" onerror="__mp.altErr(this)" class="w-full h-full object-contain p-1' + dmxC + '">'); };
             var inner = cv >= 0
                 ? '<img src="' + esc(r.photos[cv]) + '" class="w-16 h-16 object-cover rounded-lg border border-gray-700">'
-                : (cv === -2
-                    ? (threeDImg(mid ? megaView(r, mid) : r, 'w-16 h-16 ' + imgCls) || '')
-                    : '<img src="' + esc(src) + '" data-dex="' + esc(r.dex) + '" onerror="handleImageError(this)" class="w-16 h-16 ' + imgCls + '">');
+                : (cv === -4
+                    ? (dmxBox(dmxThreeDImg(r, 'w-full h-full object-contain p-1' + dmxC)) || dmxIll())
+                    : cv === -3
+                    ? dmxIll()
+                    : (cv === -2
+                        ? (threeDImg(mid ? megaView(r, mid) : r, 'w-16 h-16 ' + imgCls) || '')
+                        : '<img src="' + esc(src) + '" data-dex="' + esc(r.dex) + '" onerror="handleImageError(this)" class="w-16 h-16 ' + imgCls + '">'));
             if (sz) inner = inner.replace('<img ', '<img style="transform:scale(' + szK + ')" ');
             var thumb = '<div class="mp-th relative flex-shrink-0 w-[84px] h-[84px] cursor-pointer' + glitCls(gl, mpRing(r)) + (sz ? ' mp-sz-box rounded ' + mpRing(r) : '') + '"' + (sz ? ' style="overflow:visible"' : '') + ' onclick="__mp.openCover(\'' + esc(r.id) + '\')" title="눌러서 대표(일러스트/3D/사진) 고르기">' + inner.replace(/w-16 h-16/g, 'w-[84px] h-[84px]') + (gl ? GLIT_STARS : '') + '</div>';
             var btn = 'px-2 py-1.5 rounded-lg text-[11px] font-bold text-center whitespace-nowrap ';
@@ -27812,6 +27881,8 @@ function formsCollect() {
     function dmaxSync(el) {
         if (el && el.checked) { var o = $(el.id === 'mpDmax' ? 'mpGmax' : 'mpDmax'); if (o) o.checked = false; }
         moreSync();
+        if ((cover === -3 || cover === -4) && !(($('mpDmax') && $('mpDmax').checked) || ($('mpGmax') && $('mpGmax').checked))) cover = (cover === -4 ? -2 : -1);   // 체크를 풀면 일반 일러스트/3D 대표로
+        try { renderPhotoEdit(); } catch (e) {}
     }
     // 그림자 포켓몬 id → 정화한(일반) id. 그림자가 아니거나 일반 폼이 없으면 null
     function purBaseOf(sid) {
