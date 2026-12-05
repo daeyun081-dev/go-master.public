@@ -25960,6 +25960,22 @@ welcome();
     var formHW = {};
 var formLv = {}, formLvl = {};   // 폼별 메가/원시 레벨(선택값), 폼별 레벨 입력값(56 같은 슈퍼맥스 레벨이 기본폼에서 깎여도 기억)
 var formMV = {};   // 폼별 기술 배치 { 폼id: {fast,c1,c2} } (키·몸무게는 formHW)
+// 사진도 폼마다 따로: 일반 폼('base')과 메가/원시 폼(메가 폼 id)이 각자 사진·대표를 기억한다. 메가 체크로 폼이 바뀌면 사진 칸도 그 폼 것으로 바뀐다
+var formPh = {}, phLegacy = null;
+function phKey() { return (pick && pick.megaStart) ? pick.speciesId : 'base'; }
+function phStash() { if (!pick) return; formPh[phKey()] = { photos: photos.slice(), cover: cover }; }
+function phRestore() {
+    var e = formPh[phKey()];
+    if (!e && pick && pick.megaStart && phLegacy) { e = phLegacy; phLegacy = null; }   // 폼별 사진을 나누기 전에 저장한 예전 기록은 사진이 그대로 따라온다
+    photos = e ? (e.photos || []).slice() : []; cover = (e && typeof e.cover === 'number') ? e.cover : -1;
+    try { renderPhotoEdit(); } catch (er) {}
+}
+// 저장용: 지금 보이는 폼이 아닌 다른 폼(일반/메가)의 사진 모음 (JSON 문자열 한 칸으로 통째로 바꿔 저장)
+function phAltJson() {
+    var cur = phKey(), o = {}, n = 0;
+    Object.keys(formPh).forEach(function (k) { if (k === cur) return; var e = formPh[k]; if (e && e.photos && e.photos.length) { o[k] = { photos: e.photos, cover: (typeof e.cover === 'number' ? e.cover : -1) }; n++; } });
+    return n ? JSON.stringify(o) : '';
+}
 // 같은 포켓몬의 폼끼리 묶는 키: 폼체인지 도구 폼(녹슨 검 등)은 도구 안 쓴 폼 id, 메가/원시회귀는 기본폼 id
 function formGroupOf(id) { id = String(id || ''); try { var f = formToolFind(id); if (f) return f.offId; } catch (e) {} try { var pb = purBaseOf(id); if (pb) id = pb; } catch (e) {} return isMegaId(id) ? megaBaseOf(id) : id; }   // 그림자 ↔ 정화(일반)도 같은 포켓몬의 폼
 // 지금 화면의 키·몸무게·기술 배치를 현재 폼 몫으로 보관
@@ -26166,8 +26182,17 @@ function formsCollect() {
     }
     // 대표 이미지로 메가 폼을 고른 경우: cover <= -10. n = -10 - cover → 폼 번호 = n 의 몫(÷2), 짝수 = 일러스트 / 홀수 = 3D
     function megaHasInfo(i) { return !!i && (i.h != null || i.w != null || !!i.lv); }
-    function megaActive(sid, getInfo) {   // 대표 고르기에 보여줄 메가 폼: 폼이 2개 이상이면 키/몸무게/레벨을 하나라도 입력한 폼만 (아무 폼도 안 했으면 전부)
-        var f = megaFormsOf(sid); if (f.length < 2) return f;
+    // 이 기록이 고른 메가 폼 하나 (X 를 골랐으면 X, Y 를 골랐으면 Y). 모르면 null
+    function megaOnlyOf(r) {
+        if (!r || !r.mega) return null;
+        var f = megaFormsOf(r.speciesId), m = r.startMega || r.megaStart;
+        if (m && f.indexOf(m) >= 0) return m;
+        var ks = Object.keys(r.megaInfo || {}).filter(function (k) { return f.indexOf(k) >= 0; });
+        return ks.length === 1 ? ks[0] : null;
+    }
+    function megaActive(sid, getInfo, only) {   // 대표 고르기에 보여줄 메가 폼: 고른 폼(only)이 있으면 그 폼만, 아니면 폼이 2개 이상일 때 키/몸무게/레벨을 입력한 폼만 (아무 폼도 안 했으면 전부)
+        var f = megaFormsOf(sid); if (only && f.indexOf(only) >= 0) return [only];
+        if (f.length < 2) return f;
         var a = f.filter(function (id) { return megaHasInfo(getInfo(id)); });
         return a.length ? a : f;
     }
@@ -26175,15 +26200,15 @@ function formsCollect() {
         if (!r || !r.mega) return null;
         var ph = r.photos || [], c = (typeof r.cover === 'number') ? r.cover : (ph.length ? 0 : -1);
         if (c >= 0 && c < ph.length) return null;   // 사진이 대표
-        var act = megaActive(r.speciesId, function (x) { return megaInfoOf(r, x); });
+        var act = megaActive(r.speciesId, function (x) { return megaInfoOf(r, x); }, megaOnlyOf(r));
         if (c === -1 || c === -2 || c >= 0) { return act[0] ? { id: act[0], three: c === -2 } : null; }   // 일반 일러스트/3D 로 돼 있던 메가 기록도 메가 그림으로
         var n = -10 - c, id = megaFormsOf(r.speciesId)[Math.floor(n / 2)];
         if (id && act.indexOf(id) < 0) return null;
         return id ? { id: id, three: n % 2 === 1 } : null;
     }
     function megaName(id) { var xy = /_(x|y)$/i.exec(id); return (/_primal/i.test(id) ? '원시' : '메가') + (xy ? ' ' + xy[1].toUpperCase() : ''); }
-    function megaSlidesFor(sid, shiny, getInfo) {   // 대표 고르는 창에 추가되는 메가 폼 장면들 (폼마다 일러스트 → 3D)
-        var out = [], act = getInfo ? megaActive(sid, getInfo) : megaFormsOf(sid);
+    function megaSlidesFor(sid, shiny, getInfo, only) {   // 대표 고르는 창에 추가되는 메가 폼 장면들 (폼마다 일러스트 → 3D). only = 고른 메가 폼 하나만
+        var out = [], act = getInfo ? megaActive(sid, getInfo, only) : ((only && megaFormsOf(sid).indexOf(only) >= 0) ? [only] : megaFormsOf(sid));
         megaFormsOf(sid).forEach(function (id, fi) {
             if (act.indexOf(id) < 0) return;
             var dm = POKEMON_DB[id]; if (!dm) return;
@@ -26252,10 +26277,10 @@ function formsCollect() {
     function mvVals() { var o = {}; MV_SELS.forEach(function (x) { o[x[0]] = ($(x[1]) && $(x[1]).value) || ''; }); return o; }
     function setPick(identifier) {
         // 메가/원시회귀 폼을 직접 고르면: 메가 체크가 켜진 채로 시작하고, 아래에는 기본폼 정보 칸이 뜬다 (기본폼으로 시작하면 반대로 아래에 메가 정보 칸)
-        var isM = isMegaId(identifier), wasMS = !!(pick && pick.megaStart);
+        var isM = isMegaId(identifier), wasMS = !!(pick && pick.megaStart), phSame = false, phOld = null;
         var id = isM ? String(identifier) : formStartIdOf(identifier), d = POKEMON_DB[id];
         if (!d) return false;
-        { var nk0 = formGroupOf(id), pk0 = pick ? formGroupOf(pick.megaStart ? pick.baseId : pick.speciesId) : null; if (nk0 !== pk0) { formHW = {}; formMV = {}; formLv = {}; formLvl = {}; } }   // 같은 포켓몬의 폼 바꾸기가 아니면 폼별 키·몸무게 기억을 비움
+        { var nk0 = formGroupOf(id), pk0 = pick ? formGroupOf(pick.megaStart ? pick.baseId : pick.speciesId) : null; phSame = (nk0 === pk0 && !!pick); phOld = pick ? phKey() : null; if (phSame) phStash(); else formPh = {}; if (nk0 !== pk0) { formHW = {}; formMV = {}; formLv = {}; formLvl = {}; } }   // 같은 포켓몬의 폼 바꾸기가 아니면 폼별 키·몸무게 기억을 비움
         if (!purifySwap) purifyFrom = null;
         if (!isM && !purifySwap) { var pb = purBaseOf(id), pc = $('mpPurified'); if (pb && pc && pc.checked) { pc.checked = false; } }   // 정화가 체크된 채로 그림자 포켓몬을 고르면: 정화된 모습으로 바꾸지 않고 정화 체크만 꺼서 그림자 모습 그대로 유지
         if (isM) {
@@ -26267,6 +26292,7 @@ function formsCollect() {
             pick = { speciesId: id, dex: d.dex, name: pokemonNameByLang(id, 'ko', '') };
             if (wasMS) { megaUncheck(); megaFormsKey = ''; megaPending = null; }
         }
+        if (phSame && phOld !== phKey()) phRestore();   // 일반 ↔ 메가 로 폼이 바뀌면 사진도 그 폼 것으로
         $('mpSearch').value = pick.name;
         $('mpPickName').textContent = pick.name;
         $('mpPickSub').textContent = '도감 #' + d.dex + ' · 종족값 ' + d.baseAtk + ' / ' + d.baseDef + ' / ' + d.baseHp;
@@ -26593,7 +26619,7 @@ function formsCollect() {
         var d = (typeof POKEMON_DB !== 'undefined') ? POKEMON_DB[r.speciesId] : null;
         var ill = d ? resolveSpriteSrc(spriteUrl(d.dex, r.speciesId, r.shiny ? 1 : Infinity)) : 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + (r.dex || 1) + '.png';
         var before = effCover(r);
-        var np = (r.photos || []).length, ms = r.mega ? megaSlidesFor(r.speciesId, r.shiny, function (id) { return megaInfoOf(r, id); }) : [];
+        var np = (r.photos || []).length, ms = r.mega ? megaSlidesFor(r.speciesId, r.shiny, function (id) { return megaInfoOf(r, id); }, megaOnlyOf(r)) : [];
         var megaOnly = !!(r.mega && ms.length);
         var slides, startAt;
         if (megaOnly) {   // 메가 상태: 일반 일러스트/3D 는 빼고 메가(원시) 일러스트/3D + 사진만
@@ -26662,7 +26688,7 @@ function formsCollect() {
         var f = $('mpForm'); setAddOpen(!!(f && f.classList.contains('mp-collapsed')));
     }
     function resetForm() {
-        pick = null; photos = []; cover = -1; renderPhotoEdit();
+        pick = null; photos = []; cover = -1; formPh = {}; phLegacy = null; renderPhotoEdit();
         ['mpSearch', 'mpNick', 'mpLevel', 'mpCp', 'mpH', 'mpW', 'mpAtk', 'mpDef', 'mpHp', 'mpMemo'].forEach(function (id) { var e = $(id); if (e) e.value = ''; });
         if ($('mpGender')) $('mpGender').value = '';
         try { fillMoveSelects(null); } catch (e) {}
@@ -26699,6 +26725,7 @@ function formsCollect() {
             photos: photos.slice(), cover: (cover <= -10 ? (megaOn() ? cover : -1) : (cover === -2 ? -2 : (photos.length ? Math.min(cover, photos.length - 1) : -1))), updatedAt: Date.now()
         };
         formStash(pick.speciesId);   // 지금 보이는 폼의 값도 폼별 기록에 반영
+        phStash(); rec.altPh = phAltJson();   // 일반/메가 폼마다 따로 붙인 사진 (지금 보이는 폼의 사진은 photos 에 그대로)
         rec.forms = formsCollect();   // 폼마다 따로 적은 키·몸무게·기술 배치
         purNorm(rec);   // 정화 = 일반몬 이름 + 그림자 해제
         var fbv = formToolFind(pick.speciesId) ? formBoxVals() : null;
@@ -26723,7 +26750,7 @@ function formsCollect() {
                 ['fast', 'c1', 'c2'].forEach(function (k) { if (rec[k] && okMv.indexOf(rec[k]) < 0) rec[k] = ''; });
             }
         }
-        if (photos.join('').length > 700000) { toast('사진 용량이 너무 커요. 사진 수를 줄여 주세요.'); return; }
+        if (photos.join('').length > 700000 || photos.join('').length + (rec.altPh || '').length > 900000) { toast('사진 용량이 너무 커요. 일반/메가 폼 사진 수를 줄여 주세요.'); return; }
         var wasEdit = editId, col = db.collection('users').doc(user.uid).collection('pokemon'), p;
         saving = true;
         // 서버 응답이 늦거나 없어도 저장 버튼이 영영 잠기지 않게 안전장치
@@ -26780,6 +26807,10 @@ function formsCollect() {
             if (r.forms && r.forms[r.speciesId]) { var fB2 = r.forms[r.speciesId]; mp2[r.speciesId].h = fB2.h; mp2[r.speciesId].w = fB2.w; }
             try { fillMoveSelects(mM2, fM2 ? { fast: fM2.fast, c1: fM2.c1, c2: fM2.c2 } : { fast: r.fast, c1: r.c1, c2: r.c2 }); } catch (e) {}
         }
+        photos = (r.photos || []).slice(); cover = effCover(r);
+        formPh = {}; phLegacy = null;
+        try { var ap = r.altPh ? JSON.parse(r.altPh) : null; if (ap) Object.keys(ap).forEach(function (k) { var e = ap[k]; if (e && e.photos) formPh[k] = { photos: e.photos.slice(), cover: (typeof e.cover === 'number' ? e.cover : -1) }; }); } catch (e) {}
+        if (r.mega && !msF && photos.length) phLegacy = { photos: photos.slice(), cover: cover };
         try { apexSync(); moreSync(); } catch (e) {}
         photos = (r.photos || []).slice(); cover = effCover(r);
         if (pick && pick.megaStart) { var mIdx2 = megaFormsOf(pick.baseId).indexOf(pick.speciesId); if (cover <= -10) { var nn = -10 - cover; cover = (Math.floor(nn / 2) === mIdx2) ? (nn % 2 ? -2 : -1) : -1; } }
