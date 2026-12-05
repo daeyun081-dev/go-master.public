@@ -19385,6 +19385,27 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         for (i = 1; i <= la; i++) for (j = 1; j <= lb; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
         return d[la][lb];
     }
+    // ===== 묶음 검색어 vs 진짜 이름 구분 =====
+    //  "날씨부정"처럼 묶음 검색어("날씨")로 '시작'하지만 실제 특성 이름인 경우엔 묶음(날씨 전체)이 아니라 그 특성 자체를 보여준다.
+    //  묶음으로 인정하는 경우: ① 묶음 검색어와 똑같음 ② 묶음 검색어 + 꼬리말(특성·관련·계열·전부…) ③ 더 긴 묶음 검색어를 치는 중(날씨영 → 날씨영향)이면서 같은 글자로 시작하는 실제 이름이 없음
+    //  그 외(예: 날씨부정, 날씨부졍)는 묶음으로 보지 않아서 → 이름 검색 / 오타 예측이 그대로 동작
+    var KW_TAIL = null;
+    function kwGroupOk(jq, grp, groups, hasName) {
+        if (!grp) return null;
+        if (!KW_TAIL) KW_TAIL = ['특성', '관련', '관련특성', '계열', '종류', '전부', '모음', '묶음', '목록', '들', '류', '기술', '무브', '기', 'ability', 'abilities', 'move', 'moves'].map(function (t) { return toJamo(t); });
+        var exact = grp.k.some(function (kq) { var tj = toJamo(kq); if (jq.indexOf(tj) !== 0) return false; var rem = jq.slice(tj.length); return !rem || KW_TAIL.indexOf(rem) >= 0; });
+        if (exact) return grp;
+        var wip = groups.some(function (g) { return g.k.some(function (kq) { var tj = toJamo(kq); return tj.length > jq.length && tj.indexOf(jq) === 0; }); });
+        return (wip && !hasName) ? grp : null;
+    }
+    function abNameHit(v) {   // 입력으로 '시작'하는 실제 특성 이름이 있는가
+        var nq = normSearch(v); if (!nq || !abIdx) return false; var jq = toJamo(nq), lo = String(v).toLowerCase();
+        return Object.keys(abIdx).some(function (sl) { return toJamo(normSearch(abIdx[sl][0])).indexOf(jq) === 0 || normSearch(sl).indexOf(nq) === 0 || sl.indexOf(lo) === 0; });
+    }
+    function mvNameHit(v) {   // 입력으로 '시작'하는 실제 기술 이름이 있는가
+        var nq = normSearch(v); if (!nq || !mvIdx) return false; var jq = toJamo(nq), lo = String(v).toLowerCase();
+        return Object.keys(mvIdx).some(function (sl) { return toJamo(normSearch(mvIdx[sl][0])).indexOf(jq) === 0 || normSearch(sl).indexOf(nq) === 0 || sl.indexOf(lo) === 0; });
+    }
     function abIsEn(t) { return false; }   // 영어로 검색해도 한글로 표시
     // 영어 슬러그 → 보기 좋은 영어 이름 (메가/지역폼 포함: lucario-mega-z → Mega Lucario Z)
     function enNameOfSlug(slug) {
@@ -19414,7 +19435,9 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
                 if (jq.indexOf(toJamo(kq)) === 0) { grp = AB_GROUPS[gi]; break; }
             }
         }
-        if (!grp && jq.length >= 4) {   // "날씨","스피드" 같은 묶음 검색어 한두 글자 오타까지만 허용 (애매하면 매칭 안 함)
+        var hasNameAb = abNameHit(v);
+        grp = kwGroupOk(jq, grp, AB_GROUPS, hasNameAb);   // 날씨부정 처럼 진짜 특성 이름이면 날씨 묶음으로 보지 않음
+        if (!grp && !hasNameAb && jq.length >= 4) {   // "날씨","스피드" 같은 묶음 검색어 한두 글자 오타까지만 허용 (애매하면 매칭 안 함)
             var gBest = null, gDist = 1e9, gTie = false;
             for (var gi2 = 0; gi2 < AB_GROUPS.length; gi2++) {
                 for (var ki2 = 0; ki2 < AB_GROUPS[gi2].k.length; ki2++) {
@@ -20413,7 +20436,9 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         var nq = normSearch(v); if (!nq || !abIdx) return null;
         var jq = toJamo(nq), grp = null;
         for (var gi = 0; gi < AB_GROUPS.length && !grp; gi++) for (var ki = 0; ki < AB_GROUPS[gi].k.length; ki++) { if (jq.indexOf(toJamo(AB_GROUPS[gi].k[ki])) === 0) { grp = AB_GROUPS[gi]; break; } }
-        if (!grp && jq.length >= 4) {
+        var hasNameAg = abNameHit(v);
+        grp = kwGroupOk(jq, grp, AB_GROUPS, hasNameAg);
+        if (!grp && !hasNameAg && jq.length >= 4) {
             var gBest = null, gDist = 1e9, gTie = false;
             for (var gi2 = 0; gi2 < AB_GROUPS.length; gi2++) for (var ki2 = 0; ki2 < AB_GROUPS[gi2].k.length; ki2++) {
                 var tj2 = toJamo(AB_GROUPS[gi2].k[ki2]); if (tj2.length < 4) continue;
@@ -20471,7 +20496,9 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         var nq = normSearch(v); if (!nq || !mvIdx) return null;
         var jq = toJamo(nq), grp = null;
         for (var gi = 0; gi < MV_GROUPS.length && !grp; gi++) for (var ki = 0; ki < MV_GROUPS[gi].k.length; ki++) { if (jq.indexOf(toJamo(MV_GROUPS[gi].k[ki])) === 0) { grp = MV_GROUPS[gi]; break; } }
-        if (!grp && jq.length >= 4) {
+        var hasNameMg = mvNameHit(v);
+        grp = kwGroupOk(jq, grp, MV_GROUPS, hasNameMg);
+        if (!grp && !hasNameMg && jq.length >= 4) {
             var gBest = null, gDist = 1e9, gTie = false;
             for (var gi2 = 0; gi2 < MV_GROUPS.length; gi2++) for (var ki2 = 0; ki2 < MV_GROUPS[gi2].k.length; ki2++) {
                 var tj2 = toJamo(MV_GROUPS[gi2].k[ki2]); if (tj2.length < 4) continue;
