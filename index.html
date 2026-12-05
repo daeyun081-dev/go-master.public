@@ -1199,16 +1199,16 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         @property --dn-r3 { syntax: '<length>'; initial-value: 9.5px; inherits: false; }
         @property --dn-y { syntax: '<percentage>'; initial-value: 17%; inherits: false; }
         @property --dn-cl { syntax: '<color>'; initial-value: rgb(255,255,255); inherits: false; }
-        /* 90초: 밤 → 새벽(붉은 하늘 15초) → 보랏빛 아침 → 맑은 아침 → 기존 낮 색(5초) → 화창한 하늘 → 저녁 → 황혼(붉은 하늘 15초) → 밤 */
+        /* 120초: 밤 12초 / 붉은 새벽 15초 유지 / 보랏빛→맑은 아침 / 덜 맑은 하늘 3초 / 화창한 하늘 20초 / 저녁 / 붉은 황혼 15초 유지 — 전환은 5~11초씩 여유 있게 */
         @keyframes fxDayNight {
-            0%, 3.33%, 97.78%, 100% { --dn-bn:1; --dn-s1:#171b4a; --dn-s2:#3a2a78; --dn-s3:#b8497f; --dn-s4:#f7a56b; --dn-h1:#101736; --dn-h2:#0b1029; --dn-a1:rgba(167,139,250,.40); --dn-a2:rgba(94,234,212,.36); --dn-core:rgba(240,232,196,.88); --dn-glow:rgba(230,215,165,.27); --dn-r1:2.5px; --dn-r3:9.5px; --dn-y:17%; --dn-cl:rgb(255,255,255); }
-            12.22%, 28.89% { --dn-bn:.2; --dn-s1:#4a1e2e; --dn-s2:#a63a3c; --dn-s3:#e0663c; --dn-s4:#f8aa5c; --dn-h1:#2c1214; --dn-h2:#1d0c10; --dn-a1:rgba(255,92,72,.34); --dn-a2:rgba(255,172,92,.30); --dn-core:rgba(255,222,180,.86); --dn-glow:rgba(255,165,105,.28); --dn-r1:3px; --dn-r3:10.5px; --dn-y:52%; --dn-cl:rgba(255,138,108,.92); }
-            35.56% { --dn-bn:.1; --dn-s1:#3d4c98; --dn-s2:#8a70b0; --dn-s3:#e29aa2; --dn-s4:#ffb286; --dn-h1:#4a3d63; --dn-h2:#382c4d; --dn-a1:rgba(255,170,170,.26); --dn-a2:rgba(255,200,160,.20); --dn-core:rgba(255,226,192,.86); --dn-glow:rgba(255,196,150,.27); --dn-r1:3px; --dn-r3:10.5px; --dn-y:38%; --dn-cl:rgba(255,184,170,.92); }
-            40.00% { --dn-bn:.1; --dn-s1:#2a62a8; --dn-s2:#6a98cd; --dn-s3:#cdbccd; --dn-s4:#ffbe92; --dn-h1:#3c4d68; --dn-h2:#2d4059; --dn-a1:rgba(255,170,170,.26); --dn-a2:rgba(255,200,160,.20); --dn-core:rgba(255,226,192,.86); --dn-glow:rgba(255,196,150,.27); --dn-r1:3px; --dn-r3:10.5px; --dn-y:28%; --dn-cl:rgba(255,230,218,.9); }
-            44.44%, 50.00% { --dn-bn:0; --dn-s1:#1f5f88; --dn-s2:#4f93bb; --dn-s3:#c4dcdc; --dn-s4:#e6b996; --dn-h1:#34506b; --dn-h2:#263f58; --dn-a1:rgba(255,236,200,.18); --dn-a2:rgba(255,205,190,.14); --dn-core:rgba(255,242,208,.86); --dn-glow:rgba(255,232,176,.26); --dn-r1:3px; --dn-r3:10.5px; --dn-y:17%; --dn-cl:rgba(246,250,255,.88); }
-            54.44%, 63.33% { --dn-bn:0; --dn-s1:#2a82dc; --dn-s2:#4ea4ec; --dn-s3:#92cbf5; --dn-s4:#d6edfc; --dn-h1:#34506b; --dn-h2:#263f58; --dn-a1:rgba(255,244,210,.16); --dn-a2:rgba(255,255,255,.10); --dn-core:rgba(255,242,208,.86); --dn-glow:rgba(255,232,176,.26); --dn-r1:3px; --dn-r3:10.5px; --dn-y:17%; --dn-cl:rgba(255,255,255,.96); }
-            67.78% { --dn-bn:0; --dn-s1:#2b69a8; --dn-s2:#5b9fd0; --dn-s3:#aacfe5; --dn-s4:#f4b88a; --dn-h1:#34506b; --dn-h2:#263f58; --dn-a1:rgba(255,200,150,.22); --dn-a2:rgba(255,170,140,.16); --dn-core:rgba(255,230,190,.86); --dn-glow:rgba(255,200,140,.27); --dn-r1:3px; --dn-r3:10.5px; --dn-y:30%; --dn-cl:rgba(255,226,208,.88); }
-            74.44%, 91.11% { --dn-bn:.2; --dn-s1:#4a1e2e; --dn-s2:#a63a3c; --dn-s3:#e0663c; --dn-s4:#f8aa5c; --dn-h1:#2c1214; --dn-h2:#1d0c10; --dn-a1:rgba(255,92,72,.34); --dn-a2:rgba(255,172,92,.30); --dn-core:rgba(255,222,180,.86); --dn-glow:rgba(255,165,105,.28); --dn-r1:3px; --dn-r3:10.5px; --dn-y:52%; --dn-cl:rgba(255,138,108,.92); }
+            0%, 5.00%, 95.00%, 100% { --dn-bn:1; --dn-s1:#171b4a; --dn-s2:#3a2a78; --dn-s3:#b8497f; --dn-s4:#f7a56b; --dn-h1:#101736; --dn-h2:#0b1029; --dn-a1:rgba(167,139,250,.40); --dn-a2:rgba(94,234,212,.36); --dn-core:rgba(240,232,196,.88); --dn-glow:rgba(230,215,165,.27); --dn-r1:2.5px; --dn-r3:9.5px; --dn-y:17%; --dn-cl:rgb(255,255,255); }
+            14.17%, 26.67% { --dn-bn:.2; --dn-s1:#4a1e2e; --dn-s2:#a63a3c; --dn-s3:#e0663c; --dn-s4:#f8aa5c; --dn-h1:#2c1214; --dn-h2:#1d0c10; --dn-a1:rgba(255,92,72,.34); --dn-a2:rgba(255,172,92,.30); --dn-core:rgba(255,222,180,.86); --dn-glow:rgba(255,165,105,.28); --dn-r1:3px; --dn-r3:10.5px; --dn-y:52%; --dn-cl:rgba(255,138,108,.92); }
+            33.33% { --dn-bn:.1; --dn-s1:#3d4c98; --dn-s2:#8a70b0; --dn-s3:#e29aa2; --dn-s4:#ffb286; --dn-h1:#4a3d63; --dn-h2:#382c4d; --dn-a1:rgba(255,170,170,.26); --dn-a2:rgba(255,200,160,.20); --dn-core:rgba(255,226,192,.86); --dn-glow:rgba(255,196,150,.27); --dn-r1:3px; --dn-r3:10.5px; --dn-y:38%; --dn-cl:rgba(255,184,170,.92); }
+            37.50% { --dn-bn:.1; --dn-s1:#2a62a8; --dn-s2:#6a98cd; --dn-s3:#cdbccd; --dn-s4:#ffbe92; --dn-h1:#3c4d68; --dn-h2:#2d4059; --dn-a1:rgba(255,170,170,.26); --dn-a2:rgba(255,200,160,.20); --dn-core:rgba(255,226,192,.86); --dn-glow:rgba(255,196,150,.27); --dn-r1:3px; --dn-r3:10.5px; --dn-y:28%; --dn-cl:rgba(255,230,218,.9); }
+            40.83%, 43.33% { --dn-bn:0; --dn-s1:#1f5f88; --dn-s2:#4f93bb; --dn-s3:#c4dcdc; --dn-s4:#e6b996; --dn-h1:#34506b; --dn-h2:#263f58; --dn-a1:rgba(255,236,200,.18); --dn-a2:rgba(255,205,190,.14); --dn-core:rgba(255,242,208,.86); --dn-glow:rgba(255,232,176,.26); --dn-r1:3px; --dn-r3:10.5px; --dn-y:17%; --dn-cl:rgba(246,250,255,.88); }
+            47.50%, 64.17% { --dn-bn:0; --dn-s1:#2a82dc; --dn-s2:#4ea4ec; --dn-s3:#92cbf5; --dn-s4:#d6edfc; --dn-h1:#34506b; --dn-h2:#263f58; --dn-a1:rgba(255,244,210,.16); --dn-a2:rgba(255,255,255,.10); --dn-core:rgba(255,242,208,.86); --dn-glow:rgba(255,232,176,.26); --dn-r1:3px; --dn-r3:10.5px; --dn-y:17%; --dn-cl:rgba(255,255,255,.96); }
+            68.33% { --dn-bn:0; --dn-s1:#2b69a8; --dn-s2:#5b9fd0; --dn-s3:#aacfe5; --dn-s4:#f4b88a; --dn-h1:#34506b; --dn-h2:#263f58; --dn-a1:rgba(255,200,150,.22); --dn-a2:rgba(255,170,140,.16); --dn-core:rgba(255,230,190,.86); --dn-glow:rgba(255,200,140,.27); --dn-r1:3px; --dn-r3:10.5px; --dn-y:30%; --dn-cl:rgba(255,226,208,.88); }
+            73.33%, 85.83% { --dn-bn:.2; --dn-s1:#4a1e2e; --dn-s2:#a63a3c; --dn-s3:#e0663c; --dn-s4:#f8aa5c; --dn-h1:#2c1214; --dn-h2:#1d0c10; --dn-a1:rgba(255,92,72,.34); --dn-a2:rgba(255,172,92,.30); --dn-core:rgba(255,222,180,.86); --dn-glow:rgba(255,165,105,.28); --dn-r1:3px; --dn-r3:10.5px; --dn-y:52%; --dn-cl:rgba(255,138,108,.92); }
         }
         @supports (color: color-mix(in srgb, red, blue)) {
             .ring-bgd {
@@ -1224,7 +1224,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
-                animation: fxP 4.2s ease-in-out infinite, fxBgd 26s linear infinite, fxDayNight 90s ease-in-out infinite;
+                animation: fxP 4.2s ease-in-out infinite, fxBgd 26s linear infinite, fxDayNight 120s ease-in-out infinite;
             }
         }
         /* 반짝반짝 = 금빛 별이 여기저기서 따로따로 반짝(깜빡) + 가끔 한 번 스치는 빛줄기 + 은은한 금빛 테두리 숨결
@@ -1729,7 +1729,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
-                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-shadow-normal 22s linear infinite, fxDayNight 90s ease-in-out infinite;
+                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-shadow-normal 22s linear infinite, fxDayNight 120s ease-in-out infinite;
             }
             .ring-bgd-apex-shadow {
                 background-image:
@@ -1752,7 +1752,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
-                animation: fxP 3.6s ease-in-out infinite, fxSpin 8s linear infinite, fxCmb_ring-bgd-apex-shadow 23s linear infinite, fxDayNight 90s ease-in-out infinite;
+                animation: fxP 3.6s ease-in-out infinite, fxSpin 8s linear infinite, fxCmb_ring-bgd-apex-shadow 23s linear infinite, fxDayNight 120s ease-in-out infinite;
             }
             .ring-bgd-purified-soft {
                 background-image:
@@ -1774,7 +1774,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
-                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-purified-soft 22s linear infinite, fxDayNight 90s ease-in-out infinite;
+                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-purified-soft 22s linear infinite, fxDayNight 120s ease-in-out infinite;
             }
             .ring-bgd-apex-purified-soft {
                 background-image:
@@ -1796,7 +1796,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
-                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-apex-purified-soft 22s linear infinite, fxDayNight 90s ease-in-out infinite;
+                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-apex-purified-soft 22s linear infinite, fxDayNight 120s ease-in-out infinite;
             }
             .ring-bgd-apex-purified-lugia-soft {
                 background-image:
@@ -1818,7 +1818,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
-                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-apex-purified-lugia-soft 22s linear infinite, fxDayNight 90s ease-in-out infinite;
+                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-apex-purified-lugia-soft 22s linear infinite, fxDayNight 120s ease-in-out infinite;
             }
             html .mp-glit-fx .ring-bgd-purified-soft,
             html .mp-glit-fx.ring-bgd-purified-soft {
@@ -1841,7 +1841,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
                     radial-gradient(closest-side at 72% 50%, var(--dn-a1), transparent),
                     radial-gradient(closest-side at 30% 50%, var(--dn-a2), transparent),
                     linear-gradient(180deg, var(--dn-s1) 0%, var(--dn-s2) 42%, var(--dn-s3) 76%, var(--dn-s4) 100%);
-                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-purified-soft 22s linear infinite, fxDayNight 90s ease-in-out infinite;
+                animation: fxP 5s ease-in-out infinite, fxCmb_ring-bgd-purified-soft 22s linear infinite, fxDayNight 120s ease-in-out infinite;
             }
         }
         /* 정화 = 라이트·다크 같은 이펙트(같은 색). 뒤의 박스 색에 따라서만 달라 보임 */
