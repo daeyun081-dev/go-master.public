@@ -22809,10 +22809,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
                 return Math.floor(maxHP * Math.max(1, pr(d)) / dMul / 0.411);
             };
             var ruinNote = (atkAbility === 'sword-of-ruin' || atkAbility === 'beads-of-ruin') ? ' · 재앙 특성 반영됨' : '';
-            statEl.textContent = 'A 결정력 ' + aPow + '  (' + (cat === 'phys' ? '공격' : '특공') + ' ' + A + ' × 위력 ' + BP + ' × 자속 ' + stab + (wMul !== 1 ? ' × 날씨 ' + wMul : '') + (chain(aF) !== 4096 ? ' × 최종보정 ' + (chain(aF) / 4096).toFixed(2) : '') + ')' +
-                '\nB 내구력  물리 ' + durOf('phys') + '  /  특수 ' + durOf('spec') + ruinNote +
-                '\n(현재 기술 기준: HP ' + maxHP + ' × ' + (cat === 'phys' ? '방어 ' : '특방 ') + D + (dMul !== 1 ? ' ÷ 피해경감 ' + dMul.toFixed(2) : '') + ' ÷ 0.411)' +
-                (eff > 0 ? '\n결정력 ÷ 내구력 ' + (aPow * eff / bDur).toFixed(2) + ' (상성 x' + eff + ' 포함 · 1.0 이상 확정1타 / 약 1.0 난수1타 / 약 0.5 확정2타)' : '');
+            statEl.textContent = 'A 결정력 ' + aPow +
+                '\nB 내구력  물리 ' + durOf('phys') + '  /  특수 ' + durOf('spec') + ruinNote;
             statEl.style.whiteSpace = 'pre-line';
         }
         document.getElementById('ccBarFill').style.width = Math.min(100, pctAvg) + '%';
