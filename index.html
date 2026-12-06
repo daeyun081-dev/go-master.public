@@ -10936,7 +10936,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             var a = +p.baseAtk || 0, d = +p.baseDef || 0, h = +p.baseHp || 0;
             if (s === 'atk') return a; if (s === 'def') return d; if (s === 'hp') return h;
             if (s === 'cp') { try { return computeCP(a, d, h, 15, 15, 15, getCPM(50)); } catch (e) { return -1; } }
-            return a + d + h;
+            // 총합 = 포켓몬 검색 카드에 뜨는 총합과 같은 값: 풀강(Lv50 · 개체값 15/15/15) 기준 스탯곱 = 공격 × 방어 × HP(내림) ÷ 1000
+            try { var c = getCPM(50), A = (a + 15) * c, D = (d + 15) * c, H = Math.max(10, Math.floor((h + 15) * c)); return Math.round(A * D * H / 1000); } catch (e) { return -1; }
         };
         // list: 이미 도감 순인 배열, keyOf(x) → {name, id}. kind: 'go'(포켓몬GO) | 'cc'(포챔스). 번호순이면 그대로, 아니면 정렬한 복사본 (포챔스 종족값 표를 아직 못 받았으면 받아서 redraw 호출)
         window.__monSortList = function (list, keyOf, redraw, kind) {
