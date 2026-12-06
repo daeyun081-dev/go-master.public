@@ -3640,6 +3640,16 @@ html.light .learner-card .battle-btn:hover, html.light #tab3 button[onclick^="st
 #p1_s1, #p1_s2, #p2_s1, #p2_s2 { border-width: 1.5px !important; border-style: solid !important; border-color: rgba(234,179,8,.66) !important; background-color: rgba(234,179,8,.22) !important; }
 html.light #p1_s1, html.light #p1_s2, html.light #p2_s1, html.light #p2_s2 { border-color: #cfaa38 !important; background-color: rgba(214,166,20,.23) !important; }
 #p1CpBadge, #p2CpBadge { border: 0 !important; background: transparent !important; background-color: transparent !important; box-shadow: none !important; }
+/* 2번 탭 계산 결과 / 4번 탭 순위 결과: 두꺼운 하늘색 테두리 대신 다른 카드처럼 얇고 은은한 테두리 + 살짝 뜬 그림자 */
+#tab2 .cc-result, #tab2 .border-2.border-cyan-500\/40, #rankResultBox { border-width: 1px !important; border-style: solid !important; border-color: var(--bd800) !important; box-shadow: 0 2px 8px rgba(15,23,42,.14), 0 1px 2px rgba(15,23,42,.10) !important; }
+html.light #tab2 .cc-result, html.light #tab2 .border-2.border-cyan-500\/40, html.light #rankResultBox { box-shadow: 0 3px 10px rgba(44,74,107,.16), 0 1px 3px rgba(44,74,107,.12) !important; }
+/* 체력 바: 테두리 제거, 은은한 안쪽 홈만 */
+#tab2 #ccBarFill, #tab2 #ccBarLoss { border: 0 !important; }
+#tab2 .cc-result .rounded-full.overflow-hidden, #tab2 #calcHpWrap .rounded-full.overflow-hidden { border: 0 !important; box-shadow: inset 0 1px 2px rgba(15,23,42,.18) !important; }
+/* 4번 탭 TOP 10 순위 표: 다른 카드와 같은 테두리 + 살짝 뜬 느낌, 줄 구분선은 얇게 */
+#rankTop10Box .border.border-gray-800.rounded-xl { border-color: var(--bd800) !important; box-shadow: 0 2px 8px rgba(15,23,42,.12) !important; }
+html.light #rankTop10Box .border.border-gray-800.rounded-xl { box-shadow: 0 3px 10px rgba(44,74,107,.14) !important; }
+#rankTop10Box tr { border-bottom-width: 1px !important; border-color: var(--bd800a70) !important; }
 </style>
 <style>
 /* 1번 창 포켓몬 박스(스케치 배치): 위 = 일러스트 + (이름 / 타입), 아래 = CP·ATK / HP·DEF.  박스 높이는 전보다 커지지 않게 고정 치수로 구성 */
@@ -4253,7 +4263,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 <div id="calcResultPct" class="text-lg font-bold text-green-400 mb-2">HP 감소율: 0.0%</div>
                 <div id="calcHpWrap" class="mx-auto mb-3" style="max-width:320px;display:none">
                     <div class="flex justify-between text-[11px] text-gray-300 mb-1"><span id="calcHpLabel">방어 쪽 HP</span><span id="calcHpText" class="font-mono">0 / 0</span></div>
-                    <div class="w-full h-3 rounded-full overflow-hidden flex" style="border:0;box-shadow:none;background:rgba(30,41,59,.16)"><div id="calcHpBar" class="h-full bg-green-500 hp-bar-transition" style="width:100%"></div><div id="calcHpLoss" class="h-full hp-bar-transition" style="width:0%;background:linear-gradient(180deg,#d9772c 0%,#c4631b 100%);opacity:.95"></div></div>
+                    <div class="w-full h-3 rounded-full overflow-hidden flex" style="border:0;box-shadow:none;background:rgba(30,41,59,.16)"><div id="calcHpBar" class="h-full bg-green-500 hp-bar-transition" style="width:100%"></div><div id="calcHpLoss" class="h-full hp-bar-transition" style="width:0%;background:linear-gradient(180deg,#cf7836 0%,#ba6525 100%);opacity:.95"></div></div>
                 </div>
                 <div id="calcResultDetail" class="text-xs text-gray-300 font-mono"></div>
             </div>
@@ -4442,7 +4452,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         <div id="ccPctOut" class="text-3xl font-black text-yellow-300 font-mono mb-2">-- %</div>
                         <div id="ccRangeOut" class="text-xs text-gray-300 font-mono mb-1">위력을 입력하면 자동 계산됩니다</div>
                         <div id="ccStatOut" class="text-[11px] text-cyan-300 font-mono mb-3"></div>
-                        <div class="h-2.5 bg-gray-900 rounded-full overflow-hidden border border-gray-800"><div id="ccBarFill" class="h-full bg-gradient-to-r from-yellow-500 to-rose-500 transition-all" style="width:0%"></div></div>
+                        <div class="h-2.5 rounded-full overflow-hidden border border-gray-800 flex" style="background:rgba(30,41,59,.16)"><div id="ccBarFill" class="h-full hp-bar-transition bg-green-500" style="width:100%"></div><div id="ccBarLoss" class="h-full hp-bar-transition" style="width:0%;background:linear-gradient(180deg,#cf7836 0%,#ba6525 100%);opacity:.95"></div></div>
                         <div id="ccHkoOut" class="mt-3"></div>
                         <div class="mt-4 text-left">
                             <div class="text-[10px] text-gray-400 mb-1.5">난수 16단계 (85~100%) 전체 데미지</div>
@@ -22747,7 +22757,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             pOut.textContent = '-- %';
             document.getElementById('ccRangeOut').textContent = '위력을 입력하면 자동 계산됩니다';
             document.getElementById('ccStatOut').textContent = '';
-            document.getElementById('ccBarFill').style.width = '0%';
+            var _bf0 = document.getElementById('ccBarFill'); _bf0.style.width = '100%'; _bf0.className = 'h-full hp-bar-transition bg-green-500';
+            document.getElementById('ccBarLoss').style.width = '0%';
             document.getElementById('ccHkoOut').innerHTML = ''; if (rollBox) rollBox.innerHTML = '';
             return;
         }
@@ -23016,7 +23027,11 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
                 '\nB 내구력  물리 ' + durOf('phys') + '  /  특수 ' + durOf('spec') + ruinNote;
             statEl.style.whiteSpace = 'pre-line';
         }
-        document.getElementById('ccBarFill').style.width = Math.min(100, pctAvg) + '%';
+        var _ccLoss = Math.min(100, pctAvg), _ccRem = Math.max(0, 100 - _ccLoss);
+        var _ccBf = document.getElementById('ccBarFill');
+        _ccBf.style.width = _ccRem + '%';
+        _ccBf.className = 'h-full hp-bar-transition ' + (_ccRem <= 20 ? 'bg-red-500' : (_ccRem <= 50 ? 'bg-yellow-400' : 'bg-green-500'));
+        document.getElementById('ccBarLoss').style.width = _ccLoss + '%';
 
         var hko = document.getElementById('ccHkoOut');
         if (eff === 0) { hko.innerHTML = '<span class="inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-green-500/15 text-green-400">기술이 통하지 않음</span>'; }
