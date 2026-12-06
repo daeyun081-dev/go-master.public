@@ -4251,7 +4251,11 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 <div class="text-xs text-gray-400 mb-1">데미지 계산 결과 (설정한 레벨/개체값 기준)</div>
                 <div id="calcResultDmg" class="text-3xl font-black text-yellow-300 font-mono mb-2">0 DMG</div>
                 <div id="calcResultPct" class="text-lg font-bold text-green-400 mb-2">HP 감소율: 0.0%</div>
-                <div id="calcResultDetail" class="text-xs text-gray-300 font-mono">PvP 1.3배수, 자속 및 타입 상성, 랭크업/다운 배율 적용 완료</div>
+                <div id="calcHpWrap" class="mx-auto mb-3" style="max-width:320px;display:none">
+                    <div class="flex justify-between text-[11px] text-gray-300 mb-1"><span id="calcHpLabel">방어 쪽 HP</span><span id="calcHpText" class="font-mono">0 / 0</span></div>
+                    <div class="w-full bg-gray-900 h-3 rounded-full overflow-hidden border border-gray-800 flex"><div id="calcHpBar" class="h-full bg-green-500 hp-bar-transition" style="width:100%"></div><div id="calcHpLoss" class="h-full hp-bar-transition" style="width:0%;background:rgba(232,134,70,.72)"></div></div>
+                </div>
+                <div id="calcResultDetail" class="text-xs text-gray-300 font-mono"></div>
             </div>
             </div>
 
@@ -9878,8 +9882,9 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             const oldName = d.name, lang = d.lang;
             const msg = `🎭 ${oldName}의 탈이 대신 맞았다!`;
             document.getElementById('calcResultDmg').className = 'text-3xl font-black font-mono mb-2 text-yellow-300';
-            document.getElementById('calcResultDmg').innerHTML = `0 DMG <span class="text-sm font-normal text-gray-300">${msg}</span>`;
+            document.getElementById('calcResultDmg').innerHTML = `<div class="whitespace-nowrap">0 DMG</div><div class="mt-1"><span class="text-sm font-normal text-gray-300">${msg}</span></div>`;
             document.getElementById('calcResultPct').textContent = 'HP 감소율: 0.0%';
+            setCalcHpBar(0, d.maxHp);
             if (!POKEMON_DB['mimikyu_busted']) {
                 document.getElementById('calcResultDetail').textContent = '탈이 대신 맞아서 피해가 0이에요.';
                 return;
@@ -10001,8 +10006,10 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             const rd = document.getElementById('calcResultDmg'), rp = document.getElementById('calcResultPct'), rt = document.getElementById('calcResultDetail');
             if (rd) { rd.className = 'text-3xl font-black text-yellow-300 font-mono mb-2'; rd.textContent = '0 DMG'; }
             if (rp) rp.textContent = 'HP 감소율: 0.0%';
-            if (rt) rt.textContent = 'PvP 1.3배수, 자속 및 타입 상성, 랭크업/다운 배율 적용 완료';
+            if (rt) rt.innerHTML = '';
+            { const hw = document.getElementById('calcHpWrap'); if (hw) hw.style.display = 'none'; }
             const qw = document.getElementById('calcQualityWrap'); if (qw && role === 'Attacker') qw.style.display = 'none';
+            if (role === 'Defender' && calcState.att && !_calcSuppressRun && !_calcSwapping) runDamageCalculation();   // 피격 포켓몬을 비우면 기본 포켓몬 기준으로 계속 계산
         }
         function applyCalcSide(role, side) {
             if (!side) { clearCalcSide(role); return; }
@@ -10037,10 +10044,11 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             // 교체로 방어 쪽이 된 포켓몬이 따라큐 (들킨 모습)이면 방어 랭크 ▼1 (다른 포켓몬이면 자동 하락분 복귀)
             applyCalcDefenderAutoRank(calcState.def ? calcState.def.speciesId : null);
             runDamageCalculation();
-            if (!calcState.att || !calcState.def) {
+            if (!calcState.att) {
                 document.getElementById('calcResultDmg').className = 'text-3xl font-black font-mono mb-2 text-yellow-300';
                 document.getElementById('calcResultDmg').textContent = '0 DMG';
                 document.getElementById('calcResultPct').textContent = 'HP 감소율: 0.0%';
+                { const hw = document.getElementById('calcHpWrap'); if (hw) hw.style.display = 'none'; }
             }
         }
 
@@ -10090,7 +10098,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         function updateCalcPokemonStats(role) {
             const key = role === 'Attacker' ? 'att' : 'def';
             const p = calcState[key];
-            if (!p) return;
+            if (!p) { if (role === 'Defender') runDamageCalculation(); return; }
 
             const calcLvlEl = document.getElementById(`calc${role}Lvl`);
             const lvl = normalizeLevel(parseFloat(calcLvlEl.value));
@@ -10125,6 +10133,45 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             box.style.display = (forceOpen === false || (forceOpen === undefined && box.style.display !== 'none')) ? 'none' : '';
         }
 
+        // 결과 칸 줄바꿈 정리: 조각(덩어리)은 절대 중간에서 안 끊기고, 모자라면 조각 단위로만 줄이 바뀐다 (가운데 정렬 유지)
+        // 피격 포켓몬을 안 골랐을 때: 가장 보편적인(방어·HP 종족값 중간값) 무타입 포켓몬으로 계산
+        let _calcGenBase = null;
+        function calcGenericBase() {
+            if (_calcGenBase) return _calcGenBase;
+            const ds = [], hs = [];
+            Object.keys(POKEMON_DB).forEach(id => {
+                if (/mega|primal|shadow|apex|gigantamax|dynamax|busted|costume/.test(id)) return;
+                const d = POKEMON_DB[id];
+                if (d && d.baseDef > 0 && d.baseHp > 0) { ds.push(d.baseDef); hs.push(d.baseHp); }
+            });
+            const med = a => { if (!a.length) return 0; a.sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+            _calcGenBase = { def: Math.round(med(ds)) || 150, hp: Math.round(med(hs)) || 150 };
+            return _calcGenBase;
+        }
+        function calcGenericDefender() {
+            const b = calcGenericBase();
+            const lvl = normalizeLevel(parseFloat(document.getElementById('calcDefenderLvl').value));
+            const ivDef = parseIvInput('calcDefenderIvDef', 0), ivHp = parseIvInput('calcDefenderIvHp', 0);
+            const cpm = getCPM(lvl);
+            return { speciesId: '', name: '기본 포켓몬', types: [], isShadow: false, generic: true, baseDef: b.def, baseHp: b.hp, def: (b.def + ivDef) * cpm, maxHp: Math.max(10, Math.floor((b.hp + ivHp) * cpm)) };
+        }
+        // 방어 쪽 체력바: 남은 HP(초록/노랑/빨강, 1번 탭과 같은 기준) + 이번 공격으로 닳는 만큼(연한 빗금 빨강)
+        function setCalcHpBar(dmg, maxHp, generic) {
+            const wrap = document.getElementById('calcHpWrap'); if (!wrap) return;
+            const lb = document.getElementById('calcHpLabel'); if (lb) lb.textContent = '방어 쪽 HP';
+            if (!(maxHp > 0)) { wrap.style.display = 'none'; return; }
+            dmg = Math.max(0, Math.round(dmg) || 0);
+            const remain = Math.max(0, maxHp - dmg);
+            const remPct = remain / maxHp * 100, lossPct = (maxHp - remain) / maxHp * 100;
+            const bar = document.getElementById('calcHpBar');
+            bar.style.width = remPct + '%';
+            bar.className = 'h-full hp-bar-transition ' + (remPct <= 20 ? 'bg-red-500' : (remPct <= 50 ? 'bg-yellow-400' : 'bg-green-500'));
+            document.getElementById('calcHpLoss').style.width = lossPct + '%';
+            document.getElementById('calcHpText').textContent = remain + ' / ' + maxHp + (dmg > 0 ? '  (−' + Math.min(dmg, maxHp) + ')' : '');
+            wrap.style.display = '';
+        }
+        function calcSegHtml(parts, sep) { return parts.map(function (t) { return '<span class="whitespace-nowrap">' + t + '</span>'; }).join(sep || '<span class="opacity-60"> · </span>'); }
+        function calcDetailHtml(parts) { return calcSegHtml(parts, ', '); }
         function setCalcQuality(q) {
             calcState.quality = q;
             const cur = document.getElementById('calcQualityCur');
@@ -10143,7 +10190,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
 
         function runDamageCalculation() {
             if (_calcSuppressRun) return;
-            if (!calcState.att || !calcState.def) return;
+            if (!calcState.att) return;   // (피격 포켓몬이 없으면 기본 포켓몬으로 계산)
+            const defP = calcState.def || calcGenericDefender();
             const moveId = document.getElementById('calcMoveSelect').value;
             const move = MOVES_DATA[moveId];
             if (!move) return;
@@ -10154,25 +10202,22 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             const dRank = parseInt(document.getElementById('calcDefenderRank').value) || 0;
             const quality = calcState.quality || 'excellent';
 
-            const res = calculateDamage(calcState.att, calcState.def, move, aRank, dRank, quality);
-            const pct = (res.dmg / calcState.def.maxHp) * 100;
+            const res = calculateDamage(calcState.att, defP, move, aRank, dRank, quality);
+            const pct = (res.dmg / defP.maxHp) * 100;
             
             let effColor = "text-yellow-300"; let effText = "";
             if (res.eff > 1) { effColor = "text-red-400"; effText = "효과가 굉장했다!"; }
             else if (res.eff < 1) { effColor = "text-gray-400"; effText = "효과가 별로인 듯하다..."; }
             
             document.getElementById('calcResultDmg').className = `text-3xl font-black font-mono mb-2 ${effColor}`;
-            const qTag = (!move.isFast) ? ` <span class="text-xs font-normal text-cyan-300">[${CHARGE_QUALITY_EMOJI[quality]} ${CHARGE_QUALITY_LABEL[quality]} ${Math.round(CHARGE_QUALITY_MULTIPLIER[quality]*100)}%]</span>` : '';
-            document.getElementById('calcResultDmg').innerHTML = `${res.dmg} DMG <span class="text-sm font-normal text-gray-400">${effText}</span>${qTag}`;
+            const qTag = (!move.isFast) ? `<span class="text-xs font-normal text-cyan-300 whitespace-nowrap">[${CHARGE_QUALITY_EMOJI[quality]} ${CHARGE_QUALITY_LABEL[quality]} ${Math.round(CHARGE_QUALITY_MULTIPLIER[quality]*100)}%]</span>` : '';
+            document.getElementById('calcResultDmg').innerHTML = `<div class="whitespace-nowrap">${res.dmg} DMG</div>` + ((effText || qTag) ? `<div class="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 mt-1">${effText ? `<span class="text-sm font-normal text-gray-400 whitespace-nowrap">${effText}</span>` : ''}${qTag}</div>` : '');
             document.getElementById('calcResultPct').textContent = `HP 감소율: ${pct.toFixed(1)}%`;
+            setCalcHpBar(res.dmg, defP.maxHp, !!defP.generic);
 
             const detailEl = document.getElementById('calcResultDetail');
             if (move.isFast) {
-                const turns = move.turns || 1;
-                const durationSec = turns * 0.5;
-                const dps = (res.dmg / durationSec).toFixed(2);
-                const eps = (move.energy / durationSec).toFixed(2);
-                detailEl.innerHTML = `⚡ 평타 기술 · 쿨타임 ${turns}턴(${durationSec.toFixed(1)}s) · 에너지 획득 +${move.energy} · DPS ${dps} · EPS ${eps}`;
+                detailEl.innerHTML = '';   // (평타 설명 문구 없음)
             } else {
                 let extraNote = '';
                 if (isMegaPlusMoveOf(calcState.att, move)) {
@@ -10180,7 +10225,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     const mlName = (MEGA_LEVEL_STAGES.find(st => st.id === ml) || {}).label || ml;
                     extraNote = ` · 메가 레벨 ${mlName} 배율 ×${getMegaPlusMult(ml)} (기본 위력 ${move.power} → ${getEffectiveMovePower(calcState.att, move)})`;
                 }
-                detailEl.textContent = `PvP 1.3배수, 자속 및 타입 상성, 랭크업/다운 배율 적용 완료${extraNote}`;
+                detailEl.innerHTML = extraNote ? calcSegHtml([extraNote.replace(/^ · /, '')]) : '';   // (PvP·자속 안내 문구는 뺌 — 메가 레벨 배율 안내만 필요할 때 표시)
             }
         }
 
