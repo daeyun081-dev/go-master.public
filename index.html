@@ -10799,18 +10799,18 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 return '<button type="button" onclick="__monSortFlip(\'' + fn + '\',\'' + m + '\')" style="' + item + '" class="px-3 py-1.5 text-[11px] font-bold text-cyan-300 hover:text-white hover:bg-gray-800">' + (desc ? '▼ 내림차순' : '▲ 오름차순') + '</button>';
             };
             var dd = function (m, label, menuHtml, right) {
-                var act = md === m, shown = act && window.__monMenuOpen === m;
-                return '<span class="mon-sort-dd' + (act ? ' mon-act' : '') + (act && window.__monSuppress === m ? ' mon-suppress' : '') + '" onmouseleave="__monSortLeave(this)" style="position:relative;display:inline-flex">'
-                    + '<button type="button" onclick="' + (act ? '__monSortMenu(this)' : '__monSortPick(\'' + fn + '\',\'' + m + '\')') + '" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (act ? on : off) + '">' + label + (act ? (desc ? ' ▼' : ' ▲') : '') + '</button>'
-                    + '<div class="mon-sort-menu bg-gray-900 border border-gray-700 rounded-lg shadow-lg py-1" style="display:' + (shown ? 'block' : 'none') + ';position:absolute;' + (right ? 'right:0' : 'left:0') + ';top:100%;margin-top:4px;z-index:40;min-width:96px">' + menuHtml + '</div>'
+                var act = md === m, hasMenu = !!menuHtml, shown = hasMenu && act && window.__monMenuOpen === m;
+                return '<span class="mon-sort-dd' + (act && hasMenu ? ' mon-act' : '') + (act && window.__monSuppress === m ? ' mon-suppress' : '') + '" onmouseleave="__monSortLeave(this)" style="position:relative;display:inline-flex">'
+                    + '<button type="button" onclick="' + (act ? (hasMenu ? '__monSortMenu(this)' : '__monSortFlip(\'' + fn + '\',\'' + m + '\')') : '__monSortPick(\'' + fn + '\',\'' + m + '\')') + '" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (act ? on : off) + '">' + label + (act ? (desc ? ' ▼' : ' ▲') : '') + '</button>'
+                    + (hasMenu ? '<div class="mon-sort-menu bg-gray-900 border border-gray-700 rounded-lg shadow-lg py-1" style="display:' + (shown ? 'block' : 'none') + ';position:absolute;' + (right ? 'right:0' : 'left:0') + ';top:100%;margin-top:4px;z-index:40;min-width:96px">' + menuHtml + '</div>' : '')
                     + '</span>';
             };
             var stats = window.__monStatOpts(k).map(function (o) {
                 return '<button type="button" onclick="' + fn + '(\'bst\',\'' + o[0] + '\')" style="' + item + '" class="px-3 py-1.5 text-[11px] font-bold ' + (md === 'bst' && cur === o[0] ? 'text-cyan-400' : 'text-gray-300 hover:text-white hover:bg-gray-800') + '">' + o[1] + '</button>';
             }).join('');
             return '<span class="inline-flex gap-1 align-middle whitespace-nowrap">'
-                + dd('num', '번호순', flip('num'), false)
-                + dd('name', '이름순', flip('name'), false)
+                + dd('num', '번호순', '', false)
+                + dd('name', '이름순', '', false)
                 + dd('bst', '종족값순', flip('bst') + '<div style="height:1px;margin:4px 8px;background:#374151"></div>' + stats, true)   // 종족값순: 맨 위에 방향 토글, 구분선 아래에 능력치 기준
                 + '</span>';
         };
@@ -10853,7 +10853,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         window.__mvSortBar = function (fn) {   // fn: 눌렀을 때 부를 함수 이름 (포고 '__mvSortSet' / 포챔스 '__ccMvSortSet')
             fn = fn || '__mvSortSet';
             var on = 'bg-cyan-600 text-white shadow', off = 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700';
-            var b = function (m, t) { return '<button type="button" onclick="' + fn + '(\'' + m + '\')" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + ((!window.__mvOnlySel && ((fn !== '__mvSortSet' && window.__mvSortMode === 'en') ? 'name' : (fn === '__mvSortSet' && window.__mvSortMode === 'type') ? 'name' : window.__mvSortMode) === m) ? on : off) + '">' + t + '</button>'; };
+            var effCur = ((fn !== '__mvSortSet' && window.__mvSortMode === 'en') ? 'name' : (fn === '__mvSortSet' && window.__mvSortMode === 'type') ? 'name' : window.__mvSortMode);
+            var b = function (m, t) { var isOn = !window.__mvOnlySel && effCur === m; return '<button type="button" onclick="' + fn + '(\'' + m + '\')" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (isOn ? on : off) + '">' + t + (isOn ? (window.__mvDirOf(m) === 'desc' ? ' ▼' : ' ▲') : '') + '</button>'; };
             var sel = '';
             if (window.__mvMineObjs && window.__mvMineObjs.length && window.__mvMineRedraw && window.__mvMineRedraw === window.__mvRedraw) {
                 sel = '<button type="button" onclick="__mvOnlyToggle()" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (window.__mvOnlySel ? on : off) + '">기술배치</button>';
@@ -10861,10 +10862,21 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             return '<div class="flex flex-wrap items-center gap-1.5 mb-3">' + sel + '<span class="inline-flex gap-1 align-middle whitespace-nowrap">' + b('name', '이름순') + b('pow', '위력순') + (fn === '__mvSortSet' ? b('en', '에너지순') : b('type', '타입순')) + '</span></div>';
         };
         window.__mvOnlySel = false;
+        // 기술 정렬 방향: 이름·타입순은 오름차순(가나다), 위력·에너지순은 내림차순(높은 순)이 기본. 켜진 정렬 버튼을 한 번 더 누르면 방향이 바뀐다
+        window.__mvDirDefault = function (m) { return (m === 'pow' || m === 'en') ? 'desc' : 'asc'; };
+        window.__mvSortDirs = (function () { try { var o = JSON.parse(localStorage.getItem('mvSortDirs') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+        window.__mvDirOf = function (m) { var v = window.__mvSortDirs[m]; return (v === 'asc' || v === 'desc') ? v : window.__mvDirDefault(m); };
+        window.__mvSortPick = function (m, effCur) {   // 눌린 기술 정렬 버튼 처리: 이미 켜져 있으면 방향 뒤집기, 아니면 그 정렬을 기본 방향으로 켜기
+            var d = window.__mvSortDirs;
+            if (!window.__mvOnlySel && effCur === m) d[m] = window.__mvDirOf(m) === 'desc' ? 'asc' : 'desc';
+            else d[m] = window.__mvDirDefault(m);
+            try { localStorage.setItem('mvSortDirs', JSON.stringify(d)); } catch (e) {}
+        };
         // 이름순·위력순·에너지순·기술배치는 한 묶음의 토글(동시에 하나만 켜짐)로 취급한다.
         // 정렬 버튼을 누르면 기술배치는 꺼지고, 기술배치를 누르면 정렬 버튼들의 "켜짐" 표시는 꺼진다(정렬 기준 자체는 그대로 유지해서, 기술배치를 다시 끄면 원래 정렬로 돌아간다).
         window.__mvOnlyToggle = function () { window.__mvOnlySel = !window.__mvOnlySel; if (window.__mvRedraw) window.__mvRedraw(); };
         window.__mvSortSet = function (m) {
+            window.__mvSortPick((m === 'pow' || m === 'en') ? m : 'name', window.__mvSortMode === 'type' ? 'name' : window.__mvSortMode);
             window.__mvSortMode = (m === 'pow' || m === 'en') ? m : 'name';
             window.__mvOnlySel = false;
             try { localStorage.setItem('mvSortMode', window.__mvSortMode); } catch (e) {}
@@ -10872,6 +10884,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         };
         window.__ccMvRedraw = null;   // 포챔스 기술 목록 다시 그리기
         window.__ccMvSortSet = function (m) {
+            window.__mvSortPick((m === 'pow' || m === 'type') ? m : 'name', window.__mvSortMode === 'en' ? 'name' : window.__mvSortMode);
             window.__mvSortMode = (m === 'pow' || m === 'type') ? m : 'name';
             window.__mvOnlySel = false;
             try { localStorage.setItem('mvSortMode', window.__mvSortMode); } catch (e) {}
@@ -10887,9 +10900,10 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             var dps = function (m) { return m.isFast ? num(m.power) / sec(m) : num(m.power); };
             var eps = function (m) { return m.isFast ? num(m.energy) / sec(m) : (num(m.energy) > 0 ? num(m.power) / num(m.energy) : 0); };
             var mode = window.__mvSortMode, kind = function (m) { return m.isFast ? 0 : 1; };
-            if (mode === 'pow') return arr.slice().sort(function (a, b) { return (kind(a) - kind(b)) || (dps(b) - dps(a)) || (num(b.power) - num(a.power)) || nm(a, b); });
-            if (mode === 'en') return arr.slice().sort(function (a, b) { return (kind(a) - kind(b)) || (eps(b) - eps(a)) || (dps(b) - dps(a)) || nm(a, b); });
-            return arr.slice().sort(nm);
+            var sg = window.__mvDirOf(mode === 'pow' || mode === 'en' ? mode : 'name') === 'asc' ? 1 : -1;   // 오름차순 = 작은 값/가나다 먼저, 내림차순 = 큰 값/역순 먼저 (평타 → 차징 묶음 순서는 그대로)
+            if (mode === 'pow') return arr.slice().sort(function (a, b) { return (kind(a) - kind(b)) || sg * (dps(a) - dps(b)) || sg * (num(a.power) - num(b.power)) || nm(a, b); });
+            if (mode === 'en') return arr.slice().sort(function (a, b) { return (kind(a) - kind(b)) || sg * (eps(a) - eps(b)) || sg * (dps(a) - dps(b)) || nm(a, b); });
+            return arr.slice().sort(function (a, b) { return sg * nm(a, b); });
         };
         // 포켓몬GO 기술 목록(모든 기술 · 타입 기술 · 전용기/레거시 · 타입 관련 기술)을 포켓몬 검색처럼 "평타 기술 / 차징 기술" 두 묶음으로 나눠서 그린다.
         //  각 묶음 안에서는 지금 고른 정렬(이름·위력·에너지순)을 그대로 따른다. cardFn(m) → 기술 카드 HTML
@@ -21185,8 +21199,9 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             return na.localeCompare(nb, 'ko');
         };
         var pw = function (sl) { return (mvPow && mvPow[sl]) || 0; };
-        if (byTy && mvTy) return keys.slice().sort(function (a, b) { return (mvTyRank(a) - mvTyRank(b)) || nm(a, b); });
-        return keys.slice().sort(pow && mvPow ? function (a, b) { return (pw(b) - pw(a)) || nm(a, b); } : nm);
+        var sg = window.__mvDirOf(pow ? 'pow' : (byTy ? 'type' : 'name')) === 'asc' ? 1 : -1;   // 오름차순/내림차순 (켜진 버튼을 다시 누르면 뒤집힘)
+        if (byTy && mvTy) return keys.slice().sort(function (a, b) { return sg * (mvTyRank(a) - mvTyRank(b)) || nm(a, b); });
+        return keys.slice().sort(pow && mvPow ? function (a, b) { return sg * (pw(a) - pw(b)) || nm(a, b); } : function (a, b) { return sg * nm(a, b); });
     }
     function mvText(name) { return fetch(MV_CSV + name).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); }); }
     function mvSave() { try { localStorage.setItem(MV_LS, JSON.stringify(mvIdx)); } catch (e) {} }
