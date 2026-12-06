@@ -10836,17 +10836,17 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             window.__monSortMode = m; try { localStorage.setItem('monSortMode', m); localStorage.setItem('monSortDir', window.__monSortDir); } catch (e) {}
         };
         // ===== 기술 목록 정렬 토글: 이름순 / 위력순 (포켓몬GO 검색에서 기술이 나열되는 모든 목록 공통) =====
-        window.__mvSortMode = (function () { try { var v = localStorage.getItem('mvSortMode'); return (v === 'pow' || v === 'en') ? v : 'name'; } catch (e) { return 'name'; } })();
+        window.__mvSortMode = (function () { try { var v = localStorage.getItem('mvSortMode'); return (v === 'pow' || v === 'en' || v === 'type') ? v : 'name'; } catch (e) { return 'name'; } })();
         window.__mvRedraw = null;   // 지금 화면에 떠 있는 기술 목록을 다시 그리는 함수 (목록을 그릴 때마다 갱신)
         window.__mvSortBar = function (fn) {   // fn: 눌렀을 때 부를 함수 이름 (포고 '__mvSortSet' / 포챔스 '__ccMvSortSet')
             fn = fn || '__mvSortSet';
             var on = 'bg-cyan-600 text-white shadow', off = 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700';
-            var b = function (m, t) { return '<button type="button" onclick="' + fn + '(\'' + m + '\')" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + ((!window.__mvOnlySel && ((fn !== '__mvSortSet' && window.__mvSortMode === 'en') ? 'name' : window.__mvSortMode) === m) ? on : off) + '">' + t + '</button>'; };
+            var b = function (m, t) { return '<button type="button" onclick="' + fn + '(\'' + m + '\')" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + ((!window.__mvOnlySel && ((fn !== '__mvSortSet' && window.__mvSortMode === 'en') ? 'name' : (fn === '__mvSortSet' && window.__mvSortMode === 'type') ? 'name' : window.__mvSortMode) === m) ? on : off) + '">' + t + '</button>'; };
             var sel = '';
             if (window.__mvMineObjs && window.__mvMineObjs.length && window.__mvMineRedraw && window.__mvMineRedraw === window.__mvRedraw) {
                 sel = '<button type="button" onclick="__mvOnlyToggle()" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (window.__mvOnlySel ? on : off) + '">기술배치</button>';
             }
-            return '<div class="flex flex-wrap items-center gap-1.5 mb-3">' + sel + '<span class="inline-flex gap-1 align-middle whitespace-nowrap">' + b('name', '이름순') + b('pow', '위력순') + (fn === '__mvSortSet' ? b('en', '에너지순') : '') + '</span></div>';
+            return '<div class="flex flex-wrap items-center gap-1.5 mb-3">' + sel + '<span class="inline-flex gap-1 align-middle whitespace-nowrap">' + b('name', '이름순') + b('pow', '위력순') + (fn === '__mvSortSet' ? b('en', '에너지순') : b('type', '타입순')) + '</span></div>';
         };
         window.__mvOnlySel = false;
         // 이름순·위력순·에너지순·기술배치는 한 묶음의 토글(동시에 하나만 켜짐)로 취급한다.
@@ -10860,7 +10860,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         };
         window.__ccMvRedraw = null;   // 포챔스 기술 목록 다시 그리기
         window.__ccMvSortSet = function (m) {
-            window.__mvSortMode = m === 'pow' ? 'pow' : 'name';
+            window.__mvSortMode = (m === 'pow' || m === 'type') ? m : 'name';
             window.__mvOnlySel = false;
             try { localStorage.setItem('mvSortMode', window.__mvSortMode); } catch (e) {}
             if (window.__ccMvRedraw) window.__ccMvRedraw();
@@ -20982,28 +20982,41 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             .catch(function () { return ''; });
     }
     // 기술 위력 표 (PokeAPI moves.csv 의 power 열) — 위력순 정렬용. 한 번 받으면 브라우저에 저장. 못 받으면 위력순은 이름순과 같게 동작
-    var MVPOW_LS = 'ccMvPow_v1', mvPow = null, mvPowP = null;
+    var MVPOW_LS = 'ccMvPow_v1', MVTY_LS = 'ccMvTy_v1', mvPow = null, mvTy = null, mvPowP = null;
+    var MV_TYID = { 1: 'normal', 2: 'fighting', 3: 'flying', 4: 'poison', 5: 'ground', 6: 'rock', 7: 'bug', 8: 'ghost', 9: 'steel', 10: 'fire', 11: 'water', 12: 'grass', 13: 'electric', 14: 'psychic', 15: 'ice', 16: 'dragon', 17: 'dark', 18: 'fairy' };
+    var MV_TYORDER = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];   // 타입순 정렬 순서 (앱 전체 타입 나열 순서와 동일)
     function mvPowLoad() {
-        if (mvPow) return Promise.resolve();
+        if (mvPow && mvTy) return Promise.resolve();
         if (mvPowP) return mvPowP;
-        try { var c = JSON.parse(localStorage.getItem(MVPOW_LS) || 'null'); if (c && Object.keys(c).length > 300) { mvPow = c; return Promise.resolve(); } } catch (e) {}
+        try {
+            var c = JSON.parse(localStorage.getItem(MVPOW_LS) || 'null'), c2 = JSON.parse(localStorage.getItem(MVTY_LS) || 'null');
+            if (c && Object.keys(c).length > 300 && c2 && Object.keys(c2).length > 300) { mvPow = c; mvTy = c2; return Promise.resolve(); }
+        } catch (e) {}
         mvPowP = mvText('moves.csv').then(function (t) {
-            var m = {};
-            t.split('\n').slice(1).forEach(function (l) { var f = l.split(','), id = +f[0]; if (id && id < 10000 && f[1]) m[f[1].trim()] = +f[4] || 0; });
+            var m = {}, ty = {};
+            t.split('\n').slice(1).forEach(function (l) { var f = l.split(','), id = +f[0]; if (id && id < 10000 && f[1]) { var sl = f[1].trim(); m[sl] = +f[4] || 0; if (MV_TYID[+f[3]]) ty[sl] = MV_TYID[+f[3]]; } });
             if (Object.keys(m).length < 300) throw new Error('csv');
-            mvPow = m; try { localStorage.setItem(MVPOW_LS, JSON.stringify(m)); } catch (e) {}
-        }).catch(function () { mvPow = {}; }).then(function () { mvPowP = null; });
+            mvPow = m; mvTy = ty;
+            try { localStorage.setItem(MVPOW_LS, JSON.stringify(m)); localStorage.setItem(MVTY_LS, JSON.stringify(ty)); } catch (e) {}
+        }).catch(function () { mvPow = {}; mvTy = {}; }).then(function () { mvPowP = null; });
         return mvPowP;
     }
-    function ccMvSorted(keys) {   // 기술(slug) 목록을 이름순(가나다, 한글 먼저) / 위력순(높은 순)으로
-        var pow = window.__mvSortMode === 'pow';
-        if (pow && !mvPow) mvPowLoad().then(function () { if (window.__ccMvRedraw) window.__ccMvRedraw(); });
+    function mvTyRank(sl) {   // 기술 타입 → 정렬 순번 (포챔스에서 타입이 바뀐 기술은 패치 반영, 플라잉프레스처럼 2타입은 앞 타입 기준)
+        var o = window.__ccPatch && window.__ccPatch.ovr ? window.__ccPatch.ovr(sl) : null;
+        var t = (o && o.ty) || (window.MV_DUAL_TYPES && window.MV_DUAL_TYPES[sl] && String(window.MV_DUAL_TYPES[sl][0]).toLowerCase()) || (mvTy && mvTy[sl]) || '';
+        var i = MV_TYORDER.indexOf(String(t).toLowerCase());
+        return i < 0 ? 99 : i;
+    }
+    function ccMvSorted(keys) {   // 기술(slug) 목록을 이름순(가나다, 한글 먼저) / 위력순(높은 순) / 타입순(노말→불꽃→물…, 같은 타입 안에서는 이름순)으로
+        var pow = window.__mvSortMode === 'pow', byTy = window.__mvSortMode === 'type';
+        if ((pow || byTy) && !(mvPow && mvTy)) mvPowLoad().then(function () { if (window.__ccMvRedraw) window.__ccMvRedraw(); });
         var nm = function (a, b) {
             var na = mvIdx[a] ? mvIdx[a][0] : a, nb = mvIdx[b] ? mvIdx[b][0] : b, ha = /[가-힣]/.test(na), hb = /[가-힣]/.test(nb);
             if (ha !== hb) return ha ? -1 : 1;
             return na.localeCompare(nb, 'ko');
         };
         var pw = function (sl) { return (mvPow && mvPow[sl]) || 0; };
+        if (byTy && mvTy) return keys.slice().sort(function (a, b) { return (mvTyRank(a) - mvTyRank(b)) || nm(a, b); });
         return keys.slice().sort(pow && mvPow ? function (a, b) { return (pw(b) - pw(a)) || nm(a, b); } : nm);
     }
     function mvText(name) { return fetch(MV_CSV + name).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); }); }
