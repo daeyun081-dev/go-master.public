@@ -1251,7 +1251,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         @keyframes fxGlitRim { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
         /* 반짝반짝 배경 = 정화처럼 뒤에서 은은하게: 가운데 금빛 후광이 숨 쉬듯 번지고 (알갱이 없음, 아주 심플·연하게). 바탕색 자체를 은은한 금색으로: 다크=어두운 금갈색 / 라이트=옅은 금색 (원래 검정·흰 계열 바탕 대신).
            일러스트 뒤 바탕(img 의 배경 이미지)에만 깔려서 그림 색은 그대로. 그림자·정화·에이팩스·배경몬 이펙트(ring-…)가 켜져 있으면 그쪽 배경을 덮지 않게 건너뜀 */
-        .mp-glit-fx > img:not([class*="ring-shadow"]):not([class*="ring-apex"]):not([class*="ring-purified"]):not([class*="ring-bgd"]) {
+        .mp-glit-fx > img:not([class*="ring-shadow"]):not([class*="ring-apex"]):not([class*="ring-purified"]):not([class*="ring-bgd"]),
+        .mp-glit-fx > .mp-dmx-box:not([class*="ring-shadow"]):not([class*="ring-apex"]):not([class*="ring-purified"]):not([class*="ring-bgd"]) {
             background-image:
                 radial-gradient(ellipse 90% 55% at 50% 108%, rgba(255,196,60,0.22), transparent 74%),
                 radial-gradient(circle at 50% 50%, rgba(255,208,90,calc(0.07 + 0.09*var(--fxp))) 0, rgba(255,200,70,calc(0.04 + 0.05*var(--fxp))) 55%, rgba(255,190,50,0) 88%);
@@ -1267,7 +1268,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
             background-repeat: no-repeat, no-repeat;
             background-size: 100% 100%, 100% 100%;
             animation: fxP 5s ease-in-out infinite; }
-        html.light .mp-glit-fx > img:not([class*="ring-shadow"]):not([class*="ring-apex"]):not([class*="ring-purified"]):not([class*="ring-bgd"]) {
+        html.light .mp-glit-fx > img:not([class*="ring-shadow"]):not([class*="ring-apex"]):not([class*="ring-purified"]):not([class*="ring-bgd"]),
+        html.light .mp-glit-fx > .mp-dmx-box:not([class*="ring-shadow"]):not([class*="ring-apex"]):not([class*="ring-purified"]):not([class*="ring-bgd"]) {
             /* 라이트: 단색 금색 대신 그라데이션 — 왼쪽 위 크림빛 하이라이트 → 가운데 숨쉬는 금빛 후광 → 아래쪽 따뜻한 금빛 번짐, 바탕은 크림 → 연금색 대각선 그라데이션 */
             background-image:
                 radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,253,240,.72), rgba(255,253,240,0) 72%),
@@ -27893,7 +27895,8 @@ function formsCollect() {
             var szK = mpSizeK(r), sz = (cv < 0 && szK !== 1), shy = !!((r.shiny && (cv === -2 || cv === -4)) || (r.shiny && isPur(r))), gl = cv < 0 ? (r.glit ? (r.shiny ? 'g' : 'c') : (shy ? 's' : '')) : '';   // XXS/XXL: 배경·테두리 이펙트는 박스(thumb)에, 그림만 확대·축소 / shy: 이로치 3D 별 연출
             var imgCls = sz ? 'p-1 object-contain' : 'bg-gray-900 rounded p-1 object-contain ' + mpRing(r);
             var dmxC = (cv === -3 || cv === -4) ? (r.gmax ? ' mp-dmx-g' : ' mp-dmx-d') : '';   // 다이맥스 = 빨간 빛, 거다이맥스 = 보라 빛
-            var dmxBox = function (h) { return h ? '<span class="block w-16 h-16 ' + imgCls.replace('bg-gray-900', '') + '"' + (/bg-gray-900/.test(imgCls) ? ' style="background-color:var(--img-bg)"' : '') + '>' + h + '</span>' : ''; };   // 배경 상자는 바깥, 빛은 캐릭터 그림에만
+            var dmxGx = (gl === 'g' || gl === 'c');   // 반짝반짝이면 다이맥스 그림 상자도 반짝 금빛 배경을 그대로 받게 (기본 배경색으로 덮지 않음)
+            var dmxBox = function (h) { return h ? '<span class="block w-16 h-16 ' + imgCls.replace('bg-gray-900', '') + (dmxGx ? ' mp-dmx-box' : '') + '"' + (/bg-gray-900/.test(imgCls) && !dmxGx ? ' style="background-color:var(--img-bg)"' : '') + '>' + h + '</span>' : ''; };   // 배경 상자는 바깥, 빛은 캐릭터 그림에만
             var dmxIll = function () { var ic = dmxIllCands(r); return dmxBox('<img src="' + esc(ic[0]) + '" data-alts="' + esc(JSON.stringify(ic.slice(1))) + '" data-dex="' + esc(r.dex) + '" onerror="__mp.altErr(this)" class="w-full h-full object-contain p-1' + dmxC + '">'); };
             var inner = cv >= 0
                 ? '<img src="' + esc(r.photos[cv]) + '" class="w-16 h-16 object-cover rounded-lg border border-gray-700">'
