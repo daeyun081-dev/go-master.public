@@ -20438,11 +20438,58 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             abLoad().then(function () {
                 if (my !== andTok) return;
                 var keys = Object.keys(abIdx).sort(koSort(function (sl) { return abIdx[sl][0]; }));
-                info.innerHTML = head('🧬 모든 특성 <b class="text-cyan-400">' + keys.length + '</b>개를 가나다 순으로 보여줘요. <span class="text-gray-500">("가진 포켓몬 ›"을 누르면 그 특성을 가진 포켓몬이 나와요)</span>');
-                box.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + keys.map(function (sl) { return pmAbBox({ sl: sl, hid: 0 }); }).join('') + '</div>';
-                keys.forEach(function (sl) { if (!(abIdx[sl][1] || AB_DESC_FIX[sl])) abLazyDesc(sl); });
-                if (window.mvTilePaint) window.mvTilePaint(box);
-                if (window.mvTileApply) window.mvTileApply();
+                info.innerHTML = head('🧬 모든 특성 <b class="text-cyan-400">' + keys.length + '</b>개를 보여줘요. <span class="text-gray-500">("가진 포켓몬 ›"을 누르면 그 특성을 가진 포켓몬이 나와요)</span>');
+                // ----- 이름순 / 종류순 + 오름차순·내림차순 (켜진 버튼을 한 번 더 누르면 방향이 바뀜) -----
+                var wxAll = AB_WX_SET.concat(AB_WX_USE);
+                var S = function (t) { return t.split(' '); };
+                var KINDS = [   // 종류순: 위에서부터 먼저 맞는 묶음에 들어감 (비슷한 특성끼리)
+                    ['🌤️ 날씨', wxAll], ['🌱 필드 · 메이커', AB_TERRAIN], ['🎭 스킨 (타입 바꾸기)', AB_SKIN],
+                    ['🔥 타입 흡수 · 무효 · 강화', Object.keys(AB_TY)],
+                    ['📈 능력치 변화', S('intimidate defiant competitive moody speed-boost moxie chilling-neigh grim-neigh as-one-glastrier as-one-spectrier beast-boost soul-heart download weak-armor stamina anger-point anger-shell rattled contrary simple unaware steadfast berserk cotton-down clear-body white-smoke full-metal-body hyper-cutter keen-eye big-pecks mirror-armor opportunist defeatist slow-start truant minus plus unburden quick-feet protosynthesis quark-drive supreme-overlord embody-aspect-teal embody-aspect-wellspring embody-aspect-hearthflame embody-aspect-cornerstone')],
+                    ['⚔️ 위력 · 명중 강화', S('technician sheer-force iron-fist tough-claws strong-jaw mega-launcher sharpness reckless adaptability hustle huge-power pure-power guts flare-boost analytic tinted-lens sniper super-luck compound-eyes no-guard skill-link rivalry punk-rock battery power-spot tablets-of-ruin sword-of-ruin vessel-of-ruin beads-of-ruin parental-bond stakeout neuroforce sage-power gorilla-tactics dragons-maw steely-spirit transistor rocks-payload')],
+                    ['🛡️ 방어 · 피해 감소', S('multiscale shadow-shield filter solid-rock prism-armor fur-coat ice-scales fluffy marvel-scale battle-armor shell-armor sturdy wonder-guard disguise ice-face magic-guard wonder-skin friend-guard purifying-salt good-as-gold armor-tail queenly-majesty dazzling bulletproof soundproof damp aroma-veil flower-veil tera-shell')],
+                    ['😵 상태이상 · 접촉 반응', S('static effect-spore cute-charm synchronize limber insomnia vital-spirit sweet-veil water-veil magma-armor own-tempo oblivious inner-focus shield-dust comatose cursed-body mummy wandering-spirit lingering-aroma perish-body gooey tangling-hair stench rough-skin iron-barbs aftermath innards-out liquid-ooze color-change illusion pressure')],
+                    ['💚 회복 · 도구', S('regenerator natural-cure shed-skin healer cheek-pouch ripen harvest cud-chew gluttony honey-gather pickup hospitality sticky-hold klutz magician pickpocket symbiosis frisk forewarn anticipation')],
+                    ['🚪 교체 · 도주', S('shadow-tag arena-trap magnet-pull run-away wimp-out emergency-exit')],
+                    ['🔁 복사 · 방해', S('trace imposter receiver power-of-alchemy mimicry neutralizing-gas mold-breaker teravolt turboblaze unnerve as-one-glastrier')],
+                    ['🔄 폼 체인지', S('zen-mode stance-change shields-down schooling power-construct battle-bond multitype rks-system hunger-switch gulp-missile zero-to-hero commander tera-shift teraform-zero forecast flower-gift')]
+                ];
+                var kindOf = function (sl) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][1].indexOf(sl) >= 0) return i; return KINDS.length; };
+                var kindName = function (i) { return i < KINDS.length ? KINDS[i][0] : '✨ 기타'; };
+                var AB_ALL = { mode: 'name', dirs: { name: 'asc', kind: 'asc' } };
+                try { var sm = localStorage.getItem('abAllMode'); if (sm === 'name' || sm === 'kind') AB_ALL.mode = sm; var sd = JSON.parse(localStorage.getItem('abAllDirs') || '{}'); if (sd.name === 'desc') AB_ALL.dirs.name = 'desc'; if (sd.kind === 'desc') AB_ALL.dirs.kind = 'desc'; } catch (e) {}
+                var cardsOf = function (arr) { return '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + arr.map(function (sl) { return pmAbBox({ sl: sl, hid: 0 }); }).join('') + '</div>'; };
+                var barHtml = function () {
+                    var on = 'bg-cyan-600 text-white shadow', off = 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700';
+                    var b = function (m, t) { var a = AB_ALL.mode === m; return '<button type="button" onclick="__abAllSet(\'' + m + '\')" style="white-space:nowrap" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold transition ' + (a ? on : off) + '">' + t + (a ? (AB_ALL.dirs[m] === 'desc' ? ' ▼' : ' ▲') : '') + '</button>'; };
+                    return '<div class="flex flex-wrap items-center gap-1.5 mb-3"><span class="inline-flex gap-1 align-middle whitespace-nowrap">' + b('name', '이름순') + b('kind', '종류순') + '</span></div>';
+                };
+                var drawAll = function () {
+                    var sg = AB_ALL.dirs[AB_ALL.mode] === 'desc' ? -1 : 1, h = barHtml();
+                    if (AB_ALL.mode === 'kind') {
+                        var groups = {}, order = [];
+                        keys.forEach(function (sl) { var k = kindOf(sl); (groups[k] = groups[k] || []).push(sl); });
+                        for (var k = 0; k <= KINDS.length; k++) if (groups[k]) order.push(k);
+                        if (sg < 0) order.reverse();
+                        order.forEach(function (k) {
+                            var arr = groups[k].slice(); if (sg < 0) arr.reverse();
+                            h += '<div class="text-xs text-gray-400 mb-2 ' + (h.indexOf('mv-kind-h') < 0 ? 'mt-1' : 'mt-4') + ' mv-kind-h"><span class="text-cyan-400 font-bold">' + kindName(k) + '</span> ' + arr.length + '개</div>' + cardsOf(arr);
+                        });
+                    } else {
+                        h += cardsOf(sg < 0 ? keys.slice().reverse() : keys);
+                    }
+                    box.innerHTML = h;
+                    keys.forEach(function (sl) { if (!(abIdx[sl][1] || AB_DESC_FIX[sl])) abLazyDesc(sl); });
+                    if (window.mvTilePaint) window.mvTilePaint(box);
+                    if (window.mvTileApply) window.mvTileApply();
+                };
+                window.__abAllSet = function (m) {   // 켜진 버튼을 다시 누르면 오름↔내림차순, 다른 버튼이면 그 정렬을 오름차순으로 켠다
+                    if (AB_ALL.mode === m) AB_ALL.dirs[m] = AB_ALL.dirs[m] === 'desc' ? 'asc' : 'desc';
+                    else { AB_ALL.mode = m; AB_ALL.dirs[m] = 'asc'; }
+                    try { localStorage.setItem('abAllMode', AB_ALL.mode); localStorage.setItem('abAllDirs', JSON.stringify(AB_ALL.dirs)); } catch (e) {}
+                    drawAll();
+                };
+                drawAll();
             }).catch(fail);
         }
     };
