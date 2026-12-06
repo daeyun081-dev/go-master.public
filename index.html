@@ -10409,6 +10409,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         };
         // 포켓몬을 고르면: 맨 위에 그 포켓몬, 아래에는 일러스트 카드 대신 "기술 박스(설명 포함)" 목록
         // 평타 쿨타임(턴) → 시전 시간(초): 1턴 = 0.5초 (예: 3턴 → 1.5초, 4턴 → 2초)
+        // 메가 레벨(베이스/하이/맥스/슈퍼맥스)별 위력이 붙는 '+' 기술인가? 에어로블라스트+/++ · 성스러운불꽃+/++ (APEX)는 메가 레벨 기술이 아니라 제외
+        function goIsPlusMove(m) { return !!(m && !m.isFast && /_plus$/.test(m.id) && !/^(aeroblast|sacred_fire)_plus(_plus)?$/.test(m.id)); }
         function goCastSec(turns) { const v = (Number(turns) || 0) * 0.5; return (Number.isInteger(v) ? String(v) : v.toFixed(1)) + '초'; }
         // 기술 정보 두 줄: 윗줄 = 평타 기술 / 차징 기술, 아랫줄 = 위력·에너지·(평타는 시전 시간)
         function goMoveDetailLines(m, isPlusMove) {
@@ -10416,12 +10418,12 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 ? `<span style="display:block">평타 기술</span><span class="go-nw" style="display:block">위력 ${m.power} · 에너지 획득 +${m.energy} · 시전 시간 ${goCastSec(m.turns)}</span>`
                 : `<span style="display:block">차징 기술</span><span style="display:block">위력 ${isPlusMove ? megaPlusPowerText(m.power) : m.power} · 필요 에너지 ${m.energy}</span>`;
         }
-        function goMoveBoxHtml(m, d, compact) {
+        function goMoveBoxHtml(m, d, compact, noBtn) {
             const typeColor = TYPE_COLORS[m.type] || 'bg-gray-600';
-            const isPlusMove = !m.isFast && /_plus$/.test(m.id) && !/^(aeroblast|sacred_fire)_plus$/.test(m.id);   // 에어로블라스트+/성스러운불꽃+ (APEX)는 메가 레벨 기술이 아님
+            const isPlusMove = goIsPlusMove(m);
             const detail = compact
                 ? (m.isFast
-                    ? `위력 ${m.power} · 에너지 +${m.energy} · ${goCastSec(m.turns)}`
+                    ? `위력 ${m.power} · 에너지 +${m.energy} · 시전 시간 ${goCastSec(m.turns)}`
                     : `위력 ${isPlusMove ? megaPlusPowerText(m.power) : m.power} · 에너지 ${m.energy}`)
                 : goMoveDetailLines(m, isPlusMove);
             return `
@@ -10431,7 +10433,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         <div class="mv-nm font-bold text-white text-sm">${m.name}${moveKindMarkHtml(moveKind(d, m.id))} <span class="mv-en text-gray-500 text-xs font-normal">(${toTitle(m.id)})</span></div>
                         <div class="text-[11px] text-gray-400 font-mono mt-0.5 go-sp-d${compact ? ' mv-dt' : ''}">${detail}</div>
                         <div>${compact ? moveBuffInlineHtml(m) : moveBuffHtml(m)}</div>
-                        <button type="button" onclick="selectSkill('${m.id}')" class="mt-2 text-[10px] text-cyan-400 font-bold">이 기술 배우는 포켓몬 보기 ›</button>
+                        ${noBtn ? '' : `<button type="button" onclick="selectSkill('${m.id}')" class="mt-2 text-[10px] text-cyan-400 font-bold">이 기술 배우는 포켓몬 보기 ›</button>`}
                     </div>
                 </div>`;
         }
@@ -11122,7 +11124,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             h += '</div>';
             if (sel >= 0 && ids[sel]) {
                 const m = MOVES_DATA[ids[sel]];
-                const isPlusMove = !m.isFast && /_plus$/.test(m.id) && !/^(aeroblast|sacred_fire)_plus$/.test(m.id);   // 에어로블라스트+/성스러운불꽃+ (APEX)는 메가 레벨 기술이 아님
+                const isPlusMove = goIsPlusMove(m);
                 const detail = goMoveDetailLines(m, isPlusMove);
                 h += `<div class="mt-3 pt-3 border-t border-gray-800"><div class="font-bold text-white text-sm">${m.name} <span class="mv-en-h text-gray-500 text-xs font-normal">(${toTitle(m.id)})</span></div><div class="text-[11px] text-gray-400 font-mono mt-0.5">${detail}</div>${moveBuffHtml(m)}</div>`;
             }
@@ -11148,19 +11150,10 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             if (!move) return;
 
             const typeColor = TYPE_COLORS[move.type] || 'bg-gray-600';
-            const isPlusMove = !move.isFast && /_plus$/.test(move.id) && !/^(aeroblast|sacred_fire)_plus$/.test(move.id);   // 에어로블라스트+/성스러운불꽃+ (APEX)는 메가 레벨 기술이 아님
+            const isPlusMove = goIsPlusMove(move);
             const detail = goMoveDetailLines(move, isPlusMove);
 
-            infoBox.innerHTML = `
-                <div class="bg-poke-inner border border-gray-800 rounded-xl p-4 flex items-center gap-3">
-                    <span class="type-badge px-3 py-1.5 rounded-lg text-xs font-bold ${typeColor} flex-shrink-0">${getKoreanTypeName(move.type)}</span>
-                    <div class="min-w-0">
-                        <div class="font-bold text-white text-sm truncate">${move.name} <span class="mv-en-h text-gray-500 text-xs font-normal">(${toTitle(move.id)})</span></div>
-                        <div class="text-[11px] text-gray-400 font-mono mt-0.5">${detail}</div>
-                        ${moveBuffHtml(move)}
-                    </div>
-                </div>
-            `;
+            infoBox.innerHTML = goMoveBoxHtml(move, {}, true, true);   // 포켓몬 검색 아래에 뜨는 기술 박스와 똑같은 박스 (이미 이 기술 결과 화면이라 '배우는 포켓몬 보기' 버튼만 뺌)
 
             // 포켓몬GO 기술 검색에는 접촉/소리/파동 같은 분류 칩을 표시하지 않음 (포챔스 검색에만 표시)
             const learners = Object.values(POKEMON_DB)
