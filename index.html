@@ -10655,11 +10655,11 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 const tys = []; groups.forEach(g => g.forEach(t => { if (tys.indexOf(t) < 0) tys.push(t); }));
                 const mvs = Object.values(MOVES_DATA).filter(m => m && m.id !== 'struggle' && m.name && tys.indexOf(String(m.type || '').toLowerCase()) >= 0)
                     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-                const sum = '<div class="mt-1.5 text-xs text-gray-300">🐾 포켓몬 <b class="text-cyan-400">' + list.length + '</b>마리 · ⚔️ 기술 <b class="text-cyan-400">' + mvs.length + '</b>개'
+                const sum = '<div class="mt-1.5 text-xs text-gray-300">🐲 포켓몬 <b class="text-cyan-400">' + list.length + '</b>마리 · ⚔️ 기술 <b class="text-cyan-400">' + mvs.length + '</b>개'
                     + ' <span class="text-gray-500">(특성은 포켓몬GO에 없어요 · ⚔️ 포챔스 검색에서 볼 수 있어요)</span></div>';
                 const __mkExtra = () => '<details open class="mt-3"><summary class="cursor-pointer select-none text-xs font-bold text-cyan-400">⚔️ 관련 기술 ' + mvs.length + '개 <span class="text-gray-500 font-normal">(눌러서 접기/펼치기)</span></summary>'
                     + (mvs.length ? '<div class="mt-2">' + window.__mvSortBar() + '</div>' + window.__mvSplitGrid(mvs, m => goMoveBoxHtml(m, {}, true)) : '<div class="text-gray-500 text-xs py-3">해당하는 기술이 없어요.</div>')
-                    + '</details><div class="mt-4 text-xs font-bold text-cyan-400">🐾 포켓몬 ' + list.length + '마리 <span class="text-gray-500 font-normal">(도감 번호 순서)</span></div>';
+                    + '</details><div class="mt-4 text-xs font-bold text-cyan-400">🐲 포켓몬 ' + list.length + '마리 <span class="text-gray-500 font-normal">(도감 번호 순서)</span></div>';
                 window.__mvRedraw = () => {
                     infoBox.innerHTML = box('<div class="text-white font-bold text-sm">' + head + '</div>' + sum) + __mkExtra();
                     if (window.mvTilePaint) window.mvTilePaint(infoBox);
@@ -18232,6 +18232,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         window.__ccRankLists = lists;
         window.__ccRankFind = function (nm) { var ms = ['single', 'double']; for (var a = 0; a < ms.length; a++) for (var b = 0; b < lists[ms[a]].length; b++) if (lists[ms[a]][b].name === nm) return lists[ms[a]][b]; return null; };
         window.__ccRankItem = function (e) { return itemFor(e); };
+        window.__ccRankItemBy = function (e, mode) { var __old = curMode; curMode = mode; try { return itemFor(e); } finally { curMode = __old; } };   // 3번 탭 도구 검색: 싱글·더블 각각의 1순위 도구
         window.__ccRankBySlug = function (slug, dex) {
             var ms = ['single', 'double'], base = null;
             for (var a = 0; a < ms.length; a++) for (var b = 0; b < lists[ms[a]].length; b++) {
@@ -20802,13 +20803,13 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
                     mvKeys.forEach(function (sl) { if (!pmTyCache[sl]) { for (var k = 0; k < tys.length; k++) if (byMv[tys[k]][sl]) { pmTyCache[sl] = ccCap(tys[k]); break; } } });
                 }
                 if (abIdx) abKeys = ccTypeAbilities(tys);
-                var sum = '<div class="mt-1.5 text-xs text-gray-300">🐾 포켓몬 <b class="text-cyan-400">' + parts.length + '</b>마리 · ⚔️ 기술 <b class="text-cyan-400">' + mvKeys.length + '</b>개 · 🧬 특성 <b class="text-cyan-400">' + abKeys.length + '</b>개</div>';
+                var sum = '<div class="mt-1.5 text-xs text-gray-300">🐲 포켓몬 <b class="text-cyan-400">' + parts.length + '</b>마리 · ⚔️ 기술 <b class="text-cyan-400">' + mvKeys.length + '</b>개 · 🧬 특성 <b class="text-cyan-400">' + abKeys.length + '</b>개</div>';
                 var __mkH = function () { return '<div class="mt-2 mb-3 text-[11px] text-gray-400 px-1">' + sum.replace('mt-1.5 ', '') + '</div>'
                     + '<details open class="mb-3"><summary class="cursor-pointer select-none text-xs font-bold text-cyan-400 mb-2">⚔️ 관련 기술 ' + mvKeys.length + '개 <span class="text-gray-500 font-normal">(눌러서 접기/펼치기)</span></summary>'
                     + (mvKeys.length ? '<div class="mt-2">' + window.__mvSortBar('__ccMvSortSet') + '</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + ccMvSorted(mvKeys).map(pmMvBox).join('') + '</div>' : '<div class="text-gray-500 text-xs py-3">해당하는 기술이 없어요.</div>') + '</details>'
                     + '<details open class="mb-3"><summary class="cursor-pointer select-none text-xs font-bold text-cyan-400 mb-2">🧬 관련 특성 ' + abKeys.length + '개 <span class="text-gray-500 font-normal">(눌러서 접기/펼치기)</span></summary>'
                     + (abKeys.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">' + abKeys.map(function (sl) { return pmAbBox({ sl: sl, hid: 0 }); }).join('') + '</div>' : '<div class="text-gray-500 text-xs py-3">해당하는 특성이 없어요.</div>') + '</details>'
-                    + '<div class="mt-4 text-xs font-bold text-cyan-400">🐾 포켓몬 ' + parts.length + '마리 <span class="text-gray-500 font-normal">(도감 번호 순서)</span></div>'; };
+                    + '<div class="mt-4 text-xs font-bold text-cyan-400">🐲 포켓몬 ' + parts.length + '마리 <span class="text-gray-500 font-normal">(도감 번호 순서)</span></div>'; };
                 var h = __mkH();
                 extra = { html: h, build: __mkH, mvs: mvKeys, abs: abKeys };
                 desc = '이 타입과 관련된 포켓몬 · 기술 · 특성을 한 번에 보여줘요.';
@@ -20949,6 +20950,162 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         renderAbility();
     };
     window.ccAbToggleRank = function (on) { abOnlyRank = !!on; abPage = 0; renderAbility(); };
+
+    // ===================== 포챔스 도구 검색 =====================
+    //  도구 이름을 검색해 고르면: 맨 위에 도구 일러스트 + 효과 설명 박스, 그 아래에 이 도구를 1순위로 쓰는 포켓몬이 사용률 높은 순으로 나온다.
+    //  이름·효과 설명 = PokeAPI(본가 문구, 한 번 받으면 기기에 저장) / 포켓몬 = 포챔스 랭킹 자료의 포켓몬별 1순위 도구 (싱글·더블 따로)
+    var ITM_LS = 'ccItmInfo_v1', ITM_ICON = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/';
+    var itmInfo = {}, itmCur = '', itmMode = 'all', itmTried = {}, itmSpRev = null;
+    try { itmInfo = JSON.parse(localStorage.getItem(ITM_LS) || '{}') || {}; } catch (e) { itmInfo = {}; }
+    function itmSave() { try { localStorage.setItem(ITM_LS, JSON.stringify(itmInfo)); } catch (e) {} }
+    function itmEn(sl) { return String(sl).split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
+    function itmName(sl) {
+        if (itmInfo[sl] && itmInfo[sl].ko) return itmInfo[sl].ko;
+        var i = window.__ccItemInfo ? window.__ccItemInfo(sl) : null;
+        return (i && i.name) || itmEn(sl);
+    }
+    function itmUsage() {   // 도구 → 그 도구를 1순위로 쓰는 랭킹 항목들 { slug: [{e, mode}] }
+        var L = window.__ccRankLists;
+        if (!L && window.ccRankPrepare) { try { window.ccRankPrepare(); } catch (er) {} L = window.__ccRankLists; }
+        var out = {};
+        if (!L || !window.__ccRankItemBy) return out;
+        ['single', 'double'].forEach(function (mode) {
+            (L[mode] || []).forEach(function (e) {
+                var it = ''; try { it = window.__ccRankItemBy(e, mode) || ''; } catch (er) {}
+                if (it) (out[it] = out[it] || []).push({ e: e, mode: mode });
+            });
+        });
+        return out;
+    }
+    function itmList(U) {   // 검색 후보: 계산기 도구 목록 + 랭킹에 나오는 도구
+        var base = window.__ccItemList ? window.__ccItemList() : [], seen = {}, out = [];
+        base.forEach(function (x) { seen[x.slug] = 1; out.push({ slug: x.slug, name: itmName(x.slug), hint: x.hint || '' }); });
+        Object.keys(U || {}).forEach(function (sl) { if (!seen[sl]) { seen[sl] = 1; out.push({ slug: sl, name: itmName(sl), hint: '' }); } });
+        return out;
+    }
+    function itmFind(v, U) {
+        var nq = normSearch(v); if (!nq) return [];
+        var jq = toJamo(nq), pre = [], mid = [];
+        itmList(U).forEach(function (x) {
+            var nm = toJamo(normSearch(x.name || '')), sl = normSearch(x.slug);
+            if (nm.indexOf(jq) === 0 || sl.indexOf(nq) === 0 || x.slug.indexOf(v) === 0) pre.push(x);
+            else if (jq.length >= 4 && (nm.indexOf(jq) > 0 || sl.indexOf(nq) > 0)) mid.push(x);
+        });
+        var cmp = function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); };
+        pre.sort(cmp); mid.sort(cmp);
+        return pre.concat(mid).slice(0, 8);
+    }
+    function itmRowHtml(x, U) {
+        var n = (U[x.slug] || []).length;
+        return '<div onclick="ccItemOpen(\'' + x.slug + '\')" class="px-3 py-2 hover:bg-cyan-600/30 cursor-pointer flex items-center gap-2 text-xs border-b border-gray-800 text-white">'
+            + '<img src="' + ITM_ICON + x.slug + '.png" alt="" class="w-6 h-6 object-contain shrink-0" style="image-rendering:pixelated" onerror="this.style.visibility=\'hidden\'">'
+            + '<span class="font-bold">' + ccEsc(x.name) + '</span>' + (x.hint ? '<span class="text-[10px] text-gray-500">(' + ccEsc(x.hint) + ')</span>' : '')
+            + '<span class="text-[10px] text-gray-400 ml-auto shrink-0">' + (n ? n + '종' : '자료 없음') + '</span></div>';
+    }
+    function itmGqlKo(id) {   // 일반 조회에 한글 설명이 없으면 2차 조회(GraphQL)로 본가 한글 문구를 다시 찾는다
+        if (!id) return Promise.resolve('');
+        var q = 'query{pokemon_v2_itemflavortext(where:{item_id:{_eq:' + (+id) + '},language_id:{_eq:3}},order_by:{version_group_id:desc},limit:1){flavor_text}}';
+        return fetch('https://beta.pokeapi.co/graphql/v1beta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) })
+            .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+            .then(function (j) { var rows = j && j.data && j.data.pokemon_v2_itemflavortext; return (rows && rows[0] && rows[0].flavor_text) ? String(rows[0].flavor_text).replace(/\s+/g, ' ') : ''; })
+            .catch(function () { return ''; });
+    }
+    function itmFetch(sl) {   // 한글 이름 + 본가 효과 설명 (없으면 영문 문구를 '(영문)'으로)
+        var c = itmInfo[sl]; if (c && c.t) return Promise.resolve();
+        if (itmTried[sl]) return itmTried[sl];
+        itmTried[sl] = abJson(AB_API + 'item/' + sl).then(function (j) {
+            var ko = ((j.names || []).filter(function (n) { return n.language && n.language.name === 'ko'; })[0] || {}).name || '';
+            var pick = function (lang) {
+                var fl = (j.flavor_text_entries || []).filter(function (f) { return f.language && f.language.name === lang; });
+                return fl.length ? String(fl[fl.length - 1].text).replace(/\s+/g, ' ') : '';
+            };
+            var d = pick('ko');
+            return (d ? Promise.resolve(d) : itmGqlKo(j.id)).then(function (d2) {
+                d = d2;
+                if (!d) {
+                    var en = (j.effect_entries || []).filter(function (x) { return x.language && x.language.name === 'en'; })[0];
+                    var t = en ? (en.short_effect || en.effect) : '';
+                    if (!t) t = pick('en');
+                    if (t) d = '(영문) ' + String(t).replace(/\s+/g, ' ');
+                }
+                itmInfo[sl] = { ko: ko, d: d || '', t: 1 };
+                itmSave();
+            });
+        }).catch(function () { delete itmTried[sl]; });
+        return itmTried[sl];
+    }
+    function itmSpeciesOf(dex) {   // 랭킹에 폼 이름이 따로 없는 포켓몬 → PokeAPI 이름 (도감 번호 → 종 이름)
+        if (!spMap) return '';
+        if (!itmSpRev) { itmSpRev = {}; Object.keys(spMap).forEach(function (n) { var d = spMap[n]; if (!(d in itmSpRev) || n.length < itmSpRev[d].length) itmSpRev[d] = n; }); }
+        return itmSpRev[dex] || '';
+    }
+    function itmCards(sl, U) {   // 이 도구를 1순위로 쓰는 포켓몬 카드 자료
+        var rk = rankMapOf(), by = {}, order = [], list = [], seenName = {};
+        (U[sl] || []).forEach(function (o) {
+            var e = o.e, key = e.slug || ('#' + e.dex), b = by[key];
+            if (!b) { b = by[key] = { e: e, use: {}, key: key }; order.push(b); }
+            b.use[o.mode] = e.use;
+        });
+        order.forEach(function (b) {
+            var e = b.e, slug = e.slug || itmSpeciesOf(e.dex);
+            if (!slug) return;
+            var id = (spMap && spMap[slug]) || e.dex, r = rk[b.key] || null;
+            var name = formSplitName(slug, id, r ? r.name : e.name);
+            if (seenName[name]) return; seenName[name] = 1;
+            var types = ((r ? r.types : e.types) || []).map(function (k) { return TY_EN[k]; }).filter(Boolean);
+            var dbId = dbIdOf(slug, id);
+            if (!types.length && dbId && POKEMON_DB[dbId]) types = (POKEMON_DB[dbId].types || []).slice();
+            if (!types.length && tyCache[slug]) types = tyCache[slug].slice();
+            list.push({ id: id, slug: slug, hid: 0, egg: 0, evt: 0, sig: 0, name: name, dex: e.dex, types: types, r: r, dbId: dbId, use: b.use, sort: e.dex });
+        });
+        return list;
+    }
+    function itmPct(v) { v = +v; return (v === v ? Math.round(v * 10) / 10 : 0) + '%'; }
+    function itmCardHtml(x, mode) {   // 기술 검색 카드와 똑같은 카드 + 이름 아래에 사용률 한 줄
+        var u = [];
+        if ((mode === 'all' || mode === 'single') && x.use.single != null) u.push('싱글 ' + itmPct(x.use.single));
+        if ((mode === 'all' || mode === 'double') && x.use.double != null) u.push('더블 ' + itmPct(x.use.double));
+        var line = '<div class="ln-use text-[10px] font-bold text-cyan-300 leading-tight mt-0.5">' + u.join(' · ') + '</div>';
+        return cardHtml(x).replace('<div class="learner-types', line + '<div class="learner-types');
+    }
+    function itmRender() {
+        var sl = itmCur, box = $id('ccMvResultsBox'), info = $id('ccMvInfoBox');
+        if (!sl || !box || !info) return;
+        box.style.minHeight = '';
+        window.__ccAbTotal = 0; window.__ccAbSize = Infinity;   // 이 화면엔 페이지 넘김이 없다
+        // ---- 도구 일러스트 + 효과 설명 박스만 보여준다 (이 도구를 쓰는 포켓몬 목록은 표시하지 않음) ----
+        var ci = itmInfo[sl] || {}, nm = itmName(sl), desc = ci.t ? (ci.d || '설명이 없어요.') : '설명 불러오는 중…';
+        info.innerHTML = '<div class="bg-poke-inner border border-gray-800 rounded-xl p-4"><div class="flex items-start gap-3">'
+            + '<div class="flex-shrink-0 w-16 h-16 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center"><img src="' + ITM_ICON + sl + '.png" alt="" class="w-12 h-12 object-contain" style="image-rendering:pixelated" onerror="this.style.visibility=\'hidden\'"></div>'
+            + '<div class="min-w-0 flex-1"><div class="font-bold text-white text-[15px]">' + ccEsc(nm) + ' <span class="mv-en-h text-gray-500 text-xs font-normal">(' + ccEsc(itmEn(sl)) + ')</span></div>'
+            + '<div class="mv-descbox text-white font-medium mt-1.5 text-[12px] leading-relaxed">' + ccEsc(desc) + '</div></div></div></div>';
+        box.innerHTML = '';
+        fetchMissingStats(list);
+    }
+    window.__ccItemRender = itmRender;
+    window.ccItemMode = function (m) { itmMode = (m === 'single' || m === 'double') ? m : 'all'; itmRender(); };
+    window.ccItemOpen = function (sl) {
+        if (typeof releaseSearchFocus === 'function') releaseSearchFocus('ccMvSearchInput', 'ccMvDropdown');
+        var dd = $id('ccMvDropdown'); if (dd) dd.classList.add('hidden');
+        window.__itmEnter = null;
+        itmCur = sl; itmMode = 'all';
+        abKind = 'mv'; abCur = '__item'; abPage = 0; abEn = false;
+        var inp = $id('ccMvSearchInput'), shown = itmName(sl);
+        if (inp) inp.value = shown;
+        var clr = $id('ccMvClearBtn'); if (clr) { clr.classList.remove('hidden'); clr.classList.add('flex'); }
+        window.ccSkillSub('mv');
+        resetShinyRoll();
+        itmRender();
+        var again = function () { if (abCur === '__item' && itmCur === sl) itmRender(); };
+        spLoad().catch(function () {}).then(again);
+        itmFetch(sl).then(function () {
+            if (abCur === '__item' && itmCur === sl) { var i2 = $id('ccMvSearchInput'); if (i2 && i2.value === shown) i2.value = itmName(sl); itmRender(); }
+        });
+    };
+    window.__ccItemNamesDone = function () {   // 도구 한글 이름이 다 준비되면 떠 있는 예측 목록을 다시 그린다
+        var dd = $id('ccMvDropdown');
+        if (dd && !dd.classList.contains('hidden') && window.ccMvFilter) window.ccMvFilter();
+    };
 
     // ===================== 포챔스 기술 검색 =====================
     //  기술 이름(한글/영문)을 검색해 고르면 그 기술을 배울 수 있는 포켓몬이 나온다 (포켓몬GO 3번 탭 "기술 → 습득 포켓몬"과 같은 방식).
@@ -21167,7 +21324,9 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         var pg = pmMoveGroups(val);
         var __abDirect = false;   // 같은 검색창에서 특성이 바로 일치하면(예: 틀깨기) 기술 오타 예측(트릭룸 등)은 하지 않는다
         try { __abDirect = !!(abIdx && (abFind(val).length || pmAbilityGroups(val).n)); } catch (e) {}
-        if (!matches.length && !pg.n && !__abDirect && typeof koFallbackQuery === 'function') {
+        var __itmDirect = false;   // 도구 이름이 바로(정확히) 일치하면(예: 금속코트) 기술 오타 예측(금속음 등)은 하지 않는다
+        try { __itmDirect = typeof itmFind === 'function' && itmFind(val, itmUsage()).length > 0; } catch (e) {}
+        if (!matches.length && !pg.n && !__abDirect && !__itmDirect && typeof koFallbackQuery === 'function') {
             var kq = window.koFallbackQueryG(raw, mvEntries, mvFind);   // 한영 오타 → 철자 오타 예측
             if (kq) matches = mvFind(kq.toLowerCase());
             if (!matches.length && window.koFallbackQueryP) {   // 기술도 못 찾으면 포켓몬 이름 오타 예측 (랴우드뷴 → 라우드본)
@@ -21177,8 +21336,10 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         }
         if (!matches.length && !pg.n) { dd.innerHTML = abMsgHtml('일치하는 기술·특성이 없습니다.'); dd.classList.remove('hidden'); return; }
         pmBindAll(); pmEnter.mv = (pg.n && (pg.exact || !matches.length)) ? pg.first : -1;
-        var mvHtml = matches.map(pmMoveRowHtml).join('');
-        dd.innerHTML = pg.exact ? (pg.html + mvHtml) : (mvHtml + pg.html);
+        var __ccLab = function (t) { return '<div class="px-3 py-1 text-[10px] font-bold text-gray-400 bg-gray-900 border-b border-gray-800">' + t + '</div>'; };
+        var mvHtml = matches.length ? (__ccLab('⚔️ 기술') + matches.map(pmMoveRowHtml).join('')) : '';
+        var pgHtmlLab = pg.n ? (__ccLab('🐲 포켓몬') + pg.html) : '';
+        dd.innerHTML = pg.exact ? (pgHtmlLab + mvHtml) : (mvHtml + pgHtmlLab);
         dd.classList.remove('hidden');
     };
     // "A&B" 를 치는 동안에는 기술·특성 후보를 한 목록에 같이 보여준다 (어느 탭에서 쳐도 기술/특성을 섞어 고를 수 있게)
@@ -21205,6 +21366,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
                 var pmFirst = kids.length && isPm(kids[0]);
                 var pmHtml = pmRows.map(function (k) { return k.outerHTML; }).join(''), mvHtml = mvRows.map(function (k) { return k.outerHTML; }).join('');
                 var h = '';
+                if (pmRows.length) pmHtml = lab('🐲 포켓몬') + pmHtml;
                 if (pmFirst) h += pmHtml;
                 if (mvRows.length) h += lab('⚔️ 기술') + mvHtml;
                 h += lab('🧬 특성') + m.map(function (sl) { return pmAbilityRowHtml(sl, 0); }).join('');
@@ -21227,6 +21389,41 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
                 var b = ccBundleOf(inp.value); if (!b) return;
                 var row = '<div data-bundle="1" onclick="__ccBundleRun(\'' + encodeURIComponent(inp.value) + '\')" class="px-3 py-2.5 hover:bg-cyan-600/30 cursor-pointer flex justify-between items-center gap-2 text-xs border-b border-gray-800 text-white"><span class="font-bold">⏎ ' + (b.label || (b.title + ' ' + (b.kind === 'mv' ? '기술' : '특성'))) + ' 전체 보기</span><span class="text-[10px] text-cyan-300">엔터 · ' + (b.load ? '보기' : b.keys.length + '개') + '</span></div>';
                 dd.innerHTML = row;   // 묶음 검색어면 안내 줄만 보여주고, 낱개 기술/특성 매칭 목록은 가린다
+            } catch (e) {}
+        };
+    })();
+    (function () {   // 도구 이름으로도 검색: 예측 목록에 '🎒 도구' 줄을 덧붙인다 (포켓몬·기술·특성 줄은 그대로)
+        var _fi = window.ccMvFilter, bound = false;
+        window.ccMvFilter = function () {
+            _fi.apply(this, arguments);
+            try {
+                var inp = $id('ccMvSearchInput'), dd = $id('ccMvDropdown');
+                if (!inp || !dd || dd.getAttribute('data-loading')) return;
+                window.__itmEnter = null;
+                var raw = inp.value || '';
+                if (!raw.trim() || /[&＆,，]/.test(raw)) return;
+                if (dd.querySelector('[data-bundle]')) return;
+                if (window.__ccItemNamesStart) window.__ccItemNamesStart();
+                if (!bound) {   // 도구만 일치할 때는 엔터로 바로 열기 (포켓몬·기술이 같이 일치하면 예전처럼 그쪽이 먼저)
+                    bound = true;
+                    inp.addEventListener('keydown', function (ev) {
+                        if (ev.key !== 'Enter' || ev.isComposing || !window.__itmEnter || pmEnter.mv >= 0) return;
+                        var d2 = $id('ccMvDropdown'); if (!d2 || d2.classList.contains('hidden')) return;
+                        ev.preventDefault(); window.ccItemOpen(window.__itmEnter);
+                    });
+                }
+                var U = itmUsage(), v = raw.trim().toLowerCase(), hits = itmFind(v, U);
+                var none = dd.classList.contains('hidden') || !dd.querySelector('[onclick]');
+                if (!hits.length && none && window.koFallbackQueryG && window.fzEntry) {   // 한영 오타 → 철자 오타 예측 (\"생명의구술\" → 생명의구슬)
+                    var kq = window.koFallbackQueryG(raw, function () { return itmList(U).map(function (x) { return window.fzEntry(x.name, x.slug.replace(/-/g, ' ')); }); }, function (q) { return itmFind(String(q).toLowerCase(), U); });
+                    if (kq) hits = itmFind(String(kq).toLowerCase(), U);
+                }
+                if (!hits.length) return;
+                var label = '<div class="px-3 py-1 text-[10px] font-bold text-gray-400 bg-gray-900 border-b border-gray-800">🎒 도구</div>';
+                dd.innerHTML = (none ? '' : dd.innerHTML) + label + hits.map(function (x) { return itmRowHtml(x, U); }).join('');
+                dd.removeAttribute('data-loading');
+                dd.classList.remove('hidden');
+                if (none) window.__itmEnter = hits[0].slug;
             } catch (e) {}
         };
     })();
@@ -21986,13 +22183,18 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         if (ccSkillPending) return ccSkillPending;
         var pre = abKind + ':', sh = {};
         Object.keys(CC_SH).forEach(function (k) { if (k.indexOf(pre) === 0) sh[k] = CC_SH[k]; });
-        return { sub: window.__ccSub, kind: abKind, cur: abCur === '__and' ? '' : abCur, shiny: sh, en: abEn ? 1 : 0, ls: window.learnerScaleGet ? window.learnerScaleGet('cc') : 0, tl: window.mvTileGet ? window.mvTileGet('cc') : 0 };
+        return { sub: window.__ccSub, kind: abKind, cur: (abCur === '__and' || abCur === '__item') ? '' : abCur, item: abCur === '__item' ? itmCur : '', shiny: sh, en: abEn ? 1 : 0, ls: window.learnerScaleGet ? window.learnerScaleGet('cc') : 0, tl: window.mvTileGet ? window.mvTileGet('cc') : 0 };
     };
     window.__ccSkillRestore = function (st) {
         if (!st) return;
         if (window.learnerScaleSet && st.ls) window.learnerScaleSet(st.ls, 'cc');
         if (window.mvTileSet && st.tl) window.mvTileSet(st.tl, 'cc');
         if (st.sub === 'ab' || st.sub === 'mv') window.ccSkillSub(st.sub);
+        if (st.item) {   // 도구 검색 화면 복원
+            if (st.shiny) Object.keys(st.shiny).forEach(function (k) { CC_SH[k] = st.shiny[k] ? 1 : 0; });
+            window.__ccKeepShiny = true; try { window.ccItemOpen(st.item); } finally { window.__ccKeepShiny = false; }
+            return;
+        }
         if (!st.cur) return;
         if (st.shiny) Object.keys(st.shiny).forEach(function (k) { CC_SH[k] = st.shiny[k] ? 1 : 0; });
         ccSkillPending = st;
@@ -22194,6 +22396,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         }).catch(function () { abDescTried[sl] = 0; });
     }
     function renderAbility() {
+        if (abKind === 'mv' && abCur === '__item' && window.__ccItemRender) { window.__ccItemRender(); return; }   // 도구 검색 화면
         var mvK = abKind === 'mv';
         var e = (abCur === '__and' && window.__ccAndEntry) ? window.__ccAndEntry : (mvK ? mvData[abCur] : (abIdx && abIdx[abCur])), box = $id(mvK ? 'ccMvResultsBox' : 'ccSkillResultsBox'), info = $id(mvK ? 'ccMvInfoBox' : 'ccSkillInfoBox');
         if (!e || !box) return;
@@ -23368,7 +23571,15 @@ window.__ccIsGoOnlyForm = function (id) {
         ['녹지않는얼음', 'never-melt-ice', '얼음'], ['검은띠', 'black-belt', '격투'], ['독바늘', 'poison-barb', '독'], ['부드러운모래', 'soft-sand', '땅'],
         ['', 'sharp-beak', '비행'], ['', 'twisted-spoon', '에스퍼'], ['은빛가루', 'silver-powder', '벌레'],
         ['딱딱한돌', 'hard-stone', '바위'], ['저주의부적', 'spell-tag', '고스트'], ['용의이빨', 'dragon-fang', '드래곤'],
-        ['검은안경', 'black-glasses', '악'], ['메탈코트', 'metal-coat', '강철'], ['실크스카프', 'silk-scarf', '노말'], ['', 'fairy-feather', '페어리'],
+        ['검은안경', 'black-glasses', '악'], ['금속코트', 'metal-coat', '강철'], ['실크스카프', 'silk-scarf', '노말'], ['', 'fairy-feather', '페어리'],
+        ['대파', 'leek'], ['', 'iron-ball'], ['', 'ring-target'], ['', 'grip-claw'], ['', 'sticky-barb'],
+        ['', 'binding-band'], ['', 'destiny-knot'], ['', 'lagging-tail'], ['', 'macho-brace'],
+        ['', 'metal-powder'], ['', 'quick-powder'], ['', 'deep-sea-tooth'], ['', 'deep-sea-scale'],
+        ['', 'thick-club'], ['', 'light-ball'], ['', 'soul-dew'], ['', 'metronome'], ['', 'berry-juice'],
+        ['', 'power-herb'], ['', 'adrenaline-orb'], ['', 'room-service'], ['', 'terrain-extender'],
+        ['', 'heat-rock'], ['', 'damp-rock'], ['', 'smooth-rock'], ['', 'icy-rock'],
+        ['', 'normal-gem'], ['', 'electric-seed'], ['', 'grassy-seed'], ['', 'misty-seed'], ['', 'psychic-seed'],
+        ['', 'blunder-policy'], ['', 'punching-glove'], ['', 'ability-shield'], ['', 'snowball'], ['', 'kings-rock'],
         ['', 'staraptite', '메가스톤'], ['', 'charizardite-y', '메가스톤'], ['', 'charizardite-x', '메가스톤'], ['', 'raichunite-y', '메가스톤'], ['', 'swampertite', '메가스톤'],
         ['', 'metagrossite', '메가스톤'], ['', 'floettite', '메가스톤'], ['', 'aerodactylite', '메가스톤'], ['', 'mawilite', '메가스톤'],
         ['', 'froslassite', '메가스톤'], ['', 'delphoxite', '메가스톤'], ['', 'dragoninite', '메가스톤'], ['', 'tyranitarite', '메가스톤'],
@@ -23400,6 +23611,7 @@ window.__ccIsGoOnlyForm = function (id) {
             });
         }).then(function () {
             try { localStorage.setItem('ccItemKo_v1', JSON.stringify(itemKo)); } catch (e) {}
+            if (window.__ccItemNamesDone) { try { window.__ccItemNamesDone(); } catch (er) {} }
             ['atk', 'def'].forEach(function (side) {
                 var input = $('ccItemSearch_' + side), it = input && input.dataset.slug && itemBySlug(input.dataset.slug);
                 if (it) input.value = input.dataset.en ? prettify(it[1]) : itemName(it);
@@ -23584,6 +23796,8 @@ window.__ccIsGoOnlyForm = function (id) {
         return getJson(API + 'ability/' + slug).then(function (j) { return ccAbKoFix(slug, koName(j, slug)); }, function () { return ccAbKoFix(slug, ''); });
     };
     window.__ccItemInfo = function (slug) { var it = itemBySlug(slug); return { name: it ? itemName(it) : prettify(slug), icon: ICON + slug + '.png' }; };
+    window.__ccItemList = function () { return ITEMS.map(function (it) { return { slug: it[1], name: itemName(it), hint: it[2] || '' }; }); };   // 3번 탭 도구 검색용 목록
+    window.__ccItemNamesStart = function () { ensureItemNames(); };
     window.__ccNatureLabel = function (nat) {
         var sel = $('ccNature_atk'); if (!sel) return nat;
         for (var k = 0; k < sel.options.length; k++) if (sel.options[k].value === nat) return sel.options[k].textContent.split(' · ')[0];
