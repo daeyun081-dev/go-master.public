@@ -2386,6 +2386,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         #skillResultsBox .go-mv-grid ,        #skillInfoBox .go-mv-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; }
         #skillResultsBox .go-mv-grid ,        #skillInfoBox .go-mv-grid { grid-auto-rows: 1fr; }   /* 작은 기술 박스는 전부 같은 크기 */
         #skillResultsBox .go-mv-grid .mv-dt, #skillResultsBox .go-mv-grid .mv-fx ,        #skillInfoBox .go-mv-grid .mv-dt, #skillInfoBox .go-mv-grid .mv-fx { white-space: nowrap !important; overflow-wrap: normal !important; overflow: hidden; }   /* 줄바꿈 없이 한 줄 */
+        /* 기술 박스 수치 줄 약자(D·E·AS)용 글자: 지금은 숨김 — 모바일은 한 줄에 한 칸이라 전체 글자가 충분히 들어가서 약자를 쓰지 않음 */
+        .lb-s { display: none; }
         @media (min-width: 640px) { #skillResultsBox .go-mv-grid , #skillInfoBox .go-mv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (min-width: 1000px) { #skillResultsBox .go-mv-grid , #skillInfoBox .go-mv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -10421,10 +10423,11 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         function goMoveBoxHtml(m, d, compact, noBtn) {   // noBtn=true: 맨 위 기술 박스처럼 '배우는 포켓몬 보기' 버튼을 빼고 보여줌
             const typeColor = TYPE_COLORS[m.type] || 'bg-gray-600';
             const isPlusMove = goIsPlusMove(m);
+            const lbl = (f, sh) => `<span class="lb-f">${f}</span><span class="lb-s">${sh}</span>`;   // 모바일에서는 짧은 글자(D·E·T)만 보임
             const detail = compact
                 ? (m.isFast
-                    ? `위력 ${m.power} · 에너지 +${m.energy} · 시전 시간 ${goCastSec(m.turns)}`
-                    : `위력 ${isPlusMove ? megaPlusPowerText(m.power) : m.power} · 에너지 ${m.energy}`)
+                    ? `${lbl('위력', 'D')} ${m.power} · ${lbl('에너지', 'E')} +${m.energy} · ${lbl('시전 시간', 'AS')} ${goCastSec(m.turns)}`
+                    : `${lbl('위력', 'D')} ${isPlusMove ? megaPlusPowerText(m.power) : m.power} · ${lbl('에너지', 'E')} ${m.energy}`)
                 : goMoveDetailLines(m, isPlusMove);
             return `
                 <div class="mv-card go-split bg-poke-inner border border-gray-800 rounded-xl p-3 flex items-start gap-3" data-t1="${m.type}">
@@ -28572,11 +28575,26 @@ function formsCollect() {
   html:not(.tablet-vp) #ccFieldBox { padding: 10px !important; cursor: pointer; }
   html:not(.tablet-vp) #ccFieldBox > .m-open-btn { margin-top: 0; }
 }
+/* 📱 태블릿 세로(html.tablet-vp): 2번 탭 '포고 계산기'만 폰과 똑같이 — [공격 | 피격] 나란히 + 아래 공방 교체, 레벨·IV 는 '설정' 버튼을 누르면 팝업 */
+html.tablet-vp #calcPairGrid .m-detail { display: none; }
+html.tablet-vp #calcPairGrid .m-open-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin-top: 4px; padding: 6px 4px; border-radius: 10px; border: 1px dashed var(--bd600); background: rgba(34,211,238,.08); color: var(--t-cyan-300); font-size: 11px; font-weight: 800; line-height: 1.3; }
+html.tablet-vp #calcPairGrid .m-sum { font-size: 10px; font-weight: 600; color: var(--tx400); white-space: pre-line; text-align: center; word-break: keep-all; }
+html.tablet-vp #calcPairGrid .m-sum:empty { display: none; }
+html.tablet-vp #calcPairGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 14px !important; }
+html.tablet-vp #calcPairGrid > div:nth-child(1) { order: 1; }
+html.tablet-vp #calcPairGrid > div:nth-child(2) { order: 3; grid-column: 1 / -1; }
+html.tablet-vp #calcPairGrid > div:nth-child(3) { order: 2; }
+html.tablet-vp #calcPairGrid > .calc-pk-box { padding: 10px !important; min-width: 0; cursor: pointer; }
+html.tablet-vp #calcPairGrid .calc-pk-box > label { font-size: 11px; margin-bottom: 6px !important; }
+html.tablet-vp #calcPairGrid .calc-pk-box input[type="text"] { font-size: 11px; padding: 6px 8px; }
+html.tablet-vp #calcPairGrid .calc-pk-row { flex-direction: column; text-align: center; gap: 4px !important; margin-bottom: 4px !important; }
+html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
 </style>
 <script id="msJs">
 (function () {
     var mq = window.matchMedia('(max-width:1023.98px)');
-    function phone() { return mq.matches && !document.documentElement.classList.contains('tablet-vp'); }
+    function tv() { return document.documentElement.classList.contains('tablet-vp'); }
+    function phone() { return mq.matches && !tv(); }
     var $ = function (i) { return document.getElementById(i); };
 
     var wrap = document.createElement('div'); wrap.id = 'msWrap';
@@ -28590,7 +28608,7 @@ function formsCollect() {
         var ph = document.createComment('ms');
         el.parentNode.insertBefore(ph, el);
         body.appendChild(el);
-        cur = { el: el, ph: ph };
+        cur = { el: el, ph: ph, go: !!(ph.parentNode && ph.parentNode.closest && ph.parentNode.closest('.calc-pk-box')) };   // go: 포고 계산기 박스에서 연 팝업 (태블릿 세로에서도 유지)
         $('msTitle').textContent = title || '설정';
         wrap.classList.add('open');
         document.documentElement.classList.add('modal-lock');
@@ -28608,13 +28626,14 @@ function formsCollect() {
     $('msX').addEventListener('click', close);
     $('msOk').addEventListener('click', close);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-    window.addEventListener('resize', function () { if (cur && !phone()) close(); });
+    window.addEventListener('resize', function () { if (cur && !phone() && !(cur.go && tv())) close(); });
 
     document.addEventListener('click', function (e) {
-        if (!phone()) return;
+        if (!phone() && !tv()) return;
         if (wrap.contains(e.target)) { if (e.target === wrap) close(); return; }
         var box = e.target.closest('.calc-pk-box,.cc-a,.cc-b,.cc-field,.cc-mvbox');
         if (!box) return;
+        if (!phone() && !box.classList.contains('calc-pk-box')) return;   // 태블릿 세로: 포고 계산기 박스만 폰처럼 팝업 (포챔스 계산기는 원래대로)
         var viaBtn = e.target.closest('.m-open-btn');
         // 검색창·버튼·드롭다운 등을 누른 건 그대로 두고, 박스의 빈 곳/스프라이트/이름을 누르면 설정창을 연다
         if (box.classList.contains('cc-mvbox') && !viaBtn) return;   // 기술 박스는 설정 버튼으로만 연다 (기술 고르는 목록 탭과 구분)
@@ -28661,7 +28680,7 @@ function formsCollect() {
         return '';
     }
     function refresh() {
-        if (!phone()) return;
+        if (!phone() && !tv()) return;
         var els = document.querySelectorAll('.m-sum');
         for (var i = 0; i < els.length; i++) {
             var t = ''; try { t = sumOf(els[i].getAttribute('data-sum') || ''); } catch (e) {}
