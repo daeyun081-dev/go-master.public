@@ -2386,13 +2386,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         #skillResultsBox .go-mv-grid ,        #skillInfoBox .go-mv-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; }
         #skillResultsBox .go-mv-grid ,        #skillInfoBox .go-mv-grid { grid-auto-rows: 1fr; }   /* 작은 기술 박스는 전부 같은 크기 */
         #skillResultsBox .go-mv-grid .mv-dt, #skillResultsBox .go-mv-grid .mv-fx ,        #skillInfoBox .go-mv-grid .mv-dt, #skillInfoBox .go-mv-grid .mv-fx { white-space: nowrap !important; overflow-wrap: normal !important; overflow: hidden; }   /* 줄바꿈 없이 한 줄 */
-        /* 기술 박스 수치 줄: 모바일에서는 위력 D · 에너지 E · 시전 시간 AS 로 줄이고 글자는 키운다 (태블릿·PC는 그대로) */
-        .lb-s { display: none; }
-        @media (max-width: 640px) {
-            .lb-f { display: none; }
-            .lb-s { display: inline; font-weight: 800; }
-            .go-sp-d.mv-dt { font-size: 14px; }
-        }
         @media (min-width: 640px) { #skillResultsBox .go-mv-grid , #skillInfoBox .go-mv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (min-width: 1000px) { #skillResultsBox .go-mv-grid , #skillInfoBox .go-mv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -10428,11 +10421,10 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         function goMoveBoxHtml(m, d, compact, noBtn) {   // noBtn=true: 맨 위 기술 박스처럼 '배우는 포켓몬 보기' 버튼을 빼고 보여줌
             const typeColor = TYPE_COLORS[m.type] || 'bg-gray-600';
             const isPlusMove = goIsPlusMove(m);
-            const lbl = (f, sh) => `<span class="lb-f">${f}</span><span class="lb-s">${sh}</span>`;   // 모바일에서는 짧은 글자(D·E·T)만 보임
             const detail = compact
                 ? (m.isFast
-                    ? `${lbl('위력', 'D')} ${m.power} · ${lbl('에너지', 'E')} +${m.energy} · ${lbl('시전 시간', 'AS')} ${goCastSec(m.turns)}`
-                    : `${lbl('위력', 'D')} ${isPlusMove ? megaPlusPowerText(m.power) : m.power} · ${lbl('에너지', 'E')} ${m.energy}`)
+                    ? `위력 ${m.power} · 에너지 +${m.energy} · 시전 시간 ${goCastSec(m.turns)}`
+                    : `위력 ${isPlusMove ? megaPlusPowerText(m.power) : m.power} · 에너지 ${m.energy}`)
                 : goMoveDetailLines(m, isPlusMove);
             return `
                 <div class="mv-card go-split bg-poke-inner border border-gray-800 rounded-xl p-3 flex items-start gap-3" data-t1="${m.type}">
