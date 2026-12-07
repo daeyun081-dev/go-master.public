@@ -10418,7 +10418,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 ? `<span style="display:block">평타 기술</span><span class="go-nw" style="display:block">위력 ${m.power} · 에너지 획득 +${m.energy} · 시전 시간 ${goCastSec(m.turns)}</span>`
                 : `<span style="display:block">차징 기술</span><span style="display:block">위력 ${isPlusMove ? megaPlusPowerText(m.power) : m.power} · 필요 에너지 ${m.energy}</span>`;
         }
-        function goMoveBoxHtml(m, d, compact, noBtn) {
+        function goMoveBoxHtml(m, d, compact, noBtn) {   // noBtn=true: 맨 위 기술 박스처럼 '배우는 포켓몬 보기' 버튼을 빼고 보여줌
             const typeColor = TYPE_COLORS[m.type] || 'bg-gray-600';
             const isPlusMove = goIsPlusMove(m);
             const detail = compact
@@ -11153,7 +11153,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             const isPlusMove = goIsPlusMove(move);
             const detail = goMoveDetailLines(move, isPlusMove);
 
-            infoBox.innerHTML = goMoveBoxHtml(move, {}, true, true);   // 포켓몬 검색 아래에 뜨는 기술 박스와 똑같은 박스 (이미 이 기술 결과 화면이라 '배우는 포켓몬 보기' 버튼만 뺌)
+            infoBox.innerHTML = goMoveBoxHtml(move, {}, true, true);   // 포켓몬 검색 아래에 뜨는 기술 박스와 똑같은 박스 (배우는 포켓몬 보기 버튼만 뺌)
 
             // 포켓몬GO 기술 검색에는 접촉/소리/파동 같은 분류 칩을 표시하지 않음 (포챔스 검색에만 표시)
             const learners = Object.values(POKEMON_DB)
@@ -17823,6 +17823,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
     'run-away': '배틀 중에도 교체를 막는 효과를 무시하고 다른 포켓몬으로 바꿀 수 있다. (포챔스 패치: 배틀에서 작동)'
   };
 
+  // 특성 효과 수치가 바뀐 것 (포챔스 값). 계산기가 본편 수치 대신 이 값을 쓴다
+  var CC_PATCH_AB_MULT = { 'toxic-boost': 2 };
   var st = { mod: '', moves: null, abilities: null, learn: null, at: 0, ok: false };   // learn: { 포켓몬id: '기술id,기술id,…' } (포챔스에서 배울 수 있는 기술 전체) · moves/abilities: { id: { ...overrides } } (Showdown에서 읽은 것)
   var readyP = null, refreshP = null;
 
@@ -17977,10 +17979,43 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
     return null;
   }
   function canLearn(slug, moveSlug) { var s = learnOf(slug); return !s || s[toID(moveSlug)] === 1; }
-  function filterLearn(slug, list) {   // 기술 slug 배열에서 포챔스에서 못 배우는 기술(땅가르기·하품 등)을 뺀다
-    var s = learnOf(slug); if (!s || !list || !list.length) return list;
+  /* 이름표: Showdown 의 기술/포켓몬 id(예: metalburst) → PokeAPI slug(metal-burst) 로 바꾸는 표. PokeAPI 전체 목록을 한 번 받아 7일간 저장해 둔다.
+     (포챔스에서 새로 배우게 된 기술 — 레지스틸의 메탈버스트, 레지아이스의 미러코트 등 — 은 PokeAPI 가 그 포켓몬 기술로 안 적어 두어서, 이 표가 있어야 목록에 '추가'할 수 있다) */
+  var MAPLS = 'ccIdMaps_v1', idMaps = null, idMapsP = null;
+  function getj(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
+  function loadIdMaps() {
+    if (idMaps) return Promise.resolve(idMaps);
+    if (idMapsP) return idMapsP;
+    try { var c = JSON.parse(localStorage.getItem(MAPLS) || 'null'); if (c && c.mv && c.mon && Date.now() - c.at < 7 * 86400000) { idMaps = c; return Promise.resolve(c); } } catch (e) {}
+    idMapsP = Promise.all([getj('https://pokeapi.co/api/v2/move?limit=3000'), getj('https://pokeapi.co/api/v2/pokemon?limit=3000')]).then(function (r) {
+      var mv = {}, mon = {}, list = [];
+      (r[0].results || []).forEach(function (x) { mv[toID(x.name)] = x.name; });
+      (r[1].results || []).forEach(function (x) { var q = /\/pokemon\/(\d+)\/?$/.exec(x.url); if (q && +q[1] < 10000) { mon[toID(x.name)] = [+q[1], x.name]; list.push(x.name); } });
+      list.forEach(function (n) { var a = toID(n.split('-')[0]); if (a && !mon[a]) mon[a] = mon[toID(n)]; });   // 폼 이름이 붙은 기본 폼(냐오닉스-male, 어써러너-amped 등)도 종 이름으로 찾게
+      idMaps = { at: Date.now(), mv: mv, mon: mon };
+      try { localStorage.setItem(MAPLS, JSON.stringify(idMaps)); } catch (e) {}
+      idMapsP = null; return idMaps;
+    }, function (e) { idMapsP = null; throw e; });
+    return idMapsP;
+  }
+  function filterLearn(slug, list) {   // 기술 slug 배열 → 포챔스 기준 목록: 못 배우는 기술(땅가르기·하품 등)은 빼고, 새로 배우게 된 기술(메탈버스트·미러코트 등)은 더한다
+    var s = learnOf(slug); if (!s || !list) return list;
     var r = list.filter(function (m) { return s[toID(m)] === 1; });
+    if (idMaps) {
+      var seen = {}; r.forEach(function (x) { seen[x] = 1; });
+      Object.keys(s).forEach(function (id) { if (id === '__src') return; var sl = idMaps.mv[id]; if (sl && !seen[sl]) { seen[sl] = 1; r.push(sl); } });
+    }
     return r.length ? r : list;
+  }
+  function learnersOf(moveSlug) {   // 포챔스 기술 목록에 이 기술이 있는 포켓몬 → ['도감번호,이름,0', …] (PokeAPI 가 '배우는 포켓몬'에 안 적어 둔 것까지)
+    var out = [], L = st.learn; if (!L || !idMaps) return out;
+    var mid = ',' + toID(moveSlug) + ',';
+    Object.keys(L).forEach(function (sp) {
+      if (/mega[xyz]?$/.test(sp)) return;
+      if ((',' + L[sp] + ',').indexOf(mid) < 0) return;
+      var m = idMaps.mon[sp]; if (m) out.push(m[0] + ',' + m[1] + ',0');
+    });
+    return out;
   }
 
   /* ---------- 읽기 · 저장 ---------- */
@@ -18079,6 +18114,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
     if (fresh) readyP = Promise.resolve();
     else if (had) { refresh(); readyP = Promise.resolve(); }   // 오래된 캐시는 일단 쓰고 뒤에서 갱신
     else readyP = Promise.race([refresh(), new Promise(function (res) { setTimeout(res, WAIT_MS); })]).then(function () {});
+    readyP = readyP.then(function () { return Promise.race([loadIdMaps().catch(function () {}), new Promise(function (res) { setTimeout(res, WAIT_MS); })]); }).then(function () {});
     return readyP;
   }
 
@@ -18145,6 +18181,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
   window.__ccPatch = {
     onGame: onGame, ready: ready, refresh: refresh, moveArr: moveArr, applyApiMove: applyApiMove, moveDiff: moveDiff,
     abText: abText, abChanged: abChanged, abNote: abNote, fixMvType: fixMvType, ovr: ovr, canLearn: canLearn, filterLearn: filterLearn,
+    hasLearn: function (slug) { return !!learnOf(slug); }, learnersOf: learnersOf, loadIdMaps: loadIdMaps,
+    abMult: function (slug, base) { return (isChamps() && CC_PATCH_AB_MULT[slug] !== undefined) ? CC_PATCH_AB_MULT[slug] : base; },
     info: function () { return { game: liveInfo(), dirs: usedDirs.slice(), mod: st.mod || curMod(), live: st.ok, at: st.at, moves: st.moves ? Object.keys(st.moves).length : 0, abilities: st.abilities ? Object.keys(st.abilities).length : 0, learnSpecies: st.learn ? Object.keys(st.learn).length : 0, baked: Object.keys(CC_PATCH_MOVES).length }; },
     _build: build, _parse: parseTable, _buildLearn: buildLearn
   };
@@ -21843,6 +21881,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
                 if (window.__ccPatch && !window.__ccPatch.canLearn(x.name, sl)) return;   // 포챔스에서 이 기술을 못 배우는 포켓몬은 뺀다
                 mons.push(id + ',' + x.name + ',0');
             });
+            try { if (window.__ccPatch && window.__ccPatch.learnersOf) window.__ccPatch.learnersOf(sl).forEach(function (e) { var id = +e.split(',')[0]; if (seen[id]) return; seen[id] = 1; mons.push(e); }); } catch (er) {}   // 포챔스에서 새로 배우게 된 포켓몬(PokeAPI 목록에 없는 것) 추가
             mvData[sl] = [mvIdx[sl] ? mvIdx[sl][0] : sl, info.join(' · ') + (fl ? ' — ' + fl : ''), mons.join(';'), m.id, mvDetails(m, mvTagsOf(sl, !!(m.damage_class && m.damage_class.name !== 'status'), mvIdx[sl] ? mvIdx[sl][0] : '')), m.type ? ccCap(m.type.name) : '', fl || ''];   // [6] = 효과 설명 글만 (종류·위력·PP는 칩으로 보여주므로 뺀 것)
         });
     }
@@ -22965,7 +23004,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         mv(atkAbility === 'dragons-maw' && mt === 'dragon', 1.5, 'A: 용의턱 x1.5');
         mv(atkAbility === 'steelworker' && mt === 'steel', 1.5, 'A: 강철술사 x1.5');
         mv(atkAbility === 'rocky-payload' && mt === 'rock', 1.5, 'A: 바위나르기 x1.5');
-        mv(atkAbility === 'toxic-boost' && cat === 'phys' && aSt === 'psn', 1.5, 'A: 독폭주 x1.5');
+        var __tb = (window.__ccPatch && window.__ccPatch.abMult) ? window.__ccPatch.abMult('toxic-boost', 1.5) : 1.5;   // 포챔스 패치: 독폭주 1.5배 → 2배
+        mv(atkAbility === 'toxic-boost' && cat === 'phys' && aSt === 'psn', __tb, 'A: 독폭주 x' + __tb);
         mv(atkAbility === 'flare-boost' && cat === 'spec' && aSt === 'brn', 1.5, 'A: 열폭주 x1.5');
         mv(atkItem === 'muscle-band' && cat === 'phys', 4505 / 4096, 'A: 힘의머리띠 x1.1');
         mv(atkItem === 'wise-glasses' && cat === 'spec', 4505 / 4096, 'A: 박식안경 x1.1');
@@ -23438,8 +23478,12 @@ window.__ccIsGoOnlyForm = function (id) {
     try { moveCache = JSON.parse(localStorage.getItem('ccMoveCache_v1') || '{}') || {}; } catch (e) { moveCache = {}; }
     function saveMoveCache() { try { localStorage.setItem('ccMoveCache_v1', JSON.stringify(moveCache)); } catch (e) {} }
     // 기술 자료 = 본편(PokeAPI) 위에 '지금 랭킹이 따르는 게임(포챔스)'의 패치를 덮어쓴 값. moveCache 에는 본편 원본만 저장하고, 화면·계산에는 패치 반영본(moveView)을 쓴다.
-    var moveView = {};
-    function ccMv(slug) { return moveView[slug] || moveCache[slug]; }
+    var moveView = {}, moveSeen = {};   // moveSeen: 화면(목록·입력칸)에 마지막으로 반영한 값 — 패치가 바뀌었는지 비교용
+    function ccMv(slug) {   // 항상 '지금 시점의 최신 패치'를 입혀서 돌려준다 (패치가 늦게 도착해도 예전 값이 남지 않게 매번 새로 계산)
+        var b = moveCache[slug], P = window.__ccPatch;
+        if (b && b.length >= 7 && P) { try { return (moveView[slug] = P.moveArr(slug, b)); } catch (e) {} }
+        return moveView[slug] || b;
+    }
     function fetchMove(slug) {
         var P = window.__ccPatch, rd = P ? P.ready().catch(function () {}) : Promise.resolve();
         return rd.then(function () {
@@ -23448,7 +23492,7 @@ window.__ccIsGoOnlyForm = function (id) {
                     var v = [koName(j, slug), j.type.name, j.damage_class.name, j.power || 0, j.accuracy || 0, (j.meta && j.meta.crit_rate) || 0, j.priority || 0];
                     moveCache[slug] = v; return v;
                 });
-            return base.then(function (v) { moveView[slug] = P ? P.moveArr(slug, v) : v; return moveView[slug]; });
+            return base.then(function (v) { moveView[slug] = P ? P.moveArr(slug, v) : v; moveSeen[slug] = moveView[slug]; return moveView[slug]; });
         });
     }
     function moveSub(v) {   // 기술 선택창 둘째 줄: 명중·급소율·우선도
@@ -23499,6 +23543,12 @@ window.__ccIsGoOnlyForm = function (id) {
     };
 
     function pickMoveSlugs(json) {
+        var PA = window.__ccPatch;
+        if (PA && PA.hasLearn && PA.hasLearn(json.name)) {   // 포챔스 기술 목록이 있으면 3번 탭과 똑같이 그 목록 기준 (본편 세대 하나로 자르지 않음)
+            var allm = {}; (json.moves || []).forEach(function (m) { allm[m.move.name] = 1; });
+            var fl = PA.filterLearn(json.name, Object.keys(allm));
+            if (fl && fl.length) return { slugs: fl, vg: 'champions' };
+        }
         var groups = {};
         (json.moves || []).forEach(function (m) {
             (m.version_group_details || []).forEach(function (d) { (groups[d.version_group.name] = groups[d.version_group.name] || []).push(m.move.name); });
@@ -23589,9 +23639,12 @@ window.__ccIsGoOnlyForm = function (id) {
     function fillMoves(json, data, my) {
         var sel = $('ccMoveSelect');
         sel.innerHTML = '<option value="">기술 불러오는 중…</option>';
-        var picked = pickMoveSlugs(json), note = '';
-        var getSlugs = picked.slugs.length ? Promise.resolve(picked.slugs) :
-            getJson(API + 'pokemon/' + data.dex).then(function (b) { note = ' (기본 폼 기준)'; return pickMoveSlugs(b).slugs; });
+        var note = '', PR = window.__ccPatch;
+        var getSlugs = (PR ? PR.ready().catch(function () {}) : Promise.resolve()).then(function () {   // 패치(기술 목록)를 읽은 뒤에 목록을 만든다
+            var picked = pickMoveSlugs(json);
+            return picked.slugs.length ? picked.slugs :
+                getJson(API + 'pokemon/' + data.dex).then(function (b) { note = ' (기본 폼 기준)'; return pickMoveSlugs(b).slugs; });
+        });
         getSlugs.then(function (slugs) {
             slugs = slugs.filter(function (x, i) { return slugs.indexOf(x) === i; });
             var total = slugs.length;
@@ -23617,6 +23670,7 @@ window.__ccIsGoOnlyForm = function (id) {
         window.__ccMoveSlug = $('ccMoveSelect').value || '';
         var v = ccMv($('ccMoveSelect').value);
         if (!v) return;
+        moveSeen[window.__ccMoveSlug] = v;
         $('ccPower').value = v[3];
         $('ccCat').value = v[2] === 'physical' ? 'phys' : 'spec';
         $('ccMoveType').value = TYPE_KO[v[1]] || '노말';
@@ -23624,6 +23678,34 @@ window.__ccIsGoOnlyForm = function (id) {
         if (btn && window.ccToggle) window.ccToggle('ccStabT', btn);
         if (window.ccAutoEff) window.ccAutoEff(); else if (window.ccCalc) window.ccCalc();
     };
+
+    // 포챔스 패치(기술 위력·타입 변경 등)가 나중에 도착/갱신되면 3번 탭처럼 2번 탭 계산기에도 바로 반영한다 (새로고침 없이)
+    (function () {
+        var prevChanged = window.__ccPatchChanged;
+        window.__ccPatchChanged = function () {
+            try { if (prevChanged) prevChanged(); } catch (e) {}
+            try {
+                var P = window.__ccPatch; if (!P) return;
+                var cur = window.__ccMoveSlug || '', curChanged = false, any = false;
+                Object.keys(moveCache).forEach(function (sl) {
+                    var v = moveCache[sl]; if (!v || v.length < 7) return;
+                    var nv = P.moveArr(sl, v), ov = moveSeen[sl];
+                    moveView[sl] = nv;
+                    if (ov && JSON.stringify(ov) === JSON.stringify(nv)) return;
+                    moveSeen[sl] = nv; any = true; if (sl === cur) curChanged = true;
+                });
+                if (!any) return;
+                var sel = $('ccMoveSelect');
+                if (sel) Array.prototype.forEach.call(sel.options, function (o) {   // 기술 선택 목록의 이름 · 위력 · 타입 표기를 새 값으로
+                    var x = o.value && moveView[o.value]; if (!x) return;
+                    o.textContent = x[0] + ' · ' + (TYPE_KO[x[1]] || x[1]) + ' · ' + (x[2] === 'physical' ? '물리' : '특수') + ' · ' + x[3];
+                    o.setAttribute('data-type', x[1]); var sub = moveSub(x); if (sub) o.setAttribute('data-sub', sub); else o.removeAttribute('data-sub');
+                });
+                if (curChanged && sel && sel.value === cur) window.ccPickMove();   // 지금 고른 기술이 바뀌었으면 위력·분류·타입을 다시 채우고 계산
+                else if (window.ccCalc) window.ccCalc();
+            } catch (e) { console.warn('2번 탭 패치 반영 실패', e); }
+        };
+    })();
 
     // ---------- 도구 ----------
     // [한글이름(없으면 PokeAPI 에서 불러옴), slug, 힌트]
