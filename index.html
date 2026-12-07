@@ -10270,8 +10270,14 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         }
 
         // 작은 기술 박스용: 부가효과를 한 줄로 (예: "100% 내 공격 -1 · 방어 -1")
-        function moveBuffInlineHtml(m) {
-            if (!m || !m.buffs || !(m.buffChance > 0)) return '';
+        function moveBuffInlineHtml(m, withEf) {
+            // withEf=true(차징 기술의 작은 박스): 부가효과 줄이 항상 한 줄로 뜬다 — 있으면 "+EF: 100% 상대 공격 -1 · 방어 -1", 없으면 "+EF: 없음"
+            // (없을 때 빈칸으로 두면 같은 크기로 맞춘 박스가 휑해 보임). mv-dt: 넘치면 글자 크기를 줄여 한 줄에 맞춤
+            // withEf=false(평타 박스, 기술 하나만 검색했을 때 맨 위 큰 박스): 예전처럼 부가효과가 있을 때만 표시
+            const efLine = withEf
+                ? (inner) => `<div class="mv-fx mv-dt text-[11px] font-bold mt-1"><span class="text-gray-400">+EF:</span> ${inner}</div>`
+                : (inner) => `<div class="mv-fx text-[11px] font-bold mt-1">${inner}</div>`;
+            if (!m || !m.buffs || !(m.buffChance > 0)) return withEf ? efLine('<span class="text-gray-500">없음</span>') : '';
             const opp = m.buffTarget === 'opponent';
             const pct = Math.round(m.buffChance * 100);
             const parts = [];
@@ -10280,8 +10286,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 const good = opp ? v < 0 : v > 0;
                 parts.push(`<span class="${good ? 'text-emerald-400' : 'text-rose-400'}">${nm} ${v > 0 ? '+' : ''}${v}</span>`);
             });
-            if (!parts.length) return '';
-            return `<div class="mv-fx text-[11px] font-bold mt-1"><span class="text-gray-400">${pct}% ${opp ? '상대' : '내'}</span> ${parts.join(' · ')}</div>`;
+            if (!parts.length) return withEf ? efLine('<span class="text-gray-500">없음</span>') : '';
+            return efLine(`<span class="text-gray-400">${pct}% ${opp ? '상대' : '내'}</span> ${parts.join(' · ')}`);
         }
 
         function updateSkillClearBtn() {
@@ -10439,7 +10445,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     <div class="mv-body min-w-0 flex-1">
                         <div class="mv-nm font-bold text-white text-sm">${m.name}${moveKindMarkHtml(moveKind(d, m.id))} <span class="mv-en text-gray-500 text-xs font-normal">(${toTitle(m.id)})</span></div>
                         <div class="text-[11px] text-gray-400 font-mono mt-0.5 go-sp-d${compact ? ' mv-dt' : ''}">${detail}</div>
-                        <div>${compact ? moveBuffInlineHtml(m) : moveBuffHtml(m)}</div>
+                        <div>${compact ? moveBuffInlineHtml(m, !m.isFast && !noBtn) : moveBuffHtml(m)}</div>
                         ${noBtn ? '' : `<button type="button" onclick="selectSkill('${m.id}')" class="mt-2 text-[10px] text-cyan-400 font-bold">이 기술 배우는 포켓몬 보기 ›</button>`}
                     </div>
                 </div>`;
