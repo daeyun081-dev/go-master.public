@@ -10488,17 +10488,30 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         });
         // 평타 기술 수치: 처음엔 EPS(초당 에너지 획득량)를 보여주고, 누르면 DPS(초당 위력)로 바뀐다 (다시 누르면 EPS로 되돌아감)
         window.__goFastMode = window.__goFastMode || 'eps';   // 모든 평타 EPS/DPS 표시가 공유하는 전역 모드
+        window.__goFastCard = window.__goFastCard || {};   // 기술을 눌러 선택해 둔 상태에서 바꾼 기술별 EPS/DPS (기술 id → 모드). 다시 그려져도 유지
+        function goFastModeOf(id) { return (id && window.__goFastCard[id]) || window.__goFastMode || 'eps'; }
+        function goFastPaint(box, mode) {
+            box.setAttribute('data-mode', mode);
+            const pw = +box.getAttribute('data-pp') || 0, en = +box.getAttribute('data-en') || 0, tn = Math.max(1, +box.getAttribute('data-tn') || 1);
+            const val = mode === 'dps' ? (pw / (tn * 0.5)).toFixed(2) : (en / (tn * 0.5)).toFixed(2);
+            const lblEl = box.querySelector('.mv-fl'); if (lblEl) lblEl.textContent = mode.toUpperCase();
+            const valEl = box.querySelector('.mv-fv'); if (valEl) valEl.textContent = val;
+        }
         function goFastToggle(el, ev) {
             if (ev) ev.stopPropagation();
-            const next = window.__goFastMode === 'eps' ? 'dps' : 'eps';
+            const card = el && el.closest ? el.closest('.mv-card') : null;
+            if (card && card.classList.contains('mv-open')) {   // 눌러서 선택해 둔 기술이면 그 기술만 전환
+                const mine = card.querySelector('.mv-eps'); if (!mine) return;
+                const next = (mine.getAttribute('data-mode') || window.__goFastMode || 'eps') === 'eps' ? 'dps' : 'eps';
+                const id = mine.getAttribute('data-mid');
+                if (id) window.__goFastCard[id] = next;
+                goFastPaint(mine, next);
+                return;
+            }
+            const next = window.__goFastMode === 'eps' ? 'dps' : 'eps';   // 선택된 기술이 없으면 예전처럼 전체 전환
             window.__goFastMode = next;
-            document.querySelectorAll('.mv-eps').forEach(box => {
-                box.setAttribute('data-mode', next);
-                const pw = +box.getAttribute('data-pp') || 0, en = +box.getAttribute('data-en') || 0, tn = Math.max(1, +box.getAttribute('data-tn') || 1);
-                const val = next === 'dps' ? (pw / (tn * 0.5)).toFixed(2) : (en / (tn * 0.5)).toFixed(2);
-                const lblEl = box.querySelector('.mv-fl'); if (lblEl) lblEl.textContent = next.toUpperCase();
-                const valEl = box.querySelector('.mv-fv'); if (valEl) valEl.textContent = val;
-            });
+            window.__goFastCard = {};
+            document.querySelectorAll('.mv-eps').forEach(box => goFastPaint(box, next));
         }
         function goMoveBoxHtml(m, d, compact, noBtn, spId) {   // noBtn=true: 맨 위 기술 박스처럼 '배우는 포켓몬 보기' 버튼을 빼고 보여줌 / spId: 포켓몬 검색일 때 그 포켓몬 번호(메가 레벨 기술의 최고 레벨 판단용)
             const typeColor = TYPE_COLORS[m.type] || 'bg-gray-600';
@@ -10506,7 +10519,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             const lbl = (f, sh) => `<span class="lb-f">${f}</span><span class="lb-s">${sh}</span>`;   // 모든 기기에서 짧은 글자(D·E·AS)만 보임
             const detail = compact
                 ? (m.isFast
-                    ? `${lbl('위력', 'D')} ${m.power} · ${lbl('에너지', 'E')} +${m.energy} · ${lbl('시전 시간', 'AS')} ${goCastSec(m.turns)} · <span class="mv-eps" data-pp="${m.power}" data-en="${m.energy}" data-tn="${m.turns}" data-mode="${window.__goFastMode || 'eps'}"><span class="lb-s mv-fl" onclick="goFastToggle(this.parentElement, event)" style="cursor:pointer">${(window.__goFastMode || 'eps').toUpperCase()}</span> <span class="mv-pe mv-fv">${((window.__goFastMode || 'eps') === 'dps' ? (Number(m.power) || 0) / (Math.max(1, Number(m.turns) || 1) * 0.5) : (Number(m.energy) || 0) / (Math.max(1, Number(m.turns) || 1) * 0.5)).toFixed(2)}</span></span>`   // 평타: 모든 기술이 같은 전역 모드(EPS/DPS)를 공유, 라벨을 누르면 전체가 한번에 전환
+                    ? `${lbl('위력', 'D')} ${m.power} · ${lbl('에너지', 'E')} +${m.energy} · ${lbl('시전 시간', 'AS')} ${goCastSec(m.turns)} · <span class="mv-eps" data-pp="${m.power}" data-en="${m.energy}" data-tn="${m.turns}" data-mid="${String(m.id || '').replace(/"/g, '')}" data-mode="${goFastModeOf(m.id)}"><span class="lb-s mv-fl" onclick="goFastToggle(this.parentElement, event)" style="cursor:pointer">${goFastModeOf(m.id).toUpperCase()}</span> <span class="mv-pe mv-fv">${(goFastModeOf(m.id) === 'dps' ? (Number(m.power) || 0) / (Math.max(1, Number(m.turns) || 1) * 0.5) : (Number(m.energy) || 0) / (Math.max(1, Number(m.turns) || 1) * 0.5)).toFixed(2)}</span></span>`   // 평타: 모든 기술이 같은 전역 모드(EPS/DPS)를 공유, 라벨을 누르면 전체가 한번에 전환
                     : `${lbl('위력', 'D')} ${isPlusMove ? `<span class="mv-pw">${goPlusVal(m.power, goPlusTopId(spId))}</span>` : m.power} · ${lbl('에너지', 'E')} ${m.energy} · <span class="lb-s">DPE</span> <span class="mv-pe">${(Number(m.energy) > 0 ? (isPlusMove ? goPlusVal(m.power, goPlusTopId(spId)) : (Number(m.power) || 0)) / Number(m.energy) : 0).toFixed(2)}</span>`)   // 차징 = DPE(에너지 1당 위력, 메가 레벨 기술은 고른 레벨 위력 기준)
                 : goMoveDetailLines(m, isPlusMove);
             return `
