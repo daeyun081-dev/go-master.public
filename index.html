@@ -22179,9 +22179,25 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             if (z < 1) fis.forEach(function (f) { if (f) f.style.zoom = z; });
         });
     }
+    // 기술 박스 '위력 · 에너지 · 시전 시간' 한 줄: 박스보다 길어서 잘리면(태블릿 등) 글자 크기를 줄여서 한 줄에 딱 맞춘다
+    function mvFitDt() {
+        Array.prototype.forEach.call(document.querySelectorAll('.mv-dt'), function (el) {
+            var W = el.clientWidth; if (!W) return;
+            var key = W + '|' + el.textContent;
+            if (el.getAttribute('data-fk') === key) return;   // 폭·내용이 그대로면 다시 계산하지 않음
+            el.style.fontSize = '';
+            var base = parseFloat(getComputedStyle(el).fontSize) || 11, fs = base, n = 0;
+            while (el.scrollWidth > W + 0.5 && fs > 6 && n++ < 8) {   // 넘친 비율만큼 줄이고, 아직 넘치면 한 번 더
+                fs = Math.max(6, fs * (W / el.scrollWidth) * 0.97);
+                el.style.fontSize = fs + 'px';
+            }
+            el.setAttribute('data-fk', W + '|' + el.textContent);
+        });
+    }
     (function () {
         var t = 0;
-        function sched() { if (t) return; t = requestAnimationFrame(function () { t = 0; mvFitRows(); }); }
+        function sched() { if (t) return; t = requestAnimationFrame(function () { t = 0; mvFitRows(); mvFitDt(); }); }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(sched);   // 글꼴이 늦게 바뀌어도 다시 맞춤
         new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
         window.addEventListener('resize', sched);
         document.addEventListener('click', function () { setTimeout(sched, 60); });
