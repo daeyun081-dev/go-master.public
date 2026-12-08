@@ -19742,7 +19742,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         var nq = normSearch(v); if (!nq) return [];
         var jq = toJamo(nq), lo = String(v).toLowerCase(), out = [], seenN = {};
         function hit(name, slug) { var _am = /^(자시안|자마젠타) \((.+)\)$/.exec(name); if (_am && toJamo(normSearch(_am[2] + ' ' + _am[1])).indexOf(jq) === 0) return true;   /* "검왕", "역전의 용사 자시안" 으로도 검색 */
-            var _rn = name.replace(/^(알로라|가라르|히스이|팔데아) /, '');   /* "켄타로스", "켄타로스 워터" 처럼 지역 이름을 빼고 쳐도 팔데아 켄타로스가 나옴 */
+            var _rn = name.replace(/^(알로라|가라르|히스이|팔데아|어나더) /, '');   /* "켄타로스", "켄타로스 워터" 처럼 지역 이름을 빼고 쳐도 팔데아 켄타로스가 나옴 */
             if (_rn !== name && toJamo(normSearch(_rn)).indexOf(jq) === 0) return true;
             return toJamo(normSearch(name)).indexOf(jq) === 0 || (slug && (slug.indexOf(lo) === 0 || normSearch(slug).indexOf(nq) === 0)); }
         function add(e) { e.name = formSplitName(e.slug, e.id, e.name); if (!e.name || e.name.charAt(0) === '#' || seenN[e.name]) return; var nh = hit(e.name, e.slug), bh = !nh && !!e.dex && toJamo(normSearch(koOfDex(e.dex))) === jq; if (!nh && !bh) return; e._bh = bh; seenN[e.name] = 1; out.push(e); }
@@ -19758,7 +19758,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         var relB = out.filter(function (e) { return e._bh; });   // 기본 이름을 정확히 쳤을 때만 같이 보여줄 같은 종의 폼 (오리진 기라티나 등)
         var rest = out.filter(function (e) { return !e._bh && normSearch(e.name) !== nq; }).sort(function (a, b) { return (a.rank || 99999) - (b.rank || 99999); });
         var exBase = exactN.length ? normSearch(exactN[0].name) : '';
-        var lst = exactN.length ? exactN.concat(rest.filter(function (e) { return normSearch(e.name).indexOf(exBase) === 0; }), relB).slice(0, 8) : rest.slice(0, 6);   // 폼이 많은 포켓몬(로토무 등)은 폼도 같이 보여준다
+        var lst = exactN.length ? exactN.concat(rest.filter(function (e) { return normSearch(e.name).indexOf(exBase) === 0; }), relB).slice(0, 8) : rest.slice(0, 6).concat(relB);   // 폼이 많은 포켓몬(로토무 등)은 폼도 같이 보여준다
         return { exact: exactN.length > 0, list: lst };
     }
     function pmAbBuild() {
@@ -22517,6 +22517,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         return null;
     }
     function formNameOf(slug) {
+        if (/(^|-)power-construct(-|$)/.test(slug)) return null;   // 지가르데 10%·50% 의 '스웜 체인지' 중복 폼은 따로 보여주지 않는다 (10%폼 / 50%폼과 같은 포켓몬)
         var parts = slug.split('-');
         for (var k = parts.length - 1; k >= 1; k--) {
             var base = parts.slice(0, k).join('-'), suf = parts.slice(k);
@@ -22546,6 +22547,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         var _sl = String(slug || ''), _n = +id;   // 자시안/자마젠타: 역전의 용사 모습과 검왕/방패왕 모습을 따로 보여줌 (포고와 동일)
         if (/^zacian(-|$)/.test(_sl) || _n === 888 || _n === 10188) return koOfDex(888) + ' (' + ((/crowned|sword/.test(_sl) || _n === 10188) ? '검왕' : '역전의 용사') + ')';
         if (/^zamazenta(-|$)/.test(_sl) || _n === 889 || _n === 10189) return koOfDex(889) + ' (' + ((/crowned|shield/.test(_sl) || _n === 10189) ? '방패왕' : '역전의 용사') + ')';
+        if (/^giratina(-altered)?$/.test(_sl) || _n === 487) return '어나더 ' + koOfDex(487);   // 기라티나: 어나더폼 / 오리진폼을 같은 방식으로 표기
+        if (/^giratina-origin$/.test(_sl) || _n === 10007) return '오리진 ' + koOfDex(487);
         var k = (slug === 'urshifu-single-strike' || +id === 892) ? '일격의 태세' : ((slug === 'urshifu-rapid-strike' || +id === 10191) ? '연격의 태세' : '');
         return k ? koOfDex(892) + ' (' + k + ')' : name;
     }
@@ -22554,11 +22557,15 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         if (typeof POKEMON_DB === 'undefined') return '';
         if (!dexDb) {
             dexDb = {};
-            Object.keys(POKEMON_DB).forEach(function (k) { var d = POKEMON_DB[k]; if (d && d.dex != null && (!dexDb[d.dex] || k.length < dexDb[d.dex].length)) dexDb[d.dex] = k; });
+            var DEF_FORM = /_(altered|incarnate|normal|plant|aria|ordinary|confined|midday|baile|amped|standard|50|land|average|male|single_strike|solo|full_belly|family_of_four|disguised|red_striped|shield|sword|hero|overcast|east|zero|teal|green_plumage|ice|natural|spring|meadow|red|core|10|plain|crowned|incarnate|solo)$/;   // 그 포켓몬의 '기본' 폼 이름 꼬리표 → 폼이 여러 개일 때 기본 폼을 먼저 고른다
+            var dfOf = function (k) { return DEF_FORM.test(k) ? 0 : 1; };
+            Object.keys(POKEMON_DB).forEach(function (k) { var d = POKEMON_DB[k]; if (!d || d.dex == null || /_(mega|primal|shadow|gmax|alolan|galarian|hisuian|paldean)(_|$)/.test(k)) return; var c = dexDb[d.dex]; if (!c || dfOf(k) < dfOf(c) || (dfOf(k) === dfOf(c) && k.length < c.length)) dexDb[d.dex] = k; });
         }
         var u = slug.replace(/-/g, '_'), c = [u, u.replace(/_alola(?=_|$)/, '_alolan').replace(/_galar(?=_|$)/, '_galarian').replace(/_hisui(?=_|$)/, '_hisuian').replace(/_paldea(?=_|$)/, '_paldean')];
         c = c.concat(c.map(function (x) { return x.replace(/_breed$/, ''); }));   // tauros-paldea-blaze-breed → tauros_paldean_blaze
         for (var i = 0; i < c.length; i++) if (POKEMON_DB[c[i]]) return c[i];
+        var __pf = { 487: 'giratina_altered', 718: 'zygarde_50', 492: 'shaymin_land' }[id];   // 폼이 여러 개인 포켓몬의 기본 그림 (이름이 짧은 폼=오리진이 뽑히던 것 방지)
+        if (__pf && POKEMON_DB[__pf]) return __pf;
         if (id <= 1025 && dexDb[id]) return dexDb[id];
         return '';
     }
