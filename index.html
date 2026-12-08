@@ -28895,7 +28895,7 @@ html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
         if (sec != null && !(sec > 0 && sec <= 10)) return null;
         if (en != null && !(en >= 0 && en <= 200)) return null;
         var f = function (x) { return Number.isInteger(x) ? String(x) : String(x); };
-        var shown = (sec != null ? f(sec) + '초 ' : '') + (en != null ? en + ' 에너지 ' : '') + (kind === 'fast' ? '평타' : '차징기술');
+        var shown = (sec != null ? f(sec) + '초 ' : '') + (en != null ? en + '에너지 ' : '') + (kind === 'fast' ? '평타 기술' : '차징 기술');
         return { kind: kind, sec: sec, en: en, shown: shown };
     }
     function goStatParse(raw) {   // {parts:[{kind,sec,en,shown}], mode:'or'|'and', shown} 또는 null
