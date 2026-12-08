@@ -10704,6 +10704,19 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             window.__mvRedraw();
         }
         window.__goStatRun = goStatRun;
+        window.__goStatCount = function (q) {   // 이 검색어에 맞는 기술 개수 (0이면 묶음 검색으로 안 침)
+            try {
+                const ok = (m, p) => {
+                    if (!!m.isFast !== (p.kind === 'fast')) return false;
+                    if (p.sec != null && Math.abs((Number(m.turns) || 0) * 0.5 - p.sec) > 1e-6) return false;
+                    if (p.en != null && Number(m.energy) !== p.en) return false;
+                    return true;
+                };
+                let n = 0;
+                for (const m of Object.values(MOVES_DATA)) if (m && m.id !== 'struggle' && m.name && (q.mode === 'and' ? q.parts.every(p => ok(m, p)) : q.parts.some(p => ok(m, p)))) n++;
+                return n;
+            } catch (e) { return 0; }
+        };
 
         // ===== 명령어: "모든 포켓몬" / "모든 기술" / "모든 특성" (영문: evry mon / evry skil / evry abil) — 엔터를 치면 전부 보여준다 =====
         function goAllRun(what) {
@@ -29227,14 +29240,16 @@ html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
         else if (what === 'tpk') { var tk = tpkParse(v); if (!tk) return ''; label = tk.label.replace(/,/g, ' 또는 ') + ' 타입 포켓몬'; desc = '엔터 · 도감 순으로 보기'; }
         else if (what === 'tmv') { var tm = tmvParse(v); if (!tm) return ''; label = tm.shown.replace(/,/g, ' 또는 ') + ' 타입 기술'; desc = '엔터 · 가나다 순으로 기술 보기'; }
         else if (what === 'kw') { var kq = goKwParse(v); if (!kq) return ''; label = (kq.kinds.length > 1 && kq.mode === 'and') ? '레거시 전용기' : kq.shown.replace(',', ' · '); desc = '엔터 · 해당하는 기술 전부 보기'; }
-        else if (what === 'stat') { var sq = goStatParse(v); if (!sq) return ''; label = sq.shown; desc = '엔터 · 해당하는 기술 전부 보기'; }
+        else if (what === 'stat') { var sq = goStatParse(v); if (!sq) return ''; label = sq.shown; desc = '엔터 · 전부 보기';
+            return '<div onclick="__cmdHintRun(\'' + kind + '\',\'' + encodeURIComponent(String(v)) + '\')" class="px-3 py-2.5 hover:bg-cyan-600/30 cursor-pointer flex justify-between items-center gap-2 text-xs border-b border-gray-800 text-white whitespace-nowrap">'
+                + '<span class="font-bold min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">⏎ ' + label + '</span><span class="text-[10px] text-cyan-300 whitespace-nowrap flex-shrink-0">' + desc + '</span></div>'; }
         else { var l = LABEL[what]; if (!l) return ''; label = l[0]; desc = '엔터 · ' + l[1]; typo = !exactOf(v); }
         return '<div onclick="__cmdHintRun(\'' + kind + '\',\'' + encodeURIComponent(String(v)) + '\')" class="px-3 py-2.5 hover:bg-cyan-600/30 cursor-pointer flex justify-between items-center gap-2 text-xs border-b border-gray-800 text-white">'
             + '<span class="font-bold">⏎ ' + label + '</span><span class="text-[10px] text-cyan-300">' + (typo ? '혹시 이걸 찾으셨나요? · 엔터' : desc) + '</span></div>';
     };
     function KIND_NO_HINT(kind, what) { return kind === 'cc' && (what === 'fast' || what === 'charge'); }   // 평타/차징 구분은 포켓몬GO 검색에만 있다
     window.__cmdHintRun = function (kind, enc) { var v = decodeURIComponent(enc || ''), w = cmdOf(v, kind); if (w) run(kind, w, v); };
-    function cmdOf(v, kind) { var raw = String(v || ''); if (kind === 'go' && goKwParse(raw)) return 'kw'; if (kind === 'go' && goStatParse(raw)) return 'stat'; if (TYPE_SUF.test(raw)) return 'type'; if (tmvParse(raw)) return 'tmv'; if (tpkParse(raw)) return 'tpk'; if (bstParse(raw)) return 'bst'; if (genParse(raw)) return 'gen'; if (legParse(raw)) return 'leg'; return exactOf(v) || fuzzyOf(v); }
+    function cmdOf(v, kind) { var raw = String(v || ''); if (kind === 'go' && goKwParse(raw)) return 'kw'; if (kind === 'go') { var __sq = goStatParse(raw); if (__sq && window.__goStatCount && window.__goStatCount(__sq) > 0) return 'stat'; } if (TYPE_SUF.test(raw)) return 'type'; if (tmvParse(raw)) return 'tmv'; if (tpkParse(raw)) return 'tpk'; if (bstParse(raw)) return 'bst'; if (genParse(raw)) return 'gen'; if (legParse(raw)) return 'leg'; return exactOf(v) || fuzzyOf(v); }
     window.__allCmdIsTypo = function (v) { var b = bstParse(v); if (b) return b.typo; var gg = genParse(v); if (gg) return gg.typo; var lg = legParse(v); if (lg) return lg.typo; return !exactOf(v) && !!fuzzyOf(v); };
     var CMD_SUP = { go: false, cc: false };   // 묶음 검색어를 실행(엔터/클릭)한 뒤에는, 사용자가 다시 직접 타이핑하기 전까지 안내 줄을 안 띄운다
     window.__cmdSup = function (kind) { return !!CMD_SUP[kind]; };
