@@ -26378,7 +26378,7 @@ welcome();
       // 명령형 검색(전용기·유전기·타입:물·물_타입·600족·1세대·모든 기술 …)도 기록한다 → 여기서 "배우는 포켓몬 ›" 을 누르고 뒤로가면 이 목록으로 돌아온다
       '__ccBundleRun', '__ccAllRun', '__ccTypeRun', '__ccBstRun', '__ccGenRun', '__ccLegRun',
       // 포켓몬GO: goKwRun(전용기·레거시) / goAllRun(모든 포켓몬·기술·특성)은 다른 스크립트가 이름으로 바로 부르므로 그 이름 자체를 감싼다
-      'goKwRun', 'goAllRun', '__goTypeRun', '__goBstRun', '__goGenRun', '__goLegRun'].forEach(wrapSearch);
+      'goKwRun', 'goAllRun', '__goStatRun', '__goTypeRun', '__goBstRun', '__goGenRun', '__goLegRun'].forEach(wrapSearch);
     ['switchTab', 'setSkillMode', 'ccSkillSub', '__menuSwitchTab'].forEach(wrapNav);
     try { history.replaceState({ nb: 0 }, ''); } catch (e) {}
     // [실험] 왼쪽 가장자리에서 오른쪽으로 미는 터치는 브라우저의 "페이지 넘기기" 제스처로 넘기지 않는다.
