@@ -4544,7 +4544,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             <div id="skillInfoBox" class="mb-5"></div>
 
             <div id="skillResultsBox">
-                <div class="ss-help text-gray-500"><div class="ss-h text-gray-300">이렇게 검색해 보세요</div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">기술 이름</span></div><div class="ss-d">그 기술을 배울 수 있는 모든 포켓몬 (평타·차징 포함)</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">포켓몬 이름</span></div><div class="ss-d">그 포켓몬이 배우는 기술을 설명과 함께 보기</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">지진&amp;스톤에지</span></div><div class="ss-d">둘 다 배울 수 있는 포켓몬만</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">지진,스톤에지</span></div><div class="ss-d">하나라도 배울 수 있는 포켓몬</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">모든 포켓몬</span><span class="ss-k bg-gray-800 text-gray-300">모든 기술</span><span class="ss-k bg-gray-800 text-gray-300">모든 평타기술</span><span class="ss-k bg-gray-800 text-gray-300">모든 차징기술</span></div><div class="ss-d">입력 후 엔터를 누르면 전부 보여줘요 (영문: evry mon · evry skil)</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">전용기</span><span class="ss-k bg-gray-800 text-gray-300">레거시</span><span class="ss-k bg-gray-800 text-gray-300">레거시&amp;전용기</span></div><div class="ss-d">엔터를 누르면 해당 기술을 전부, &amp;로 이으면 둘 다 해당하는 기술만</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">물 포켓몬</span><span class="ss-k bg-gray-800 text-gray-300">물 기술</span><span class="ss-k bg-gray-800 text-gray-300">물_타입</span></div><div class="ss-d">타입별로 모아 보기 (물_타입은 포켓몬+기술 전부, 모든 타입 가능)</div></div></div>
+                <div class="ss-help text-gray-500"><div class="ss-h text-gray-300">이렇게 검색해 보세요</div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">기술 이름</span></div><div class="ss-d">그 기술을 배울 수 있는 모든 포켓몬 (평타·차징 포함)</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">포켓몬 이름</span></div><div class="ss-d">그 포켓몬이 배우는 기술을 설명과 함께 보기</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">지진&amp;스톤에지</span></div><div class="ss-d">둘 다 배울 수 있는 포켓몬만</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">지진,스톤에지</span></div><div class="ss-d">하나라도 배울 수 있는 포켓몬</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">모든 포켓몬</span><span class="ss-k bg-gray-800 text-gray-300">모든 기술</span><span class="ss-k bg-gray-800 text-gray-300">모든 평타기술</span><span class="ss-k bg-gray-800 text-gray-300">모든 차징기술</span></div><div class="ss-d">입력 후 엔터를 누르면 전부 보여줘요 (영문: evry mon · evry skil)</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">전용기</span><span class="ss-k bg-gray-800 text-gray-300">레거시</span><span class="ss-k bg-gray-800 text-gray-300">레거시&amp;전용기</span></div><div class="ss-d">엔터를 누르면 해당 기술을 전부, &amp;로 이으면 둘 다 해당하는 기술만</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">1초 평타</span><span class="ss-k bg-gray-800 text-gray-300">35 에너지 차징기술</span><span class="ss-k bg-gray-800 text-gray-300">35 에너지</span></div><div class="ss-d">시전 시간·에너지로 기술 모아 보기 (엔터 · 쉼표로 여러 개 가능)</div></div><div class="ss-row"><div class="ss-keys"><span class="ss-k bg-gray-800 text-gray-300">물 포켓몬</span><span class="ss-k bg-gray-800 text-gray-300">물 기술</span><span class="ss-k bg-gray-800 text-gray-300">물_타입</span></div><div class="ss-d">타입별로 모아 보기 (물_타입은 포켓몬+기술 전부, 모든 타입 가능)</div></div></div>
             </div>
             </div>
 
@@ -10669,6 +10669,41 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             window.__mvRedraw();
         }
         window.__goKwRun = goKwRun;
+
+        // ===== 명령어: "1초 평타" / "35 에너지 차징기술" 등 — 시전 시간·에너지로 평타/차징 기술 모아 보기 =====
+        function goStatRun(q) {
+            const inp = document.getElementById('skillSearchInput');
+            const infoBox = document.getElementById('skillInfoBox'), resultsBox = document.getElementById('skillResultsBox');
+            try { releaseSearchFocus('skillSearchInput', 'skillSearchDropdown'); } catch (e) {}
+            if (window.__ccMarkDdPicked) window.__ccMarkDdPicked();
+            const dd = document.getElementById('skillSearchDropdown'); if (dd) dd.classList.add('hidden');
+            currentSkillId = null; currentSkillIds = null; currentSkillGroups = null; goAndSel = -1; goEnterId = null;
+            skillPageState.moveId = null; skillPageState.moveIds = null; skillPageState.learners = [];
+            if (resultsBox) resultsBox.style.minHeight = '';
+            inp.value = q.shown; updateSkillClearBtn();
+            const ok = (m, p) => {
+                if (!!m.isFast !== (p.kind === 'fast')) return false;
+                if (p.sec != null && Math.abs((Number(m.turns) || 0) * 0.5 - p.sec) > 1e-6) return false;
+                if (p.en != null && Number(m.energy) !== p.en) return false;
+                return true;
+            };
+            const hit = m => q.mode === 'and' ? q.parts.every(p => ok(m, p)) : q.parts.some(p => ok(m, p));
+            const moves = Object.values(MOVES_DATA).filter(m => m && m.id !== 'struggle' && m.name && hit(m)).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+            const title = '<b class="text-white">' + q.shown.replace(/&/g, '&amp;') + '</b>';
+            if (!moves.length) {
+                infoBox.innerHTML = '';
+                resultsBox.innerHTML = '<div class="text-gray-500 text-center py-10 text-xs">' + title + ' 에 해당하는 기술이 없어요.</div>';
+                return;
+            }
+            infoBox.innerHTML = '<div class="bg-poke-inner border border-gray-800 rounded-xl p-4 text-xs text-gray-300">⚔️ ' + title + ' 에 해당하는 기술 <b class="text-cyan-400">' + moves.length + '</b>개를 보여줘요. <span class="text-gray-500">("이 기술 배우는 포켓몬 보기"를 누르면 그 기술을 배우는 포켓몬이 나와요)</span></div>';
+            window.__mvRedraw = () => {
+                resultsBox.innerHTML = window.__mvSortBar() + window.__mvSplitGrid(moves, m => goMoveBoxHtml(m, {}, true));
+                if (window.mvTilePaint) window.mvTilePaint(resultsBox);
+                if (window.mvTileApply) window.mvTileApply();
+            };
+            window.__mvRedraw();
+        }
+        window.__goStatRun = goStatRun;
 
         // ===== 명령어: "모든 포켓몬" / "모든 기술" / "모든 특성" (영문: evry mon / evry skil / evry abil) — 엔터를 치면 전부 보여준다 =====
         function goAllRun(what) {
@@ -28824,6 +28859,45 @@ html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
         return { kinds: order, mode: mode, shown: order.map(function (k) { return names[k]; }).join(mode === 'and' ? '&' : ',') };
     }
     window.__goKwParse = goKwParse;
+    // ---- 포켓몬GO 검색 전용: "1초 평타" · "1.5초" · "35 에너지 차징기술" · "35에너지" (쉼표 = 하나라도 / & = 모두 만족) ----
+    //  평타: 시전 시간(초) · 얻는 에너지 / 차징: 필요 에너지.  종류(평타/차징)를 안 쓰면 → 초가 있으면 평타, 에너지만 있으면 차징기술
+    function statPart(str) {
+        var t = String(str || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+        if (!t || t.length > 40) return null;
+        var kind = null;
+        t = t.replace(/(평타|펑타|fast)(기술|스킬|무브|move|skill)?/g, function () { kind = kind && kind !== 'fast' ? 'x' : 'fast'; return ''; });
+        t = t.replace(/(차징|차지|charge|charged)(기술|스킬|무브|move|skill)?/g, function () { kind = kind && kind !== 'charge' ? 'x' : 'charge'; return ''; });
+        if (kind === 'x') return null;
+        t = t.replace(/(모든|짜리|소모|필요|획득|얻는|인|의|기술|스킬|무브)/g, '');
+        var sec = null, en = null, rest = t, n = 0, bad = false;
+        rest = rest.replace(/(\d+(?:\.\d+)?|\.\d+)초|(\d+)(?:에너지|energy)|(?:에너지|energy)(\d+)/g, function (m0, a, b, c) {
+            n++;
+            if (a != null) { if (sec != null) bad = true; sec = parseFloat(a); }
+            else { if (en != null) bad = true; en = parseInt(b || c, 10); }
+            return '';
+        });
+        if (bad || !n || rest) return null;
+        if (!kind) kind = sec != null ? 'fast' : 'charge';
+        if (kind === 'charge' && sec != null) return null;   // 차징 기술에는 시전 시간이 없다
+        if (sec != null && !(sec > 0 && sec <= 10)) return null;
+        if (en != null && !(en >= 0 && en <= 200)) return null;
+        var f = function (x) { return Number.isInteger(x) ? String(x) : String(x); };
+        var shown = (sec != null ? f(sec) + '초 ' : '') + (en != null ? en + ' 에너지 ' : '') + (kind === 'fast' ? '평타' : '차징기술');
+        return { kind: kind, sec: sec, en: en, shown: shown };
+    }
+    function goStatParse(raw) {   // {parts:[{kind,sec,en,shown}], mode:'or'|'and', shown} 또는 null
+        var s = String(raw || '').trim(); if (!s || s.length > 80) return null;
+        var segs = s.split(/[&＆,，]/), parts = [];
+        for (var i = 0; i < segs.length; i++) {
+            if (!segs[i].replace(/\s+/g, '')) continue;
+            var q = statPart(segs[i]); if (!q) return null;
+            parts.push(q);
+        }
+        if (!parts.length) return null;
+        var mode = /[&＆]/.test(s) ? 'and' : 'or';
+        return { parts: parts, mode: mode, shown: parts.map(function (q) { return q.shown; }).join(mode === 'and' ? ' & ' : ', ') };
+    }
+    window.__goStatParse = goStatParse;
     function exactOf(v) {
         var t = String(v || '').replace(/\s+/g, '').toLowerCase();
         if (!t || t.length > 20) return null;
@@ -29153,13 +29227,14 @@ html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
         else if (what === 'tpk') { var tk = tpkParse(v); if (!tk) return ''; label = tk.label.replace(/,/g, ' 또는 ') + ' 타입 포켓몬'; desc = '엔터 · 도감 순으로 보기'; }
         else if (what === 'tmv') { var tm = tmvParse(v); if (!tm) return ''; label = tm.shown.replace(/,/g, ' 또는 ') + ' 타입 기술'; desc = '엔터 · 가나다 순으로 기술 보기'; }
         else if (what === 'kw') { var kq = goKwParse(v); if (!kq) return ''; label = (kq.kinds.length > 1 && kq.mode === 'and') ? '레거시 전용기' : kq.shown.replace(',', ' · '); desc = '엔터 · 해당하는 기술 전부 보기'; }
+        else if (what === 'stat') { var sq = goStatParse(v); if (!sq) return ''; label = sq.shown; desc = '엔터 · 해당하는 기술 전부 보기'; }
         else { var l = LABEL[what]; if (!l) return ''; label = l[0]; desc = '엔터 · ' + l[1]; typo = !exactOf(v); }
         return '<div onclick="__cmdHintRun(\'' + kind + '\',\'' + encodeURIComponent(String(v)) + '\')" class="px-3 py-2.5 hover:bg-cyan-600/30 cursor-pointer flex justify-between items-center gap-2 text-xs border-b border-gray-800 text-white">'
             + '<span class="font-bold">⏎ ' + label + '</span><span class="text-[10px] text-cyan-300">' + (typo ? '혹시 이걸 찾으셨나요? · 엔터' : desc) + '</span></div>';
     };
     function KIND_NO_HINT(kind, what) { return kind === 'cc' && (what === 'fast' || what === 'charge'); }   // 평타/차징 구분은 포켓몬GO 검색에만 있다
     window.__cmdHintRun = function (kind, enc) { var v = decodeURIComponent(enc || ''), w = cmdOf(v, kind); if (w) run(kind, w, v); };
-    function cmdOf(v, kind) { var raw = String(v || ''); if (kind === 'go' && goKwParse(raw)) return 'kw'; if (TYPE_SUF.test(raw)) return 'type'; if (tmvParse(raw)) return 'tmv'; if (tpkParse(raw)) return 'tpk'; if (bstParse(raw)) return 'bst'; if (genParse(raw)) return 'gen'; if (legParse(raw)) return 'leg'; return exactOf(v) || fuzzyOf(v); }
+    function cmdOf(v, kind) { var raw = String(v || ''); if (kind === 'go' && goKwParse(raw)) return 'kw'; if (kind === 'go' && goStatParse(raw)) return 'stat'; if (TYPE_SUF.test(raw)) return 'type'; if (tmvParse(raw)) return 'tmv'; if (tpkParse(raw)) return 'tpk'; if (bstParse(raw)) return 'bst'; if (genParse(raw)) return 'gen'; if (legParse(raw)) return 'leg'; return exactOf(v) || fuzzyOf(v); }
     window.__allCmdIsTypo = function (v) { var b = bstParse(v); if (b) return b.typo; var gg = genParse(v); if (gg) return gg.typo; var lg = legParse(v); if (lg) return lg.typo; return !exactOf(v) && !!fuzzyOf(v); };
     var CMD_SUP = { go: false, cc: false };   // 묶음 검색어를 실행(엔터/클릭)한 뒤에는, 사용자가 다시 직접 타이핑하기 전까지 안내 줄을 안 띄운다
     window.__cmdSup = function (kind) { return !!CMD_SUP[kind]; };
@@ -29183,6 +29258,7 @@ html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
         if (what === 'bst') { runBst(kind, val); return; }
         if (what === 'gen') { runGen(kind, val); return; }
         if (what === 'leg') { runLeg(kind, val); return; }
+        if (what === 'stat') { var sq2 = goStatParse(val); if (sq2 && window.__goStatRun) window.__goStatRun(sq2); return; }
         if (what === 'kw') { var kq2 = goKwParse(val); if (kq2 && typeof goKwRun === 'function') goKwRun(kq2); return; }
         if (kind === 'go') { if (typeof goAllRun === 'function') goAllRun(what); }
         else if (window.__ccAllRun) window.__ccAllRun(what);
