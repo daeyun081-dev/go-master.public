@@ -3744,7 +3744,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style id="ccMatrixCss">
-#ccMoveMatrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;max-height:40vh;overflow-y:auto;overscroll-behavior:contain;padding:3px}
+#ccMoveMatrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:50px;gap:6px;box-sizing:border-box;padding:3px}
 #ccMoveMatrix .cc-mx{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;min-width:0;padding:5px 10px;border-radius:10px;border:1px solid var(--bd600,#4b5563);background:transparent;color:var(--hw,inherit);text-align:left;cursor:pointer;overflow:hidden;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 #ccMoveMatrix .cc-mx .mx-n{display:flex;align-items:center;gap:3px;min-width:0;font-size:12px;font-weight:700;line-height:1.25}
 #ccMoveMatrix .cc-mx .mx-n .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3758,6 +3758,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
 .cc-tys .type-badge{font-size:9px}
 .cc-st{margin-left:4px;vertical-align:middle}
 @media (max-width:1023.98px){html:not(.tablet-vp) .cc-nmrow{justify-content:center}}
+#ccMoveMatrix .cc-mx:disabled{cursor:default;opacity:.55}
 </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
@@ -3928,15 +3929,18 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 <div id="p1SetupSection3" class="setup-section moves-grid grid grid-cols-3 gap-2 text-xs mb-3">
                     <div>
                         <label class="text-[10px] text-gray-400">평타</label>
-                        <select id="p1FastSelect" onchange="updateMoves(1); styleMoveSelect('p1FastSelect')" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <select id="p1FastSelect" onchange="updateMoves(1); styleMoveSelect('p1FastSelect'); renderMoveQuickPicks(1)" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <div id="p1FastQuick" class="qp-row"></div>
                     </div>
                     <div>
                         <label class="text-[10px] text-gray-400">스킬 1</label>
-                        <select id="p1Charge1Select" onchange="updateMoves(1, 1); styleMoveSelect('p1Charge1Select')" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <select id="p1Charge1Select" onchange="updateMoves(1, 1); styleMoveSelect('p1Charge1Select'); renderMoveQuickPicks(1)" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <div id="p1Charge1Quick" class="qp-row"></div>
                     </div>
                     <div>
                         <label class="text-[10px] text-gray-400">스킬 2</label>
-                        <select id="p1Charge2Select" onchange="updateMoves(1, 2); styleMoveSelect('p1Charge2Select')" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <select id="p1Charge2Select" onchange="updateMoves(1, 2); styleMoveSelect('p1Charge2Select'); renderMoveQuickPicks(1)" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <div id="p1Charge2Quick" class="qp-row"></div>
                     </div>
                     <div id="p1Charge3Wrap" class="c3-cell" style="display:none">
                         <label class="text-[10px] text-amber-300">스킬 3</label>
@@ -4124,15 +4128,18 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 <div id="p2SetupSection3" class="setup-section moves-grid grid grid-cols-3 gap-2 text-xs mb-3">
                     <div>
                         <label class="text-[10px] text-gray-400">평타</label>
-                        <select id="p2FastSelect" onchange="updateMoves(2); styleMoveSelect('p2FastSelect')" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <select id="p2FastSelect" onchange="updateMoves(2); styleMoveSelect('p2FastSelect'); renderMoveQuickPicks(2)" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <div id="p2FastQuick" class="qp-row"></div>
                     </div>
                     <div>
                         <label class="text-[10px] text-gray-400">스킬 1</label>
-                        <select id="p2Charge1Select" onchange="updateMoves(2, 1); styleMoveSelect('p2Charge1Select')" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <select id="p2Charge1Select" onchange="updateMoves(2, 1); styleMoveSelect('p2Charge1Select'); renderMoveQuickPicks(2)" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <div id="p2Charge1Quick" class="qp-row"></div>
                     </div>
                     <div>
                         <label class="text-[10px] text-gray-400">스킬 2</label>
-                        <select id="p2Charge2Select" onchange="updateMoves(2, 2); styleMoveSelect('p2Charge2Select')" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <select id="p2Charge2Select" onchange="updateMoves(2, 2); styleMoveSelect('p2Charge2Select'); renderMoveQuickPicks(2)" class="w-full bg-poke-inner border border-gray-700 rounded px-1 py-1 text-white"></select>
+                        <div id="p2Charge2Quick" class="qp-row"></div>
                     </div>
                     <div id="p2Charge3Wrap" class="c3-cell" style="display:none">
                         <label class="text-[10px] text-amber-300">스킬 3</label>
@@ -7592,6 +7599,74 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                       : "px-3 py-2 bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold rounded text-xs cursor-pointer transition";
         }
 
+        // ------------------------------------------
+        // 기술 선택 칸 아래 "빠른 선택" 버튼 줄
+        // - 기술 행렬(드롭다운)에 기술이 너무 많이 뜨는 포켓몬을 위해, 가장 많이 쓰이는 기술만 추려서 버튼으로 보여준다.
+        // - 1순위는 getRecommendedMoveset(=PvPoke 랭킹 기준 가장 많이 쓰이는 배치, 기본 선택과 동일), 나머지는 위력/에너지 기반 점수순.
+        // - 버튼 개수: 태블릿 세로 6개 / 태블릿 가로 6개 / 모바일(폰) 4개 / PC 12개.
+        // ------------------------------------------
+        function quickPickCount() {
+            if (document.documentElement.classList.contains('tablet-vp')) return 6;   // 태블릿 세로
+            var sw = screen.width, sh = screen.height, shortSide = Math.min(sw, sh);
+            if (shortSide >= 600 && sw > sh) return 6;   // 태블릿 가로
+            if (window.matchMedia('(max-width: 1023.98px)').matches) return 4;   // 모바일(폰)
+            return 12;   // PC
+        }
+        function _fastMoveScore(types, id) {
+            const m = MOVES_DATA[id]; if (!m) return -1;
+            const t = Math.max(1, m.turns || 1);
+            return (m.power * _stabOf({ types: types }, m) / t) + 2.5 * (m.energy / t) + 0.001 * m.power;
+        }
+        function _chargeMoveScore(types, id) {
+            const m = MOVES_DATA[id]; if (!m) return -1;
+            return m.power * _stabOf({ types: types }, m) / Math.max(1, m.energy);
+        }
+        function _rankMoveList(list, types, scoreFn, preferred) {
+            const pref = (preferred || []).filter(id => list.indexOf(id) >= 0);
+            const rest = list.filter(id => pref.indexOf(id) < 0).slice();
+            rest.sort((a, b) => scoreFn(types, b) - scoreFn(types, a));
+            return pref.concat(rest);
+        }
+        function renderMoveQuickPicks(pNum) {
+            const p = simState[`p${pNum}`]; if (!p) return;
+            const n = quickPickCount();
+            let rec = null; try { rec = getRecommendedMoveset(p.speciesId); } catch (e) {}
+            const fastPref = (rec && rec.fast) ? [rec.fast] : [];
+            const chargePref = (rec && rec.charge) ? rec.charge : [];
+            const fastRanked = _rankMoveList(p.fastMovesList || [], p.types, _fastMoveScore, fastPref);
+            const chargeRanked = _rankMoveList(p.chargeMovesList || [], p.types, _chargeMoveScore, chargePref);
+            function row(containerId, ranked, curSelId, onPick) {
+                const box = document.getElementById(containerId); if (!box) return;
+                const top = ranked.slice(0, n);
+                if (top.length < 2) { box.innerHTML = ''; return; }
+                const curEl = document.getElementById(curSelId), cur = curEl ? curEl.value : null;
+                box.innerHTML = top.map(id => {
+                    const mv = MOVES_DATA[id], nm = mv ? mv.name : id;
+                    const active = id === cur ? ' qp-active' : '';
+                    return `<button type="button" class="qp-btn${active}" onclick="${onPick}('${id}')">${esc(nm)}</button>`;
+                }).join('');
+            }
+            row(`p${pNum}FastQuick`, fastRanked, `p${pNum}FastSelect`, `quickPickFast${pNum}`);
+            row(`p${pNum}Charge1Quick`, chargeRanked, `p${pNum}Charge1Select`, `quickPickCharge1_${pNum}`);
+            row(`p${pNum}Charge2Quick`, chargeRanked, `p${pNum}Charge2Select`, `quickPickCharge2_${pNum}`);
+        }
+        function quickPickMove(pNum, slot, moveId) {
+            const el = document.getElementById(`p${pNum}${slot}Select`); if (!el || el.value === moveId) return;
+            el.value = moveId;
+            if (slot === 'Fast') { updateMoves(pNum); styleMoveSelect(`p${pNum}FastSelect`); }
+            else if (slot === 'Charge1') { updateMoves(pNum, 1); styleMoveSelect(`p${pNum}Charge1Select`); }
+            else if (slot === 'Charge2') { updateMoves(pNum, 2); styleMoveSelect(`p${pNum}Charge2Select`); }
+            renderMoveQuickPicks(pNum);
+        }
+        function quickPickFast1(id) { quickPickMove(1, 'Fast', id); }
+        function quickPickFast2(id) { quickPickMove(2, 'Fast', id); }
+        function quickPickCharge1_1(id) { quickPickMove(1, 'Charge1', id); }
+        function quickPickCharge1_2(id) { quickPickMove(2, 'Charge1', id); }
+        function quickPickCharge2_1(id) { quickPickMove(1, 'Charge2', id); }
+        function quickPickCharge2_2(id) { quickPickMove(2, 'Charge2', id); }
+        window.addEventListener('resize', debounce(() => { [1, 2].forEach(n => { if (simState[`p${n}`]) renderMoveQuickPicks(n); }); }, 150));
+        window.addEventListener('orientationchange', () => setTimeout(() => { [1, 2].forEach(n => { if (simState[`p${n}`]) renderMoveQuickPicks(n); }); }, 300));
+
         function populateMoveSelects(pNum) {
             const p = simState[`p${pNum}`];
             const rec = getRecommendedMoveset(p.speciesId);
@@ -7618,6 +7693,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             document.getElementById(`p${pNum}Charge3Select`).innerHTML = extraId ? `<option value="${extraId}" selected${moveOptAttr(extraId)}>${megaMoveOptionLabel(p, extraId)}</option>` : '';
             ['FastSelect', 'Charge1Select', 'Charge2Select', 'Charge3Select'].forEach(id => styleMoveSelect(`p${pNum}${id}`));
             updateMoves(pNum);
+            renderMoveQuickPicks(pNum);
         }
 
         // 입력칸 값을 IV(0~15)로 안전하게 파싱한다.
@@ -14931,6 +15007,15 @@ const GuideUI = (function () {
         .mcp-btn.mv-battlelock{opacity:1;cursor:not-allowed}
         .mcp-btn span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .moves-grid.grid{gap:4px}
+        /* 기술 선택 아래 "빠른 선택" 버튼 줄: 가장 많이 쓰이는 기술만 추려서 보여줌 (기기별 개수는 JS가 결정) */
+        .qp-row { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+        .qp-row:empty { margin-top: 0; }
+        .qp-btn { font-size: 9.5px; line-height: 1.2; padding: 2px 5px; border-radius: 6px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #cbd5e1; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+        .qp-btn:hover { background: rgba(255,255,255,.12); }
+        .qp-btn.qp-active { background: #0891b2; border-color: #0891b2; color: #fff; font-weight: 700; }
+        html.light .qp-btn { background: rgba(15,23,42,.05); border-color: rgba(15,23,42,.18); color: #334155; }
+        html.light .qp-btn:hover { background: rgba(15,23,42,.1); }
+        html.light .qp-btn.qp-active { background: #0891b2; border-color: #0891b2; color: #fff; }
         .mcp-wrap{touch-action:none;position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:16px;background:var(--overlay,rgba(0,0,0,.6))}
         .mcp-wrap.open{display:flex}
         .mcp-sheet{width:100%;max-width:560px;max-height:72vh;display:flex;flex-direction:column;background:var(--card,#1f2937);border:1px solid var(--bd-poke,#374151);border-radius:1rem;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.35);color:var(--hw,#fafbfd)}
@@ -18910,8 +18995,13 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             Object.keys(__ccl.mvType || {}).forEach(function (k) { MV_T[k] = __ccl.mvType[k]; });
         }
         try { if (window.__ccPatch) window.__ccPatch.fixMvType(MV_T); } catch (e) {}   // 포챔스에서 타입이 바뀐 기술 반영
+        window.__ccRankMoves = function (slug, dex) {   // 2번 탭 기술 행렬용: 많이 쓰는 기술 TOP4 (싱글 우선, 없으면 더블)
+            var e = window.__ccRankBySlug(slug, dex); if (!e) return null;
+            var k = e.slug || ('d' + e.dex + (e.flag || '')), mv = (MV_S[k] || []).concat(MV_D[k] || []);   // 싱글 먼저, 모자라면 더블로 채움
+            return mv.length ? mv.map(function (m) { return { slug: String(m[0]).toLowerCase().replace(/[.'’:]/g, '').replace(/[^a-z0-9]+/g, '-'), name: MV_KO[m[0]] || m[0] }; }) : null;
+        };
         function mvHtml(e) {
-            var mv = (curMode === 'single' ? MV_S : MV_D)[e.slug || ('d' + e.dex + (e.flag || ''))];
+            var mv = (curMode === 'single' ? MV_S : MV_D)[e.slug || ('d' + e.dex + (e.flag || ''))]; if (mv) mv = mv.slice(0, 4);
             if (!mv) return '<div class="cc-moves"></div>';
             return '<div class="cc-moves">' + mv.map(function (m) {
                 var ko = MV_KO[m[0]] || m[0], tk = MV_T[m[0]];
@@ -23845,7 +23935,10 @@ window.__ccIsGoOnlyForm = function (id) {
                 getJson(API + 'pokemon/' + data.dex).then(function (b) { note = ' (기본 폼 기준)'; return pickMoveSlugs(b).slugs; });
         });
         getSlugs.then(function (slugs) {
-            slugs = slugs.filter(function (x, i) { return slugs.indexOf(x) === i; });
+            // 검왕·방패왕: 아이언헤드 자리가 전용기(거수참·거수탄)로 바뀜
+        var cw = /^(zacian|zamazenta)-crowned/.exec(String(json.name || ''));
+        if (cw) slugs = slugs.filter(function (x) { return x !== 'iron-head'; }).concat(cw[1] === 'zacian' ? 'behemoth-blade' : 'behemoth-bash');
+        slugs = slugs.filter(function (x, i) { return slugs.indexOf(x) === i; });
             var total = slugs.length;
             return pool(slugs, 8, fetchMove, function (n) {
                 if (my === token.atk && sel.options[0]) sel.options[0].textContent = '기술 불러오는 중… ' + n + '/' + total;
@@ -24268,34 +24361,71 @@ window.__ccIsGoOnlyForm = function (id) {
     });
     // 결정력 탭의 "기술 행렬": 포켓몬 A의 공격기를 타입 색 칸으로 나열 → 누르면 그 기술이 선택돼 결정력이 바로 계산됨
     var mx = document.getElementById('ccMoveMatrix');
+    // 가장 많이 쓰는 공격기 4개
+    var svGot = {};   // 포켓몬별 본편 통계: 'wait' | 기술id 배열 | null(없음/실패)
+    function mxTop4(opts) {
+        var ref = (window.__ccMonRef || {}).atk, use = null;
+        var who = ref ? [ref.id, ref.url, ((window.__ccJson || {})[ref.url] || {}).name].join(' ') : '';
+        try {
+            if (!window.__ccRankMoves && window.ccRankPrepare) window.ccRankPrepare();
+            if (ref && ref.data && window.__ccRankMoves) use = window.__ccRankMoves(String(ref.id).replace(/_/g, '-'), ref.data.dex);
+            // 챔피언스 통계가 아직 없을 때만 SV 우버 통계 사용 (Pikalytics, 2026-12 확인). 입국하면 위 통계가 우선
+            if (!use && /zacian[-_]crowned|10188/.test(who)) use = [{ slug: 'behemoth-blade', name: '거수참' }, { slug: 'swords-dance', name: '칼춤' }, { slug: 'wild-charge', name: '와일드볼트' }, { slug: 'close-combat', name: '인파이트' }, { slug: 'play-rough', name: '치근거리기' }, { slug: 'crunch', name: '깨물어부수기' }];
+        } catch (e) {}
+        var name = ref ? (((window.__ccJson || {})[ref.url] || {}).name || String(ref.id).replace(/_/g, '-')) : '';
+        if ((!use || /zacian[-_]crowned|10188/.test(who)) && name && window.__ccSvMoves && !(window.__ccRankMoves && ref.data && window.__ccRankMoves(String(ref.id).replace(/_/g, '-'), ref.data.dex))) {
+            if (svGot[name] === undefined) {
+                svGot[name] = 'wait';
+                window.__ccSvMoves(name).then(function (v) { svGot[name] = v || null; renderMx(); }, function () { svGot[name] = null; renderMx(); });
+            }
+            if (svGot[name] === 'wait') return [];
+            if (svGot[name]) use = svGot[name].map(function (id) {
+                if (id === 'ironhead' && /^(zacian|zamazenta)-crowned/.test(name)) id = /^zacian/.test(name) ? 'behemothblade' : 'behemothbash';
+                return { slug: id };
+            });
+        }
+        var out = [];
+        (use || []).forEach(function (u) {   // 변화기 등 목록에 없는 기술은 건너뛰고 다음 순위로
+            var o = opts.filter(function (x) { return x.value.replace(/-/g, '') === u.slug.replace(/-/g, ''); })[0];
+            if (o && out.length < 4 && !out.some(function (y) { return y.o === o; })) out.push({ o: o });
+        });
+        // 통계로 4칸이 안 차면 위력 높은 순(자속 1.5배)으로 보충하고 '통계 외'로 표시
+        var types = window.__ccAtkTypes || [];
+        var skip = /^(steel-beam|self-destruct|explosion|misty-explosion|mind-blown|final-gambit|hyper-beam|giga-impact|solar-beam|solar-blade|meteor-beam|sky-attack|skull-bash|focus-punch|dream-eater|last-resort|synchronoise|belch|future-sight)$/;
+        function score(o) { return (parseFloat(o.textContent.split(' · ')[3]) || 0) * (types.indexOf(o.getAttribute('data-type')) >= 0 ? 1.5 : 1); }
+        opts.slice().sort(function (a, b) { return score(b) - score(a); }).forEach(function (o) {
+            if (out.length < 4 && !skip.test(o.value) && !out.some(function (y) { return y.o === o; })) out.push({ o: o, extra: true });
+        });
+        return out;
+    }
     function renderMx() {
         if (!mx) return;
-        var st = mx.scrollTop, n = 0, frag = document.createDocumentFragment();
-        for (var k = 1; k < sel.options.length; k++) {
-            var o = sel.options[k]; if (!o.value) continue; n++;
+        var n = 0, frag = document.createDocumentFragment();
+        var opts = Array.prototype.filter.call(sel.options, function (x) { return x.value; });
+        (opts.length ? mxTop4(opts) : []).forEach(function (it) {
+            var o = it.o; n++;
             var p = o.textContent.split(' · '), b = document.createElement('button'), on = o.value === sel.value;
             b.type = 'button'; b.className = 'cc-mx' + (on ? ' sel' : ''); b.setAttribute('data-v', o.value);
-            b.innerHTML = '<span class="mx-n"><span class="t">' + esc(p[0]) + '</span></span><span class="mx-s">' + esc((p[2] || '') + ' · 위력 ' + (p[3] || '')) + '</span>';
+            b.innerHTML = '<span class="mx-n"><span class="t">' + (o.value === sel.value ? '✓ ' : '') + esc(p[0]) + '</span></span><span class="mx-s">' + esc((p[2] || '') + ' · 위력 ' + (p[3] || '') + (it.extra ? ' · 통계 외' : '')) + '</span>';
             var ty = lightTy(mvTs(o));
             if (ty) {
                 ccSolidRow(b, ty); ccIconInsert(b.firstChild, o);
-                if (on) { b.style.setProperty('outline', '2px solid #22d3ee', 'important'); b.style.setProperty('outline-offset', '1px', 'important'); }
+                if (on) { b.style.setProperty('outline', '2px solid rgba(0,0,0,.35)', 'important'); b.style.setProperty('outline-offset', '-3px', 'important'); }
             }
             frag.appendChild(b);
-        }
+        });
         mx.innerHTML = '';
         if (n) mx.appendChild(frag);
         else {
             var f0 = sel.options[0] ? sel.options[0].textContent : '', d = document.createElement('div'); d.className = 'mx-empty';
-            d.textContent = (sel.options.length > 1 || /선택 \(/.test(f0)) ? '쓸 수 있는 공격기가 없어요' : (f0 || '포켓몬 A를 검색하면 기술이 채워져요');
+            d.textContent = opts.length ? '채용 통계 불러오는 중… (처음엔 좀 걸려요)' : (sel.options.length > 1 || /선택 \(/.test(f0)) ? '쓸 수 있는 공격기가 없어요' : (f0 || '포켓몬 A를 검색하면 기술이 채워져요');
             mx.appendChild(d);
         }
-        mx.scrollTop = st;
     }
     window.__ccRenderMx = renderMx;
     if (mx) mx.addEventListener('click', function (e) {
-        var b = e.target.closest('.cc-mx'); if (!b) return;
-        sel.value = b.getAttribute('data-v'); sel.dispatchEvent(new Event('change'));   // → ccPickMove (위력·분류·타입·자속 자동 입력) → 결정력 계산
+        var b = e.target.closest('.cc-mx'); if (!b || b.disabled) return;
+        sel.value = b.getAttribute('data-v'); sel.dispatchEvent(new Event('change'));   // → ccPickMove → 결정력 계산
     });
     sel.addEventListener('change', renderMx);
     new MutationObserver(function () { render(); renderMx(); }).observe(sel, { childList: true, subtree: true, characterData: true });
@@ -28801,6 +28931,22 @@ html.tablet-vp #calcPairGrid .calc-pk-box > label { font-size: 11px; margin-bott
 html.tablet-vp #calcPairGrid .calc-pk-box input[type="text"] { font-size: 11px; padding: 6px 8px; }
 html.tablet-vp #calcPairGrid .calc-pk-row { flex-direction: column; text-align: center; gap: 4px !important; margin-bottom: 4px !important; }
 html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
+/* 태블릿 세로: 포챔스 계산기도 설정 버튼 + 팝업 */
+html.tablet-vp #champsCalcPanel :is(.cc-a,.cc-b,.cc-mvbox) .m-detail { display: none; }
+html.tablet-vp #champsCalcPanel :is(.cc-a,.cc-b,.cc-mvbox) .m-open-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin-top: 4px; padding: 8px 4px; border-radius: 10px; border: 1px dashed var(--bd600); background: rgba(34,211,238,.08); color: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+html.tablet-vp #champsCalcPanel :is(.cc-a,.cc-b,.cc-mvbox) .m-sum { font-size: 10px; font-weight: 600; color: var(--tx400); white-space: pre-line; text-align: center; word-break: keep-all; }
+html.tablet-vp #champsCalcPanel .cc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html.tablet-vp #champsCalcPanel .cc-a { order: 1; min-width: 0; }
+html.tablet-vp #champsCalcPanel .cc-b { order: 2; min-width: 0; }
+html.tablet-vp #champsCalcPanel .cc-swap { order: 3; grid-column: 1 / -1; }
+/* 폰·태블릿 세로: 날씨·필드 설정 전체를 접었다 펴기 (포고 버블 등급처럼 ▾) */
+html.cc-port #ccFieldBox { cursor: default !important; }
+html.cc-port #ccFieldBox > .m-open-btn { display: flex !important; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin: 0; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--bd600); background: transparent; color: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+html.cc-port #ccFieldBox > .m-open-btn .m-go::after { content: ' ▾'; }
+html.cc-port #ccFieldBox.cc-open > .m-open-btn .m-go::after { content: ' ▴'; }
+html.cc-port #ccFieldBox .m-sum { font-size: 10px; font-weight: 600; color: var(--tx400); white-space: pre-line; text-align: center; }
+html.cc-port #ccFieldBox > .m-detail { display: none !important; }
+html.cc-port #ccFieldBox.cc-open > .m-detail { display: block !important; margin-top: 10px; }
 </style>
 <script id="msJs">
 (function () {
@@ -28820,7 +28966,7 @@ html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
         var ph = document.createComment('ms');
         el.parentNode.insertBefore(ph, el);
         body.appendChild(el);
-        cur = { el: el, ph: ph, go: !!(ph.parentNode && ph.parentNode.closest && ph.parentNode.closest('.calc-pk-box')) };   // go: 포고 계산기 박스에서 연 팝업 (태블릿 세로에서도 유지)
+        cur = { el: el, ph: ph, go: !!(ph.parentNode && ph.parentNode.closest && ph.parentNode.closest('.calc-pk-box,.cc-a,.cc-b,.cc-mvbox')) };   // go: 포고 계산기 박스에서 연 팝업 (태블릿 세로에서도 유지)
         $('msTitle').textContent = title || '설정';
         wrap.classList.add('open');
         document.documentElement.classList.add('modal-lock');
@@ -28845,7 +28991,8 @@ html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
         if (wrap.contains(e.target)) { if (e.target === wrap) close(); return; }
         var box = e.target.closest('.calc-pk-box,.cc-a,.cc-b,.cc-field,.cc-mvbox');
         if (!box) return;
-        if (!phone() && !box.classList.contains('calc-pk-box')) return;   // 태블릿 세로: 포고 계산기 박스만 폰처럼 팝업 (포챔스 계산기는 원래대로)
+        if (!phone() && !box.matches('.calc-pk-box,.cc-a,.cc-b,.cc-mvbox')) return;
+        if (box.classList.contains('cc-field') && document.documentElement.classList.contains('cc-port')) return;   // 세로: 날씨·필드는 드롭다운   // 태블릿 세로: 포고 계산기 박스만 폰처럼 팝업 (포챔스 계산기는 원래대로)
         var viaBtn = e.target.closest('.m-open-btn');
         // 검색창·버튼·드롭다운 등을 누른 건 그대로 두고, 박스의 빈 곳/스프라이트/이름을 누르면 설정창을 연다
         if (box.classList.contains('cc-mvbox') && !viaBtn) return;   // 기술 박스는 설정 버튼으로만 연다 (기술 고르는 목록 탭과 구분)
@@ -29383,6 +29530,21 @@ html.tablet-vp #calcPairGrid .calc-pk-row img { width: 56px; height: 56px; }
     }
 })();
 </script>
+<script id="ccDdJs">
+(function () {
+    var box = document.getElementById('ccFieldBox'); if (!box) return;
+    var root = document.documentElement, btn = box.querySelector('.m-open-btn');
+    function sync() {
+        var port = root.classList.contains('tablet-vp') || window.matchMedia('(max-width:1023.98px) and (orientation:portrait)').matches;
+        if (root.classList.contains('cc-port') !== port) root.classList.toggle('cc-port', port);
+    }
+    if (btn) btn.addEventListener('click', function () {
+        if (root.classList.contains('cc-port')) btn.setAttribute('aria-expanded', box.classList.toggle('cc-open'));
+    });
+    window.addEventListener('resize', sync);
+    setInterval(sync, 800); sync();
+})();
+</script>
 <script>
 /* [스킬 선택 영역 고정] 1번 탭의 평타/스킬 선택 영역(모바일에서 "검색"으로 펼치는 부분)은
    사용자가 직접 "접기" 버튼을 누르기 전에는 어떤 코드(상태 복원·탭 이동·재그리기 등)로도 접히지 않는다.
@@ -29897,7 +30059,50 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
     return ccDiscoverAll().then(function (all) { return all.filter(function (c) { return c.kind === kind; }).sort(ccCmpFormat); });
   }
 
-  function ccResolveMon(name, DEX, known) {
+  // 챔피언스 통계가 없는 포켓몬: Smogon 본편(SV) 최신 월 통계를 필요할 때만 받아 온다
+var CC_SV_KEY = 'ccSvMv_v1', CC_SV_FORMATS = ['gen9ubers-0', 'gen9anythinggoes-0', 'gen9nationaldexag-0'];
+var ccSv = null, ccSvChain = Promise.resolve(), ccSvMonthP = null;
+function ccSvMonth() {
+  if (!ccSvMonthP) ccSvMonthP = ccFetch(CC_STATS, 'text').then(function (h) {
+    var m = ccHrefs(h).filter(function (x) { return /^\d{4}-\d{2}\/?$/.test(x); }).sort();
+    if (!m.length) throw new Error('월 목록 없음');
+    return m[m.length - 1].replace('/', '');
+  }).catch(function (e) { ccSvMonthP = null; throw e; });
+  return ccSvMonthP;
+}
+function ccSvFind(data, name) {
+  var id = ccToID(String(name).replace(/-female$/, '-f'));
+  var base = ccToID(String(name).replace(/-(male|single-strike|incarnate|altered|plant|average|midday|amped|full-belly|baile|solo|standard|ordinary|aria|land|shield|disguised|curly|zero|hero|50)$/, ''));
+  return data[id] || data[base] || null;
+}
+window.__ccSvMoves = function (name) {   // → Promise<[기술id…] | null>
+  var job = ccSvChain.then(function () {
+    if (!ccSv) { try { ccSv = JSON.parse(localStorage.getItem(CC_SV_KEY) || 'null'); } catch (e) {} }
+    return ccSvMonth().catch(function (e) { if (ccSv) return ccSv.month; throw e; }).then(function (month) {
+      if (!ccSv || ccSv.month !== month) ccSv = { month: month, done: [], data: {} };
+      function next(i) {
+        var hit = ccSvFind(ccSv.data, name);
+        if (hit || i >= CC_SV_FORMATS.length) return hit;
+        var f = CC_SV_FORMATS[i];
+        if (ccSv.done.indexOf(f) >= 0) return next(i + 1);
+        return ccFetch(CC_STATS + month + '/chaos/' + f + '.json', 'json').then(function (j) {
+          Object.keys(j.data || {}).forEach(function (n) {
+            var k = ccToID(n), mv = j.data[n].Moves || {};
+            if (!ccSv.data[k]) ccSv.data[k] = Object.keys(mv).filter(function (x) { return x && x !== 'nothing' && mv[x] > 0; }).sort(function (a, b) { return mv[b] - mv[a]; }).slice(0, 12);
+          });
+          ccSv.done.push(f);
+          try { localStorage.setItem(CC_SV_KEY, JSON.stringify(ccSv)); } catch (e) {}
+          return next(i + 1);
+        });
+      }
+      return next(0);
+    });
+  });
+  ccSvChain = job.catch(function () {});
+  return job;
+};
+
+function ccResolveMon(name, DEX, known) {
     var mega = '', rest = name;
     var mm = rest.match(/-Mega(?:-([XYZ]))?$/); if (mm) { mega = 'M' + (mm[1] || ''); rest = rest.slice(0, mm.index); }
     var region = '';
@@ -29946,7 +30151,7 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
       out.push([m.dex, m.flag, r.use.toFixed(1), m.types.join('/'), m.slug, m.ko].join(',').replace(/,+$/, ''));
       var total = ccSumVals(r.d.Abilities) || ccSumVals(r.d.Items) || ccSumVals(r.d.Moves);
       var mv = Object.keys(r.d.Moves || {}).filter(function (id) { return id && id !== 'nomove' && r.d.Moves[id] > 0; })
-        .map(function (id) { return [id, r.d.Moves[id]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4)
+        .map(function (id) { return [id, r.d.Moves[id]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 12)
         .map(function (e) { var id = e[0], w = e[1]; var nm = (MOVES[id] && MOVES[id].name) || id; newMoveNames[nm] = 1; if (MOVES[id] && CC_TYPE_ABBR[MOVES[id].type]) mvType[nm] = CC_TYPE_ABBR[MOVES[id].type]; return [nm, Math.round(ccPctOf(w, total) * 10) / 10]; });
       if (mv.length) moves[key] = mv;
       var itemEntries = Object.keys(r.d.Items || {}).filter(function (id) { return id && id !== 'nothing'; }).map(function (id) { return [id, r.d.Items[id]]; }).sort(function (a, b) { return b[1] - a[1]; });
