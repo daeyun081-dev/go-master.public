@@ -3743,6 +3743,22 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
 .ss-help .ss-d { font-size: 12px; font-weight: 400; }
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style id="ccMatrixCss">
+#ccMoveMatrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;max-height:40vh;overflow-y:auto;overscroll-behavior:contain;padding:3px}
+#ccMoveMatrix .cc-mx{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;min-width:0;padding:5px 10px;border-radius:10px;border:1px solid var(--bd600,#4b5563);background:transparent;color:var(--hw,inherit);text-align:left;cursor:pointer;overflow:hidden;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#ccMoveMatrix .cc-mx .mx-n{display:flex;align-items:center;gap:3px;min-width:0;font-size:12px;font-weight:700;line-height:1.25}
+#ccMoveMatrix .cc-mx .mx-n .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ccMoveMatrix .cc-mx .mx-s{font-size:10px;opacity:.92;white-space:nowrap}
+#ccMoveMatrix .cc-mx.sel{border-width:2px}
+#ccMoveMatrix .mx-empty{grid-column:1/-1;padding:10px 4px;font-size:11px;color:var(--tx400,#9ca3af);text-align:center}
+.cc-nmrow{display:flex;align-items:baseline;gap:6px;min-width:0}
+.cc-total{flex:0 0 auto;font-size:10px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.cc-total.hidden{display:none}
+.cc-tys{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.cc-tys .type-badge{font-size:9px}
+.cc-st{margin-left:4px;vertical-align:middle}
+@media (max-width:1023.98px){html:not(.tablet-vp) .cc-nmrow{justify-content:center}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
@@ -4307,7 +4323,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         <div id="ccPkRow_atk" class="cc-pk-row flex items-center gap-2 mb-2">
                             <img id="ccSprite_atk" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImageError(this)" class="w-10 h-10 bg-gray-900 rounded p-0.5 object-contain shrink-0">
                             <div class="min-w-0 flex-1">
-                                <div id="ccName_atk" class="font-bold text-xs text-white truncate">선택 안됨</div>
+                                <div class="cc-nmrow"><div id="ccName_atk" class="font-bold text-xs text-white truncate min-w-0">선택 안됨</div><span id="ccTotal_atk" class="cc-total text-cyan-300 hidden"></span></div>
                                 <div id="ccInfo_atk" class="text-[10px] text-gray-500">검색하면 종족값이 자동으로 채워져요</div>
                             </div>
                             <button type="button" id="ccFix_atk" onclick="ccToggleFix('atk')" aria-pressed="false" class="cc-fix-btn shrink-0 text-[10px] px-2 py-1 rounded border bg-gray-800 text-gray-400 border-gray-600" title="켜면 검색할 때 인기 세팅(성격·노력치·특성·도구)이 자동 보정돼요">보정 OFF</button>
@@ -4353,7 +4369,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         <div id="ccPkRow_def" class="cc-pk-row flex items-center gap-2 mb-2">
                             <img id="ccSprite_def" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="handleImageError(this)" class="w-10 h-10 bg-gray-900 rounded p-0.5 object-contain shrink-0">
                             <div class="min-w-0 flex-1">
-                                <div id="ccName_def" class="font-bold text-xs text-white truncate">선택 안됨</div>
+                                <div class="cc-nmrow"><div id="ccName_def" class="font-bold text-xs text-white truncate min-w-0">선택 안됨</div><span id="ccTotal_def" class="cc-total text-cyan-300 hidden"></span></div>
                                 <div id="ccInfo_def" class="text-[10px] text-gray-500">검색하면 종족값이 자동으로 채워져요</div>
                             </div>
                             <button type="button" id="ccFix_def" onclick="ccToggleFix('def')" aria-pressed="false" class="cc-fix-btn shrink-0 text-[10px] px-2 py-1 rounded border bg-gray-800 text-gray-400 border-gray-600" title="켜면 검색할 때 인기 세팅(성격·노력치·특성·도구)이 자동 보정돼요">보정 OFF</button>
@@ -4395,13 +4411,14 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 </div>
 
                 <!-- ===== 결정력(데미지) 서브패널 ===== -->
-                <div id="ccPowerSub" data-ccmid="mv">
-                    <select id="ccMidSel" class="cc-midsel bg-gray-900 border border-gray-700 text-white" onchange="document.getElementById('ccPowerSub').setAttribute('data-ccmid',this.value)" aria-label="표시할 박스 선택">
-                        <option value="mv">🗡️ 기술 설정</option>
+                <div id="ccPowerSub" data-ccmid="res">
+                    <select id="ccMidSel" autocomplete="off" class="cc-midsel bg-gray-900 border border-gray-700 text-white" onchange="document.getElementById('ccPowerSub').setAttribute('data-ccmid',this.value)" aria-label="표시할 박스 선택">
                         <option value="res">💥 결정력 · 데미지 결과</option>
+                        <option value="mv">🗡️ 기술 상세 설정</option>
                         <option value="fld">🌤️ 날씨 · 필드 · 상태</option>
                     </select>
-                    <div class="cc-mvbox bg-poke-inner p-4 rounded-xl border border-gray-800 mb-4 lg:bg-poke-card lg:rounded-2xl lg:border-poke-border">
+                    <div class="cc-result bg-gradient-to-r from-cyan-900/30 to-rose-900/30 border-2 border-cyan-500/40 rounded-2xl p-6 mb-4 text-center">
+                        <div class="text-left mb-4">
                         <label class="block text-xs font-bold text-yellow-400 mb-2">기술 (A → B)</label>
                         <label class="block text-[10px] text-gray-400 mb-1">포켓몬 A가 쓸 수 있는 공격기 (스칼렛·바이올렛 기준) — 고르면 위력/구분/타입/자속이 자동 입력돼요</label>
                         <select id="ccMoveSelect" onchange="ccPickMove()" class="hidden w-full bg-gray-900 border border-gray-700 rounded px-1 py-1.5 text-xs text-white mb-3"><option value="">포켓몬 A를 검색하면 기술이 채워져요</option></select><div id="ccMoveBox" class="relative mb-3">
@@ -4414,6 +4431,22 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                             <div><label class="block text-[10px] text-gray-400 mb-1">B 체중 (kg)</label><input type="number" id="ccWeight_def" step="0.1" min="0" oninput="ccCalc()" placeholder="예: 95.0" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-center text-xs text-white font-mono"></div>
                             <div id="ccWeightNote" class="col-span-2 text-[10px] text-cyan-400 leading-snug"></div>
                         </div>
+                        </div>
+                        <div class="text-xs text-gray-400 mb-1">데미지 계산 결과</div>
+                        <div id="ccPctOut" class="text-3xl font-black text-yellow-300 font-mono mb-2">-- %</div>
+                        <div id="ccRangeOut" class="text-xs text-gray-300 font-mono mb-1">위력을 입력하면 자동 계산됩니다</div>
+                        <div id="ccStatOut" class="text-[11px] text-cyan-300 font-mono mb-3"></div>
+                        <div class="h-2.5 rounded-full overflow-hidden border border-gray-800 flex" style="background:rgba(30,41,59,.16)"><div id="ccBarFill" class="h-full hp-bar-transition bg-green-500" style="width:100%"></div><div id="ccBarLoss" class="h-full hp-bar-transition" style="width:0%;background:linear-gradient(180deg,#cc7839 0%,#b86527 100%);opacity:.95"></div></div>
+                        <div id="ccHkoOut" class="mt-3"></div>
+                        <div class="mt-4 text-left">
+                            <div class="text-[10px] text-gray-400 mb-1.5">기술 행렬 — 누르면 그 기술의 결정력이 위에 떠요</div>
+                            <div id="ccMoveMatrix"><div class="mx-empty">포켓몬 A를 검색하면 기술이 채워져요</div></div>
+                        </div>
+                    </div>
+
+                    <div class="cc-mvbox bg-poke-inner p-4 rounded-xl border border-gray-800 mb-4 lg:bg-poke-card lg:rounded-2xl lg:border-poke-border">
+                        <label class="block text-xs font-bold text-yellow-400 mb-2">기술 상세 설정</label>
+                        <label class="block text-[10px] text-gray-400 mb-1">위력 · 자속 · 상성 · 급소 (기술은 결정력 탭에서 고르면 자동 입력돼요)</label>
                         <button type="button" class="m-open-btn" data-title="기술 상세 설정 (위력 · 자속 · 상성 · 급소)"><span class="m-go">⚙ 위력 · 자속 · 상성 등 설정</span><span class="m-sum" data-sum="mv"></span></button>
                         <div id="ccMoveDetail" class="m-detail">
                         <div class="grid grid-cols-3 gap-2 mb-3">
@@ -4465,19 +4498,6 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     </div>
 
                     <div id="ccFieldBox" class="cc-field bg-poke-inner p-4 rounded-xl border border-gray-800 mb-4 lg:bg-poke-card lg:rounded-2xl lg:border-poke-border lg:shadow-inner"><button type="button" class="m-open-btn" data-title="🌤️ 필드 · 날씨 · 상태"><span class="m-go">🌤️ 필드 · 날씨 · 상태 설정</span><span class="m-sum" data-sum="field"></span></button><div id="ccFieldDetail" class="m-detail"><div class="text-xs font-bold text-yellow-400 mb-2">🌤️ 필드 · 날씨 · 상태 (자동 반영)</div><label class="block text-[10px] text-gray-400 mb-1">날씨</label><div class="grid grid-cols-4 gap-1.5 mb-3" id="ccWeatherT"><button type="button" data-v="0" onclick="ccToggle('ccWeatherT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-cyan-600 text-white">없음</button><button type="button" data-v="sun" onclick="ccToggle('ccWeatherT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">쾌청</button><button type="button" data-v="rain" onclick="ccToggle('ccWeatherT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">비</button><button type="button" data-v="sand" onclick="ccToggle('ccWeatherT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">모래바람</button><button type="button" data-v="snow" onclick="ccToggle('ccWeatherT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">설경</button><button type="button" data-v="hsun" onclick="ccToggle('ccWeatherT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">끝의대지</button><button type="button" data-v="hrain" onclick="ccToggle('ccWeatherT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">시초의바다</button></div><label class="block text-[10px] text-gray-400 mb-1">필드 (공중/비접지는 자동 제외)</label><div class="grid grid-cols-5 gap-1.5 mb-3" id="ccTerrainT"><button type="button" data-v="0" onclick="ccToggle('ccTerrainT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-cyan-600 text-white">없음</button><button type="button" data-v="electric" onclick="ccToggle('ccTerrainT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">일렉트릭</button><button type="button" data-v="grassy" onclick="ccToggle('ccTerrainT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">그래스</button><button type="button" data-v="psychic" onclick="ccToggle('ccTerrainT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">사이코</button><button type="button" data-v="misty" onclick="ccToggle('ccTerrainT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">미스트</button></div><label class="block text-[10px] text-gray-400 mb-1">A 상태</label><div class="grid grid-cols-4 gap-1.5 mb-3" id="ccAStatusT"><button type="button" data-v="0" onclick="ccToggle('ccAStatusT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-cyan-600 text-white">정상</button><button type="button" data-v="brn" onclick="ccToggle('ccAStatusT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">화상</button><button type="button" data-v="psn" onclick="ccToggle('ccAStatusT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">독</button><button type="button" data-v="oth" onclick="ccToggle('ccAStatusT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">기타 이상</button></div><label class="block text-[10px] text-gray-400 mb-1">B 상태</label><div class="grid grid-cols-3 gap-1.5 mb-3" id="ccBStatusT"><button type="button" data-v="0" onclick="ccToggle('ccBStatusT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-cyan-600 text-white">정상</button><button type="button" data-v="psn" onclick="ccToggle('ccBStatusT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">독</button><button type="button" data-v="oth" onclick="ccToggle('ccBStatusT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">기타 이상</button></div><label class="block text-[10px] text-gray-400 mb-1">벽 (리플렉터·빛의장막·오로라베일, 급소 시 무시)</label><div class="grid grid-cols-3 gap-1.5 mb-3" id="ccScreenT"><button type="button" data-v="0" onclick="ccToggle('ccScreenT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-cyan-600 text-white">없음</button><button type="button" data-v="d" onclick="ccToggle('ccScreenT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">더블 x2/3</button><button type="button" data-v="s" onclick="ccToggle('ccScreenT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">싱글 x0.5</button></div><label class="block text-[10px] text-gray-400 mb-1">아군 지원</label><div class="grid grid-cols-3 gap-1.5 mb-3" id="ccAllyT"><button type="button" data-v="0" onclick="ccToggle('ccAllyT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-cyan-600 text-white">없음</button><button type="button" data-v="help" onclick="ccToggle('ccAllyT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">도우미 x1.5</button><button type="button" data-v="fg" onclick="ccToggle('ccAllyT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">프렌드가드 x0.75</button></div><label class="block text-[10px] text-gray-400 mb-1">B HP (멀티스케일 등)</label><div class="grid grid-cols-2 gap-1.5 mb-3" id="ccFullHPT"><button type="button" data-v="y" onclick="ccToggle('ccFullHPT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-cyan-600 text-white">만타</button><button type="button" data-v="n" onclick="ccToggle('ccFullHPT',this)" class="cc-tg py-1.5 rounded-lg text-[10px] font-bold bg-gray-800 text-gray-400">깎임</button></div></div></div>
-
-                    <div class="cc-result bg-gradient-to-r from-cyan-900/30 to-rose-900/30 border-2 border-cyan-500/40 rounded-2xl p-6 text-center">
-                        <div class="text-xs text-gray-400 mb-1">데미지 계산 결과</div>
-                        <div id="ccPctOut" class="text-3xl font-black text-yellow-300 font-mono mb-2">-- %</div>
-                        <div id="ccRangeOut" class="text-xs text-gray-300 font-mono mb-1">위력을 입력하면 자동 계산됩니다</div>
-                        <div id="ccStatOut" class="text-[11px] text-cyan-300 font-mono mb-3"></div>
-                        <div class="h-2.5 rounded-full overflow-hidden border border-gray-800 flex" style="background:rgba(30,41,59,.16)"><div id="ccBarFill" class="h-full hp-bar-transition bg-green-500" style="width:100%"></div><div id="ccBarLoss" class="h-full hp-bar-transition" style="width:0%;background:linear-gradient(180deg,#cc7839 0%,#b86527 100%);opacity:.95"></div></div>
-                        <div id="ccHkoOut" class="mt-3"></div>
-                        <div class="mt-4 text-left">
-                            <div class="text-[10px] text-gray-400 mb-1.5">난수 16단계 (85~100%) 전체 데미지</div>
-                            <div id="ccRollTable" class="grid grid-cols-4 gap-1 text-[10px] font-mono"></div>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- ===== 스피드 서브패널 ===== -->
@@ -23361,6 +23381,17 @@ window.__ccIsGoOnlyForm = function (id) {
 (function () {
     var SIDES = ['atk', 'def'];
     var TYPE_KO = { normal: '노말', fire: '불꽃', water: '물', grass: '풀', electric: '전기', ice: '얼음', fighting: '격투', poison: '독', ground: '땅', flying: '비행', psychic: '에스퍼', bug: '벌레', rock: '바위', ghost: '고스트', dragon: '드래곤', dark: '악', steel: '강철', fairy: '페어리' };
+    // 포켓몬을 고르면 이름 아래에 타입을 글자 대신 타입 아이콘(알약)으로, 종족값 총합은 이름 오른쪽에 표시
+    // (.type-badge 에 타입 이름 글자를 넣으면 공용 타입 아이콘 스크립트가 알약 아이콘으로 바꿔 줌)
+    function ccSetInfo(side, typeArr, msg, cls) {
+        var info = document.getElementById('ccInfo_' + side); if (!info) return;
+        info.className = cls || 'text-[10px] text-gray-500';
+        info.innerHTML = (typeArr && typeArr.length ? '<span class="cc-tys">' + typeArr.map(function (t) { return '<span class="type-badge">' + t + '</span>'; }).join('') + '</span>' : '') + (msg ? '<span class="cc-st">' + msg + '</span>' : '');
+    }
+    function ccSetTotal(side, total) {
+        var el = document.getElementById('ccTotal_' + side); if (!el) return;
+        el.textContent = total ? '총합 ' + total : ''; el.classList.toggle('hidden', !total);
+    }
     var STAT_KEY = { hp: 'hp', attack: 'atk', defense: 'def', 'special-attack': 'spa', 'special-defense': 'spd', speed: 'spe' };
     var cache = {};      // PokeAPI 주소 → 종족값
     var token = { atk: 0, def: 0 };
@@ -23386,7 +23417,7 @@ window.__ccIsGoOnlyForm = function (id) {
             $('ccName_' + side).textContent = '선택 안됨';
             var im = $('ccSprite_' + side);
             window.setRandomDefaultSprite(im, 'small', false);
-            var inf = $('ccInfo_' + side); inf.className = 'text-[10px] text-gray-500'; inf.textContent = '검색하면 종족값이 자동으로 채워져요';
+            var inf = $('ccInfo_' + side); inf.className = 'text-[10px] text-gray-500'; inf.textContent = '검색하면 종족값이 자동으로 채워져요'; ccSetTotal(side, 0);
             if (side === 'def') window.__ccDefTypes = null; else window.__ccAtkTypes = null;
             if (window.__ccResetSide) window.__ccResetSide(side);   // 종족값·특성·성격·노력치·도구·기술·결과까지 처음 값으로
             return;
@@ -23471,10 +23502,8 @@ window.__ccIsGoOnlyForm = function (id) {
         img.dataset.fallback = '0'; img.dataset.dex = data.dex;
         var _monUrl = spriteUrl(data.dex, identifier, typeof shiny === 'boolean' ? (shiny ? 1 : Infinity) : undefined);   // shiny 가 true/false 로 오면 그 개체 그대로, 없으면 새로 뽑기
         img.src = (typeof resolveSpriteSrc === 'function') ? resolveSpriteSrc(_monUrl) : _monUrl;
-        var types = (data.types || []).map(function (t) { return TYPE_KO[String(t).toLowerCase()] || t; }).join('/');
-        var info = $('ccInfo_' + side);
-        info.className = 'text-[10px] text-gray-500';
-        info.textContent = types + ' · 종족값 불러오는 중…';
+        var typeArr = (data.types || []).map(function (t) { return TYPE_KO[String(t).toLowerCase()] || t; });
+        ccSetInfo(side, typeArr, '종족값 불러오는 중…'); ccSetTotal(side, 0);
 
         var my = ++token[side], cands = apiCandidates(identifier, data), i = 0;
         (function tryNext() {
@@ -23487,12 +23516,11 @@ window.__ccIsGoOnlyForm = function (id) {
                 window.__ccManualSearch = !(window.__ccNextOpts && window.__ccNextOpts[side]);   // 대전하기(__ccNextOpts)가 아닌 일반 검색
                 try { if (window.__ccOnMon) window.__ccOnMon(side, cands[i], identifier, data); } finally { window.__ccSlugOpts = null; window.__ccManualSearch = false; }
                 var total = st.hp + st.atk + st.def + st.spa + st.spd + st.spe;
-                info.textContent = types + ' · 종족값 합계 ' + total + (i > 0 && cands.length > 1 ? ' (기본 폼 기준)' : '');
+                ccSetInfo(side, typeArr, (i > 0 && cands.length > 1 ? '(기본 폼 기준)' : '')); ccSetTotal(side, total);
             }).catch(function () {
                 if (my !== token[side]) return;
                 if (++i < cands.length) { tryNext(); return; }
-                info.className = 'text-[10px] text-yellow-400';
-                info.textContent = types + ' · 종족값을 못 불러왔어요 (인터넷 확인) — 직접 입력해 주세요';
+                ccSetInfo(side, typeArr, '종족값을 못 불러왔어요 (인터넷 확인) — 직접 입력해 주세요', 'text-[10px] text-yellow-400');
             });
         })();
     };
@@ -23505,7 +23533,7 @@ window.__ccIsGoOnlyForm = function (id) {
         input.value = name; updateClear(side);
         $('ccName_' + side).textContent = name;
         var img = $('ccSprite_' + side); img.dataset.fallback = '0'; img.dataset.dex = dex;
-        var info = $('ccInfo_' + side); info.className = 'text-[10px] text-gray-500'; info.textContent = '종족값 불러오는 중…';
+        var info = $('ccInfo_' + side); info.className = 'text-[10px] text-gray-500'; info.textContent = '종족값 불러오는 중…'; ccSetTotal(side, 0);
         var base = 'https://pokeapi.co/api/v2/pokemon/', cands = [base + slug];
         var fid = (typeof FORM_ID_MAP !== 'undefined') ? FORM_ID_MAP[String(slug).replace(/-/g, '_')] : null;
         if (fid) cands.push(base + fid);
@@ -23523,7 +23551,7 @@ window.__ccIsGoOnlyForm = function (id) {
                 window.__ccSlugOpts = { item: itemSlug || '', heur: 1 };
                 try { if (window.__ccOnMon) window.__ccOnMon(side, url, String(j.name || slug).replace(/-/g, '_'), { dex: dex, types: types }); } finally { window.__ccSlugOpts = null; }
                 var total = st.hp + st.atk + st.def + st.spa + st.spd + st.spe;
-                info.textContent = types.map(function (t) { return TYPE_KO[t] || t; }).join('/') + ' · 종족값 합계 ' + total + (i > 0 && cands.length > 1 ? ' (비슷한 폼 기준)' : '');
+                ccSetInfo(side, types.map(function (t) { return TYPE_KO[t] || t; }), (i > 0 && cands.length > 1 ? '(비슷한 폼 기준)' : '')); ccSetTotal(side, total);
             }).catch(function () {
                 if (my !== token[side]) return;
                 if (++i < cands.length) { tryNext(); return; }
@@ -24192,7 +24220,7 @@ window.__ccIsGoOnlyForm = function (id) {
         if (window.mvIconInsert && o && o.value) window.mvIconInsert(txt, o.value);
     }
     // 라이트/다크 테마가 바뀌거나 기술이 바뀌면 버튼 색도 다시 칠한다
-    new MutationObserver(function () { label(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(function () { label(); if (window.__ccRenderMx) window.__ccRenderMx(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     sel.addEventListener('change', label);
     function render() {
         label();
@@ -24238,8 +24266,40 @@ window.__ccIsGoOnlyForm = function (id) {
         if (!panel.classList.contains('hidden') && document.activeElement === find) { find.blur(); return; }   // 허공 첫 탭은 키보드만 내리고 목록은 유지
         panel.classList.add('hidden');
     });
-    new MutationObserver(render).observe(sel, { childList: true, subtree: true, characterData: true });
-    render();
+    // 결정력 탭의 "기술 행렬": 포켓몬 A의 공격기를 타입 색 칸으로 나열 → 누르면 그 기술이 선택돼 결정력이 바로 계산됨
+    var mx = document.getElementById('ccMoveMatrix');
+    function renderMx() {
+        if (!mx) return;
+        var st = mx.scrollTop, n = 0, frag = document.createDocumentFragment();
+        for (var k = 1; k < sel.options.length; k++) {
+            var o = sel.options[k]; if (!o.value) continue; n++;
+            var p = o.textContent.split(' · '), b = document.createElement('button'), on = o.value === sel.value;
+            b.type = 'button'; b.className = 'cc-mx' + (on ? ' sel' : ''); b.setAttribute('data-v', o.value);
+            b.innerHTML = '<span class="mx-n"><span class="t">' + esc(p[0]) + '</span></span><span class="mx-s">' + esc((p[2] || '') + ' · 위력 ' + (p[3] || '')) + '</span>';
+            var ty = lightTy(mvTs(o));
+            if (ty) {
+                ccSolidRow(b, ty); ccIconInsert(b.firstChild, o);
+                if (on) { b.style.setProperty('outline', '2px solid #22d3ee', 'important'); b.style.setProperty('outline-offset', '1px', 'important'); }
+            }
+            frag.appendChild(b);
+        }
+        mx.innerHTML = '';
+        if (n) mx.appendChild(frag);
+        else {
+            var f0 = sel.options[0] ? sel.options[0].textContent : '', d = document.createElement('div'); d.className = 'mx-empty';
+            d.textContent = (sel.options.length > 1 || /선택 \(/.test(f0)) ? '쓸 수 있는 공격기가 없어요' : (f0 || '포켓몬 A를 검색하면 기술이 채워져요');
+            mx.appendChild(d);
+        }
+        mx.scrollTop = st;
+    }
+    window.__ccRenderMx = renderMx;
+    if (mx) mx.addEventListener('click', function (e) {
+        var b = e.target.closest('.cc-mx'); if (!b) return;
+        sel.value = b.getAttribute('data-v'); sel.dispatchEvent(new Event('change'));   // → ccPickMove (위력·분류·타입·자속 자동 입력) → 결정력 계산
+    });
+    sel.addEventListener('change', renderMx);
+    new MutationObserver(function () { render(); renderMx(); }).observe(sel, { childList: true, subtree: true, characterData: true });
+    render(); renderMx();
 })();
 </script>
 <script>
@@ -24250,7 +24310,7 @@ window.ccSwapSides = function () {
     function grab(sd) {
         var sp = $('ccSprite_' + sd), it = $('ccItemSearch_' + sd), ic = $('ccItemIcon_' + sd), o = { st: {} };
         o.search = $('ccSearch_' + sd).value; o.name = $('ccName_' + sd).textContent;
-        o.info = $('ccInfo_' + sd).textContent; o.infoCls = $('ccInfo_' + sd).className;
+        o.info = $('ccInfo_' + sd).innerHTML; o.infoCls = $('ccInfo_' + sd).className; o.total = ($('ccTotal_' + sd) || {}).textContent || '';
         o.src = sp.getAttribute('src'); o.dex = sp.dataset.dex; o.fb = sp.dataset.fallback;
         o.abHTML = $('ccAbility_' + sd).innerHTML; o.abIdx = $('ccAbility_' + sd).selectedIndex;
         o.nat = $('ccNature_' + sd).value;
@@ -24266,7 +24326,7 @@ window.ccSwapSides = function () {
     function put(sd, o) {
         var sp = $('ccSprite_' + sd), it = $('ccItemSearch_' + sd), ic = $('ccItemIcon_' + sd), cl = $('ccClear_' + sd);
         $('ccSearch_' + sd).value = o.search; $('ccName_' + sd).textContent = o.name;
-        $('ccInfo_' + sd).textContent = o.info; $('ccInfo_' + sd).className = o.infoCls;
+        $('ccInfo_' + sd).innerHTML = o.info; $('ccInfo_' + sd).className = o.infoCls; if ($('ccTotal_' + sd)) { $('ccTotal_' + sd).textContent = o.total; $('ccTotal_' + sd).classList.toggle('hidden', !o.total); }
         if (o.src) sp.src = o.src; sp.dataset.dex = o.dex || ''; sp.dataset.fallback = o.fb || '0';
         if (cl) { cl.classList.toggle('hidden', !o.search); cl.classList.toggle('flex', !!o.search); }
         var ab = $('ccAbility_' + sd); ab.innerHTML = o.abHTML; ab.selectedIndex = Math.max(0, o.abIdx);
@@ -25687,7 +25747,7 @@ async function answerChamps(q, hits, qn) {
   var sides = ['atk', 'def'], ids = [hits[0].id, hits[1].id];
   for (var i = 0; i < 2; i++) {
     window.ccSelectMon(sides[i], ids[i], 'ko');
-    if (!(await waitFor(function () { return /종족값 합계/.test($('ccInfo_' + sides[i]).textContent); }, 15000))) throw new Error('종족값을 못 불러왔어요 (인터넷/PokeAPI 확인)');
+    if (!(await waitFor(function () { return /총합/.test($('ccTotal_' + sides[i]).textContent); }, 15000))) throw new Error('종족값을 못 불러왔어요 (인터넷/PokeAPI 확인)');
   }
   await waitFor(function () { return $('ccMoveSelect').options.length > 1; }, 12000); await sleep(300);
   Object.keys(ITEMS).forEach(function (k) {
@@ -25709,7 +25769,7 @@ async function answerChamps(q, hits, qn) {
   return '⚔️ **' + stripTags($('ccName_atk').textContent) + '** → **' + stripTags($('ccName_def').textContent) + '**\n기술: ' + mo.textContent.split(' · ')[0].trim() + ' (위력 ' + $('ccPower').value + ')\n\n' +
     '• 데미지: ' + g('ccPctOut') + '\n• 범위: ' + g('ccRangeOut') + '\n• 결과: ' + (g('ccHkoOut') || '-') + '\n\n공격: ' + sideInfo('atk') + '\n방어: ' + sideInfo('def') +
     '\n\n※ Lv50·IV31·능력포인트 기준, 안 적은 세팅(성격·AP·특성·도구)은 앱의 인기 세팅이에요. 먼저 언급한 쪽을 공격, 두 번째를 방어로 봤어요.' +
-    (miss.length ? '\n※ 못 찾은 조건: ' + miss.join(', ') : '') + '\n세부 난수 표는 2번 탭(포챔스 계산기)에서 볼 수 있어요.';
+    (miss.length ? '\n※ 못 찾은 조건: ' + miss.join(', ') : '') + '\n세부 결과는 2번 탭(포챔스 계산기)에서 볼 수 있어요.';
 }
 
 /* ---------- 포켓몬 정보 ---------- */
@@ -25771,7 +25831,7 @@ async function toolChamps(a) {
   var S = { atk: a.attacker || {}, def: a.defender || {} };
   for (var sd in S) {
     window.ccSelectMon(sd, firstMon(S[sd].name), 'ko');
-    if (!(await waitFor(function () { return /종족값 합계/.test($('ccInfo_' + sd).textContent); }, 15000))) throw new Error('종족값을 못 불러옴(인터넷 확인)');
+    if (!(await waitFor(function () { return /총합/.test($('ccTotal_' + sd).textContent); }, 15000))) throw new Error('종족값을 못 불러옴(인터넷 확인)');
   }
   await waitFor(function () { return $('ccMoveSelect').options.length > 1; }, 12000); await sleep(300);
   for (var s2 in S) {
