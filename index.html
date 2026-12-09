@@ -2369,6 +2369,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
             #skillInfoBox .go-pk-card > div:first-child > div { order: 3; flex: 0 0 auto !important; font-size: 14px; column-gap: 24px !important;  }
             #skillInfoBox .go-pk-card > div:last-child > button { order: 4; flex: 1 1 120px; max-width: 260px; margin-left: auto; min-width: 0; align-self: stretch; min-height: 52px; font-size: 14px; }
         }
+        .nm-tg { cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* 이름을 누르면 기본 이름 ↔ 전체 이름 */
+        /* 포고 정보 박스(폰 폭): 이름 칸을 88px로 고정해 대전하기 버튼이 항상 종족값 칸과 같은 자리·같은 폭. 긴 이름은 글자 크기만 자동으로 줄어듦 */
+        @media (max-width: 699px) {
+            #skillInfoBox .go-pk-card:not(.mine-card) > div:last-child > .go-nm-col { flex: 0 0 88px; width: 88px; min-width: 88px; max-width: 88px; }
+            #skillInfoBox .go-pk-card:not(.mine-card) .go-nm-fit { font-size: var(--nfs, 14px); line-height: 15.4px; height: 15.4px; }
+        }
         /* 포챔스 검색: 포켓몬 정보 박스도 넓은 화면(태블릿 세로·PC)에서는 한 줄로 꽉 채워서 대전하기가 길게 늘어나지 않게 한다 */
         @media (min-width: 700px) {
             .cc-pk-card { display: flex; flex-direction: row; align-items: center; gap: 28px; padding: 18px 24px; }
@@ -10717,6 +10723,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             let __ovGreat = '-', __ovUltra = '-';   // 슈퍼·하이퍼리그 1등 개체(스탯곱 1위)의 총합 = 같은 방식(공×방×HP ÷ 1000)
             try { const __b = computeRankOneSpread(d.baseAtk, d.baseDef, d.baseHp, LEAGUE_CP_CAP.great); if (__b) __ovGreat = String(Math.round(__b.product / 1000)); } catch (e) {}
             try { const __b = computeRankOneSpread(d.baseAtk, d.baseDef, d.baseHp, LEAGUE_CP_CAP.ultra); if (__b) __ovUltra = String(Math.round(__b.product / 1000)); } catch (e) {}
+            const __nmB = window.__nmBase ? window.__nmBase(d.dex, name) : '';
+            const __nfsM = (typeof window.__pmNameFs === 'function') ? /([\d.]+)px/.exec(window.__pmNameFs(name)) : null, __nfsStyle = __nfsM ? ';--nfs:' + __nfsM[1] + 'px' : '';   // 긴 이름은 글자 크기를 줄여 이름 칸(88px)에 맞춤 → 대전하기 버튼 크기 고정
             infoBox.innerHTML = `
                 <div class="go-pk-card bg-poke-inner border border-gray-800 rounded-xl p-4">
                     <div class="flex items-stretch gap-3">
@@ -10732,13 +10740,14 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         </div>
                     </div>
                     <div class="flex items-stretch gap-3 mt-2">
-                        <div class="flex-shrink-0" style="min-width:88px">
-                            <div class="font-bold text-white text-sm whitespace-nowrap" style="line-height:1.1">${name}</div>
+                        <div class="go-nm-col flex-shrink-0" style="min-width:88px">
+                            <div class="go-nm-fit font-bold text-white text-sm whitespace-nowrap${__nmB ? ' nm-tg' : ''}"${__nmB ? ` data-full="${name}" data-base="${__nmB}"` : ''} style="line-height:1.1${__nfsStyle}">${name}</div>
                             <div class="flex flex-row flex-nowrap mt-1" style="gap:4px;width:88px">${(d.types || []).map(t => `<span class="type-badge whitespace-nowrap rounded ${TYPE_COLORS[t] || 'bg-gray-600'}" style="font-size:12.63px">${getKoreanTypeName(t)}</span>`).join('')}</div>
                         </div>
                         <button type="button" onclick="startBattleWith('${String(id).replace(/'/g, "\\'")}', this)" class="flex-1 min-w-0 flex items-center justify-center overflow-hidden rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow whitespace-nowrap px-1">⚔️ 대전하기</button>
                     </div>
                 </div>`;
+            if (window.__goFitNames) window.__goFitNames(infoBox);
             const sec = (title, arr) => arr.length ? `<div class="text-xs text-gray-400 mb-2 mt-4 first:mt-0"><span class="text-cyan-400 font-bold">${title}</span> ${arr.length}개</div><div class="go-mv-grid">${arr.map(m => goMoveBoxHtml(m, d, true, false, id)).join('')}</div>` : '';
             const __drawMv = () => {
             const __mo = (window.__mvMineRedraw === __drawMv && window.__mvOnlySel && window.__mvMineObjs) ? window.__mvMineObjs : null;
@@ -20140,6 +20149,74 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         }
         pmStTableLoad().then(function (t) { if (nid && t[nid]) apply(t[nid]); else viaApi(); }).catch(viaApi);
     }
+    // 이름 칸(88px 고정)에 안 들어가는 긴 이름(메가·지방폼 등)은 글자 크기를 줄여서 맞춘다 → 대전하기 버튼이 종족값 칸과 항상 같은 자리·같은 폭
+    function pmNameFs(name) {
+        var w = 0, str = String(name == null ? '' : name);
+        for (var i = 0; i < str.length; i++) {
+            var c = str.charCodeAt(i);
+            w += (c >= 0x2E80) ? 1 : (c >= 65 && c <= 90) ? 0.74 : (c === 32) ? 0.3 : (c >= 48 && c <= 57) ? 0.62 : (c >= 97 && c <= 122) ? 0.6 : 0.4;
+        }
+        if (w <= 88 / 14) return '';
+        return ';font-size:' + Math.max(9, Math.floor(88 / w * 10) / 10) + 'px';
+    }
+    function pmFitNames(root) {
+        try {
+            var els = (root || document).querySelectorAll('.pm-name-fit');
+            for (var i = 0; i < els.length; i++) {
+                var el = els[i], fs = parseFloat(getComputedStyle(el).fontSize) || 14, guard = 0;
+                while (el.scrollWidth > 88.5 && fs > 9 && guard++ < 40) { fs -= 0.25; el.style.fontSize = fs + 'px'; }
+            }
+        } catch (er) {}
+    }
+    window.__pmNameFs = pmNameFs;
+    // 이름 누르면 폼·지역·메가 같은 수식어를 뺀 기본 이름 ↔ 전체 이름 토글 (예: '굴레를 벗어난 후파' ↔ '후파'). 기본 이름은 도감번호(KO_DEX)로 찾음
+    window.__nmBase = function (dex, name) {
+        try {
+            var dx = +dex || 0; if (!dx) return '';
+            var b = (typeof KO_DEX_OVERRIDE !== 'undefined' && KO_DEX_OVERRIDE[dx]) || (typeof KO_DEX !== 'undefined' && KO_DEX[dx]) || '';
+            return (b && b !== name) ? b : '';
+        } catch (er) { return ''; }
+    };
+    function nmSetSize(el, px) {
+        if (el.classList.contains('go-nm-fit')) { if (px) el.style.setProperty('--nfs', px + 'px'); else el.style.removeProperty('--nfs'); }
+        else el.style.fontSize = px ? px + 'px' : '';
+    }
+    document.addEventListener('click', function (ev) {
+        var el = ev.target && ev.target.closest ? ev.target.closest('.nm-tg') : null;
+        if (!el || el.closest('.mine-card')) return;
+        try { if (window.__uiLangNow && window.__uiLangNow() !== 'ko') return; } catch (er) {}
+        var full = el.getAttribute('data-full'), base = el.getAttribute('data-base');
+        if (!full || !base) return;
+        var col = el.parentElement;
+        if (col && !col.__nmW) { col.__nmW = col.offsetWidth; col.style.setProperty('min-width', col.__nmW + 'px', 'important'); }   // 이름이 짧아져도 옆 칸(종족값·대전하기)은 안 움직이게 칸 폭 고정
+        var toBase = el.getAttribute('data-st') !== 'base', text = toBase ? base : full;
+        var prev = parseFloat(getComputedStyle(el).fontSize) || 14;
+        var limit = (el.classList.contains('go-nm-fit') && !window.matchMedia('(max-width:699px)').matches) ? 1e9 : 88.5;
+        el.style.transition = 'none';
+        el.setAttribute('data-st', toBase ? 'base' : 'full');
+        el.textContent = text;
+        var m = /([\d.]+)px/.exec(pmNameFs(text)), fs = m ? parseFloat(m[1]) : 0;
+        nmSetSize(el, fs);
+        var cur = fs || parseFloat(getComputedStyle(el).fontSize) || 14, guard = 0;
+        while (el.scrollWidth > limit && cur > 9 && guard++ < 40) { cur -= 0.25; nmSetSize(el, cur); }
+        var fin = parseFloat(getComputedStyle(el).fontSize) || 14;
+        if (fin > prev + 0.1) {   // 글씨가 커질 때는 부드럽게 커지게 (작아질 때는 넘침 방지로 바로)
+            nmSetSize(el, prev); void el.offsetWidth;
+            el.style.transition = 'font-size .22s ease';
+            nmSetSize(el, fin);
+            setTimeout(function () { el.style.transition = ''; }, 300);
+        } else { void el.offsetWidth; el.style.transition = ''; }
+    }, true);
+    window.__goFitNames = function (root) {   // 포고 정보 박스: 폰 폭(699px 이하)에서 이름이 88px 칸을 넘으면 글자 크기를 더 줄여 맞춘다
+        try {
+            if (!window.matchMedia('(max-width:699px)').matches) return;
+            var els = (root || document).querySelectorAll('.go-pk-card:not(.mine-card) .go-nm-fit');
+            for (var i = 0; i < els.length; i++) {
+                var el = els[i], fs = parseFloat(getComputedStyle(el).fontSize) || 14, guard = 0;
+                while (el.scrollWidth > 88.5 && fs > 9 && guard++ < 40) { fs -= 0.25; el.style.setProperty('--nfs', fs + 'px'); }
+            }
+        } catch (er) {}
+    };
     function pmHeaderBox(e, sub) {
         var rk = rankMapOf(), id = e.id || 0, slug = e.slug || '';
         var r = (slug && rk[slug]) || ((id && id <= 1025) ? rk['#' + id] : null), types = [];
@@ -20151,6 +20228,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         var img = ccSprite({ slug: slug || ('dex' + e.dex), id: id || __fid || e.dex, dbId: dbId });
         var typeHtml = types.map(function (t) { return '<span class="type-badge whitespace-nowrap rounded ' + (TYPE_COLORS[t] || 'bg-gray-600') + '" style="font-size:12.63px">' + getKoreanTypeName(t) + '</span>'; }).join('');
         var sl2 = pmSlugOf(e);
+        var pmBase = window.__nmBase ? window.__nmBase(e.dex, e.name) : '';
         var btn = sl2 ? '<button type="button" onclick="ccSkillToCalcSlug(\'' + sl2 + '\',' + (+e.dex || 0) + ',\'' + encodeURIComponent(e.name) + '\')" style="margin-left:7px" class="flex-1 min-w-0 flex items-center justify-center overflow-hidden rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow whitespace-nowrap px-1">⚔️ 대전하기</button>' : '<div class="flex-1"></div>';
         pmFillStats(e, sl2);
         return '<div class="bg-poke-inner border border-gray-800 rounded-xl p-4">'
@@ -20159,7 +20237,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             +   '<div class="pm-hdr-stats flex-1 min-w-0 text-xs text-gray-400" data-slug="' + sl2 + '" style="margin-left:7px;height:88px;display:grid;grid-template-rows:repeat(3,1fr);grid-template-columns:max-content max-content minmax(0,1fr);grid-auto-flow:column;column-gap:22px;justify-content:start;align-items:center">' + pmStatsCellsHtml(sl2) + '</div>'
             + '</div>'
             + '<div class="flex items-stretch gap-3 mt-2">'
-            +   '<div class="flex-shrink-0" style="min-width:88px"><div class="font-bold text-white text-sm whitespace-nowrap" style="line-height:1.1">' + ccEsc(e.name) + '</div>'
+            +   '<div class="flex-shrink-0" style="flex:0 0 88px;width:88px;min-width:88px;max-width:88px"><div class="pm-name-fit font-bold text-white text-sm whitespace-nowrap' + (pmBase ? ' nm-tg' : '') + '"' + (pmBase ? ' data-full="' + ccEsc(e.name) + '" data-base="' + ccEsc(pmBase) + '"' : '') + ' style="line-height:15.4px;height:15.4px' + pmNameFs(e.name) + '">' + ccEsc(e.name) + '</div>'
             +     (typeHtml ? '<div class="flex flex-row flex-nowrap mt-1" style="gap:4px;width:88px">' + typeHtml + '</div>' : '') + '</div>'
             +   btn
             + '</div></div>';
@@ -20272,7 +20350,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         var arr = pmAbilitiesOf(e);
         var abSec = '<div class="text-xs text-gray-400 mb-2">🧬 이 포켓몬이 가질 수 있는 특성이에요.<div class="mt-1">(<span class="text-yellow-400 star-legacy">◆</span> 숨겨진 특성)</div></div>'
             + (arr.length ? '<div class="text-xs text-gray-400 mb-2 mt-4"><span class="text-cyan-400 font-bold">특성</span> ' + arr.length + '개</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5">' + arr.map(pmAbBox).join('') + '</div>' : '<div class="text-gray-500 text-center py-4 text-xs mb-3">특성 정보가 없습니다.</div>');
-        info.innerHTML = pmHeaderBox(e, '특성 ' + arr.length + '개 · 배우는 기술 불러오는 중…');
+        info.innerHTML = pmHeaderBox(e, '특성 ' + arr.length + '개 · 배우는 기술 불러오는 중…'); pmFitNames(info);
         box.innerHTML = (kw ? '' : abSec) + '<div id="pmMvSec"><div class="text-gray-500 text-center py-10 text-xs">배우는 기술을 불러오는 중…</div></div>';
         arr.forEach(function (x) { if (!(abIdx[x.sl][1] || AB_DESC_FIX[x.sl])) abLazyDesc(x.sl); });
         if (window.mvTilePaint) window.mvTilePaint(box);
@@ -20282,7 +20360,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             var sec = box.querySelector('#pmMvSec'); if (!sec) return;
             if (ml === 'err') { sec.innerHTML = '<div class="text-gray-500 text-center py-10 text-xs">기술 목록을 불러오지 못했어요 (인터넷 연결을 확인해 주세요)</div>'; return; }
             var list = pmMoveListOf(ml.concat(evtMovesOf(e)));   // 특전기(배포 기술)도 목록에 포함
-            info.innerHTML = pmHeaderBox(e, '특성 ' + arr.length + '개 · 배우는 기술 ' + list.length + '개');
+            info.innerHTML = pmHeaderBox(e, '특성 ' + arr.length + '개 · 배우는 기술 ' + list.length + '개'); pmFitNames(info);
             var __drawPm = function () {
             sec.innerHTML = list.length
                 ? '<div class="text-xs text-gray-400 mb-3">⚔️ ' + (kw ? '<b class="text-white">' + ccEsc(e.name) + '</b>의 <b class="text-white">' + pmKwT(kw) + '</b> 기술이에요.' : '이 포켓몬이 배우는 기술이에요.') + '<div class="mt-1">(<span class="text-yellow-400 star-legacy">★</span> 전용기 · <span class="text-yellow-400 star-legacy">♥</span> 유전기 · <span class="text-cyan-400 sig-only">♥</span> 특전기)</div></div>' + window.__mvSortBar('__ccMvSortSet') + '<div class="text-xs text-gray-400 mb-2 mt-4"><span class="text-cyan-400 font-bold">' + (kw ? pmKwT(kw) + ' 기술' : '배우는 기술') + '</span> <span id="pmKwN">' + list.length + '</span>개</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + ccMvSorted(list).map(pmMvBox).join('') + '</div>'
