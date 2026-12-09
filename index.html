@@ -10477,7 +10477,14 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         const GO_PK_KW_RE = new RegExp('^(.+?)\\s*(' + GO_PK_KW_WORD + '(?:\\s*[&＆,，]?\\s*' + GO_PK_KW_WORD + ')?)$', 'i');
         function goPokeKwParse(raw) {   // { name, kw } 또는 null
             const s = String(raw || '').trim(); if (!s || s.length > 40) return null;
-            const m = GO_PK_KW_RE.exec(s); if (!m) return null;
+            const m = GO_PK_KW_RE.exec(s);
+            if (!m) {   // 전용기·레거시가 아닌 다른 기술 묶음 검색어: "피카츄 물 기술" · "리자몽 1초 평타" · "뮤츠 차징기술"
+                for (let i = s.lastIndexOf(' '); i > 0; i = s.lastIndexOf(' ', i - 1)) {
+                    const nm = s.slice(0, i).trim(), rest = s.slice(i + 1).trim();
+                    if (nm && goQMatch(rest) && goPokeGroups(nm.toLowerCase()).items.length) return { name: nm, kw: 'q:' + rest };
+                }
+                return null;
+            }
             const name = m[1].trim(); if (!name || new RegExp('^' + GO_PK_KW_WORD + '$', 'i').test(name)) return null;
             const kinds = []; String(m[2]).toLowerCase().replace(new RegExp(GO_PK_KW_WORD, 'g'), w => { const k = /^(레거시|legacy|elite)/.test(w) ? 'legacy' : 'sig'; if (kinds.indexOf(k) < 0) kinds.push(k); return w; });
             if (!kinds.length) return null;
@@ -10495,9 +10502,9 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
               if (__pk) {
                 const __pg = goPokeGroups(__pk.name.toLowerCase());
                 if (__pg.items.length) {
-                    const __tt = { sig: '전용기', legacy: '레거시', both: '레거시 전용기', any: '전용기·레거시' }[__pk.kw];
-                    const __mk = it => { const dd = POKEMON_DB[it.id]; return (it.moves || []).filter(m => { const k = moveKind(dd, m.id); return __pk.kw === 'both' ? k === 'both' : __pk.kw === 'sig' ? (k === 'sig' || k === 'both') : __pk.kw === 'legacy' ? (k === 'legacy' || k === 'both') : !!k; }).length; };
-                    dropdown.innerHTML = '<div class="px-3 py-1 text-[10px] font-bold text-gray-400 bg-gray-900 border-b border-gray-800">🐲 포켓몬 · ' + __tt + ' 기술</div>' + __pg.items.map(it => `
+                    const __tt = goKwTitleOf(__pk.kw);
+                    const __mk = it => { const tf = goKwTestOf(__pk.kw, POKEMON_DB[it.id]); return tf ? (it.moves || []).filter(tf).length : 0; };
+                    dropdown.innerHTML = '<div class="px-3 py-1 text-[10px] font-bold text-gray-400 bg-gray-900 border-b border-gray-800">🐲 포켓몬 · ' + __tt.replace(/\s*(기술|스킬|무브)들?$/, '') + ' 기술</div>' + __pg.items.map(it => `
                 <div onclick="goPokeOpen('${String(it.id).replace(/'/g, "\\'")}','${__pk.kw}')" class="px-3 py-2 text-xs border-b border-gray-800 text-white cursor-pointer hover:bg-cyan-600/30 flex justify-between items-center gap-2"><span class="flex items-center gap-2 min-w-0">${goPokeThumb(it.id)}<span class="font-bold">${it.name} ${__tt}</span></span><span class="text-[10px] text-cyan-300 whitespace-nowrap">${__mk(it)}개 · 엔터</span></div>`).join('');
                     dropdown.classList.remove('hidden');
                     goEnterId = __pg.items[0].id; goEnterKw = __pk.kw;
@@ -10656,12 +10663,33 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     </div>
                 </div>`;
         }
+        // "포켓몬 + 기술 묶음 검색어"(물 기술 · 1초 평타 · 35 에너지 · 평타 · 차징기술) 판정기 — 못 알아들으면 null
+        function goQMatch(rest) {
+            const t = String(rest || '').trim(); if (!t || t.length > 30) return null;
+            const fc = /^(평타|펑타|차징|차지|fast|charged?)\s*(기술|스킬|무브|move|skill)?$/i.exec(t);
+            if (fc) { const fast = /^(평타|펑타|fast)/i.test(fc[1]); return { test: m => !!m.isFast === fast }; }
+            const tm = window.__tmvParse && window.__tmvParse(t);
+            if (tm) return { test: m => tm.groups.some(g => g.every(ty => String(m.type || '').toLowerCase() === ty)) };
+            const sq = window.__goStatParse && window.__goStatParse(t);
+            if (sq && window.__goStatCount && window.__goStatCount(sq) > 0) {
+                const ok = (m, p) => !!m.isFast === (p.kind === 'fast') && (p.sec == null || Math.abs((Number(m.turns) || 0) * 0.5 - p.sec) <= 1e-6) && (p.en == null || Number(m.energy) === p.en);
+                return { test: m => sq.mode === 'and' ? sq.parts.every(p => ok(m, p)) : sq.parts.some(p => ok(m, p)) };
+            }
+            return null;
+        }
+        window.__goQMatch = goQMatch;
+        function goKwTitleOf(kw) { return kw === 'both' ? '레거시 전용기' : kw === 'sig' ? '전용기' : kw === 'legacy' ? '레거시' : kw === 'any' ? '전용기·레거시' : (/^q:./.test(kw || '') ? String(kw).slice(2) : ''); }
+        function goKwTestOf(kw, d) {   // 기술 → 맞는지
+            if (/^q:./.test(kw || '')) { const q = goQMatch(String(kw).slice(2)); return q ? q.test : null; }
+            if (!goKwTitleOf(kw)) return null;
+            return m => { const k = moveKind(d, m.id); return kw === 'both' ? k === 'both' : kw === 'sig' ? (k === 'sig' || k === 'both') : kw === 'legacy' ? (k === 'legacy' || k === 'both') : !!k; };
+        }
         function goPokeOpen(id, kw) {   // kw: 'sig'(전용기) · 'legacy'(레거시) · 'both'(레거시 전용기) · 'any'(전용기 또는 레거시) — 있으면 그 포켓몬의 해당 기술만 보여준다
             releaseSearchFocus('skillSearchInput', 'skillSearchDropdown');
             document.getElementById('skillSearchDropdown').classList.add('hidden');
             const d = POKEMON_DB[id]; if (!d) return;
             const name = koPokemonName(id, d.dex) || d.displayName || id;
-            const __kwTitle = kw === 'both' ? '레거시 전용기' : kw === 'sig' ? '전용기' : kw === 'legacy' ? '레거시' : kw === 'any' ? '전용기·레거시' : '';
+            const __kwTitle = goKwTitleOf(kw), __kwShort = __kwTitle.replace(/\s*(기술|스킬|무브)들?$/, '') || __kwTitle;
             if (!__kwTitle) kw = null;
             document.getElementById('skillSearchInput').value = name + (kw ? ' ' + (kw === 'any' ? '전용기,레거시' : __kwTitle) : ''); updateSkillClearBtn();   // 검색창 글자도 다시 쳐서 같은 결과가 나오는 모양으로
             currentSkillId = null; currentSkillIds = null; currentSkillGroups = null;
@@ -10679,8 +10707,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             [...(d.charge || []), ...(d.extra || [])].forEach(k => { if (MOVES_DATA[k] && !seen[k]) { seen[k] = 1; chg.push(MOVES_DATA[k]); } });
             const cmp = (x, y) => x.name.localeCompare(y.name, 'ko');
             fast.sort(cmp); chg.sort(cmp);
-            const __kwM = kw ? (m => { const k = moveKind(d, m.id); return kw === 'both' ? k === 'both' : kw === 'sig' ? (k === 'sig' || k === 'both') : kw === 'legacy' ? (k === 'legacy' || k === 'both') : !!k; }) : null;
-            const __kwTxt = kw ? (n => '<b class="text-white">' + name + '</b>의 <b class="text-white">' + __kwTitle + '</b> 기술 <b class="text-cyan-400">' + n + '</b>개예요.') : null;
+            const __kwM = kw ? goKwTestOf(kw, d) : null;
+            const __kwTxt = kw ? (n => '<b class="text-white">' + name + '</b>의 <b class="text-white">' + __kwShort + '</b> 기술 <b class="text-cyan-400">' + n + '</b>개예요.') : null;
             const __fast = __kwM ? fast.filter(__kwM) : fast, __chg = __kwM ? chg.filter(__kwM) : chg;
             let __maxCp = '-';   // 최대 CP = 레벨 50 · 개체값 15/15/15
             try { __maxCp = computeCP(d.baseAtk, d.baseDef, d.baseHp, 15, 15, 15, getCPM(50)).toLocaleString('en-US'); } catch (e) {}
@@ -10718,7 +10746,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             window.__mvPlusSp = id;   // 위력순 정렬이 이 포켓몬의 최고 메가 레벨 위력으로 비교하도록
             resultsBox.innerHTML = (fast.length || chg.length)
                 ? `<div class="text-xs text-gray-400 mb-1">${__kwTxt ? __kwTxt(fast.length + chg.length) : '이 포켓몬이 배우는 기술이에요.'}<div class="mt-1">(<span class="text-yellow-400 star-legacy">★</span> 전용기 · <span class="text-cyan-400 sig-only">★</span> 레거시 표시 · <span class="sig-diamond">★</span> 레거시 전용기)</div></div>` + window.__mvSortBar() + sec('평타 기술', window.__mvSortArr(fast)) + sec('차징 기술', window.__mvSortArr(chg))
-                : '<div class="text-gray-500 text-center py-10 text-xs">' + (__kwM ? name + '에게는 ' + __kwTitle + ' 기술이 없어요.' : '배우는 기술 정보가 없습니다.') + '</div>';
+                : '<div class="text-gray-500 text-center py-10 text-xs">' + (__kwM ? name + '에게는 ' + __kwShort + ' 기술이 없어요.' : '배우는 기술 정보가 없습니다.') + '</div>';
             window.__mvPlusSp = null;
             if (window.mvTilePaint) window.mvTilePaint(resultsBox);
             if (window.mvTileApply) window.mvTileApply();
@@ -20223,14 +20251,16 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         if (clr) { clr.classList.add('hidden'); clr.classList.remove('flex'); }
     };
     var PM_KW_TITLE = { sig: '전용기', egg: '유전기', evt: '특전기' };
+    function pmKwFull(kw) { return PM_KW_TITLE[kw] || String(kw).slice(2); }
+    function pmKwT(kw) { return pmKwFull(kw).replace(/\s*(기술|스킬|무브)들?$/, '') || pmKwFull(kw); }   // 화면 문구용(뒤에 ' 기술'을 따로 붙이므로 '기술'은 뺌)
     window.ccPmOpen = function (kind, ri, kw) {   // kind 와 상관없이 기술 + 특성을 한 화면에 같이 보여준다 (kw: 'sig'·'egg'·'evt' 이면 그 포켓몬의 해당 기술만)
-        if (!PM_KW_TITLE[kw]) kw = null;
+        if (!PM_KW_TITLE[kw] && !/^q:./.test(kw || '')) kw = null;
         var e = pmReg[ri]; if (!e) return;
         if (!abIdx) { abLoad().then(function () { window.ccPmOpen(kind, ri, kw); }, function () {}); return; }
         var inId = 'ccMvSearchInput', ddId = 'ccMvDropdown';
         if (typeof releaseSearchFocus === 'function') releaseSearchFocus(inId, ddId);
         var dd = $id(ddId); if (dd) dd.classList.add('hidden');
-        var inp = $id(inId); if (inp) inp.value = e.name + (kw ? ' ' + PM_KW_TITLE[kw] : '');
+        var inp = $id(inId); if (inp) inp.value = e.name + (kw ? ' ' + pmKwFull(kw) : '');
         var clr = $id('ccMvClearBtn'); if (clr) { clr.classList.remove('hidden'); clr.classList.add('flex'); }
         var box = $id('ccMvResultsBox'), info = $id('ccMvInfoBox');
         if (!box || !info) return;
@@ -20255,8 +20285,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             info.innerHTML = pmHeaderBox(e, '특성 ' + arr.length + '개 · 배우는 기술 ' + list.length + '개');
             var __drawPm = function () {
             sec.innerHTML = list.length
-                ? '<div class="text-xs text-gray-400 mb-3">⚔️ ' + (kw ? '<b class="text-white">' + ccEsc(e.name) + '</b>의 <b class="text-white">' + PM_KW_TITLE[kw] + '</b> 기술이에요.' : '이 포켓몬이 배우는 기술이에요.') + '<div class="mt-1">(<span class="text-yellow-400 star-legacy">★</span> 전용기 · <span class="text-yellow-400 star-legacy">♥</span> 유전기 · <span class="text-cyan-400 sig-only">♥</span> 특전기)</div></div>' + window.__mvSortBar('__ccMvSortSet') + '<div class="text-xs text-gray-400 mb-2 mt-4"><span class="text-cyan-400 font-bold">' + (kw ? PM_KW_TITLE[kw] + ' 기술' : '배우는 기술') + '</span> <span id="pmKwN">' + list.length + '</span>개</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + ccMvSorted(list).map(pmMvBox).join('') + '</div>'
-                : '<div class="text-gray-500 text-center py-10 text-xs">' + (kw ? ccEsc(e.name) + '에게는 ' + PM_KW_TITLE[kw] + ' 기술이 없어요.' : '배우는 기술 정보가 없습니다.') + '</div>';
+                ? '<div class="text-xs text-gray-400 mb-3">⚔️ ' + (kw ? '<b class="text-white">' + ccEsc(e.name) + '</b>의 <b class="text-white">' + pmKwT(kw) + '</b> 기술이에요.' : '이 포켓몬이 배우는 기술이에요.') + '<div class="mt-1">(<span class="text-yellow-400 star-legacy">★</span> 전용기 · <span class="text-yellow-400 star-legacy">♥</span> 유전기 · <span class="text-cyan-400 sig-only">♥</span> 특전기)</div></div>' + window.__mvSortBar('__ccMvSortSet') + '<div class="text-xs text-gray-400 mb-2 mt-4"><span class="text-cyan-400 font-bold">' + (kw ? pmKwT(kw) + ' 기술' : '배우는 기술') + '</span> <span id="pmKwN">' + list.length + '</span>개</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + ccMvSorted(list).map(pmMvBox).join('') + '</div>'
+                : '<div class="text-gray-500 text-center py-10 text-xs">' + (kw ? ccEsc(e.name) + '에게는 ' + pmKwT(kw) + ' 기술이 없어요.' : '배우는 기술 정보가 없습니다.') + '</div>';
             pmObserve(box);
             if (kw && list.length) { pmKwFinish(e, kw, list, sec, box, token); return; }
             pmEggMark(e, box, token);
@@ -20492,18 +20522,19 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         grid.style.display = 'none';
         var ld = document.createElement('div'); ld.className = 'text-gray-500 text-center py-8 text-xs'; ld.textContent = '불러오는 중…';
         grid.parentNode.insertBefore(ld, grid);
-        var job = kw === 'egg' ? pmEggMark(e, box, token) : kw === 'sig' ? pmSigMark(e, list, box, token) : (pmEvtMark(e, box), Promise.resolve(true));
+        var qset = null;
+        var job = /^q:/.test(kw) ? window.__ccKwSetOf(kw.slice(2)).then(function (st) { qset = st; return !!st; }) : kw === 'egg' ? pmEggMark(e, box, token) : kw === 'sig' ? pmSigMark(e, list, box, token) : (pmEvtMark(e, box), Promise.resolve(true));
         job.then(function (ok) {
             if (token !== pmToken) return;
             if (ld.parentNode) ld.parentNode.removeChild(ld);
-            if (!ok) { grid.parentNode.insertBefore(Object.assign(document.createElement('div'), { className: 'text-gray-500 text-center py-8 text-xs', textContent: PM_KW_TITLE[kw] + ' 정보를 불러오지 못했어요 (인터넷 연결을 확인해 주세요)' }), grid); if (nEl) nEl.textContent = '0'; return; }
+            if (!ok) { grid.parentNode.insertBefore(Object.assign(document.createElement('div'), { className: 'text-gray-500 text-center py-8 text-xs', textContent: pmKwT(kw) + ' 정보를 불러오지 못했어요 (인터넷 연결을 확인해 주세요)' }), grid); if (nEl) nEl.textContent = '0'; return; }
             var cls = kw === 'egg' ? '.pm-egg' : kw === 'evt' ? '.pm-evt' : '.pm-sig', keep = [];
             Array.prototype.slice.call(grid.querySelectorAll('[data-pmmv]')).forEach(function (el) {
-                if (el.querySelector(cls)) keep.push(el.getAttribute('data-pmmv')); else el.parentNode.removeChild(el);
+                if (qset ? qset[el.getAttribute('data-pmmv')] : el.querySelector(cls)) keep.push(el.getAttribute('data-pmmv')); else el.parentNode.removeChild(el);
             });
             grid.style.display = '';
             if (nEl) nEl.textContent = keep.length;
-            if (!keep.length) grid.parentNode.insertBefore(Object.assign(document.createElement('div'), { className: 'text-gray-500 text-center py-8 text-xs', textContent: e.name + '에게는 ' + PM_KW_TITLE[kw] + ' 기술이 없어요.' }), grid);
+            if (!keep.length) grid.parentNode.insertBefore(Object.assign(document.createElement('div'), { className: 'text-gray-500 text-center py-8 text-xs', textContent: e.name + '에게는 ' + pmKwT(kw) + ' 기술이 없어요.' }), grid);
             pmTypesLoad(keep, box, token);
             if (window.mvTileApply) window.mvTileApply();
         });
@@ -21095,6 +21126,35 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         }
         return null;
     }
+    // "포켓몬 + 기술 묶음 검색어"용: 묶음 검색어(물 기술 · 선공기 · 파동류 · 날씨 …)에 해당하는 기술 slug 모음 {slug:1} (못 만들면 null)
+    window.__ccKwResolvable = function (rest) {
+        try {
+            var t = String(rest || '').trim(); if (!t || t.length > 30 || !mvIdx) return false;
+            if (window.__tmvParse && window.__tmvParse(t)) return true;
+            var b = ccBundleOf(t); return !!(b && b.kind === 'mv');
+        } catch (e) { return false; }
+    };
+    window.__ccKwSetOf = function (rest) {
+        function toSet(keys) { var m = {}; keys.forEach(function (k) { m[k] = 1; }); return m; }
+        return mvLoad().then(function () {
+            var q = window.__tmvParse && window.__tmvParse(rest);
+            if (q) {
+                var seen = {}, tys = [];
+                q.groups.forEach(function (g) { g.forEach(function (ty) { if (!seen[ty]) { seen[ty] = 1; tys.push(ty); } }); });
+                return Promise.all(tys.map(ccTypeMoves)).then(function (res) {
+                    var byType = {}; tys.forEach(function (ty, i) { var m = {}; res[i].forEach(function (sl) { m[sl] = 1; }); byType[ty] = m; });
+                    var dual = window.MV_DUAL_TYPES || {};
+                    return toSet(Object.keys(mvIdx).filter(function (sl) {
+                        var dt = dual[sl] ? dual[sl].map(function (x) { return String(x).toLowerCase(); }) : null;
+                        return q.groups.some(function (g) { return g.every(function (ty) { return dt ? dt.indexOf(ty) >= 0 : !!(byType[ty] && byType[ty][sl]); }); });
+                    }));
+                });
+            }
+            var b = ccBundleOf(rest); if (!b || b.kind !== 'mv') return null;
+            if (b.load) return b.load().then(toSet);
+            return toSet(b.keys || []);
+        }).catch(function () { return null; });
+    };
     window.__ccBundleRun = function (enc) {
         var val = decodeURIComponent(enc || ''), b = ccBundleOf(val); if (!b) return;
         var inp = andSrcInput(); if (!inp) return;
@@ -29372,6 +29432,7 @@ html.cc-port #ccFieldBox.cc-open > .m-detail { display: block !important; margin
         if (!ok || !groups.length) return null;
         return { groups: groups, shown: shown.join(',') };
     }
+    window.__tmvParse = tmvParse;
     function runTmv(kind, val) {
         var q = tmvParse(val); if (!q) return;
         if (kind === 'go') { if (window.__goTmvRun) window.__goTmvRun(q.groups, q.shown); }
@@ -30565,13 +30626,19 @@ function ccResolveMon(name, DEX, known) {
     var all = []; Object.keys(WORDS).forEach(function (k) { WORDS[k].forEach(function (w) { all.push([w, k]); }); });
     all.sort(function (a, b) { return b[0].length - a[0].length; });
     function parse(raw) {   // { name, kw } 또는 null
-        var s = String(raw || '').trim(); if (!s || s.length > 40 || /[&＆,，]/.test(s)) return null;
-        for (var i = 0; i < all.length; i++) {
+        var s = String(raw || '').trim(); if (!s || s.length > 40) return null;
+        for (var i = 0; !/[&＆,，]/.test(s) && i < all.length; i++) {
             var w = all[i][0];
             if (s.length > w.length && s.slice(-w.length) === w) {
                 var name = s.slice(0, -w.length).trim();
                 if (name) return { name: name, kw: all[i][1] };
             }
+        }
+        // 그 밖의 기술 묶음 검색어(물 기술 · 선공기 · 파동류 · 날씨 …): "피카츄 물 기술" → 그 포켓몬이 배우는 것만
+        if (!window.__ccKwResolvable) return null;
+        for (var j = s.lastIndexOf(' '); j > 0; j = s.lastIndexOf(' ', j - 1)) {
+            var nm = s.slice(0, j).trim(), rest = s.slice(j + 1).trim();
+            if (nm && rest && window.__ccKwResolvable(rest) && window.__ccPmKwList && window.__ccPmKwList(nm).length) return { name: nm, kw: 'q:' + rest, title: rest };
         }
         return null;
     }
@@ -30589,10 +30656,10 @@ function ccResolveMon(name, DEX, known) {
             if (!inp || !dd) return;
             var q = parse(inp.value); if (!q || !window.__ccPmKwList) return;
             var list = window.__ccPmKwList(q.name); if (!list.length) return;
-            var t = TITLE[q.kw];
-            dd.innerHTML = '<div class="px-3 py-1 text-[10px] font-bold text-gray-400 bg-gray-900 border-b border-gray-800">🐲 포켓몬 · ' + t + ' 기술</div>' + list.map(function (x) {
+            var t = q.title || TITLE[q.kw], tShort = t.replace(/\s*(기술|스킬|무브)들?$/, '') || t;
+            dd.innerHTML = '<div class="px-3 py-1 text-[10px] font-bold text-gray-400 bg-gray-900 border-b border-gray-800">🐲 포켓몬 · ' + tShort + ' 기술</div>' + list.map(function (x) {
                 var n = window.__ccPmKwCount(x.e, q.kw);
-                return '<div data-pmkw="1" onclick="__ccPmKwOpen(' + x.ri + ',\'' + q.kw + '\')" class="px-3 py-2 text-xs border-b border-gray-800 text-white cursor-pointer hover:bg-cyan-600/30 flex justify-between items-center gap-2"><span class="flex items-center gap-2 min-w-0">' + x.thumb + '<span class="font-bold">' + esc(x.name) + ' <span class="' + COLOR[q.kw] + '">' + MARK[q.kw] + '</span> ' + t + '</span></span><span class="text-[10px] text-cyan-300 whitespace-nowrap">' + (n >= 0 ? n + '개 · ' : '') + '엔터</span></div>';
+                return '<div data-pmkw="1" onclick="__ccPmKwOpen(' + x.ri + ',\'' + q.kw + '\')" class="px-3 py-2 text-xs border-b border-gray-800 text-white cursor-pointer hover:bg-cyan-600/30 flex justify-between items-center gap-2"><span class="flex items-center gap-2 min-w-0">' + x.thumb + '<span class="font-bold">' + esc(x.name) + ' <span class="' + (COLOR[q.kw] || '') + '">' + (MARK[q.kw] || '⚔️') + '</span> ' + t + '</span></span><span class="text-[10px] text-cyan-300 whitespace-nowrap">' + (n >= 0 ? n + '개 · ' : '') + '엔터</span></div>';
             }).join('');
             dd.removeAttribute('data-loading'); dd.classList.remove('hidden');
             enterRi = list[0].ri; enterKw = q.kw;
