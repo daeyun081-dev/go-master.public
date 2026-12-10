@@ -29079,7 +29079,7 @@ function formsCollect() {
         cvSnap();
     }
 
-    window.__mp = { getList: function () { return list; }, megaRep: function (r) { var mc = megaCoverOf(r); return mc && effCover(r) <= -10 ? megaView(r, mc.id) : null; }, ranchDoc: function () { return user && db ? db.collection('users').doc(user.uid).collection('ranch').doc('friends') : null; }, levelCapSync: levelCapSync, lvClamp: lvClamp, megaToggle: megaToggle, megaSwitch: megaSwitch, toggleMore: toggleMore, moreSync: moreSync, sizeSync: sizeSync, shadowSync: shadowSync, dmaxSync: dmaxSync, formToolToggle: formToolToggle, formToolLockHint: formToolLockHint, mvSync: mvSync, calc: calc, clampIv: clampIv, logout: logout, openTab: openTab, filter: filter, updSprite: updSprite, save: save, edit: edit, del: del, render: render, cancelEdit: resetForm, battle: battle, pickMine: pickMine, useMine: useMine, decorateCalc: decorateCalc, addPhotos: addPhotos, rmPhoto: rmPhoto, openEditViewer: openEditViewer, openCover: openCover, altErr: altErr, d3ok: d3ok, toggleAdd: toggleAdd };
+    window.__mp = { getList: function () { return list; }, megaRep: function (r) { var mc = megaCoverOf(r); return mc && effCover(r) <= -10 ? megaView(r, mc.id) : null; }, ranchDoc: function () { return user && db ? db.collection('users').doc(user.uid).collection('ranch').doc('friends') : null; }, pokeCol: function () { return user && db ? db.collection('users').doc(user.uid).collection('pokemon') : null; }, levelCapSync: levelCapSync, lvClamp: lvClamp, megaToggle: megaToggle, megaSwitch: megaSwitch, toggleMore: toggleMore, moreSync: moreSync, sizeSync: sizeSync, shadowSync: shadowSync, dmaxSync: dmaxSync, formToolToggle: formToolToggle, formToolLockHint: formToolLockHint, mvSync: mvSync, calc: calc, clampIv: clampIv, logout: logout, openTab: openTab, filter: filter, updSprite: updSprite, save: save, edit: edit, del: del, render: render, cancelEdit: resetForm, battle: battle, pickMine: pickMine, useMine: useMine, decorateCalc: decorateCalc, addPhotos: addPhotos, rmPhoto: rmPhoto, openEditViewer: openEditViewer, openCover: openCover, altErr: altErr, d3ok: d3ok, toggleAdd: toggleAdd };
 
     // 드롭다운 선택 / 바깥 클릭 닫기
     document.addEventListener('click', function (e) {
@@ -32139,20 +32139,32 @@ function ccResolveMon(name, DEX, known) {
   }
   function saveLocal() { try { localStorage.setItem(fkey(), JSON.stringify(S.fr)); } catch (e) {} }
   function saveFriends() { saveLocal(); clearTimeout(S.ct); S.ct = setTimeout(pushCloud, 1500); }
-  function cloudFail() { S.cloud = null; toast('친밀도를 계정에 저장하지 못했어요. 이 기기에만 저장돼요. (Firestore 규칙에 users/{uid}/ranch 허용이 필요할 수 있어요)'); }
+  function cloudFail() { S.cloud = null; toast('친밀도를 계정에 저장하지 못했어요. 이 기기에만 저장돼요. (로그인 상태와 네트워크를 확인해 주세요)'); }
+  // 친밀도는 각 포켓몬 문서(users/{uid}/pokemon/{id})의 ranchBond 필드에 저장 → 기존 Firestore 규칙 그대로 동작
+  function sameBond(a, b) { a = a || {}; b = b || {}; return (a.f || 0) === (b.f || 0) && (a.pet || 0) === (b.pet || 0) && (a.feed || 0) === (b.feed || 0) && (a.bat || 0) === (b.bat || 0) && (a.day || '') === (b.day || ''); }
   function pushCloud() {
-    clearTimeout(S.ct); if (!S.cloud) return; var o = {};
-    S.list.forEach(function (r) { if (S.fr[r.id]) o[r.id] = S.fr[r.id]; });
-    try { S.cloud.set(o, { merge: true }).catch(cloudFail); } catch (e) { cloudFail(); }
+    clearTimeout(S.ct); if (!S.cloud) return;
+    var live = {}; try { (window.__mp.getList() || []).forEach(function (r) { live[r.id] = r; }); } catch (e) {}
+    var failed = false, fail = function () { if (!failed) { failed = true; cloudFail(); } };
+    (S.list || []).forEach(function (r) {
+      var cur = S.fr[r.id], lr = live[r.id];
+      if (!cur || !lr || sameBond(cur, lr.ranchBond)) return;   // 지워졌거나 이미 같은 값이면 건너뜀
+      try { S.cloud.doc(r.id).update({ ranchBond: { f: cur.f || 0, pet: cur.pet || 0, feed: cur.feed || 0, bat: cur.bat || 0, day: cur.day || '' } }).catch(fail); } catch (e) { fail(); }
+    });
   }
-  function pullCloud(cb) {   // 먼저 읽고 큰 값으로 합친 뒤에만 쓴다 (다른 기기 기록 보호). cb = 합친 직후(또는 클라우드가 없을 때 바로) 한 번 실행
-    S.cloud = null; var d = null, done = false, cbOnce = function () { if (done || !cb) return; done = true; try { cb(); } catch (e) {} }; try { d = window.__mp.ranchDoc(); } catch (e) {}
-    if (!d) { if (!cb) toast('구글 로그인을 하면 친밀도가 계정에 저장돼요. 지금은 이 기기에만 저장돼요.'); cbOnce(); return; }
-    d.get().then(function (snap) {
-      var c = (snap.exists && snap.data()) || {};
-      Object.keys(c).forEach(function (id) { var a = S.fr[id] || {}, b = c[id] || {}; S.fr[id] = { f: Math.max(a.f || 0, b.f || 0), pet: Math.max(a.pet || 0, b.pet || 0), feed: Math.max(a.feed || 0, b.feed || 0), bat: Math.max(a.bat || 0, b.bat || 0), day: (a.day || '') > (b.day || '') ? a.day : b.day }; });
-      S.cloud = d; saveLocal(); cbOnce(); pushCloud(); if (S.open && S.target) drawPrompt(S.target);
-    }).catch(function () { cloudFail(); cbOnce(); });
+  function pullCloud(cb) {   // 포켓몬 문서에 저장된 값과 기기 값을 큰 값으로 합친 뒤에만 쓴다. cb = 합친 직후(또는 클라우드가 없을 때 바로) 한 번 실행
+    S.cloud = null; var col = null, done = false, cbOnce = function () { if (done || !cb) return; done = true; try { cb(); } catch (e) {} }; try { col = window.__mp.pokeCol(); } catch (e) {}
+    if (!col) { if (!cb) toast('구글 로그인을 하면 친밀도가 계정에 저장돼요. 지금은 이 기기에만 저장돼요.'); cbOnce(); return; }
+    try {
+      var cur = window.__mp.getList() || []; if (cur.length) S.list = cur;
+      (S.list || []).forEach(function (r) {
+        var lr = null; cur.forEach(function (x) { if (x.id === r.id) lr = x; });
+        var b = (lr && lr.ranchBond) || (r && r.ranchBond); if (!b) return;
+        var a = S.fr[r.id] || {};
+        S.fr[r.id] = { f: Math.max(a.f || 0, b.f || 0), pet: Math.max(a.pet || 0, b.pet || 0), feed: Math.max(a.feed || 0, b.feed || 0), bat: Math.max(a.bat || 0, b.bat || 0), day: (a.day || '') > (b.day || '') ? a.day : b.day };
+      });
+      S.cloud = col; saveLocal(); cbOnce(); pushCloud(); if (S.open && S.target) drawPrompt(S.target);
+    } catch (e) { cloudFail(); cbOnce(); }
   }
   // ================= 함께 대전하면 친밀도 상승 =================
   // 1번 탭 배틀·실사 모드가 끝까지 진행되면 바깥(배틀 쪽)에서 RANCH.bond(내 포켓몬 id, 'w'|'l'|'d') 를 불러준다. 목장을 열지 않았어도 동작.
