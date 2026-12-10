@@ -31391,6 +31391,9 @@ function ccResolveMon(name, DEX, known) {
     + '.rt-body.rt-au img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)) drop-shadow(0 0 3px rgba(var(--ac),.8)) drop-shadow(0 0 11px rgba(var(--ac),.5))}'
     + '.rt-body.rt-gl img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)) drop-shadow(0 0 3px rgba(255,236,160,.8)) drop-shadow(0 0 11px rgba(255,200,64,.55))}'
     + '.rt-body.rt-au.rt-gl img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)) drop-shadow(0 0 3px rgba(var(--ac),.7)) drop-shadow(0 0 7px rgba(255,214,110,.55)) drop-shadow(0 0 14px rgba(var(--ac),.4))}'
+    + '.rt-body.rt-combo img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)) drop-shadow(0 0 1.2px rgba(255,250,225,.95)) drop-shadow(0 0 5px rgba(255,214,112,.7)) drop-shadow(0 0 10px rgba(var(--ac),.32))}'
+    + '.rt-combo .rt-halo:before{inset:-12% -18%;background:radial-gradient(ellipse at 50% 56%,rgba(var(--hc),.24) 0,rgba(var(--hc),.09) 40%,rgba(var(--hc),0) 66%)}'
+    + '.rt-combo .rt-aum{width:calc(var(--s)*.5);height:calc(var(--s)*.5);margin-left:calc(var(--s)/-4);background:radial-gradient(circle,#fff 0,rgba(var(--hc),.9) 32%,rgba(var(--hc),0) 72%)}'
     + '.rt-halo{position:absolute;bottom:0;left:50%;pointer-events:none;z-index:0}.rt-halo:before{content:"";position:absolute;inset:-22% -30%;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,rgba(var(--hc),.52) 0,rgba(var(--hc),.26) 36%,rgba(var(--hc),0) 68%);animation:rtGB 6s ease-in-out infinite}'
     + '.rt-aum{position:absolute;left:var(--x);bottom:6%;width:var(--s);height:var(--s);margin-left:calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle,rgba(var(--hc),.75) 0,rgba(var(--hc),.28) 45%,rgba(var(--hc),0) 72%);opacity:0;animation:rtAum var(--d) ease-out var(--l) infinite}'
     + '@keyframes rtGB{0%,100%{opacity:.65;transform:scale(.98)}50%{opacity:1;transform:scale(1.04)}}@keyframes rtAum{0%{opacity:0;transform:translateY(0) scale(.6)}18%{opacity:.85}100%{opacity:0;transform:translateY(calc(var(--rh,120px)*-1)) scale(1.35)}}.rt-gstars{position:absolute;bottom:0;left:50%;pointer-events:none;z-index:2}';
@@ -31542,6 +31545,7 @@ function ccResolveMon(name, DEX, known) {
     };
     if (kind) { f.body.classList.add('rt-au', 'rt-fxo'); f.body.style.setProperty('--ac', kind); mkHalo(kind, 6); }
     if (glit) { f.body.classList.add('rt-gl', 'rt-fxo'); mkHalo('255,206,84', 5); }
+    if (glit && kind) f.body.classList.add('rt-combo');   // 정화+반짝반짝: 뿌옇지 않게 선명한 윤곽 빛 + 작고 또렷한 빛알갱이
     if ((glit || shiny) && window.__rtMine && window.__rtMine.gold) {
       var gd = window.__rtMine.gold({ glit: 1, shiny: shiny });   // 6번 탭과 같은 반짝이 별 (이로치면 금빛 별 / 이로치 아니면 은은한 금빛 점)
       if (gd) { var g2 = document.createElement('div'); g2.className = 'rt-gstars rt-gsz' + (gd.plain ? ' mp-glit-plain' : ''); g2.innerHTML = gd.stars; f.body.appendChild(g2); f.body.classList.add('rt-fxo'); }
