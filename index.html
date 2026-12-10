@@ -32079,9 +32079,9 @@ function ccResolveMon(name, DEX, known) {
 })();
 </script>
 <script>
-/* ===================== 목장 (RANCH) v4 =====================
+/* ===================== 목장 (RANCH) v7 =====================
    6번 탭 → 🌿 목장: 2D 픽셀 지도(4x5 구역: 18개 서식지 + 광장). 포켓몬은 픽셀 그림(움직이는 gif 우선).
-   조작: 화면을 누르고 있는 쪽으로 이동 / WASD·방향키 */
+   조작: 조이스틱(터치한 자리에 생김) / WASD·방향키. 날씨: Open-Meteo, 낮밤: 일출·일몰 */
 (function () {
   'use strict';
   if (window.RANCH) return;
@@ -32139,27 +32139,98 @@ function ccResolveMon(name, DEX, known) {
   var hex = function (n) { return '#' + ('000000' + n.toString(16)).slice(-6); };
   var solidAt = function (x, y) { return x < 4 || y < 8 || x > W - 4 || y > H - 2 ? 1 : S.solid[(x / T | 0) + ',' + (y / T | 0)] || 0; };
 
+  function shade(c, f) { var n = parseInt(c.slice(1), 16), m = function (v) { return clamp(Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)), 0, 255); }; return 'rgb(' + m(n >> 16) + ',' + m(n >> 8 & 255) + ',' + m(n & 255) + ')'; }
+  function art(w, h, fn) {   // 입체 도트: 윗면 밝게, 오른쪽 어둡게
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d');
+    var P = {
+      r: function (col, x, y, ww, hh) { g.fillStyle = col; g.fillRect(x, y, ww, hh); },
+      box: function (col, x, y, ww, hh) { P.r(col, x, y, ww, hh); P.r(shade(col, 0.35), x, y - 4, ww, 4); P.r(shade(col, -0.35), x + ww - (ww / 4 | 0), y, ww / 4 | 0, hh); },
+      cone: function (col, cx, base, ww, hh, tip) { for (var i = 0; i < hh; i += 2) { var k = Math.max(1, Math.round((tip || 1) / 2 + (ww - (tip || 1)) / 2 * (1 - i / hh))); P.r(shade(col, 0.15), cx - k, base - i - 2, k, 2); P.r(shade(col, -0.25), cx, base - i - 2, k, 2); } },
+      ball: function (col, cx, cy, rad) { for (var y = -rad; y < rad; y++) { var k = Math.round(Math.sqrt(rad * rad - y * y)); P.r(col, cx - k, cy + y, k * 2, 1); P.r(shade(col, -0.3), cx + (k / 2 | 0), cy + y, Math.ceil(k / 2), 1); } P.r(shade(col, 0.45), cx - (rad / 2 | 0), cy - (rad / 2 | 0), rad / 2 | 0, 2); }
+    };
+    P.r('rgba(0,0,0,.25)', w * 0.12, h - 5, w * 0.82, 5); fn(P); return c.toDataURL();
+  }
+  function prop(k, a) {
+    return art(24, 36, function (P) {
+      if (k === 'tree') { P.box('#7a4a26', 10, 26, 5, 8); P.ball(a, 12, 20, 10); P.ball(a, 12, 11, 8); }
+      else if (k === 'deadtree') { P.box('#4a3a3a', 10, 14, 4, 20); P.r('#4a3a3a', 4, 16, 8, 3); P.r('#4a3a3a', 4, 10, 3, 7); P.r('#3a2c2c', 14, 20, 7, 3); P.r('#3a2c2c', 18, 14, 3, 7); }
+      else if (k === 'mush') { P.box('#f1e8d8', 9, 25, 6, 9); P.ball(a, 12, 24, 9); P.r('#fff', 7, 19, 3, 3); P.r('#fff', 14, 22, 2, 2); }
+      else if (k === 'crystal' || k === 'spike') { P.cone(a, 9, 34, 10, 28); P.cone(a, 17, 34, 8, 16); P.r('#fff', 7, 18, 2, 8); }
+      else if (k === 'tomb') { P.box('#8b8b9c', 6, 20, 12, 14); P.r('#555566', 11, 22, 2, 8); P.r('#555566', 8, 24, 8, 2); }
+      else if (k === 'pillar') { P.box('#c9ced8', 8, 10, 9, 22); P.box(a, 6, 10, 13, 3); P.box('#9ca3af', 6, 31, 13, 3); }
+      else if (k === 'pylon') { P.box('#6b7280', 10, 10, 5, 24); P.ball('#ffe033', 12, 8, 6); }
+      else if (k === 'mesa') { P.box(a, 3, 18, 19, 16); P.r(shade(a, -0.2), 3, 24, 19, 2); }
+      else if (k === 'cloud') { P.ball('#eef6ff', 8, 24, 6); P.ball('#ffffff', 15, 22, 8); }
+      else { P.ball('#8f8a80', 11, 27, 8); P.ball('#a8a399', 17, 30, 4); }
+    });
+  }
+  function landmark(t) {
+    return art(48, 60, function (P) {
+      var house = function (wall, roof) { P.box(wall, 8, 34, 32, 24); P.cone(roof, 24, 34, 44, 18, 8); P.r('#4a2c1a', 20, 44, 8, 14); P.r('#ffe58a', 11, 40, 6, 6); P.r('#ffe58a', 30, 40, 5, 6); };
+      switch (t) {
+        case 'normal': house('#d9534a', '#7a3328'); break;
+        case 'fire': P.cone('#5a3830', 24, 58, 48, 40, 14); P.r('#ff7a1f', 17, 16, 14, 5); P.r('#ffb347', 22, 20, 4, 18); P.ball('#8a8a8a', 28, 9, 6); break;
+        case 'water': P.box('#f4f4f4', 17, 18, 14, 40); P.r('#e2483d', 17, 26, 14, 7); P.r('#e2483d', 17, 42, 14, 7); P.box('#ffe58a', 18, 12, 12, 7); P.cone('#b8322a', 24, 9, 20, 8); break;
+        case 'electric': P.box('#6b7280', 14, 48, 20, 10); P.box('#9ca3af', 21, 18, 6, 30); P.r('#ffe033', 14, 34, 20, 3); P.r('#ffe033', 16, 26, 16, 3); P.ball('#ffe033', 24, 13, 10); break;
+        case 'grass': P.box('#7a4a26', 19, 36, 11, 22); P.ball('#2e7d32', 14, 30, 13); P.ball('#388e3c', 34, 30, 13); P.ball('#43a047', 24, 18, 16); break;
+        case 'ice': P.ball('#dff6ff', 24, 44, 18); P.r('#9fd8f0', 8, 44, 32, 1); P.r('#9fd8f0', 24, 28, 1, 16); P.box('#cdefff', 18, 48, 12, 10); P.r('#3a5a78', 20, 50, 8, 8); break;
+        case 'fighting': house('#e8d3a8', '#c22e28'); P.cone('#c22e28', 24, 18, 26, 10, 4); break;
+        case 'poison': P.ball('#3d3350', 24, 42, 16); P.box('#2a2338', 9, 30, 30, 4); P.r('#b04fd0', 11, 25, 26, 4); P.ball('#c86ae8', 18, 19, 5); P.ball('#c86ae8', 30, 12, 4); break;
+        case 'ground': P.cone('#d9a441', 24, 58, 48, 38); P.r('#6b4a1f', 20, 48, 8, 10); break;
+        case 'flying': P.cone('#e8dcc0', 24, 58, 28, 34, 14); P.r('#ffffff', 21, 2, 6, 40); P.r('#cfd8e8', 4, 19, 40, 6); P.ball('#7a4a26', 24, 22, 4); break;
+        case 'psychic': P.box('#6a4a8a', 10, 50, 28, 8); P.cone('#ff6fb0', 24, 50, 22, 46); P.r('#fff', 19, 24, 3, 18); break;
+        case 'bug': P.box('#7a4a26', 22, 4, 4, 14); P.ball('#e8a82a', 24, 32, 17); [24, 32, 40].forEach(function (y) { P.r('#a86a14', 9, y, 30, 2); }); P.ball('#3a2410', 24, 38, 4); P.box('#8a5a30', 21, 49, 6, 9); break;
+        case 'rock': P.box('#8a8478', 6, 22, 11, 36); P.box('#7d7466', 32, 22, 11, 36); P.box('#9a9488', 4, 14, 41, 10); break;
+        case 'ghost': house('#4a4062', '#241c38'); P.r('#9dff9a', 11, 40, 6, 6); P.r('#9dff9a', 30, 40, 5, 6); break;
+        case 'dragon': P.cone('#4a5a8a', 16, 58, 30, 52); P.cone('#5a6a9a', 36, 58, 24, 36); P.ball('#5affd0', 16, 7, 5); break;
+        case 'dark': P.box('#3a3844', 8, 24, 9, 34); P.box('#3a3844', 30, 36, 9, 22); P.box('#2a2830', 4, 52, 40, 6); P.ball('#e8e4c0', 34, 14, 8); break;
+        case 'steel': P.box('#8fa0b0', 5, 36, 38, 22); P.box('#64748b', 9, 14, 8, 22); P.box('#64748b', 21, 22, 8, 14); P.ball('#e5e7eb', 15, 7, 5); [10, 20, 30].forEach(function (x) { P.r('#ffe58a', x, 43, 6, 6); }); break;
+        default: P.box('#ffd1e8', 12, 32, 24, 26); P.box('#ffe3f2', 5, 26, 9, 32); P.box('#ffe3f2', 34, 26, 9, 32); P.cone('#ff6fb0', 9, 22, 14, 14); P.cone('#ff6fb0', 39, 22, 14, 14); P.cone('#b06fe0', 24, 28, 22, 20); P.r('#a8477a', 20, 46, 8, 12);
+      }
+    });
+  }
+  function put(src, x, y, z) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; S.world.appendChild(im); }
   function drawMap(cv) {
-    var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
     S.solid = {};
     for (var ty = 0; ty < ROWS * C; ty++) for (var tx = 0; tx < COLS * C; tx++) {
-      // 경계 3칸은 옆 서식지 색이 섞인다
       var jx = clamp(tx + Math.floor(r() * 5) - 2, 0, COLS * C - 1), jy = clamp(ty + Math.floor(r() * 5) - 2, 0, ROWS * C - 1);
-      var id = CELLS[(jy / C | 0) * COLS + (jx / C | 0)], x = tx * T, y = ty * T;
-      box(id < 0 ? ((tx + ty) % 2 ? '#c9c2b0' : '#bdb5a2') : hex(TH[ORDER[id]].g), x, y, T, T);
-      box('rgba(255,255,255,.18)', x + (r() * 14 | 0), y + (r() * 14 | 0), 2, 2); box('rgba(0,0,0,.14)', x + (r() * 14 | 0), y + (r() * 14 | 0), 2, 2);
-      var own = CELLS[(ty / C | 0) * COLS + (tx / C | 0)], lx = tx % C, ly = ty % C;
-      if (own < 0 || lx === 5 || lx === 6 || ly === 5 || ly === 6 || r() > 0.11) continue;   // 가운데 십자는 길
-      var th = TH[ORDER[own]], k = th.p[r() * th.p.length | 0], a = hex(th.a), key = tx + ',' + ty;
-      if (k === 'pool' || k === 'lava') { S.solid[key] = 2; box(a, x, y, T, T); box('rgba(255,255,255,.5)', x + 3, y + 4, 6, 2); box('rgba(255,255,255,.35)', x + 8, y + 11, 5, 2); continue; }
-      S.solid[key] = 1; box('rgba(0,0,0,.25)', x + 2, y + 13, 12, 3);
-      if (k === 'tree' || k === 'deadtree') { box('#5b3a22', x + 6, y + 9, 4, 6); if (k === 'tree') { box('#1f4d2b', x + 1, y + 3, 14, 8); box(a, x + 3, y, 10, 8); box('rgba(255,255,255,.3)', x + 4, y + 2, 3, 2); } else { box('#3b2f2f', x + 7, y + 1, 2, 9); box('#3b2f2f', x + 3, y + 4, 10, 2); } }
-      else if (k === 'mush') { box('#f1e8d8', x + 6, y + 8, 4, 7); box(a, x + 2, y + 4, 12, 5); box(a, x + 4, y + 2, 8, 2); box('#fff', x + 5, y + 4, 2, 2); }
-      else if (k === 'crystal' || k === 'spike') { box(a, x + 6, y + 1, 4, 14); box(a, x + 3, y + 7, 10, 8); box('#fff', x + 7, y + 3, 2, 6); }
-      else if (k === 'tomb' || k === 'pillar' || k === 'pylon') { box('#6b7280', x + 4, y + 2, 8, 13); box(k === 'pylon' ? '#ffe033' : '#9ca3af', x + 3, y + 1, 10, 4); }
-      else if (k === 'cloud') { S.solid[key] = 0; box('#fff', x + 1, y + 7, 14, 6); box('#fff', x + 4, y + 4, 8, 4); }
-      else { box('#6f6a62', x + 1, y + 6, 14, 9); box('#99948a', x + 3, y + 4, 9, 7); box('#bdb8ae', x + 4, y + 5, 3, 2); }
+      var id = CELLS[(jy / C | 0) * COLS + (jx / C | 0)], own = CELLS[(ty / C | 0) * COLS + (tx / C | 0)], x = tx * T, y = ty * T, lx = tx % C, ly = ty % C;
+      var road = lx === 5 || lx === 6 || ly === 5 || ly === 6;
+      if (own < 0) { box('#b9b19d', x, y, T, T); [0, 8].forEach(function (o) { box('#d8d1bd', x + (o ? 4 : 0), y + o, 7, 6); box('#d8d1bd', x + (o ? 12 : 8), y + o, 4, 6); }); continue; }
+      if (id < 0) id = own;
+      var th = TH[ORDER[id]], base = hex(th.g), u = x + (r() * 10 | 0) + 2, v = y + (r() * 10 | 0) + 2, q = r();
+      box(base, x, y, T, T); box(shade(base, 0.04), x, y, 8, 8); box(shade(base, 0.02), x + 8, y + 8, 8, 8);
+      if (road) { box('rgba(196,160,106,.85)', x, y, T, T); box('rgba(90,64,32,.35)', u, v, 3, 2); box('rgba(255,240,200,.45)', x + 16 - (u - x), v, 2, 2); if (ly === 5) box('rgba(70,45,20,.4)', x, y, T, 2); if (lx === 5) box('rgba(70,45,20,.4)', x, y, 2, T); continue; }
+      var t = ORDER[id];
+      if (t === 'fire') { if (q < 0.3) { box('#ff7a1f', u - 2, v, 6, 1); box('#ffb347', u + 3, v + 1, 1, 4); } }
+      else if (t === 'water' || t === 'ground') { box(shade(base, -0.15), u - 2, v, 6, 1); box(shade(base, -0.15), u + 3, v - 1, 3, 1); }
+      else if (t === 'ice' || t === 'flying' || t === 'psychic') { if (q < 0.4) { box('#fff', u, v - 2, 1, 5); box('#fff', u - 2, v, 5, 1); } }
+      else if (t === 'steel' || t === 'fighting') { box('rgba(0,0,0,.18)', x, y + 15, T, 1); box('rgba(0,0,0,.18)', x + (ty % 2 ? 4 : 11), y, 1, T); }
+      else { box(shade(base, -0.28), u, v, 1, 4); box(shade(base, -0.28), u - 2, v + 1, 1, 3); box(shade(base, -0.28), u + 2, v + 1, 1, 3); if (q < 0.12) { box(t === 'normal' || t === 'grass' ? '#ffe45c' : hex(th.a), u + 3, v - 3, 3, 3); box('#fff', u + 4, v - 2, 1, 1); } }
+      if ((lx >= 1 && lx <= 3 && ly >= 1 && ly <= 3) || r() > 0.11) continue;   // 대표 건물 자리는 비움
+      th = TH[ORDER[own]]; var k = th.p[r() * th.p.length | 0], a = hex(th.a), key = tx + ',' + ty;
+      if (k === 'pool' || k === 'lava') { S.solid[key] = 2; box(shade(base, -0.4), x, y, T, T); box(a, x + 1, y + 4, 14, 11); box('rgba(255,255,255,.55)', x + 3, y + 7, 6, 1); box('rgba(255,255,255,.4)', x + 8, y + 11, 5, 1); continue; }
+      S.solid[key] = k === 'cloud' ? 0 : 1;
+      put(cache[k + a] || (cache[k + a] = prop(k, a)), x - 4, y - 20, y + 14);
     }
+    ORDER.forEach(function (t, i) {
+      var c = CELLS.indexOf(i), x0 = (c % COLS) * C * T, y0 = (c / COLS | 0) * C * T;
+      for (var i2 = 1; i2 <= 3; i2++) for (var j2 = 2; j2 <= 3; j2++) S.solid[((x0 / T) + i2) + ',' + ((y0 / T) + j2)] = 1;
+      put(landmark(t), x0 + 16, y0 + 6, y0 + 62);
+      var sg = document.createElement('div'); sg.textContent = TH[t].e + TH[t].h; sg.style.cssText = 'left:' + (x0 + 114) + 'px;top:' + (y0 + 64) + 'px;z-index:' + (y0 + 78) + ';font:bold 7px monospace;white-space:nowrap;background:#8a5a30;color:#fff;border:1px solid #3a2410;box-shadow:0 3px 0 #3a2410;padding:2px 3px'; S.world.appendChild(sg);
+    });
+    var lamp = art(16, 34, function (P) { P.box('#475569', 6, 10, 4, 22); P.ball('#ffe58a', 8, 8, 6); });
+    var bed = art(32, 18, function (P) { P.box('#8a5a30', 1, 8, 30, 8); [4, 11, 18, 25].forEach(function (x, i) { P.ball(i % 2 ? '#ff6fb0' : '#ffd84d', x + 2, 6, 3); }); });
+    var bench = art(30, 18, function (P) { P.box('#b5773c', 2, 5, 26, 4); P.box('#b5773c', 2, 11, 26, 3); P.r('#4a2c1a', 4, 14, 3, 4); P.r('#4a2c1a', 23, 14, 3, 4); });
+    var tree = prop('tree', '#4caf50');
+    [[-150, -70, lamp], [134, -70, lamp], [-150, 40, lamp], [134, 40, lamp], [-100, -60, bed], [68, -60, bed], [-100, 52, bed], [68, 52, bed], [-60, 10, bench], [30, 10, bench], [-180, -96, tree], [156, -96, tree], [-180, 56, tree], [156, 56, tree]].forEach(function (o) {
+      var x = W / 2 + o[0], y = H / 2 + o[1], h = o[2] === lamp ? 34 : o[2] === tree ? 36 : 18; put(o[2], x, y, y + h);
+      S.solid[((x + 8) / T | 0) + ',' + ((y + h - 6) / T | 0)] = 1;
+    });
+    var f = art(48, 44, function (P) { P.box('#9ca3af', 2, 30, 44, 12); P.r('#4fb8f0', 6, 27, 36, 5); P.box('#cbd5e1', 20, 14, 8, 16); P.ball('#7fd0ff', 24, 10, 8); });
+    put(f, W / 2 - 24, H / 2 - 66, H / 2 - 24);
+    for (var fx = -1; fx <= 0; fx++) for (var fy = -3; fy <= -2; fy++) S.solid[(W / 2 / T + fx) + ',' + (H / 2 / T + fy)] = 1;
   }
   function cands(r) {   // 픽셀 그림 후보: 5세대 움직임 → 5세대 정지 → PokeAPI 도트
     var v = r; try { v = window.__mp.megaRep(r) || r; } catch (e) {}
@@ -32192,17 +32263,88 @@ function ccResolveMon(name, DEX, known) {
     var b = $('rcMore'); b.style.display = many ? 'block' : 'none';
     if (many) b.textContent = '🔁 다음 친구들 ' + (d.page + 1) + '/' + Math.ceil(d.list.length / MAXMON);
   }
+  function getWeather() {
+    var go = function (lat, lon, where) {
+      if (!S.open) return;
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(2) + '&longitude=' + lon.toFixed(2) + '&current=weather_code,temperature_2m&daily=sunrise,sunset&timezone=auto&forecast_days=1')
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) {
+          var c = j.current.weather_code;
+          S.wx = { kind: c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 45 ? 'fog' : c >= 2 ? 'cloud' : 'clear', temp: Math.round(j.current.temperature_2m), rise: +new Date(j.daily.sunrise[0]), set: +new Date(j.daily.sunset[0]), where: where };
+          wxUI();
+        }).catch(function () { S.wx = { kind: 'none' }; wxUI(); });
+    };
+    var seoul = function () { go(37.57, 126.98, '서울 기준'); };
+    if (!navigator.geolocation) return seoul();
+    navigator.geolocation.getCurrentPosition(function (p) { go(p.coords.latitude, p.coords.longitude, '내 위치'); }, seoul, { timeout: 6000, maximumAge: 600000 });
+  }
+  function phase() {   // 일출·일몰 전후 40분은 노을
+    var n = Date.now(), d = new Date(), w = S.wx || {}, rise = w.rise ? new Date(w.rise) : null, set = w.set ? new Date(w.set) : null;
+    var m = d.getHours() * 60 + d.getMinutes(), r = rise ? rise.getHours() * 60 + rise.getMinutes() : 420, e = set ? set.getHours() * 60 + set.getMinutes() : 1100;
+    return Math.abs(m - r) < 40 || Math.abs(m - e) < 40 ? 'dusk' : m > r && m < e ? 'day' : 'night';
+  }
+  function wxUI() {
+    var el = $('rcWx'); if (!el) return; var w = S.wx || {}, ph = { day: '낮', dusk: '노을', night: '밤' }[phase()];
+    var n = { clear: '☀️ 맑음', cloud: '☁️ 흐림', fog: '🌫️ 안개', rain: '🌧️ 비', snow: '❄️ 눈', storm: '⛈️ 뇌우' }[w.kind];
+    el.textContent = n ? n + ' ' + w.temp + '° · ' + ph + ' · ' + w.where : ph + (w.kind === 'none' ? ' · 날씨 못 불러옴' : ' · 날씨 확인 중');
+  }
+  function sky(t, px, py, s) {
+    var c = $('rcSky'), W2 = innerWidth, H2 = innerHeight; if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
+    var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
+    g.clearRect(0, 0, W2, H2);
+    if (k === 'cloud' || k === 'rain' || k === 'storm') all('rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');
+    if (k === 'fog') all('rgba(225,230,235,.45)');
+    if (ph === 'dusk') all('rgba(255,120,40,.22)');
+    if (ph === 'night') { var l = g.createRadialGradient(px, py, 20 * s, px, py, 110 * s); l.addColorStop(0, 'rgba(10,15,60,.12)'); l.addColorStop(1, 'rgba(10,15,60,.62)'); all(l); }
+    if (k === 'rain' || k === 'storm' || k === 'snow') {
+      var snow = k === 'snow'; g.fillStyle = snow ? '#fff' : 'rgba(180,215,255,.75)';
+      for (var i = 0; i < 110; i++) { var y = (i * 97 + t * (snow ? 0.05 : 0.55)) % H2, x = (i * 173 + (snow ? Math.sin(t / 700 + i) * 18 : -y * 0.2) + W2) % W2; g.fillRect(x | 0, y | 0, snow ? 4 : 2, snow ? 4 : 12); }
+    }
+    if (k === 'storm' && t % 7000 < 90) all('rgba(255,255,255,.3)');
+  }
+  function stick(h) {   // h 가 없으면 왼쪽 아래 대기 위치
+    var j = $('rcJoy'), n = $('rcKnob'); if (!j) return;
+    j.style.left = h ? h.ox - 60 + 'px' : '20px'; j.style.top = h ? h.oy - 60 + 'px' : 'calc(100% - 140px - env(safe-area-inset-bottom,0px))';
+    n.style.transform = 'translate(' + (h ? h.dx * 46 : 0) + 'px,' + (h ? h.dy * 46 : 0) + 'px)';
+  }
+  var OUT = [['#2f9e5b', '#2563a8'], ['#e8638c', '#6d4aa8'], ['#f2a93b', '#7a4b2a'], ['#3b82c4', '#334155']];   // [셔츠, 멜빵바지]
+  function drawMe(dir, f) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
+    var key = dir + f + S.outfit; if (key === S.meKey) return; S.meKey = key;
+    var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d'), o = OUT[S.outfit], side = dir === 'left' || dir === 'right', up = dir === 'up';
+    var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    var l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0;
+    b(o[1], 6, 19, 3, 4 - l); b(o[1], 11, 19, 3, 4 - r); b('#7a3e1d', side ? 5 : 6, 23 - l, 4, 2); b('#7a3e1d', 11, 23 - r, side ? 4 : 3, 2);   // 다리·장화
+    b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
+    if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
+    if (side) { b(o[0], 9, 14, 3, 4); b('#f6c9a0', 9 + r - l, 18, 3, 2); } else { b(o[0], 3, 13, 2, 4); b(o[0], 15, 13, 2, 4); b('#f6c9a0', 3, 17 - l, 2, 2); b('#f6c9a0', 15, 17 - r, 2, 2); }
+    if (up) { b('#b5652b', 6, 13, 8, 7); b('#d98a43', 7, 14, 6, 3); b('#ffd84d', 9, 17, 2, 1); }   // 배낭
+    if (side) b('#b5652b', 3, 13, 3, 6);
+    b('#f6c9a0', 5, 6, 10, 7); b('#6b3f22', 4, 6, 2, 6); b('#6b3f22', 14, 6, side ? 1 : 2, side ? 2 : 6);   // 얼굴·머리
+    if (up) b('#6b3f22', 5, 6, 10, 7);
+    else { b('#6b3f22', 5, 6, 10, 2); b('#6b3f22', 6, 8, 3, 1);
+      (side ? [12] : [7, 11]).forEach(function (x) { b('#2b2233', x, 9, 2, 2); b('#fff', x, 9, 1, 1); });
+      b('#f08a8a', side ? 10 : 5, 11, 2, 1); if (!side) b('#f08a8a', 13, 11, 2, 1); b('#a8473f', side ? 13 : 9, 11, side ? 1 : 2, 1);
+      b('#e2483d', 6, 12, 8, 2); b('#e2483d', side ? 6 : 11, 14, 2, 2); }   // 스카프
+    b('#f0cf6a', 5, 1, 10, 4); b('#3f8f3a', 5, 4, 10, 1); b('#f0cf6a', 2, 5, 16, 2); b('#fbe7a1', 7, 2, 4, 1); b('#6cc04a', 13, 2, 3, 2);   // 밀짚모자 + 나뭇잎
+    var out = $('rcMe').getContext('2d'), sil = document.createElement('canvas'); sil.width = 20; sil.height = 26; var q = sil.getContext('2d');
+    q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#241a2e'; q.fillRect(0, 0, 20, 26);
+    out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, 20, 26); if (dir === 'left') out.setTransform(-1, 0, 0, 1, 20, 0);
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { out.drawImage(sil, d[0], d[1]); }); out.drawImage(c, 0, 0);
+  }
   function open() {
     if (S.open || S.swallow) return;
     var mp = window.__mp, list = (mp && mp.getList && mp.getList()) || [];
     if (!list.length) { toast('먼저 내 포켓몬을 저장해 주세요.'); return; }
-    S.open = true; S.list = list; S.fr = loadFriends(); pullCloud();
+    S.open = true; S.list = list; S.fr = loadFriends(); pullCloud(); S.wx = null;
     try { var st = {}; for (var k in history.state) st[k] = history.state[k]; st.ranch = 1; history.pushState(st, ''); S.pushed = true; } catch (e) { S.pushed = false; }
     start();
   }
   function start() {
     if (!$('rcStyle')) { var css = document.createElement('style'); css.id = 'rcStyle';
       css.textContent = '#rcRoot{position:fixed;inset:0;z-index:99990;background:#1f3b2a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;color:#fff;font-family:monospace}' +
+        '#rcRoot{-webkit-touch-callout:none}#rcSky{position:absolute;left:0;top:0;pointer-events:none;z-index:1}#rcWx{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:2;font-size:11px;pointer-events:none}' +
+        '#rcJoy{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.28);box-sizing:border-box;z-index:2;display:none;pointer-events:none}#rcKnob{position:absolute;left:31px;top:31px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85)}' +
+        '#rcRoot.touch #rcJoy{display:block}#rcRoot.touch #rcPrompt{bottom:calc(env(safe-area-inset-bottom,0px) + 154px)}' +
         '#rcWorld{position:absolute;left:0;top:0;transform-origin:0 0}#rcWorld canvas,.rc-mon,#rcMe{image-rendering:pixelated}#rcWorld>*{position:absolute;pointer-events:none;max-width:none}' +
         '.rc-b{background:#1e293b;border:2px solid #fff;border-radius:4px;box-shadow:0 3px 0 #000;padding:7px 10px;font-size:13px;font-weight:700;color:#fff}' +
         '#rcTop{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:8px;z-index:3}#rcZone{flex:1;text-align:center}' +
@@ -32211,11 +32353,12 @@ function ccResolveMon(name, DEX, known) {
         '#rcPrompt .nm{font-size:15px}#rcPrompt .sb{margin:3px 0 8px;font-size:12px}#rcPrompt .bt{display:flex;gap:6px}#rcPrompt button{flex:1;background:#0891b2;border:0;color:#fff;font-weight:800;padding:9px 2px}';
       document.head.appendChild(css); }
     var root = document.createElement('div'); root.id = 'rcRoot';
-    root.innerHTML = '<div id="rcWorld"><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="16" height="20"></canvas></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcTpB">🧭</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div>';
+    root.innerHTML = '<div id="rcWorld"><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">👕</button><button class="rc-b" id="rcTpB">🧭</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div>';
     document.body.appendChild(root); S.root = root; S.world = $('rcWorld'); S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     drawMap(S.world.firstChild);
-    var me = $('rcMe').getContext('2d');
-    [['#5b3a22',4,0,8,5],['#f2c39b',5,3,6,6],['#222',6,5,1,2],['#222',9,5,1,2],['#16a34a',3,9,10,6],['#f2c39b',2,10,1,4],['#f2c39b',13,10,1,4],['#334155',4,15,3,5],['#334155',9,15,3,5]].forEach(function (b) { me.fillStyle = b[0]; me.fillRect(b[1], b[2], b[3], b[4]); });
+    S.outfit = 0; try { S.outfit = (+localStorage.getItem('ranchOutfit') || 0) % OUT.length; } catch (e) {}
+    S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
+    $('rcWear').onclick = function () { S.outfit = (S.outfit + 1) % OUT.length; try { localStorage.setItem('ranchOutfit', S.outfit); } catch (e) {} };
     var DB = (typeof POKEMON_DB !== 'undefined') ? POKEMON_DB : {}, by = {};
     S.list.forEach(function (r) { var d = DB[r.speciesId], t = d && d.types && d.types[0] ? String(d.types[0]).toLowerCase() : 'normal'; if (!TH[t]) t = 'normal'; (by[t] = by[t] || []).push(r); });
     S.doms = ORDER.map(function (type, i) { var c = CELLS.indexOf(i); return { i: i, type: type, x: (c % COLS) * C * T, y: (c / COLS | 0) * C * T, list: by[type] || [], mons: [], page: 0 }; });
@@ -32226,10 +32369,15 @@ function ccResolveMon(name, DEX, known) {
     $('rcX').onclick = function () { close(); };
     $('rcMore').onclick = function () { var d = S.zone; if (!d) return; d.page = (d.page + 1) % Math.ceil(d.list.length / MAXMON); fill(d); S.target = null; drawPrompt(null); zoneUI(); };
     $('rcPrompt').onclick = function (e) { var b = e.target.closest('button'); if (b && S.target) act(b.dataset.a, S.target); };
-    var aim = function (e) { S.hold = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
-    root.onpointerdown = function (e) { if (!e.target.closest('button,.rc-b')) { aim(e); try { root.setPointerCapture(e.pointerId); } catch (x) {} } };
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) root.classList.add('touch');
+    stick(null);
+    var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
+    var end = function (e) { if (S.hold && (!e || e.pointerId === S.hold.id)) { S.hold = null; stick(null); } };
+    root.onpointerdown = function (e) { if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
     root.onpointermove = function (e) { if (S.hold && S.hold.id === e.pointerId) aim(e); };
-    root.onpointerup = root.onpointercancel = function () { S.hold = null; };
+    root.onpointerup = root.onpointercancel = root.onlostpointercapture = end;
+    root.oncontextmenu = function (e) { e.preventDefault(); };
+    wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
     S.onKey = function (e) { if (e.type === 'keydown' && e.key === 'Escape') return close(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     S.raf = requestAnimationFrame(tick);
@@ -32255,10 +32403,13 @@ function ccResolveMon(name, DEX, known) {
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = innerWidth < 700 ? 2 : 3; S.last = t;
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
     var camx = clamp(p.x - innerWidth / s / 2, 0, Math.max(0, W - innerWidth / s)), camy = clamp(p.y - innerHeight / s / 2, 0, Math.max(0, H - innerHeight / s));
-    if (S.hold) { var hx = S.hold.x / s + camx - p.x, hy = S.hold.y / s + camy - p.y + 8; if (Math.hypot(hx, hy) > 4) { dx = hx; dy = hy; } }
+    var power = 1;
+    if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     var l = Math.hypot(dx, dy);
-    if (l) { var nx = p.x + dx / l * 80 * dt, ny = p.y + dy / l * 80 * dt, stuck = solidAt(p.x, p.y); if (stuck || !solidAt(nx, p.y)) p.x = clamp(nx, 4, W - 4); if (stuck || !solidAt(p.x, ny)) p.y = clamp(ny, 8, H - 2); }
-    var me = $('rcMe').style; me.left = Math.round(p.x - 8) + 'px'; me.top = Math.round(p.y - 19 - (l && (t / 120 & 1))) + 'px'; me.zIndex = p.y | 0;
+    if (l) { var step = 96 * power * dt, nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = solidAt(p.x, p.y); if (stuck || !solidAt(nx, p.y)) p.x = clamp(nx, 4, W - 4); if (stuck || !solidAt(p.x, ny)) p.y = clamp(ny, 8, H - 2); }
+    if (l) S.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    drawMe(S.dir, l ? 1 + (t / 150 & 1) : 0);
+    var me = $('rcMe').style; me.left = Math.round(p.x - 10) + 'px'; me.top = Math.round(p.y - 25) + 'px'; me.zIndex = p.y | 0;
     S.world.style.transform = 'scale(' + s + ') translate(' + -Math.round(camx) + 'px,' + -Math.round(camy) + 'px)';
     var zone = null, best = null, bd = 40;
     S.doms.forEach(function (d) {
@@ -32274,6 +32425,7 @@ function ccResolveMon(name, DEX, known) {
         if (near < bd) { bd = near; best = m; }
       });
     });
+    sky(t, (p.x - camx) * s, (p.y - camy - 10) * s, s);
     if (zone !== S.zone) { S.zone = zone; zoneUI(); }
     if (best !== S.target) { S.target = best; drawPrompt(best); }
   }
@@ -32285,7 +32437,7 @@ function ccResolveMon(name, DEX, known) {
   function close(after) {
     if (!S.open) return; S.open = false; pushCloud();
     if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
-    cancelAnimationFrame(S.raf); removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
+    cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
     if (S.root) S.root.remove(); document.body.style.overflow = S.prevOv || ''; S.root = S.world = S.target = S.zone = null;
   }
 
