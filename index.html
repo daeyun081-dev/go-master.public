@@ -32457,6 +32457,12 @@ function ccResolveMon(name, DEX, known) {
     box(HS, 0, 10, W, 2); box('rgba(0,0,0,.25)', 0, 12, W, 3); box('rgba(0,0,0,.2)', 8, 12, 3, H - 20); box('rgba(0,0,0,.2)', W - 11, 12, 3, H - 20);
     // 광장 바닥 무늬
     var q2 = C / 18; ellAt('#9a927c', W / 2, H / 2 - 30 * q2 | 0, 134 * q2 | 0, 64 * q2 | 0); ellAt('#d8d1bd', W / 2, H / 2 - 30 * q2 | 0, 128 * q2 | 0, 60 * q2 | 0); ellAt('#bdb49a', W / 2, H / 2 - 30 * q2 | 0, 104 * q2 | 0, 48 * q2 | 0); ellAt('#e6dfcb', W / 2, H / 2 - 30 * q2 | 0, 98 * q2 | 0, 44 * q2 | 0);
+    (function () {   // 광장 장식: 돌 모자이크 띠 + 꽃 띠
+      var n, an, ex = W / 2, ey = H / 2 - 30 * q2;
+      for (n = 0; n < 56; n++) { an = n / 56 * 6.283; box(n % 2 ? '#a39a80' : '#f3ecd8', Math.round(ex + Math.cos(an) * 101 * q2) - 1, Math.round(ey + Math.sin(an) * 46 * q2), 3, 2); }
+      for (n = 0; n < 40; n++) { an = n / 40 * 6.283 + 0.08; box(['#f2b6cc', '#cfe3b4', '#fff3b0'][n % 3], Math.round(ex + Math.cos(an) * 116 * q2), Math.round(ey + Math.sin(an) * 54 * q2), 2, 2); }
+      ellAt('#d8d1bd', ex, ey, 24 * q2 | 0, 11 * q2 | 0); ellAt('#bdb49a', ex, ey, 20 * q2 | 0, 9 * q2 | 0); ellAt('#e6dfcb', ex, ey, 14 * q2 | 0, 6 * q2 | 0); box('#a39a80', ex - 1, ey - 5, 2, 10);   // 바닥 문양(작은 나침반)
+    })();
     // 랜드마크: 받침대 + 땅 후광 + 3배 확대 + 빛기둥 + 큰 간판
     ORDER.forEach(function (t, i) {
       var R = LM[i], th2 = TH[t], rd = RD[t], cx = R.x + R.w / 2, cy = R.y + R.h - 16, acc = hex(th2.a), fa, fb, rg = 'rgba(' + (th2.a >> 16) + ',' + (th2.a >> 8 & 255) + ',' + (th2.a & 255) + ',';
@@ -32490,8 +32496,10 @@ function ccResolveMon(name, DEX, known) {
     var lamp = art(16, 34, function (P) { P.box('#475569', 6, 10, 4, 22); P.ball('#ffe58a', 8, 8, 6); });
     var bed = art(32, 18, function (P) { P.box('#8a5a30', 1, 8, 30, 8); [4, 11, 18, 25].forEach(function (x, i) { P.ball(i % 2 ? '#ff6fb0' : '#ffd84d', x + 2, 6, 3); }); });
     var bench = art(30, 18, function (P) { P.box('#b5773c', 2, 5, 26, 4); P.box('#b5773c', 2, 11, 26, 3); P.r('#4a2c1a', 4, 14, 3, 4); P.r('#4a2c1a', 23, 14, 3, 4); });
+    var planter = art(20, 16, function (P) { P.box('#a0643a', 2, 9, 16, 6); P.r('#7a4a26', 2, 9, 16, 1); P.ball('#43a047', 6, 7, 4); P.ball('#43a047', 14, 7, 4); P.ball('#4caf50', 10, 5, 4); [[5, 3, '#ff6fb0'], [10, 1, '#ffd84d'], [14, 4, '#ffffff'], [8, 5, '#b9a2ff']].forEach(function (f) { P.r(f[2], f[0], f[1], 2, 2); }); });
+    var board = art(24, 26, function (P) { P.r('#5a3a1e', 3, 14, 2, 11); P.r('#5a3a1e', 19, 14, 2, 11); P.box('#b5773c', 1, 8, 22, 12); P.r('#fffbe6', 4, 10, 6, 6); P.r('#ffe58a', 12, 10, 7, 4); P.r('#ffffff', 12, 15, 7, 3); P.r('#c22e28', 6, 11, 2, 1); });
     var tree = prop('tree', '#4caf50'), K = 1.5 * C / 18;
-    [[-150, -70, lamp, 16, 34], [134, -70, lamp, 16, 34], [-150, 40, lamp, 16, 34], [134, 40, lamp, 16, 34], [-100, -60, bed, 32, 18], [68, -60, bed, 32, 18], [-100, 52, bed, 32, 18], [68, 52, bed, 32, 18], [-60, 10, bench, 30, 18], [30, 10, bench, 30, 18], [-180, -96, tree, 24, 36], [156, -96, tree, 24, 36], [-180, 56, tree, 24, 36], [156, 56, tree, 24, 36]].forEach(function (o) {
+    [[-150, -70, lamp, 16, 34], [134, -70, lamp, 16, 34], [-150, 40, lamp, 16, 34], [134, 40, lamp, 16, 34], [-100, -60, bed, 32, 18], [68, -60, bed, 32, 18], [-100, 52, bed, 32, 18], [68, 52, bed, 32, 18], [-60, 10, bench, 30, 18], [30, 10, bench, 30, 18], [-180, -96, tree, 24, 36], [156, -96, tree, 24, 36], [-180, 56, tree, 24, 36], [156, 56, tree, 24, 36], [-135, 10, planter, 20, 16], [115, 10, planter, 20, 16], [-49, -55, planter, 20, 16], [27, -55, planter, 20, 16], [70, 10, board, 24, 26]].forEach(function (o) {
       var w = o[3] * 2, h = o[4] * 2, x = W / 2 + o[0] * K, y = H / 2 + o[1] * K; putS(o[2], x, y, y + h, w, h); fp(x, y, w, h);
       if (o[2] === lamp) S.lights.push({ x: x + w / 2, y: y + h * 0.28, r: 80, a: 0.9, c: '255,229,138' });
     });
@@ -32675,10 +32683,10 @@ function ccResolveMon(name, DEX, known) {
     for (i = 0; i < L.length; i++) {
       o = L[i]; r = o.r * s * (1 + Math.sin(t / 230 + i * 1.7) * 0.04); sx = (o.x - cx) * s; sy = (o.y - cy) * s;
       if (sx < -r || sx > W2 + r || sy < -r || sy > H2 + r) continue;
-      hole(sx, sy, r, o.a || 0.8); vis.push([sx, sy, r, o.c]);
+      hole(sx, sy, r, (o.a || 0.8) * 0.78); vis.push([sx, sy, r, o.c]);
     }
     g.globalCompositeOperation = 'lighter';
-    vis.forEach(function (v) { var gr = g.createRadialGradient(v[0], v[1], 0, v[0], v[1], v[2] * 0.7); gr.addColorStop(0, 'rgba(' + v[3] + ',.26)'); gr.addColorStop(1, 'rgba(' + v[3] + ',0)'); g.fillStyle = gr; g.fillRect(v[0] - v[2], v[1] - v[2], v[2] * 2, v[2] * 2); });
+    vis.forEach(function (v) { var gr = g.createRadialGradient(v[0], v[1], 0, v[0], v[1], v[2] * 0.7); gr.addColorStop(0, 'rgba(' + v[3] + ',.14)'); gr.addColorStop(1, 'rgba(' + v[3] + ',0)'); g.fillStyle = gr; g.fillRect(v[0] - v[2], v[1] - v[2], v[2] * 2, v[2] * 2); });
     g.globalCompositeOperation = 'source-over';
   }
   function sky(t, px, py, s, zn, cx0, cy0) {
