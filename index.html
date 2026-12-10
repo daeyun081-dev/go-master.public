@@ -31438,7 +31438,7 @@ function ccResolveMon(name, DEX, known) {
     L.innerHTML = '<div class="rt-card"><h2>⚔️ 실사 모드</h2><div class="rt-vs"><b class="me">' + esc(me.name) + '</b><span>VS</span><b class="foe">' + esc(foe.name) + '</b></div>'
       + '<div class="rt-lbl">나 (P1)</div><div class="rt-seg"><button type="button" data-h="1" class="' + (R.human ? 'rt-sel' : '') + '">🎮 내가 직접</button><button type="button" data-h="0" class="' + (R.human ? '' : 'rt-sel') + '">🤖 봇에게 맡김</button></div>'
       + '<div class="rt-lbl">상대 (P2)</div><div class="rt-seg"><button type="button" class="rt-sel" style="pointer-events:none">🤖 봇</button></div>'
-      + '<p>체력 — 나 ' + Math.ceil(me.hp) + '/' + me.maxHp + ' · 상대 ' + Math.ceil(foe.hp) + '/' + foe.maxHp + '<br>에너지 — 나 ' + me.en + ' · 상대 ' + foe.en + '<br>쉴드 — 나 ' + me.sh0 + '개 · 상대 ' + foe.sh0 + '개<br>화면의 빈 곳을 탭하면 평타, 에너지가 차면 아래 스킬 버튼을 눌러요.<br>(키보드: 평타 스페이스 · 스킬 1·2·3 · 쉴드 S·N)</p>'
+      + '<p>체력 — 나 ' + Math.ceil(me.hp) + '/' + me.maxHp + ' · 상대 ' + Math.ceil(foe.hp) + '/' + foe.maxHp + '<br>에너지 — 나 ' + me.en + ' · 상대 ' + foe.en + '<br>쉴드 — 나 ' + me.sh0 + '개 · 상대 ' + foe.sh0 + '개<br>화면의 빈 곳을 탭하면 평타, 에너지가 차면 아래 스킬 버튼을 눌러요.<br>(키보드: 스킬 1·2·3 · 그 외 아무 키 = 평타 · 쉴드 S·N)</p>'
       + '<button type="button" class="rt-go" id="rtStart"' + (loading ? ' disabled style="opacity:.55"' : '') + '>' + (loading ? '3D 모델 불러오는 중…' : '⚔️ 배틀 시작!') + '</button></div>';
     L.classList.add('rt-on');
     Array.prototype.forEach.call(L.querySelectorAll('.rt-seg button[data-h]'), function (b) {
@@ -31600,11 +31600,14 @@ function ccResolveMon(name, DEX, known) {
       ENV.sig = ''; clearInterval(ENV.timer); ENV.timer = setInterval(envApply, 60000);
       R.hkey = function (e) {
         if (!$('rtRoot').classList.contains('rt-on')) return; var k = e.key, used = true;
-        if (k === '1' || k === '2' || k === '3') api._throw(parseInt(k, 10) - 1);
+        if (k === '1' || k === '2' || k === '3') { if (!e.repeat) api._throw(parseInt(k, 10) - 1); }
         else if ((k === 's' || k === 'S') && R.shieldAns) R.shieldAns(true);
         else if (k === ' ') { if (R.shieldAns) R.shieldAns(true); else api._fast(); }
         else if ((k === 'n' || k === 'N') && R.shieldAns) R.shieldAns(false);
-        else if (k === 'Escape') api.close(); else used = false;
+        else if (k === 'Escape') api.close();
+        else if (e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|CapsLock|Tab|F\d+|Dead|Process|Unidentified)$/.test(k) || (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName))) used = false;
+        else if (R.shieldAns) used = false;   // 쉴드 고르는 중에는 S/N/스페이스만
+        else api._fast();   // 1·2·3 말고 다른 아무 키나 = 평타
         if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
       };
       document.addEventListener('keydown', R.hkey, true);
