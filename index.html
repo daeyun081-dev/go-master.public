@@ -32079,8 +32079,8 @@ function ccResolveMon(name, DEX, known) {
 })();
 </script>
 <script>
-/* ===================== 목장 (RANCH) v2 =====================
-   6번 탭(내 포켓몬) → 🌿 목장: 1인칭 3D 오픈월드. 가운데 광장 + 18개 타입 서식지 돔.
+/* ===================== 목장 (RANCH) v3 =====================
+   6번 탭(내 포켓몬) → 🌿 목장: 1인칭 3D 오픈월드. 거대한 돔 하나 안에 광장 + 18개 서식지가 이어진 지역.
    - three.js r128 은 목장을 처음 열 때만 cdnjs 에서 불러온다 (평소 앱 속도에 영향 없음)
    - 포켓몬은 "3D 공간에 세워둔 입체 이미지(빌보드)" — __mp3dCands(실사 모드와 같은 주소 찾기) 재사용
    - 복합 타입은 1번 타입 돔에 산다. 친밀도는 localStorage(ranchFriend_v1)
@@ -32089,7 +32089,7 @@ function ccResolveMon(name, DEX, known) {
   'use strict';
   if (window.RANCH) return;
   var THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  var DR = 16, RING = 110, WALK = 5, RUN = 10, BOUND = 140, FKEY = 'ranchFriend_v1', MAXMON = 12;
+  var DR = 16, DOME = 92, WALK = 5, RUN = 10, BOUND = 87, FKEY = 'ranchFriend_v1', MAXMON = 12;
   var ORDER = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
   // k 타입이름 · e 이모지 · h 서식지 이름 · g 바닥색 · s 하늘/안개색 · a 포인트색 · p 소품 종류 · n 소품 개수
   var TH = {
@@ -32257,7 +32257,7 @@ function ccResolveMon(name, DEX, known) {
       else { c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d'); x.fillStyle = '#' + ('000000' + TH[dome.type].a.toString(16)).slice(-6); x.beginPath(); x.arc(64, 64, 56, 0, 6.3); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((r.name || '?').charAt(0), 64, 68); }
       var tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
       var asp = c.width / c.height, h = asp > 1.5 ? H * 1.5 / asp : H;   // 옆으로 긴 그림은 폭 제한
-      sp.scale.set(h * asp, h, 1); sp.material.map = tex; sp.material.needsUpdate = true; sp.visible = true;
+      m.w = h * asp; m.hh = h; sp.scale.set(m.w, h, 1); sp.material.map = tex; sp.material.needsUpdate = true; sp.visible = true;
     });
     return m;
   }
@@ -32319,7 +32319,7 @@ function ccResolveMon(name, DEX, known) {
     S.renderer = renderer; S.scene = scene; S.cam = cam;
 
     var ground = new THREE.Mesh(new THREE.CircleGeometry(320, 40), mat(0x5c8f4a)); ground.rotation.x = -Math.PI / 2; scene.add(ground);
-    var plaza = new THREE.Mesh(new THREE.CircleGeometry(26, 40), mat(0x9aa3ad)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.02; scene.add(plaza);
+    var plaza = new THREE.Mesh(new THREE.CircleGeometry(16, 40), mat(0x9aa3ad)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.03; scene.add(plaza);
     var sign = label('🌿 내 포켓몬 목장', '#22d3ee'); sign.position.set(0, 6, -10); scene.add(sign);
 
     // 포켓몬을 1번 타입 돔으로 분류
@@ -32328,18 +32328,21 @@ function ccResolveMon(name, DEX, known) {
       var d = DB[r.speciesId], t = d && d.types && d.types.length ? String(d.types[0]).toLowerCase() : 'normal';
       if (!TH[t]) t = 'normal'; (by[t] = by[t] || []).push(r);
     });
-    S.doms = ORDER.map(function (type, i) {
-      var a = i * Math.PI * 2 / ORDER.length, th = TH[type], cx = Math.cos(a) * RING, cz = Math.sin(a) * RING;
+    var gc = document.createElement('canvas'); gc.width = gc.height = 1024; var gx = gc.getContext('2d'), px = 512 / DOME;
+    var hex = function (n) { return '#' + ('000000' + n.toString(16)).slice(-6); };
+    gx.fillStyle = '#5c8f4a'; gx.fillRect(0, 0, 1024, 1024);
+    S.doms = ORDER.map(function (type, i) {   // 안쪽 6곳 + 바깥 12곳
+      var inner = i < 6, a = inner ? i * Math.PI / 3 : (i - 6) * Math.PI / 6 + Math.PI / 12, rad = inner ? 36 : 68, th = TH[type], cx = Math.cos(a) * rad, cz = Math.sin(a) * rad;
       var d = { i: i, type: type, a: a, cx: cx, cz: cz, list: by[type] || [], mons: [], page: 0, built: false, group: new THREE.Group() };
-      var gr = new THREE.Mesh(new THREE.CircleGeometry(DR, 36), mat(th.g)); gr.rotation.x = -Math.PI / 2; gr.position.set(cx, 0.03, cz); scene.add(gr);
-      var shell = new THREE.Mesh(new THREE.SphereGeometry(DR, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: th.a, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, fog: false }));
-      shell.position.set(cx, 0, cz); scene.add(shell);
-      var rim = new THREE.Mesh(new THREE.TorusGeometry(DR, 0.3, 6, 48), mat(th.a, th.a)); rim.rotation.x = Math.PI / 2; rim.position.set(cx, 0.2, cz); scene.add(rim);
-      var lb = label(th.e + ' ' + th.h + (d.list.length ? ' (' + d.list.length + ')' : ''), '#' + ('000000' + th.a.toString(16)).slice(-6));
-      lb.position.set(cx - Math.cos(a) * (DR + 1), 10, cz - Math.sin(a) * (DR + 1)); scene.add(lb);
-      var len = RING - DR - 26, path = new THREE.Mesh(new THREE.PlaneGeometry(4, len), mat(0x8d8677)), pg = new THREE.Group();
-      path.rotation.x = -Math.PI / 2; pg.add(path); pg.rotation.y = Math.PI / 2 - a; pg.position.set(Math.cos(a) * (26 + len / 2), 0.015, Math.sin(a) * (26 + len / 2)); scene.add(pg);
+      var X = 512 + cx * px, Y = 512 + cz * px, g = gx.createRadialGradient(X, Y, 8 * px, X, Y, 23 * px);
+      g.addColorStop(0, hex(th.g)); g.addColorStop(1, hex(th.g) + '00'); gx.fillStyle = g; gx.beginPath(); gx.arc(X, Y, 23 * px, 0, 6.3); gx.fill();
+      var lb = label(th.e + ' ' + th.h + (d.list.length ? ' (' + d.list.length + ')' : ''), hex(th.a));
+      lb.scale.set(7, 1.75, 1); lb.position.set(cx, 9, cz); scene.add(lb);
       d.group.visible = false; scene.add(d.group); return d;
+    });
+    var land = new THREE.Mesh(new THREE.CircleGeometry(DOME, 64), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(gc) })); land.rotation.x = -Math.PI / 2; land.position.y = 0.01; scene.add(land);
+    [false, true].forEach(function (wire) {
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(DOME, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbfefff, wireframe: wire, transparent: true, opacity: wire ? 0.18 : 0.06, side: THREE.DoubleSide, depthWrite: false, fog: false })));
     });
 
     S.p = { x: 0, z: 14, yaw: 0, pitch: 0 }; S.keys = {}; S.joy = null; S.look = null; S.parts = []; S.target = null; S.zoneDome = null; S.last = 0; S.fc = 0;
@@ -32376,8 +32379,8 @@ function ccResolveMon(name, DEX, known) {
   }
   function teleport(i) {
     if (i < 0) { S.p.x = 0; S.p.z = 14; S.p.yaw = 0; return; }
-    var d = S.doms[i], ux = Math.cos(d.a), uz = Math.sin(d.a), rr = RING - DR - 3;
-    S.p.x = ux * rr; S.p.z = uz * rr; S.p.yaw = Math.atan2(-ux, -uz); S.p.pitch = 0;
+    var d = S.doms[i], ux = Math.cos(d.a), uz = Math.sin(d.a), back = 13;
+    S.p.x = d.cx - ux * back; S.p.z = d.cz - uz * back; S.p.yaw = Math.atan2(-ux, -uz); S.p.pitch = 0;
   }
 
   /* ---------- 상호작용 ---------- */
@@ -32421,8 +32424,8 @@ function ccResolveMon(name, DEX, known) {
     var near = null, nd = 1e9;
     S.doms.forEach(function (d) {
       var dd = Math.hypot(p.x - d.cx, p.z - d.cz); if (dd < nd) { nd = dd; near = d; }
-      if (dd < 80 && !d.built) buildDome(d);
-      d.group.visible = d.built && dd < 130;
+      if (dd < 70 && !d.built) buildDome(d);
+      d.group.visible = d.built && dd < 100;
     });
     var inside = near && nd < DR + 1 ? near : null;
     if (inside !== S.zoneDome) { S.zoneDome = inside; zoneUI(); }
@@ -32439,17 +32442,23 @@ function ccResolveMon(name, DEX, known) {
         var near2 = Math.hypot(p.x - m.x, p.z - m.z) < 5;   // 사람이 가까우면 멈춰서 기다림
         if (near2 && m.st === 'walk') { m.st = 'idle'; m.t = 2; }
         if (m.t <= 0 && !near2) {
-          if (m.st === 'idle') { var a = Math.random() * 6.28, rd = Math.random() * 12; m.tx = d.cx + Math.cos(a) * rd; m.tz = d.cz + Math.sin(a) * rd; m.st = 'walk'; m.t = 8; }
+          if (m.st === 'idle') { var a = Math.random() * 6.28, rd = Math.random() * 20; m.tx = d.cx + Math.cos(a) * rd; m.tz = d.cz + Math.sin(a) * rd; m.st = 'walk'; m.t = 8; }
           else { m.st = 'idle'; m.t = 2 + Math.random() * 5; }
         }
         if (m.st === 'walk') {
           var dx = m.tx - m.x, dz = m.tz - m.z, dl = Math.hypot(dx, dz);
-          if (dl < 0.3) { m.st = 'idle'; m.t = 2 + Math.random() * 4; } else { m.x += dx / dl * 1.4 * dt; m.z += dz / dl * 1.4 * dt; m.face = (dx * cy - dz * sy) > 0 ? -1 : 1; }
+          if (dl < 0.3) { m.st = 'idle'; m.t = 2 + Math.random() * 4; } else { m.face = (dx * cy - dz * sy) > 0 ? -1 : 1; }
         }
+        var go = m.st === 'walk', gl = Math.hypot(m.tx - m.x, m.tz - m.z) || 1, ease = 1 - Math.exp(-4 * dt);
+        m.vx = (m.vx || 0) + ((go ? (m.tx - m.x) / gl * 1.4 : 0) - (m.vx || 0)) * ease; m.vz = (m.vz || 0) + ((go ? (m.tz - m.z) / gl * 1.4 : 0) - (m.vz || 0)) * ease;
+        m.x += m.vx * dt; m.z += m.vz * dt;
         var y = m.st === 'walk' ? Math.abs(Math.sin(t / 160 + m.ph)) * 0.18 : Math.sin(t / 600 + m.ph) * 0.04;
         if (m.jump > 0) y += Math.sin((1 - m.jump / 0.8) * Math.PI) * 0.9;
         m.sp.position.set(m.x, Math.max(0, y), m.z); m.sh.position.set(m.x, 0.06, m.z);
-        var mp = m.sp.material.map; if (mp) { mp.repeat.x = m.face; mp.offset.x = m.face < 0 ? 1 : 0; }   // 스프라이트는 음수 scale 로 안 뒤집힘
+        m.turn = (m.turn == null ? 1 : m.turn) + (m.face - (m.turn == null ? 1 : m.turn)) * (1 - Math.exp(-9 * dt));
+        var br = Math.sin(t / (go ? 80 : 450) + m.ph) * (go ? 0.05 : 0.025), mp = m.sp.material.map, fl = m.turn < 0;
+        if (m.w) m.sp.scale.set(m.w * Math.max(0.12, Math.abs(m.turn)) * (1 - br), m.hh * (1 + br), 1);
+        if (mp) { mp.repeat.x = fl ? -1 : 1; mp.offset.x = fl ? 1 : 0; }
         var vx = m.x - p.x, vz = m.z - p.z, dist = Math.hypot(vx, vz);
         if (dist < 4.5 + m.H * 0.3 && (vx * fx + vz * fz) / (dist || 1) > 0.55 && dist < bs) { bs = dist; best = m; }
       });
