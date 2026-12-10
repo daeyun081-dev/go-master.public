@@ -31275,7 +31275,7 @@ function ccResolveMon(name, DEX, known) {
   function shieldPrompt(mv, def) {
     return new Promise(function (res) {
       var box = $('rtSbox'), done = false, T = 3600, bar = $('rtSbar');
-      $('rtSt').innerHTML = '상대의 <b style="color:' + (TCOL[cap(mv.type)] || '#fff') + '">' + esc(mv.name) + '</b>! 쉴드 쓸까요? <span style="opacity:.7">(남은 ' + def.sh + '개)</span>'; box.classList.add('rt-on');
+      $('rtSt').innerHTML = '상대가 <b style="color:' + (TCOL[cap(mv.type)] || '#fff') + '">기술</b>을 썼어요! 쉴드 쓸까요? <span style="opacity:.7">(남은 ' + def.sh + '개)</span>'; box.classList.add('rt-on');
       var anim = bar.animate ? bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: T, easing: 'linear', fill: 'forwards' }) : null, tm;
       var end = function (v) { if (done) return; done = true; clearTimeout(tm); if (anim) anim.cancel(); $('rtSy').onclick = $('rtSn').onclick = null; R.shieldAns = null; box.classList.remove('rt-on'); res(v); };
       tm = setTimeout(function () { end(false); }, T); $('rtSy').onclick = function () { end(true); }; $('rtSn').onclick = function () { end(false); }; R.shieldAns = end;
@@ -31296,7 +31296,7 @@ function ccResolveMon(name, DEX, known) {
     var keep = !!(disc && def.alive && def.hl && def.cd > 0);   // 할인 평타가 될 수 있는 상대 평타는 끊지 않고 보류
     cancelFastFx(att); if (keep) holdFast(def); else cancelFastFx(def);
     att.en -= mv.energy; att.cd = 0; att.q = null; R.st.charge[att.side]++; hudUpdate(att);
-    dim(true); banner((att.side === 'me' ? '' : '상대 ') + mv.name + '!', col);
+    dim(true); banner(att.side === 'me' ? mv.name + '!' : '상대의 기술!', col);
     var ac = ctr(att); FX.emit.push({ x: ac.x, y: ac.y, t: 0, d: 0.9, ty: ty }); fxKick(); var au = att.el.querySelector('.rt-aura'); au.style.background = 'radial-gradient(circle,#fff 0%,' + col + ' 40%,transparent 70%)'; au.classList.remove('rt-on'); void au.offsetWidth; au.classList.add('rt-on'); sfx('charge');
     var q = 'excellent'; await sleep(att.human ? 600 : 900);   // 2D 배틀과 같이 항상 엑설런트
     if (tok !== R.token) return;
