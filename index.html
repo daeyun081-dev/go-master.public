@@ -31147,10 +31147,18 @@ function ccResolveMon(name, DEX, known) {
   function toast(m) { var t = document.createElement('div'); t.className = 'rt-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2300); }
 
   /* ---------- 전투원 ---------- */
+  var RT_RINGS = ['ring-shadow-normal', 'ring-apex-shadow', 'ring-purified-rose', 'ring-apex-purified', 'ring-apex-purified-lugia'];
+  function rtSyncRing(f) {   // 실사 모드 일러스트에도 1번 탭과 같은 그림자/APEX 그림자/APEX 정화 이펙트를 입힌다
+    if (!f || !f.img) return;
+    RT_RINGS.forEach(function (c) { f.img.classList.remove(c); });
+    var ring = ''; try { if (typeof ringClassFor === 'function') ring = ringClassFor(f.speciesId) || ''; } catch (e) {}
+    if (ring) ring.split(/\s+/).forEach(function (c) { if (c) f.img.classList.add(c); });
+  }
   function mkFighter(n, side, el) {
     ensureStats(n);
     var s = simState['p' + n], f = Object.assign({}, s);
     f.side = side; f.el = el; f.body = el.querySelector('.rt-body'); f.img = el.querySelector('img');
+    rtSyncRing(f);
     f.maxHp = Math.max(1, Math.round(s.maxHp));
     f.hp = (fin(s.currentHp) && s.currentHp > 0) ? Math.min(f.maxHp, s.currentHp) : f.maxHp;   // 비었거나 쓰러져 있으면 풀피로 시작
     f.en = fin(s.energy) ? clamp(s.energy, 0, 100) : 0;
