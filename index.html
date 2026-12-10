@@ -30782,7 +30782,7 @@ function ccResolveMon(name, DEX, known) {
   var rnd = function (a, b) { return a + Math.random() * (b - a); };
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var fin = function (v) { return typeof v === 'number' && isFinite(v); };
-  var R = { built: false, token: 0, running: false, over: false, human: true, auto: false, muted: false, turn: 0, me: null, foe: null, st: null };
+  var R = { dbg: [], built: false, token: 0, running: false, over: false, human: true, auto: false, muted: false, turn: 0, me: null, foe: null, st: null };
 
   /* ---------- 소리 ---------- */
   var AC = null;
@@ -30863,6 +30863,17 @@ function ccResolveMon(name, DEX, known) {
 
   /* ---------- 이펙트 (캔버스) ---------- */
   var FX = { cv: null, c: null, w: 0, h: 0, dpr: 1, parts: [], rings: [], projs: [], emit: [], bolts: [], fx: [], raf: 0, t: 0 };
+  function dbg(m) { if (R.dbg.length > 600) R.dbg.shift(); R.dbg.push('[' + R.turn + '틱 ' + (R.turn * 0.5).toFixed(1) + 's] ' + m); }
+  function dbgSt(f) { return f.name + ' 에너지' + Math.floor(f.en) + ' 평타진행' + f.cd + (f.q ? ' 예약:' + f.q.name : '') + ' HP' + Math.ceil(f.hp); }
+  function dbgCopy() {   // 기록을 화면에 띄움: 글상자를 눌러 전체 선택 → 복사. (브라우저가 자동 복사를 막는 경우 대비)
+    var t = R.dbg.join('\n'), old = document.getElementById('rtDbgBox'); if (old) old.remove();
+    var box = document.createElement('div'); box.id = 'rtDbgBox'; box.style.cssText = 'position:absolute;inset:0;z-index:30;background:rgba(3,6,12,.94);display:flex;flex-direction:column;padding:10px;gap:8px';
+    box.innerHTML = '<div style="font-size:12px;color:#cbd5e1">턴별 기록 ' + R.dbg.length + '줄 — 글상자를 길게 눌러 전체 선택 후 복사하세요</div><textarea readonly style="flex:1;width:100%;background:#0d1627;color:#e8eef9;border:1px solid #2a3d5f;border-radius:8px;padding:8px;font-size:11px;line-height:1.5;font-family:monospace"></textarea><div style="display:flex;gap:8px"><button type="button" id="rtDbgSel" style="flex:1;padding:10px;border-radius:9px;border:0;background:#0ea5e9;color:#fff;font-weight:800">전체 선택 + 복사</button><button type="button" id="rtDbgX" style="flex:1;padding:10px;border-radius:9px;border:0;background:#1e2c46;color:#cbd5e1;font-weight:800">닫기</button></div>';
+    $('rtRoot').appendChild(box); var ta = box.querySelector('textarea'); ta.value = t; ta.scrollTop = ta.scrollHeight;
+    var sel = function () { ta.focus(); ta.select(); try { ta.setSelectionRange(0, t.length); } catch (e) {} var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (!ok) { try { navigator.clipboard.writeText(t).then(function () { toast('📋 복사됨'); }, function () { toast('선택됨 — 길게 눌러 복사하세요'); }); return; } catch (e) {} toast('선택됨 — 길게 눌러 복사하세요'); } else toast('📋 복사됨'); };
+    box.querySelector('#rtDbgSel').onclick = sel; box.querySelector('#rtDbgX').onclick = function () { box.remove(); };
+    ta.addEventListener('focus', function () { ta.select(); });
+  }
   function fxResize() { var st = $('rtStage'); if (!st || !FX.cv) return; var r = st.getBoundingClientRect(); FX.dpr = Math.min(1.5, window.devicePixelRatio || 1); FX.w = r.width; FX.h = r.height; FX.cv.width = Math.max(1, Math.round(r.width * FX.dpr)); FX.cv.height = Math.max(1, Math.round(r.height * FX.dpr)); FX.cv.style.width = r.width + 'px'; FX.cv.style.height = r.height + 'px'; }
   function fxKick() { if (!FX.raf) { FX.t = performance.now(); FX.raf = requestAnimationFrame(fxFrame); } }
   function fxClear() { FX.parts.length = FX.rings.length = FX.projs.length = FX.emit.length = FX.bolts.length = FX.fx.length = 0; }
@@ -31090,7 +31101,7 @@ function ccResolveMon(name, DEX, known) {
     var css = document.createElement('style'); css.id = 'rtStyle'; css.textContent = CSS + EXTRA_CSS; document.head.appendChild(css);
     var d = document.createElement('div'); d.id = 'rtRoot'; d.setAttribute('aria-hidden', 'true');
     var fighter = function (id, cls) { return '<div class="rt-fighter ' + cls + '" id="' + id + '"><div class="rt-body"><img alt="" src="' + BLANK + '"><div class="rt-aura"></div><div class="rt-bub"></div><div class="rt-shadow"></div></div></div>'; };
-    d.innerHTML = '<div class="rt-top"><button type="button" id="rtX">✕ 닫기</button><button type="button" id="rtReset">↺ 배틀 초기화</button><div class="rt-title">⚔️ 실사 모드</div><div class="rt-clock" id="rtClock">0.0s</div></div>'
+    d.innerHTML = '<div class="rt-top"><button type="button" id="rtX">✕ 닫기</button><button type="button" id="rtReset">↺ 배틀 초기화</button><button type="button" id="rtDbg" title="턴별 기록 복사">📋</button><div class="rt-title">⚔️ 실사 모드</div><div class="rt-clock" id="rtClock">0.0s</div></div>'
       + '<div class="rt-stage" id="rtStage"><div class="rt-bg"><div class="rt-stars" id="rtStars"></div><div class="rt-sun"></div><div class="rt-moon" id="rtMoon"><i></i></div><div class="rt-cls" id="rtCls"></div><div class="rt-mt"></div><div class="rt-mt m2"></div><div class="rt-gr"></div><div class="rt-pad pf"></div><div class="rt-pad pm"></div><div class="rt-fog" id="rtFog"></div></div>' + fighter('rtFoe', 'rt-foe') + fighter('rtMe', 'rt-me')
       + '<div class="rt-vig" id="rtVig"></div><canvas id="rtFx"></canvas><div class="rt-hud rt-hud-foe" id="rtHudFoe"></div><div class="rt-hud rt-hud-me" id="rtHudMe"></div><div class="rt-banner" id="rtBanner"></div>'
       + '<div class="rt-tm" id="rtTm"><div class="tg"></div><div class="tr" id="rtTr"></div><div class="ql" id="rtQl"></div><div class="tx" id="rtTx">링이 하얀 원에 닿을 때 탭!</div></div>'
@@ -31099,7 +31110,7 @@ function ccResolveMon(name, DEX, known) {
     document.body.appendChild(d);
     FX.cv = $('rtFx'); FX.c = FX.cv.getContext('2d');
     $('rtX').onclick = function () { api.close(); };
-    $('rtReset').onclick = function () { this.blur(); prepare(); };
+    $('rtReset').onclick = function () { this.blur(); prepare(); }; $('rtDbg').onclick = function () { this.blur(); dbgCopy(); };
     var rs = function () { if ($('rtRoot').classList.contains('rt-on')) { fxResize(); sizeSprites(); wxResize(); } };
     window.addEventListener('resize', rs); window.addEventListener('orientationchange', rs);
     var st = $('rtStage'), sc = $('rtStars'), si = '';
@@ -31268,6 +31279,7 @@ function ccResolveMon(name, DEX, known) {
         var shield = false;
     if (def.sh > 0) { if (def.human) shield = await shieldPrompt(mv, def); else { await sleep(350); shield = botShield(def, att, mv); } }
     if (tok !== R.token) return;
+    dbg('스킬 처리: ' + att.name + ' ' + mv.name + ' → ' + def.name + (shield ? ' (쉴드 사용)' : ' (피격)') + (disc ? ' · 상대 할인 평타 대상' : ' · 동시 스킬(CMP)'));
     // ★ 평타 할인 (2D 배틀 stepBattleTurn 과 동일): 차징이 상대를 쓰러뜨리지 않을 때만, 상대의 평타가 즉시 1번 들어가고(에너지·데미지)
     //   상대의 진행 중이던 평타는 처음부터 다시. 할인 평타에 던진 쪽이 쓰러져도 차징 기술은 그대로 들어간다.
     if (disc && def.alive) {
@@ -31347,7 +31359,7 @@ function ccResolveMon(name, DEX, known) {
     startFastFx(f, o, land - now);
   }
   async function tick(tok) {
-    R.turn++; var me = R.me, foe = R.foe; $('rtClock').textContent = (R.turn * TURN / 1000).toFixed(1) + 's';
+    R.turn++; var me = R.me, foe = R.foe; if (R.turn === 1) R.dbg.length = 0; $('rtClock').textContent = (R.turn * TURN / 1000).toFixed(1) + 's';
     [me, foe].forEach(function (f) { if (!f.human) { var had = !!f.q; botPick(f, foeOf(f)); if (!had && f.q) f.qT = R.turn - 1; } });   // 봇: 에너지가 찬 시각(= 직전 턴)을 스킬 '쓴 시각'으로 기록
     var q = [me, foe].filter(function (f) { return f.q && f.en >= f.q.energy && f.alive && !(f.human && f.cd > 0); });   // 사람이 누른 스킬은 진행 중인 평타가 끝난 뒤에 발동   // 2D처럼 누른 턴에 바로 나감
     if (q.length === 2) {
@@ -31357,6 +31369,7 @@ function ccResolveMon(name, DEX, known) {
       q = [first, foeOf(first)];
     }   // CMP: 공격력 높은 쪽 먼저
     [me, foe].forEach(function (f) { if (f.q && f.en < f.q.energy) f.q = null; });
+    dbg('시작 | ' + dbgSt(me) + ' | ' + dbgSt(foe) + (q.length ? ' | 스킬 발동: ' + q.map(function (f) { return f.name + '(' + f.q.name + ')'; }).join(' → ') : ''));
     if (q.length) {
       R.charging = true;
       // 2D 배틀과 같은 규칙: 차징을 던지는 턴은 그 턴 전체를 차징이 쓴다(평타 진행 없음). 동시에 던지면(CMP) 차징마다 1턴씩 따로 쓴다.
@@ -31371,7 +31384,7 @@ function ccResolveMon(name, DEX, known) {
       [me, foe].forEach(cancelFastFx); R.charging = false;
     } else {
       var land = []; [me, foe].forEach(function (f) { if (f.alive && f.cd > 0) { f.cd--; if (f.cd === 0) land.push(f); } });
-      land.forEach(function (f) { f.landT = R.turn; landFast(f, foeOf(f)); });
+      land.forEach(function (f) { f.landT = R.turn; dbg('평타 착탄: ' + f.name); landFast(f, foeOf(f)); });
     }
     if (me.hp <= 0) me.alive = false; if (foe.hp <= 0) foe.alive = false;
     if (!me.alive || !foe.alive) { endBattle(tok); return; }
@@ -31606,7 +31619,9 @@ function ccResolveMon(name, DEX, known) {
     _throw: function (i) {
       var f = R.me; if (!f || !f.human || !R.running || R.over || !f.alive) return; var m = f.ch[i]; if (!m || f.q) return;
       if (f.en < m.energy) { toast('에너지가 부족해요 ⚡' + Math.floor(f.en) + ' / ' + m.energy); return; }
-      f.q = m; f.qT = R.turn; var b = $('rtCtrl').querySelector('.rt-cb[data-i="' + i + '"]'); if (b && b.animate) b.animate([{ transform: 'scale(.88)' }, { transform: 'scale(1)' }], { duration: 160 });
+      f.q = m; f.qT = R.turn; dbg('스킬 누름: ' + f.name + '(' + m.name + ') 평타진행 ' + f.cd);
+      // 평타가 막 맞은 직후(이번 턴)에 자동으로 다시 시작된 새 평타는 '진행 중인 평타'가 아니다 → 취소하고 다음 턴에 스킬이 바로 나가게 (2D와 같음)
+      if (f.cd > 0 && f.landT === R.turn && f.cd >= Math.max(1, f.fast.turns || 1)) { cancelFastFx(f); f.cd = 0; f.fq = false; f.ls = false; dbg('방금 자동으로 다시 시작된 평타 취소 → 다음 턴에 스킬 발동'); } var b = $('rtCtrl').querySelector('.rt-cb[data-i="' + i + '"]'); if (b && b.animate) b.animate([{ transform: 'scale(.88)' }, { transform: 'scale(1)' }], { duration: 160 });
     },
     _fast: function () {
       var f = R.me; if (!f || !f.human || !R.running || R.over || !f.alive || R.charging) return;
