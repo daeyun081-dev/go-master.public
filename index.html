@@ -8407,7 +8407,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 const newlyReady = checkGatherPoints(att);
                 const dmgObj = calculateDamage(att, def, att.fastMove);
                 def.currentHp -= dmgObj.dmg;
-                logMessage(`⚔️ ${pTag(attNum)}${att.name} - ${mvChip(att.fastMove)} (${dmgObj.dmg} DMG)${energyNowTag(att)}${gatherReadyTag(newlyReady)}`, attNum, true);
+                logMessage(`⚔️ ${pTag(attNum)}${att.name} - ${mvChipFor(attNum, att.fastMove, true)} (${dmgObj.dmg} DMG)${energyNowTag(att)}${gatherReadyTag(newlyReady)}`, attNum, true);
 
                 renderBoth();
             }
@@ -8445,8 +8445,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 p2.currentHp -= dmg1.dmg;
                 p1.currentHp -= dmg2.dmg;
 
-                logMessage(`⚔️ ${pTag(1)}${p1.name} - ${mvChip(p1.fastMove)} (${dmg1.dmg} DMG)${energyNowTag(p1)}${gatherReadyTag(newlyReady1)}`, 1, true);
-                logMessage(`⚔️ ${pTag(2)}${p2.name} - ${mvChip(p2.fastMove)} (${dmg2.dmg} DMG)${energyNowTag(p2)}${gatherReadyTag(newlyReady2)}`, 2, true);
+                logMessage(`⚔️ ${pTag(1)}${p1.name} - ${mvChipFor(1, p1.fastMove, true)} (${dmg1.dmg} DMG)${energyNowTag(p1)}${gatherReadyTag(newlyReady1)}`, 1, true);
+                logMessage(`⚔️ ${pTag(2)}${p2.name} - ${mvChipFor(2, p2.fastMove, true)} (${dmg2.dmg} DMG)${energyNowTag(p2)}${gatherReadyTag(newlyReady2)}`, 2, true);
 
                 renderBoth();
                 return;
@@ -8563,7 +8563,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     // 이 경우에만 스킬 사용 로그를 여기서 먼저 남기고, 아래의 같은 로그는 건너뛴다.
                     let skillLoggedEarly = false;
                     if (false) {   // (봇 스킬도 사람이 쓴 것처럼, 실드 선택이 끝난 뒤에 로그가 찍히게 함)
-                        logMessage(`⭐️ ${pTag(attackerNum)}${attacker.name} - ${mvChip(move)} 사용!${energyLeftTag(attacker)}`, attackerNum, true);
+                        logMessage(`⭐️ ${pTag(attackerNum)}${attacker.name} - ${mvChipFor(attackerNum, move)} 사용!${energyLeftTag(attacker)}`, attackerNum, true);
                         if (formMsgStart) logMessage(formMsgStart, attackerNum, true);
                         skillLoggedEarly = true;
                         renderBoth();   // 턴수·에너지도 로그와 같은 상태로 먼저 보이게
@@ -8588,7 +8588,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         const newlyReadyDef = checkGatherPoints(defender);
                         const dmgObj = calculateDamage(defender, attacker, defender.fastMove);
                         attacker.currentHp -= dmgObj.dmg;
-                        logMessage(`⚔️ ${pTag(defenderNum)}${defender.name} - ${mvChip(defender.fastMove)} (${dmgObj.dmg} DMG)${energyNowTag(defender)}${gatherReadyTag(newlyReadyDef)}`, defenderNum, true);
+                        logMessage(`⚔️ ${pTag(defenderNum)}${defender.name} - ${mvChipFor(defenderNum, defender.fastMove, true)} (${dmgObj.dmg} DMG)${energyNowTag(defender)}${gatherReadyTag(newlyReadyDef)}`, defenderNum, true);
 
                         // ==========================================
                         // 수정: 평타 할인이 발동하면, 그 시점까지 진행 중이던
@@ -8605,7 +8605,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     // 평타 할인이 발동하지 않는 경우(차징 대미지로 쓰러질 예정)에는 별도 로그 없이 조용히 넘어간다.
 
                     if (!skillLoggedEarly) {
-                        logMessage(`⭐️ ${pTag(attackerNum)}${attacker.name} - ${mvChip(move)} 사용!${energyLeftTag(attacker)}`, attackerNum, true);
+                        logMessage(`⭐️ ${pTag(attackerNum)}${attacker.name} - ${mvChipFor(attackerNum, move)} 사용!${energyLeftTag(attacker)}`, attackerNum, true);
                         if (formMsgStart) logMessage(formMsgStart, attackerNum, true);
                     }
 
@@ -8686,7 +8686,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     const newlyReady = checkGatherPoints(att);
                     const dmgObj = calculateDamage(att, def, att.fastMove);
                     def.currentHp -= dmgObj.dmg;
-                    logMessage(`⚔️ ${pTag(pNum)}${att.name} - ${mvChip(att.fastMove)} (${dmgObj.dmg} DMG)${energyNowTag(att)}${gatherReadyTag(newlyReady)}`, pNum, true);
+                    logMessage(`⚔️ ${pTag(pNum)}${att.name} - ${mvChipFor(pNum, att.fastMove, true)} (${dmgObj.dmg} DMG)${energyNowTag(att)}${gatherReadyTag(newlyReady)}`, pNum, true);
                 }
             }
         }
@@ -8708,7 +8708,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             att.isAttacking = false;
             pushCastEvents(att, move);
             const formMsgStart2 = formOnChargeStart(attNum, move);   // 킬가르도: 기술이 나가기 전에 블레이드폼 변신
-            logMessage(`⭐️ ${pTag(attNum)}${att.name} - ${mvChip(move)} 사용!${energyLeftTag(att)}`, attNum, true);
+            logMessage(`⭐️ ${pTag(attNum)}${att.name} - ${mvChipFor(attNum, move)} 사용!${energyLeftTag(att)}`, attNum, true);
             if (formMsgStart2) logMessage(formMsgStart2, attNum, true);
 
             let useShield = false;
@@ -8795,7 +8795,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 document.getElementById('shieldModalTitle').textContent = noShield ? `${defName} 실드가 없어요!` : `${defName} 실드 쓸까요?`;
                 { const g = document.getElementById('shieldBtnGrid'), o = document.getElementById('shieldNoneBox');
                   if (g) g.classList.toggle('hidden', noShield); if (o) o.classList.toggle('hidden', !noShield); }
-                document.getElementById('shieldModalText').textContent = `${aName}의 ${mName}`;
+                document.getElementById('shieldModalText').textContent = (info && info.attNum && botHidesMove(info.attNum)) ? `${aName}의 기술` : `${aName}의 ${mName}`;
                 const shieldPanel = document.getElementById('shieldModalPanel');
                 shieldPanel.classList.remove('modal-player-p1', 'modal-player-p2');
                 shieldPanel.classList.add(defNum === 1 ? 'modal-player-p1' : 'modal-player-p2');
@@ -9121,13 +9121,25 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             return pTag(n) + '공격력 <span class="log-dmg">' + atk + '</span>' + (win ? '<span class="lg-win"><i>' + (coin ? '🪙 동전 우선권' : '✓ 우선권') + '</i></span>' : '');
         }
         // 기술 칩(타입 색 박스): 로그에는 기술 이름 대신 이 칩을 넣는다
+        // [봇 기술 숨김] 상대가 봇(Bot-2)일 때, 봇이 쓰는 기술 이름·타입색을 로그/실드 창에서 가린다. (봇끼리 자동 대전은 그대로 보여줌)
+        // 평타 이름까지는 숨기고 싶지 않다면 아래 값을 false 로 바꾸면 스킬(차징)만 가린다.
+        const HIDE_BOT_FAST_NAME = true;
+        function botHidesMove(attNum) {
+            try { return !!(window.AIMODE && window.AIMODE.isAuto(attNum) && !window.AIMODE.isAuto(attNum === 1 ? 2 : 1)); } catch (e) { return false; }
+        }
+        function mvChipFor(attNum, mv, isFast) {
+            if (mv && botHidesMove(attNum) && (!isFast || HIDE_BOT_FAST_NAME)) {
+                return '<span class="lg-mv lg-mv-hide" data-mt="" style="--mv-bg:#374151;--mv-fg:#e5e7eb;--mv-bd:rgba(255,255,255,.22);--mv-bd2:transparent;--mv-sh:none">???</span>';
+            }
+            return mvChip(mv);
+        }
         function mvChip(mv) {
             if (!mv) return '';
             return '<span class="lg-mv" data-mt="' + String(mv.type || '').toLowerCase() + '">' + mv.name + '</span>';
         }
         function paintLogMv(root) {
             try {
-                (root || document).querySelectorAll('.lg-mv').forEach(c => {
+                (root || document).querySelectorAll('.lg-mv:not(.lg-mv-hide)').forEach(c => {
                     const raw = window.mvTypeStyle ? window.mvTypeStyle(c.getAttribute('data-mt'), true) : null;
                     const ts = raw && window.lightMoveTypeStyle ? window.lightMoveTypeStyle(raw) : raw;
                     if (!ts) return;
@@ -28062,7 +28074,7 @@ function formsCollect() {
         } catch (e) {}
         if (pp && (r.shiny || src)) { try { renderPokemonCard(pNum); } catch (e) {} }
         photoMode($('p' + pNum + 'Sprite'), !!src && isPhotoUrl(src));   // 사진만 꽉 채우기, 3D는 원래 모양
-        if (pp) pp.mineRec = fxSlim(r);   // 6번 탭 카드와 같은 이펙트 (배경·XXS/XXL·반짝반짝·그림자·정화)
+        if (pp) { pp.mineRec = fxSlim(r); pp.mineRt = rtSlim(r); }   // 6번 탭 카드와 같은 이펙트 (배경·XXS/XXL·반짝반짝·그림자·정화) / mineRt = 실사 모드용
         try { applyBattleFx(pNum); } catch (e) {}
         var si = $('p' + pNum + 'Search'); if (si) si.value = mineLabel(r);
         return true;
@@ -28269,6 +28281,19 @@ function formsCollect() {
     // 배틀 화면은 턴마다 renderPokemonCard 로 다시 그려지므로, 그릴 때마다 (바뀐 게 있을 때만) 이펙트를 다시 입힌다.
     // 포켓몬 객체에는 사진 없이 이펙트에 필요한 값만 담은 작은 기록(mineRec)을 붙여 둔다 (P1↔P2 교체해도 같이 따라감).
     var FX_RINGS = ['ring-shadow-normal', 'ring-apex-shadow', 'ring-purified-rose', 'ring-purified-soft', 'ring-apex-purified-soft', 'ring-apex-purified-lugia-soft', 'ring-apex-purified', 'ring-apex-purified-lugia', 'ring-bgd', 'ring-bgd-shadow-normal', 'ring-bgd-apex-shadow', 'ring-bgd-purified-soft', 'ring-bgd-apex-purified-soft', 'ring-bgd-apex-purified-lugia-soft'];
+    // 실사 모드(3D 배틀)용 기록: 대표가 사진이어도 XXS/XXL·그림자·정화·에이팩스는 그대로 반영 (반짝반짝·이로치 별·배경은 제외)
+    function rtSlim(r) {
+        if (!r) return null;
+        var o = { speciesId: r.speciesId }, any = false;
+        ['shadow', 'purified', 'apex', 'xxs', 'xxl', 'shiny'].forEach(function (k) { if (r[k]) { o[k] = true; any = true; } });
+        return any ? o : null;
+    }
+    window.__rtMine = {
+        ring: function (o) { try { return o ? (mpRing(o) || '') : ''; } catch (e) { return ''; } },
+        sizeK: function (o) { try { return o ? mpSizeK(o) : 1; } catch (e) { return 1; } },
+        // 이로치 효과(하얀 반짝임 + 금빛 별) = 6번 탭 이로치 3D 이펙트. 이로치가 아니면 null. (반짝반짝은 제외)
+        shy: function (o) { try { return (o && o.shiny) ? { cls: glitCls('s', mpRing(o)), stars: GLIT_STARS } : null; } catch (e) { return null; } }
+    };
     function fxSlim(r) {
         if (!r || effCover(r) >= 0) return null;   // 사진이 대표면 이펙트 없음 (6번 탭과 같음)
         var o = { id: r.id, speciesId: r.speciesId }, any = false;
@@ -28412,7 +28437,7 @@ function formsCollect() {
     function regSet(target, r) {
         var o = regLoad(), src = coverSrc(r);
         o[target] = { id: r.id, t: Date.now(), sp: r.speciesId, name: r.name, nick: r.nick || '', shiny: !!r.shiny,
-            lv: r.level, a: r.atk, d: r.def, h: r.hp, thumb: null, fx: fxSlim(r) };
+            lv: r.level, a: r.atk, d: r.def, h: r.hp, thumb: null, fx: fxSlim(r), rt: rtSlim(r) };
         regSave(o);
         if (!src || !isPhotoUrl(src)) return;   // 3D는 다른 사이트 그림이라 축소본을 못 만듦 (목록에서 다시 찾아 입힘)
         makeThumb(src, function (th) {
@@ -28437,6 +28462,7 @@ function formsCollect() {
         var cur = currentOf(target); if (!cur || !cur.p || cur.p.speciesId !== en.sp) return;
         var ids = cur.ids;
         if (!(sameNum(ids.atk, en.a) && sameNum(ids.def, en.d) && sameNum(ids.hp, en.h) && (!ids.lvl || sameNum(ids.lvl, en.lv)))) return;   // 개체가 바뀌었으면 건드리지 않는다
+        if ((target === 'p1' || target === 'p2') && en.rt && !cur.p.mineRt) cur.p.mineRt = en.rt;   // 실사 모드용 크기·정화 기록도 복원
         if ((target === 'p1' || target === 'p2') && en.fx && !cur.p.mineRec) {   // 1번 탭 이펙트(배경·XXS/XXL 등)도 복원
             cur.p.mineRec = en.fx;
             try { renderPokemonCard(+target.slice(1)); } catch (e) {}
@@ -31147,18 +31173,31 @@ function ccResolveMon(name, DEX, known) {
   function toast(m) { var t = document.createElement('div'); t.className = 'rt-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2300); }
 
   /* ---------- 전투원 ---------- */
-  var RT_RINGS = ['ring-shadow-normal', 'ring-apex-shadow', 'ring-purified-rose', 'ring-apex-purified', 'ring-apex-purified-lugia'];
+  var RT_RINGS = ['ring-shadow-normal', 'ring-apex-shadow', 'ring-purified-rose', 'ring-purified-soft', 'ring-apex-purified', 'ring-apex-purified-soft', 'ring-apex-purified-lugia', 'ring-apex-purified-lugia-soft'];
   function rtSyncRing(f) {   // 실사 모드 일러스트에도 1번 탭과 같은 그림자/APEX 그림자/APEX 정화 이펙트를 입힌다
     if (!f || !f.img) return;
     RT_RINGS.forEach(function (c) { f.img.classList.remove(c); });
-    var ring = ''; try { if (typeof ringClassFor === 'function') ring = ringClassFor(f.speciesId) || ''; } catch (e) {}
+    var ring = '';
+    try { if (f.mineRt && window.__rtMine) ring = window.__rtMine.ring(f.mineRt) || ''; } catch (e) {}   // 내 포켓몬에서 켠 정화·그림자·에이팩스 우선
+    try { if (!ring && typeof ringClassFor === 'function') ring = ringClassFor(f.speciesId) || ''; } catch (e) {}
     if (ring) ring.split(/\s+/).forEach(function (c) { if (c) f.img.classList.add(c); });
+    // 이로치 효과: 그림 위에 겹치는 반짝임 층 (크기는 sizeSprites 가 그림에 맞춘다)
+    try {
+      var old = f.body && f.body.querySelector('.rt-shy'); if (old) old.remove();
+      var sy = (f.mineRt && window.__rtMine) ? window.__rtMine.shy(f.mineRt) : null;
+      if (sy && f.body) {
+        var sd = document.createElement('div'); sd.className = 'rt-shy' + sy.cls;
+        sd.style.cssText = 'position:absolute;bottom:0;left:50%;pointer-events:none;z-index:2;border-radius:0;overflow:hidden';
+        sd.innerHTML = sy.stars; f.body.appendChild(sd);
+      }
+    } catch (e) {}
   }
   function mkFighter(n, side, el) {
     ensureStats(n);
     var s = simState['p' + n], f = Object.assign({}, s);
     f.side = side; f.el = el; f.body = el.querySelector('.rt-body'); f.img = el.querySelector('img');
     rtSyncRing(f);
+    try { f.szK = (f.mineRt && window.__rtMine) ? (window.__rtMine.sizeK(f.mineRt) || 1) : 1; } catch (e) { f.szK = 1; }   // XXS 0.8배 / XXL 1.35배
     f.maxHp = Math.max(1, Math.round(s.maxHp));
     f.hp = (fin(s.currentHp) && s.currentHp > 0) ? Math.min(f.maxHp, s.currentHp) : f.maxHp;   // 비었거나 쓰러져 있으면 풀피로 시작
     f.en = fin(s.energy) ? clamp(s.energy, 0, 100) : 0;
@@ -31177,12 +31216,20 @@ function ccResolveMon(name, DEX, known) {
       if (!f) return; var img = f.img, nh = img.naturalHeight || 96, nw = img.naturalWidth || 96, isMe = f.side === 'me', art = img.dataset.art === '1';
       var k = Math.min(H / 340, W / 300 * 0.95) * (isMe ? 2.4 : 1.65);
       var h = art ? (isMe ? 0.38 : 0.26) * H : nh * k; h = clamp(h, H * (isMe ? 0.22 : 0.14), H * (isMe ? 0.48 : 0.3));
-      var w = h * nw / nh; w = Math.min(w, W * (isMe ? 0.48 : 0.4)); h = w * nh / nw; img.style.height = h + 'px'; img.style.width = w + 'px';
+      var w = h * nw / nh; w = Math.min(w, W * (isMe ? 0.48 : 0.4)); h = w * nh / nw;
+      var hHud = h, sk = f.szK || 1;   // XXS/XXL: 그림만 키우고 줄임 (화면 위로 삐져나가지 않게 제한, HUD는 XXS면 줄어든 그림 위에 / XXL이면 원래 자리에)
+      if (sk !== 1) {
+        var bx0 = img.closest('.rt-fighter'), room = bx0 ? (bx0.getBoundingClientRect().bottom - st.getBoundingClientRect().top - 2) : H;
+        var h2 = h * sk, w2 = w * sk; if (h2 > room) { w2 *= room / h2; h2 = room; } if (w2 > W * 0.7) { h2 *= W * 0.7 / w2; w2 = W * 0.7; }
+        h = h2; w = w2; if (sk < 1) hHud = h;
+      }
+      img.style.height = h + 'px'; img.style.width = w + 'px';
+      { var shyEl = f.body && f.body.querySelector('.rt-shy'); if (shyEl) { shyEl.style.width = w + 'px'; shyEl.style.height = h + 'px'; shyEl.style.marginLeft = (-w / 2) + 'px'; } }
       // HP·에너지 패널(HUD)을 각 포켓몬 바로 위, 가운데에 맞춰 배치
       var hud = f.hud, box = img.closest('.rt-fighter'); if (!hud || !box) return;
       var sr = st.getBoundingClientRect(), br = box.getBoundingClientRect(), hw = hud.offsetWidth || 200;
       var cx = br.left - sr.left + br.width / 2, lf = Math.max(6, Math.min(W - hw - 6, cx - hw / 2));
-      var bt = H - (br.bottom - sr.top - h) + 4; bt = Math.min(bt, H - (hud.offsetHeight || 60) - 4);
+      var bt = H - (br.bottom - sr.top - hHud) + 4; bt = Math.min(bt, H - (hud.offsetHeight || 60) - 4);
       hud.style.left = lf + 'px'; hud.style.right = 'auto'; hud.style.top = 'auto'; hud.style.bottom = bt + 'px';
     });
   }
