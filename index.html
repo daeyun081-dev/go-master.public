@@ -29069,7 +29069,7 @@ function formsCollect() {
         cvSnap();
     }
 
-    window.__mp = { levelCapSync: levelCapSync, lvClamp: lvClamp, megaToggle: megaToggle, megaSwitch: megaSwitch, toggleMore: toggleMore, moreSync: moreSync, sizeSync: sizeSync, shadowSync: shadowSync, dmaxSync: dmaxSync, formToolToggle: formToolToggle, formToolLockHint: formToolLockHint, mvSync: mvSync, calc: calc, clampIv: clampIv, logout: logout, openTab: openTab, filter: filter, updSprite: updSprite, save: save, edit: edit, del: del, render: render, cancelEdit: resetForm, battle: battle, pickMine: pickMine, useMine: useMine, decorateCalc: decorateCalc, addPhotos: addPhotos, rmPhoto: rmPhoto, openEditViewer: openEditViewer, openCover: openCover, altErr: altErr, d3ok: d3ok, toggleAdd: toggleAdd };
+    window.__mp = { getList: function () { return list; }, megaRep: function (r) { var mc = megaCoverOf(r); return mc && effCover(r) <= -10 ? megaView(r, mc.id) : null; }, ranchDoc: function () { return user && db ? db.collection('users').doc(user.uid).collection('ranch').doc('friends') : null; }, levelCapSync: levelCapSync, lvClamp: lvClamp, megaToggle: megaToggle, megaSwitch: megaSwitch, toggleMore: toggleMore, moreSync: moreSync, sizeSync: sizeSync, shadowSync: shadowSync, dmaxSync: dmaxSync, formToolToggle: formToolToggle, formToolLockHint: formToolLockHint, mvSync: mvSync, calc: calc, clampIv: clampIv, logout: logout, openTab: openTab, filter: filter, updSprite: updSprite, save: save, edit: edit, del: del, render: render, cancelEdit: resetForm, battle: battle, pickMine: pickMine, useMine: useMine, decorateCalc: decorateCalc, addPhotos: addPhotos, rmPhoto: rmPhoto, openEditViewer: openEditViewer, openCover: openCover, altErr: altErr, d3ok: d3ok, toggleAdd: toggleAdd };
 
     // 드롭다운 선택 / 바깥 클릭 닫기
     document.addEventListener('click', function (e) {
@@ -32076,6 +32076,419 @@ function ccResolveMon(name, DEX, known) {
     _state: R
   };
   window.REALMODE = api;
+})();
+</script>
+<script>
+/* ===================== 목장 (RANCH) v2 =====================
+   6번 탭(내 포켓몬) → 🌿 목장: 1인칭 3D 오픈월드. 가운데 광장 + 18개 타입 서식지 돔.
+   - three.js r128 은 목장을 처음 열 때만 cdnjs 에서 불러온다 (평소 앱 속도에 영향 없음)
+   - 포켓몬은 "3D 공간에 세워둔 입체 이미지(빌보드)" — __mp3dCands(실사 모드와 같은 주소 찾기) 재사용
+   - 복합 타입은 1번 타입 돔에 산다. 친밀도는 localStorage(ranchFriend_v1)
+   - 기존 코드는 건드리지 않음: window.__mp.getList() 한 줄만 추가해서 읽기 전용으로 사용 */
+(function () {
+  'use strict';
+  if (window.RANCH) return;
+  var THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  var DR = 16, RING = 110, WALK = 5, RUN = 10, BOUND = 140, FKEY = 'ranchFriend_v1', MAXMON = 12;
+  var ORDER = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
+  // k 타입이름 · e 이모지 · h 서식지 이름 · g 바닥색 · s 하늘/안개색 · a 포인트색 · p 소품 종류 · n 소품 개수
+  var TH = {
+    normal:   { k: '노말', e: '⚪', h: '초원', g: 0x9bc86d, s: 0xcfe8ff, a: 0x6fb04a, p: ['tree', 'rock', 'mush'], n: 22 },
+    fire:     { k: '불꽃', e: '🔥', h: '화산', g: 0x4a2a20, s: 0x6a2d18, a: 0xff5a1f, p: ['lava', 'rock', 'spike'], n: 26 },
+    water:    { k: '물', e: '💧', h: '해변', g: 0xe0cf9f, s: 0x8fd3f0, a: 0x2f8fe0, p: ['pool', 'pool', 'rock', 'tree'], n: 16 },
+    electric: { k: '전기', e: '⚡', h: '폭풍 발전소', g: 0x7a7a52, s: 0x4a4a78, a: 0xffe033, p: ['pylon', 'rock', 'crystal'], n: 20 },
+    grass:    { k: '풀', e: '🌿', h: '정글', g: 0x3f8f3a, s: 0x9fe0a8, a: 0x2e7d32, p: ['tree', 'tree', 'tree', 'mush'], n: 42 },
+    ice:      { k: '얼음', e: '❄️', h: '설원', g: 0xe8f6ff, s: 0xcfeeff, a: 0x9fe8ff, p: ['spike', 'rock', 'spike'], n: 26 },
+    fighting: { k: '격투', e: '🥊', h: '도장', g: 0xb08a60, s: 0xe0c9a0, a: 0xc22e28, p: ['pillar', 'rock'], n: 16 },
+    poison:   { k: '독', e: '☠️', h: '독 늪', g: 0x5a3a6a, s: 0x6a4a80, a: 0xb04fd0, p: ['mush', 'pool', 'deadtree'], n: 24 },
+    ground:   { k: '땅', e: '🏜️', h: '사막', g: 0xd2ad52, s: 0xf0d9a0, a: 0xb8863a, p: ['mesa', 'rock', 'rock'], n: 16 },
+    flying:   { k: '비행', e: '🕊️', h: '하늘 정원', g: 0xc7d8ee, s: 0x9cc8ff, a: 0xffffff, p: ['cloud', 'pillar', 'cloud'], n: 18 },
+    psychic:  { k: '에스퍼', e: '🔮', h: '수정 숲', g: 0x7a4a8a, s: 0xc78ad0, a: 0xff6fb0, p: ['crystal', 'crystal', 'rock'], n: 22 },
+    bug:      { k: '벌레', e: '🐛', h: '곤충 숲', g: 0x7aa33a, s: 0xc8e88a, a: 0x8cc63f, p: ['mush', 'tree', 'rock'], n: 30 },
+    rock:     { k: '바위', e: '🪨', h: '바위 협곡', g: 0x8a8478, s: 0xcfc8b8, a: 0x7d7466, p: ['rock', 'rock', 'mesa'], n: 24 },
+    ghost:    { k: '고스트', e: '👻', h: '묘지', g: 0x3a3050, s: 0x2a2040, a: 0x9a7ae0, p: ['tomb', 'deadtree', 'crystal'], n: 26 },
+    dragon:   { k: '드래곤', e: '🐉', h: '용의 봉우리', g: 0x4a5a7a, s: 0x5a6a9a, a: 0x5a7cff, p: ['mesa', 'crystal', 'rock'], n: 18 },
+    dark:     { k: '악', e: '🌑', h: '어둠의 숲', g: 0x2a2a30, s: 0x1a1a26, a: 0x5a4a6a, p: ['deadtree', 'rock', 'crystal'], n: 24 },
+    steel:    { k: '강철', e: '⚙️', h: '강철 도시', g: 0x9aa4ad, s: 0xcdd6de, a: 0x8fa0b0, p: ['pillar', 'pylon', 'rock'], n: 18 },
+    fairy:    { k: '페어리', e: '🧚', h: '요정 정원', g: 0xf3b6d6, s: 0xffd9ef, a: 0xff8fc8, p: ['mush', 'crystal', 'tree'], n: 24 }
+  };
+  var S = { open: false };
+  var $ = function (id) { return document.getElementById(id); };
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  function toast(m) { try { window.toast(m); } catch (e) { try { alert(m); } catch (e2) {} } }
+  function seeded(n) { var s = n * 9301 + 49297; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+  function loadFriends() { try { return JSON.parse(localStorage.getItem(FKEY) || '{}') || {}; } catch (e) { return {}; } }
+  function saveLocal() { try { localStorage.setItem(FKEY, JSON.stringify(S.fr)); } catch (e) {} }
+  function saveFriends() { saveLocal(); clearTimeout(S.ct); S.ct = setTimeout(pushCloud, 1500); }
+  function cloudFail() { S.cloud = null; toast('친밀도는 이 기기에만 저장돼요 (클라우드 저장 실패).'); }
+  function pushCloud() {
+    clearTimeout(S.ct); if (!S.cloud) return; var o = {};
+    S.list.forEach(function (r) { if (S.fr[r.id]) o[r.id] = S.fr[r.id]; });
+    try { S.cloud.set(o, { merge: true }).catch(cloudFail); } catch (e) { cloudFail(); }
+  }
+  function pullCloud() {   // 먼저 읽고 큰 값으로 합친 뒤에만 쓴다 (다른 기기 기록 보호)
+    S.cloud = null; var d = null; try { d = window.__mp.ranchDoc(); } catch (e) {}
+    if (!d) return;
+    d.get().then(function (snap) {
+      var c = (snap.exists && snap.data()) || {};
+      Object.keys(c).forEach(function (id) { var a = S.fr[id] || {}, b = c[id] || {}; S.fr[id] = { f: Math.max(a.f || 0, b.f || 0), pet: Math.max(a.pet || 0, b.pet || 0), feed: Math.max(a.feed || 0, b.feed || 0) }; });
+      S.cloud = d; saveLocal(); pushCloud(); if (S.open && S.target) drawPrompt(S.target);
+    }).catch(cloudFail);
+  }
+  function mood(f) { return f < 5 ? '서먹서먹해요' : f < 20 ? '조금 친해졌어요' : f < 50 ? '단짝이에요' : '영혼의 단짝이에요'; }
+  function hearts(f) { var n = f <= 0 ? 0 : Math.min(5, Math.ceil(f / 12)); return '❤'.repeat(n) + '♡'.repeat(5 - n); }
+
+  function ensureThree() {
+    return new Promise(function (res, rej) {
+      if (window.THREE) return res();
+      var s = document.createElement('script'); s.src = THREE_URL; s.onload = function () { res(); }; s.onerror = function () { rej(new Error('three.js load fail')); };
+      document.head.appendChild(s);
+    });
+  }
+  function addStyle() {
+    if ($('rcStyle')) return;
+    var st = document.createElement('style'); st.id = 'rcStyle';
+    st.textContent = '#rcRoot{position:fixed;inset:0;z-index:99990;background:#9ed8ff;touch-action:none;user-select:none;-webkit-user-select:none;font-family:inherit}' +
+      '#rcRoot canvas.rc-gl{display:block;width:100%;height:100%}' +
+      '.rc-ui{position:absolute;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}' +
+      '.rc-b{background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;color:#fff;backdrop-filter:blur(4px)}' +
+      '#rcTop{left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:8px;align-items:center}' +
+      '#rcZone{flex:1;text-align:center}' +
+      '#rcMap{right:10px;top:calc(env(safe-area-inset-top,0px) + 58px);width:96px;height:96px;border-radius:50%;background:rgba(15,23,42,.55);border:1px solid rgba(255,255,255,.3)}' +
+      '#rcTp{right:10px;top:calc(env(safe-area-inset-top,0px) + 160px);display:none;flex-direction:column;gap:4px;max-height:50vh;overflow:auto;padding:6px}' +
+      '#rcTp button{background:rgba(255,255,255,.12);border:0;border-radius:8px;color:#fff;font-size:12px;font-weight:700;padding:6px 10px;text-align:left}' +
+      '#rcJoy{left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);display:none}' +
+      '#rcKnob{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55)}' +
+      '#rcHint{left:0;right:0;z-index:-1;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);text-align:center;font-size:11px;opacity:.85;pointer-events:none}' +
+      '#rcPrompt{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);display:none;width:216px;text-align:center}' +
+      '#rcPrompt .nm{font-size:15px;font-weight:800}#rcPrompt .sb{font-size:12px;opacity:.9;margin:2px 0 8px}' +
+      '#rcPrompt .bt{display:flex;gap:6px}#rcPrompt button{flex:1;background:#0891b2;border:0;border-radius:10px;color:#fff;font-weight:800;font-size:12px;padding:9px 2px;white-space:nowrap}' +
+      '#rcPrompt button.g{background:#334155}';
+    document.head.appendChild(st);
+  }
+
+  /* ---------- 소품 ---------- */
+  var MC = {};
+  function mat(hex, emi, basic) { var k = hex + '|' + (emi || 0) + (basic ? 'b' : ''); if (!MC[k]) MC[k] = basic ? new THREE.MeshBasicMaterial({ color: hex }) : new THREE.MeshLambertMaterial({ color: hex, emissive: emi || 0x000000 }); return MC[k]; }
+  function mk(kind, a, r) {
+    var g = new THREE.Group(), m, s;
+    switch (kind) {
+      case 'tree':
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 6), mat(0x6b4a2b)); m.position.y = 1.1; g.add(m);
+        m = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.4, 7), mat(a)); m.position.y = 3.6; g.add(m); s = 0.8 + r() * 1; break;
+      case 'deadtree':
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 3.6, 5), mat(0x3b2f2f)); m.position.y = 1.8; g.add(m);
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 1.8, 4), mat(0x3b2f2f)); m.position.set(0.5, 2.8, 0); m.rotation.z = -0.9; g.add(m);
+        m = m.clone(); m.position.set(-0.5, 2.3, 0); m.rotation.z = 0.9; g.add(m); s = 0.8 + r() * 0.7; break;
+      case 'rock':
+        m = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), mat(0x8d8b86)); m.scale.set(1 + r() * 1.4, 0.6 + r() * 0.9, 1 + r() * 1.2); m.position.y = 0.5; g.add(m); s = 1; break;
+      case 'mesa':
+        m = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.2, 3 + r() * 4, 7), mat(a)); m.position.y = 2; g.add(m); s = 1; break;
+      case 'spike':
+        m = new THREE.Mesh(new THREE.ConeGeometry(0.8, 3 + r() * 3.5, 5), mat(a)); m.position.y = 1.8; g.add(m); s = 1; break;
+      case 'crystal':
+        m = new THREE.Mesh(new THREE.OctahedronGeometry(0.8, 0), mat(a, a)); m.scale.y = 2.4; m.position.y = 1.6; g.add(m); s = 0.8 + r() * 0.9; break;
+      case 'lava':
+        m = new THREE.Mesh(new THREE.CircleGeometry(1.6 + r() * 2.2, 16), mat(a, 0, true)); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; g.add(m); s = 1; break;
+      case 'pool':
+        m = new THREE.Mesh(new THREE.CircleGeometry(2.6 + r() * 3.4, 22), mat(a, 0, true)); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; g.add(m); s = 1; break;
+      case 'mush':
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 1, 6), mat(0xf1e8d8)); m.position.y = 0.5; g.add(m);
+        m = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(a)); m.position.y = 1; g.add(m); s = 0.8 + r() * 1.6; break;
+      case 'cloud':
+        for (var i = 0; i < 4; i++) { m = new THREE.Mesh(new THREE.SphereGeometry(1.4 + r(), 8, 6), mat(0xffffff, 0, true)); m.position.set(i * 1.5 - 2, r(), r() - 0.5); g.add(m); }
+        g.position.y = 7 + r() * 5; s = 1; break;
+      case 'pillar':
+        m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3 + r() * 3, 1.2), mat(kind === 'pillar' && a === 0xffffff ? 0xe8eef7 : 0x8a8f99)); m.position.y = 2; g.add(m);
+        m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, 1.4), mat(a)); m.position.y = 3.6 + r() * 2; g.add(m); s = 1; break;
+      case 'pylon':
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 5, 6), mat(0x6b7280)); m.position.y = 2.5; g.add(m);
+        m = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), mat(0xffe033, 0xffe033)); m.position.y = 5.2; g.add(m); s = 1; break;
+      case 'tomb':
+        m = new THREE.Mesh(new THREE.BoxGeometry(1, 1.7, 0.3), mat(0x6b6b7a)); m.position.y = 0.85; g.add(m);
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 10, 1, false, 0, Math.PI), mat(0x6b6b7a)); m.rotation.set(Math.PI / 2, 0, Math.PI / 2); m.rotation.order = 'ZXY'; m.position.y = 1.7; g.add(m); s = 1; break;
+      default: s = 1;
+    }
+    g.scale.setScalar(s || 1); g.rotation.y = r() * 6.28; return g;
+  }
+  function label(text, color) {
+    var c = document.createElement('canvas'); c.width = 512; c.height = 128; var x = c.getContext('2d');
+    x.fillStyle = 'rgba(15,23,42,.8)'; x.beginPath(); x.roundRect ? x.roundRect(8, 16, 496, 96, 40) : x.rect(8, 16, 496, 96); x.fill();
+    x.strokeStyle = color; x.lineWidth = 6; x.stroke();
+    x.fillStyle = '#fff'; x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 66);
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, fog: false }));
+    sp.scale.set(11, 2.75, 1); return sp;
+  }
+  var EM = {};
+  function emoji(ch) {
+    if (EM[ch]) return EM[ch];
+    var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'); x.font = '48px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 32, 36);
+    return (EM[ch] = new THREE.CanvasTexture(c));
+  }
+
+  /* ---------- 포켓몬 스프라이트 ---------- */
+  function loadImg(c, cb) { var i = 0; (function next() { if (i >= c.length) return cb(null); var im = new Image(); im.crossOrigin = 'anonymous'; im.onload = function () { cb(im); }; im.onerror = next; im.src = c[i++]; })(); }
+  function trim(im) {   // 투명 여백을 잘라 발이 바닥에 닿고 크기가 고르게
+    var w = im.naturalWidth || 1, h = im.naturalHeight || 1, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    try {
+      var d = x.getImageData(0, 0, w, h).data, l = w, t = h, rr = -1, bt = -1;
+      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 12) { if (i < l) l = i; if (i > rr) rr = i; if (j < t) t = j; bt = j; }
+      if (rr < 0) return c;
+      var o = document.createElement('canvas'); o.width = rr - l + 1; o.height = bt - t + 1; o.getContext('2d').drawImage(c, -l, -t); return o;
+    } catch (e) { return c; }
+  }
+  function spawnMon(dome, r, rng) {
+    var v = r; try { v = window.__mp.megaRep(r) || r; } catch (e) {}
+    var H = clamp(0.9 + (Number(r.h) || 1) * 1.4, 1.4, 8) * (r.xxl ? 1.25 : r.xxs ? 0.75 : 1);
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.05 }));
+    sp.center.set(0.5, 0); sp.scale.set(H, H, 1); sp.visible = false;
+    var sh = new THREE.Mesh(new THREE.CircleGeometry(H * 0.32, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.06;
+    var ang = rng() * 6.28, rad = 3 + rng() * 9;
+    var m = { r: r, H: H, sp: sp, sh: sh, dome: dome, x: dome.cx + Math.cos(ang) * rad, z: dome.cz + Math.sin(ang) * rad, st: 'idle', t: rng() * 3, jump: 0, ph: rng() * 6, face: 1 };
+    m.tx = m.x; m.tz = m.z; dome.group.add(sp); dome.group.add(sh);
+    var cands = []; try { cands = (window.__mp3dCands && window.__mp3dCands(v)) || []; } catch (e) {}
+    cands = cands.slice(); if (v.dex) cands.push('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + (r.shiny ? 'shiny/' : '') + v.dex + '.png');
+    loadImg(cands, function (im) {
+      if (m.dead || !S.open) return;
+      var c;
+      if (im) c = trim(im);
+      else { c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d'); x.fillStyle = '#' + ('000000' + TH[dome.type].a.toString(16)).slice(-6); x.beginPath(); x.arc(64, 64, 56, 0, 6.3); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((r.name || '?').charAt(0), 64, 68); }
+      var tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+      var asp = c.width / c.height, h = asp > 1.5 ? H * 1.5 / asp : H;   // 옆으로 긴 그림은 폭 제한
+      sp.scale.set(h * asp, h, 1); sp.material.map = tex; sp.material.needsUpdate = true; sp.visible = true;
+    });
+    return m;
+  }
+  function drop(m) { m.dead = true; [m.sp, m.sh].forEach(function (o) { m.dome.group.remove(o); if (o.material.map) o.material.map.dispose(); o.material.dispose(); }); m.sh.geometry.dispose(); }
+  function fill(d) {   // 한 번에 MAXMON 마리, 나머지는 교대
+    d.mons.forEach(drop); var rr = seeded(d.i + 99 + d.page);
+    d.mons = d.list.slice(d.page * MAXMON, (d.page + 1) * MAXMON).map(function (r) { return spawnMon(d, r, rr); });
+  }
+  function zoneUI() {
+    var d = S.zoneDome, th = d && TH[d.type], many = d && d.list.length > MAXMON;
+    $('rcZone').textContent = d ? th.e + ' ' + th.h + ' · ' + th.k + ' (' + d.list.length + '마리)' : '🏡 목장 광장';
+    var b = $('rcMore'); b.style.display = many ? 'block' : 'none';
+    if (many) b.textContent = '🔁 다음 친구들 ' + (d.page + 1) + '/' + Math.ceil(d.list.length / MAXMON);
+  }
+
+  /* ---------- 돔 ---------- */
+  function buildDome(d) {
+    if (d.built) return; d.built = true;
+    var th = TH[d.type], rng = seeded(d.i + 7), n = th.n;
+    for (var i = 0; i < n; i++) {
+      var kind = th.p[Math.floor(rng() * th.p.length)], o = mk(kind, th.a, rng), ang = rng() * 6.28, rad = 2.5 + Math.sqrt(rng()) * (DR - 3.5);
+      if (kind === 'cloud') rad = rng() * (DR - 4);
+      o.position.x += d.cx + Math.cos(ang) * rad; o.position.z += d.cz + Math.sin(ang) * rad; d.group.add(o);
+    }
+    fill(d);
+  }
+
+  function open() {
+    if (S.open || S.swallow) return;
+    var mp = window.__mp;
+    if (!mp || !mp.getList) { toast('목장 연결 코드가 빠져 있어요 (__mp.getList).'); return; }
+    var list = mp.getList() || [];
+    if (!list.length) { toast('먼저 내 포켓몬을 저장해 주세요.'); return; }
+    S.open = true; S.list = list; S.fr = loadFriends(); pullCloud();
+    try { var st = {}; for (var k in history.state) st[k] = history.state[k]; st.ranch = 1; history.pushState(st, ''); S.pushed = true; } catch (e) { S.pushed = false; }
+    toast('🌿 목장으로 가는 중…');
+    ensureThree().then(function () { if (S.open && !S.root) start(); }).catch(function () { close(); toast('3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  }
+
+  function start() {
+    addStyle();
+    var root = document.createElement('div'); root.id = 'rcRoot';
+    root.innerHTML = '<div id="rcTop" class="rc-ui"><button class="rc-b rc-ui" id="rcX" style="position:static">✕ 나가기</button><div id="rcZone" class="rc-b" style="position:static">🏡 목장 광장</div><button class="rc-b rc-ui" id="rcTpB" style="position:static">🧭</button></div>' +
+      '<canvas id="rcMap" class="rc-ui" width="96" height="96"></canvas><div id="rcTp" class="rc-ui rc-b"></div>' +
+      '<div id="rcJoy" class="rc-ui"><div id="rcKnob"></div></div><div id="rcHint" class="rc-ui"></div>' +
+      '<div id="rcPrompt" class="rc-ui rc-b"></div><button id="rcMore" class="rc-ui rc-b" style="display:none;left:10px;top:calc(env(safe-area-inset-top,0px) + 58px)"></button>';
+    document.body.appendChild(root); S.root = root; S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    $('rcJoy').style.display = touch ? 'block' : 'none';
+    $('rcHint').textContent = touch ? '왼쪽 조이스틱: 이동 · 화면 드래그: 시점 · 🧭: 서식지 이동' : 'WASD/방향키: 이동 · Shift: 달리기 · 마우스 드래그: 시점 · Esc: 나가기';
+
+    var W = innerWidth, Hh = innerHeight;
+    var renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, Hh);
+    renderer.domElement.className = 'rc-gl'; root.insertBefore(renderer.domElement, root.firstChild);
+    var scene = new THREE.Scene(); scene.background = new THREE.Color(0x9ed8ff); scene.fog = new THREE.Fog(0x9ed8ff, 30, 170);
+    var cam = new THREE.PerspectiveCamera(70, W / Hh, 0.1, 400); cam.rotation.order = 'YXZ';
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 0.7));
+    var sun = new THREE.DirectionalLight(0xffffff, 0.45); sun.position.set(40, 80, 30); scene.add(sun);
+    S.renderer = renderer; S.scene = scene; S.cam = cam;
+
+    var ground = new THREE.Mesh(new THREE.CircleGeometry(320, 40), mat(0x5c8f4a)); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    var plaza = new THREE.Mesh(new THREE.CircleGeometry(26, 40), mat(0x9aa3ad)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.02; scene.add(plaza);
+    var sign = label('🌿 내 포켓몬 목장', '#22d3ee'); sign.position.set(0, 6, -10); scene.add(sign);
+
+    // 포켓몬을 1번 타입 돔으로 분류
+    var DB = (typeof POKEMON_DB !== 'undefined') ? POKEMON_DB : {}, by = {};
+    S.list.forEach(function (r) {
+      var d = DB[r.speciesId], t = d && d.types && d.types.length ? String(d.types[0]).toLowerCase() : 'normal';
+      if (!TH[t]) t = 'normal'; (by[t] = by[t] || []).push(r);
+    });
+    S.doms = ORDER.map(function (type, i) {
+      var a = i * Math.PI * 2 / ORDER.length, th = TH[type], cx = Math.cos(a) * RING, cz = Math.sin(a) * RING;
+      var d = { i: i, type: type, a: a, cx: cx, cz: cz, list: by[type] || [], mons: [], page: 0, built: false, group: new THREE.Group() };
+      var gr = new THREE.Mesh(new THREE.CircleGeometry(DR, 36), mat(th.g)); gr.rotation.x = -Math.PI / 2; gr.position.set(cx, 0.03, cz); scene.add(gr);
+      var shell = new THREE.Mesh(new THREE.SphereGeometry(DR, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: th.a, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+      shell.position.set(cx, 0, cz); scene.add(shell);
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(DR, 0.3, 6, 48), mat(th.a, th.a)); rim.rotation.x = Math.PI / 2; rim.position.set(cx, 0.2, cz); scene.add(rim);
+      var lb = label(th.e + ' ' + th.h + (d.list.length ? ' (' + d.list.length + ')' : ''), '#' + ('000000' + th.a.toString(16)).slice(-6));
+      lb.position.set(cx - Math.cos(a) * (DR + 1), 10, cz - Math.sin(a) * (DR + 1)); scene.add(lb);
+      var len = RING - DR - 26, path = new THREE.Mesh(new THREE.PlaneGeometry(4, len), mat(0x8d8677)), pg = new THREE.Group();
+      path.rotation.x = -Math.PI / 2; pg.add(path); pg.rotation.y = Math.PI / 2 - a; pg.position.set(Math.cos(a) * (26 + len / 2), 0.015, Math.sin(a) * (26 + len / 2)); scene.add(pg);
+      d.group.visible = false; scene.add(d.group); return d;
+    });
+
+    S.p = { x: 0, z: 14, yaw: 0, pitch: 0 }; S.keys = {}; S.joy = null; S.look = null; S.parts = []; S.target = null; S.zoneDome = null; S.last = 0; S.fc = 0;
+    var tp = $('rcTp'); tp.innerHTML = '<button data-i="-1">🏡 광장</button>' + S.doms.map(function (d) { var th = TH[d.type]; return '<button data-i="' + d.i + '">' + th.e + ' ' + th.h + (d.list.length ? ' · ' + d.list.length : '') + '</button>'; }).join('');
+    tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; teleport(+b.dataset.i); tp.style.display = 'none'; };
+    $('rcTpB').onclick = function () { tp.style.display = tp.style.display === 'flex' ? 'none' : 'flex'; };
+    $('rcX').onclick = function () { close(); };
+    $('rcMore').onclick = function () { var d = S.zoneDome; if (!d) return; d.page = (d.page + 1) % Math.ceil(d.list.length / MAXMON); fill(d); S.target = null; drawPrompt(null); zoneUI(); };
+    $('rcPrompt').onclick = function (e) { var b = e.target.closest('button'); if (b && S.target) act(b.dataset.a, S.target); };
+
+    S.onKey = function (e) { if (e.type === 'keydown' && e.key === 'Escape') return close(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
+    S.onRes = function () { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); };
+    addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey); addEventListener('resize', S.onRes);
+    root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp);
+    S.raf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- 입력 ---------- */
+  function onDown(e) {
+    if (e.target.closest('button') || e.target.closest('#rcTp')) return;
+    var joyZone = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.45;
+    if (joyZone && !S.joy) { var jr = $('rcJoy').getBoundingClientRect(); S.joy = { id: e.pointerId, ox: jr.left + jr.width / 2, oy: jr.top + jr.height / 2, dx: 0, dy: 0 }; moveJoy(e); }
+    else if (!S.look) S.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    try { S.root.setPointerCapture(e.pointerId); } catch (x) {}
+  }
+  function moveJoy(e) { var j = S.joy, dx = e.clientX - j.ox, dy = e.clientY - j.oy, l = Math.hypot(dx, dy), m = 46; if (l > m) { dx = dx / l * m; dy = dy / l * m; } j.dx = dx / m; j.dy = dy / m; var k = $('rcKnob'); k.style.left = 36 + dx + 'px'; k.style.top = 36 + dy + 'px'; }
+  function onMove(e) {
+    if (S.joy && e.pointerId === S.joy.id) return moveJoy(e);
+    if (S.look && e.pointerId === S.look.id) { S.p.yaw -= (e.clientX - S.look.x) * 0.005; S.p.pitch = clamp(S.p.pitch - (e.clientY - S.look.y) * 0.004, -1.2, 1.2); S.look.x = e.clientX; S.look.y = e.clientY; }
+  }
+  function onUp(e) {
+    if (S.joy && e.pointerId === S.joy.id) { S.joy = null; var k = $('rcKnob'); k.style.left = '36px'; k.style.top = '36px'; }
+    if (S.look && e.pointerId === S.look.id) S.look = null;
+  }
+  function teleport(i) {
+    if (i < 0) { S.p.x = 0; S.p.z = 14; S.p.yaw = 0; return; }
+    var d = S.doms[i], ux = Math.cos(d.a), uz = Math.sin(d.a), rr = RING - DR - 3;
+    S.p.x = ux * rr; S.p.z = uz * rr; S.p.yaw = Math.atan2(-ux, -uz); S.p.pitch = 0;
+  }
+
+  /* ---------- 상호작용 ---------- */
+  function beep(f) { try { var A = S.ac || (S.ac = new (window.AudioContext || window.webkitAudioContext)()), o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; g.gain.value = 0.05; o.connect(g); g.connect(A.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + 0.25); o.stop(A.currentTime + 0.26); } catch (e) {} }
+  function burst(m, ch, n) {
+    for (var i = 0; i < n; i++) {
+      var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoji(ch), transparent: true, fog: false }));
+      s.scale.set(0.8, 0.8, 1); s.position.set(m.x + (Math.random() - 0.5) * m.H * 0.6, m.H * (0.6 + Math.random() * 0.5), m.z + (Math.random() - 0.5) * 0.6);
+      S.scene.add(s); S.parts.push({ s: s, vy: 1.2 + Math.random(), life: 1.4 });
+    }
+  }
+  function act(a, m) {
+    var id = m.r.id, f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
+    if (a === 'battle') { close(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
+    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 1; m.jump = 0.6; burst(m, '💖', 4); beep(660); }
+    if (a === 'feed') { if (now - f.feed < 15000) { toast('아직 배가 불러요. 조금 있다가 다시 줘요.'); return; } f.feed = now; f.f += 3; m.jump = 0.8; burst(m, '🍎', 3); burst(m, '💖', 3); beep(880); }
+    saveFriends(); drawPrompt(m);
+  }
+  function drawPrompt(m) {
+    var p = $('rcPrompt'); if (!m) { p.style.display = 'none'; return; }
+    var f = (S.fr[m.r.id] || { f: 0 }).f, nm = (m.r.nick ? m.r.nick + ' (' + m.r.name + ')' : m.r.name) + (m.r.shiny ? ' ✨' : '');
+    p.innerHTML = '<div class="nm">' + nm.replace(/</g, '&lt;') + '</div><div class="sb">' + (m.r.level != null ? 'Lv ' + m.r.level + ' · ' : '') + hearts(f) + ' ' + mood(f) + '</div>' +
+      '<div class="bt"><button data-a="pet">🤚 쓰다듬기</button><button data-a="feed">🍎 먹이</button><button class="g" data-a="battle">⚔️ 대전</button></div>';
+    p.style.display = 'block';
+  }
+
+  /* ---------- 매 프레임 ---------- */
+  function tick(t) {
+    if (!S.open) return; S.raf = requestAnimationFrame(tick);
+    var dt = Math.min(0.05, ((t - S.last) / 1000) || 0.016); S.last = t; var p = S.p, K = S.keys;
+    var f = (K['w'] || K['arrowup'] ? 1 : 0) - (K['s'] || K['arrowdown'] ? 1 : 0), r = (K['d'] || K['arrowright'] ? 1 : 0) - (K['a'] || K['arrowleft'] ? 1 : 0);
+    if (S.joy) { f += -S.joy.dy; r += S.joy.dx; }
+    if (K['q']) p.yaw += dt * 1.8; if (K['e']) p.yaw -= dt * 1.8;
+    var l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
+    var sp = (K['shift'] || (S.joy && Math.hypot(S.joy.dx, S.joy.dy) > 0.9) ? RUN : WALK) * dt, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    p.x += (-sy * f + cy * r) * sp; p.z += (-cy * f - sy * r) * sp;
+    var bl = Math.hypot(p.x, p.z); if (bl > BOUND) { p.x *= BOUND / bl; p.z *= BOUND / bl; }
+    S.cam.position.set(p.x, 1.6 + Math.sin(t / 140) * (l > 0.1 ? 0.04 : 0), p.z); S.cam.rotation.set(p.pitch, p.yaw, 0);
+
+    // 현재 서식지 → 하늘·안개 색
+    var near = null, nd = 1e9;
+    S.doms.forEach(function (d) {
+      var dd = Math.hypot(p.x - d.cx, p.z - d.cz); if (dd < nd) { nd = dd; near = d; }
+      if (dd < 80 && !d.built) buildDome(d);
+      d.group.visible = d.built && dd < 130;
+    });
+    var inside = near && nd < DR + 1 ? near : null;
+    if (inside !== S.zoneDome) { S.zoneDome = inside; zoneUI(); }
+    var tc = new THREE.Color(inside ? TH[inside.type].s : 0x9ed8ff), k = 1 - Math.pow(0.03, dt);
+    S.scene.background.lerp(tc, k); S.scene.fog.color.copy(S.scene.background); S.root.style.background = '#' + S.scene.background.getHexString();
+
+    // 포켓몬: 배회 + 상호작용 대상 찾기
+    var best = null, bs = 1e9, fx = -sy, fz = -cy;
+    S.doms.forEach(function (d) {
+      if (!d.group.visible) return;
+      d.mons.forEach(function (m) {
+        m.t -= dt;
+        if (m.jump > 0) m.jump -= dt;
+        var near2 = Math.hypot(p.x - m.x, p.z - m.z) < 5;   // 사람이 가까우면 멈춰서 기다림
+        if (near2 && m.st === 'walk') { m.st = 'idle'; m.t = 2; }
+        if (m.t <= 0 && !near2) {
+          if (m.st === 'idle') { var a = Math.random() * 6.28, rd = Math.random() * 12; m.tx = d.cx + Math.cos(a) * rd; m.tz = d.cz + Math.sin(a) * rd; m.st = 'walk'; m.t = 8; }
+          else { m.st = 'idle'; m.t = 2 + Math.random() * 5; }
+        }
+        if (m.st === 'walk') {
+          var dx = m.tx - m.x, dz = m.tz - m.z, dl = Math.hypot(dx, dz);
+          if (dl < 0.3) { m.st = 'idle'; m.t = 2 + Math.random() * 4; } else { m.x += dx / dl * 1.4 * dt; m.z += dz / dl * 1.4 * dt; m.face = (dx * cy - dz * sy) > 0 ? -1 : 1; }
+        }
+        var y = m.st === 'walk' ? Math.abs(Math.sin(t / 160 + m.ph)) * 0.18 : Math.sin(t / 600 + m.ph) * 0.04;
+        if (m.jump > 0) y += Math.sin((1 - m.jump / 0.8) * Math.PI) * 0.9;
+        m.sp.position.set(m.x, Math.max(0, y), m.z); m.sh.position.set(m.x, 0.06, m.z);
+        var mp = m.sp.material.map; if (mp) { mp.repeat.x = m.face; mp.offset.x = m.face < 0 ? 1 : 0; }   // 스프라이트는 음수 scale 로 안 뒤집힘
+        var vx = m.x - p.x, vz = m.z - p.z, dist = Math.hypot(vx, vz);
+        if (dist < 4.5 + m.H * 0.3 && (vx * fx + vz * fz) / (dist || 1) > 0.55 && dist < bs) { bs = dist; best = m; }
+      });
+    });
+    if (best !== S.target) { S.target = best; drawPrompt(best); }
+
+    for (var i = S.parts.length - 1; i >= 0; i--) { var q = S.parts[i]; q.life -= dt; q.s.position.y += q.vy * dt; q.s.material.opacity = clamp(q.life, 0, 1); if (q.life <= 0) { S.scene.remove(q.s); S.parts.splice(i, 1); } }
+    if ((S.fc++ & 5) === 0) minimap();
+    S.renderer.render(S.scene, S.cam);
+  }
+  function minimap() {
+    var c = $('rcMap'); if (!c) return; var x = c.getContext('2d'), sc = 44 / BOUND, p = S.p; x.clearRect(0, 0, 96, 96);
+    S.doms.forEach(function (d) { x.fillStyle = '#' + ('000000' + TH[d.type].a.toString(16)).slice(-6); x.beginPath(); x.arc(48 + d.cx * sc, 48 + d.cz * sc, 3.2, 0, 6.3); x.fill(); });
+    var px = 48 + p.x * sc, pz = 48 + p.z * sc; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, pz); x.lineTo(px - Math.sin(p.yaw) * 8, pz - Math.cos(p.yaw) * 8); x.stroke();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(px, pz, 2.5, 0, 6.3); x.fill();
+  }
+
+  // 뒤로가기(◁) = 목장만 닫기. 다른 화면 기록 처리가 끼어들지 않게 막는다
+  addEventListener('popstate', function (e) {
+    if (S.swallow) { e.stopImmediatePropagation(); S.swallow = false; var cb = S.after; S.after = null; if (cb) cb(); return; }
+    if (S.open && S.pushed) { e.stopImmediatePropagation(); S.pushed = false; close(); }
+  }, true);
+  function close(after) {
+    if (!S.open) return; S.open = false; pushCloud();
+    if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
+    cancelAnimationFrame(S.raf); S.raf = 0; removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey); removeEventListener('resize', S.onRes);
+    try { S.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); S.renderer.dispose(); } catch (e) {}
+    if (S.root) S.root.remove(); S.root = S.scene = S.renderer = null; S.target = S.zoneDome = null; document.body.style.overflow = S.prevOv || ''; MC = {}; EM = {};
+  }
+
+  // 6번 탭 머리줄에 🌿 목장 버튼 끼우기 (＋ 추가 버튼 바로 앞, 기존 레이아웃은 그대로)
+  function inject() {
+    var add = $('mpAddToggle'); if (!add || $('rcOpenBtn')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'rcOpenBtn'; b.textContent = '🌿 목장';
+    b.className = 'ml-auto text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white';
+    b.onclick = open; add.classList.remove('ml-auto'); add.parentNode.insertBefore(b, add);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
+  window.RANCH = { open: open, close: close, _state: S };
 })();
 </script>
 </body>
