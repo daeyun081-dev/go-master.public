@@ -32079,17 +32079,13 @@ function ccResolveMon(name, DEX, known) {
 })();
 </script>
 <script>
-/* ===================== 목장 (RANCH) v3 =====================
-   6번 탭(내 포켓몬) → 🌿 목장: 1인칭 3D 오픈월드. 거대한 돔 하나 안에 광장 + 18개 서식지가 이어진 지역.
-   - three.js r128 은 목장을 처음 열 때만 cdnjs 에서 불러온다 (평소 앱 속도에 영향 없음)
-   - 포켓몬은 "3D 공간에 세워둔 입체 이미지(빌보드)" — __mp3dCands(실사 모드와 같은 주소 찾기) 재사용
-   - 복합 타입은 1번 타입 돔에 산다. 친밀도는 localStorage(ranchFriend_v1)
-   - 기존 코드는 건드리지 않음: window.__mp.getList() 한 줄만 추가해서 읽기 전용으로 사용 */
+/* ===================== 목장 (RANCH) v4 =====================
+   6번 탭 → 🌿 목장: 2D 픽셀 지도(4x5 구역: 18개 서식지 + 광장). 포켓몬은 픽셀 그림(움직이는 gif 우선).
+   조작: 화면을 누르고 있는 쪽으로 이동 / WASD·방향키 */
 (function () {
   'use strict';
   if (window.RANCH) return;
-  var THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  var DR = 16, DOME = 92, WALK = 5, RUN = 10, BOUND = 87, FKEY = 'ranchFriend_v1', MAXMON = 12;
+  var T = 16, C = 12, COLS = 4, ROWS = 5, W = T * C * COLS, H = T * C * ROWS, FKEY = 'ranchFriend_v1', MAXMON = 12;
   var ORDER = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
   // k 타입이름 · e 이모지 · h 서식지 이름 · g 바닥색 · s 하늘/안개색 · a 포인트색 · p 소품 종류 · n 소품 개수
   var TH = {
@@ -32138,266 +32134,113 @@ function ccResolveMon(name, DEX, known) {
   function mood(f) { return f < 5 ? '서먹서먹해요' : f < 20 ? '조금 친해졌어요' : f < 50 ? '단짝이에요' : '영혼의 단짝이에요'; }
   function hearts(f) { var n = f <= 0 ? 0 : Math.min(5, Math.ceil(f / 12)); return '❤'.repeat(n) + '♡'.repeat(5 - n); }
 
-  function ensureThree() {
-    return new Promise(function (res, rej) {
-      if (window.THREE) return res();
-      var s = document.createElement('script'); s.src = THREE_URL; s.onload = function () { res(); }; s.onerror = function () { rej(new Error('three.js load fail')); };
-      document.head.appendChild(s);
-    });
-  }
-  function addStyle() {
-    if ($('rcStyle')) return;
-    var st = document.createElement('style'); st.id = 'rcStyle';
-    st.textContent = '#rcRoot{position:fixed;inset:0;z-index:99990;background:#9ed8ff;touch-action:none;user-select:none;-webkit-user-select:none;font-family:inherit}' +
-      '#rcRoot canvas.rc-gl{display:block;width:100%;height:100%}' +
-      '.rc-ui{position:absolute;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}' +
-      '.rc-b{background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;color:#fff;backdrop-filter:blur(4px)}' +
-      '#rcTop{left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:8px;align-items:center}' +
-      '#rcZone{flex:1;text-align:center}' +
-      '#rcMap{right:10px;top:calc(env(safe-area-inset-top,0px) + 58px);width:96px;height:96px;border-radius:50%;background:rgba(15,23,42,.55);border:1px solid rgba(255,255,255,.3)}' +
-      '#rcTp{right:10px;top:calc(env(safe-area-inset-top,0px) + 160px);display:none;flex-direction:column;gap:4px;max-height:50vh;overflow:auto;padding:6px}' +
-      '#rcTp button{background:rgba(255,255,255,.12);border:0;border-radius:8px;color:#fff;font-size:12px;font-weight:700;padding:6px 10px;text-align:left}' +
-      '#rcJoy{left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);display:none}' +
-      '#rcKnob{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55)}' +
-      '#rcHint{left:0;right:0;z-index:-1;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);text-align:center;font-size:11px;opacity:.85;pointer-events:none}' +
-      '#rcPrompt{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);display:none;width:216px;text-align:center}' +
-      '#rcPrompt .nm{font-size:15px;font-weight:800}#rcPrompt .sb{font-size:12px;opacity:.9;margin:2px 0 8px}' +
-      '#rcPrompt .bt{display:flex;gap:6px}#rcPrompt button{flex:1;background:#0891b2;border:0;border-radius:10px;color:#fff;font-weight:800;font-size:12px;padding:9px 2px;white-space:nowrap}' +
-      '#rcPrompt button.g{background:#334155}';
-    document.head.appendChild(st);
-  }
 
-  /* ---------- 소품 ---------- */
-  var MC = {};
-  function mat(hex, emi, basic) { var k = hex + '|' + (emi || 0) + (basic ? 'b' : ''); if (!MC[k]) MC[k] = basic ? new THREE.MeshBasicMaterial({ color: hex }) : new THREE.MeshLambertMaterial({ color: hex, emissive: emi || 0x000000 }); return MC[k]; }
-  function mk(kind, a, r) {
-    var g = new THREE.Group(), m, s;
-    switch (kind) {
-      case 'tree':
-        m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 6), mat(0x6b4a2b)); m.position.y = 1.1; g.add(m);
-        m = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.4, 7), mat(a)); m.position.y = 3.6; g.add(m); s = 0.8 + r() * 1; break;
-      case 'deadtree':
-        m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 3.6, 5), mat(0x3b2f2f)); m.position.y = 1.8; g.add(m);
-        m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 1.8, 4), mat(0x3b2f2f)); m.position.set(0.5, 2.8, 0); m.rotation.z = -0.9; g.add(m);
-        m = m.clone(); m.position.set(-0.5, 2.3, 0); m.rotation.z = 0.9; g.add(m); s = 0.8 + r() * 0.7; break;
-      case 'rock':
-        m = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), mat(0x8d8b86)); m.scale.set(1 + r() * 1.4, 0.6 + r() * 0.9, 1 + r() * 1.2); m.position.y = 0.5; g.add(m); s = 1; break;
-      case 'mesa':
-        m = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.2, 3 + r() * 4, 7), mat(a)); m.position.y = 2; g.add(m); s = 1; break;
-      case 'spike':
-        m = new THREE.Mesh(new THREE.ConeGeometry(0.8, 3 + r() * 3.5, 5), mat(a)); m.position.y = 1.8; g.add(m); s = 1; break;
-      case 'crystal':
-        m = new THREE.Mesh(new THREE.OctahedronGeometry(0.8, 0), mat(a, a)); m.scale.y = 2.4; m.position.y = 1.6; g.add(m); s = 0.8 + r() * 0.9; break;
-      case 'lava':
-        m = new THREE.Mesh(new THREE.CircleGeometry(1.6 + r() * 2.2, 16), mat(a, 0, true)); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; g.add(m); s = 1; break;
-      case 'pool':
-        m = new THREE.Mesh(new THREE.CircleGeometry(2.6 + r() * 3.4, 22), mat(a, 0, true)); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; g.add(m); s = 1; break;
-      case 'mush':
-        m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 1, 6), mat(0xf1e8d8)); m.position.y = 0.5; g.add(m);
-        m = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(a)); m.position.y = 1; g.add(m); s = 0.8 + r() * 1.6; break;
-      case 'cloud':
-        for (var i = 0; i < 4; i++) { m = new THREE.Mesh(new THREE.SphereGeometry(1.4 + r(), 8, 6), mat(0xffffff, 0, true)); m.position.set(i * 1.5 - 2, r(), r() - 0.5); g.add(m); }
-        g.position.y = 7 + r() * 5; s = 1; break;
-      case 'pillar':
-        m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3 + r() * 3, 1.2), mat(kind === 'pillar' && a === 0xffffff ? 0xe8eef7 : 0x8a8f99)); m.position.y = 2; g.add(m);
-        m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, 1.4), mat(a)); m.position.y = 3.6 + r() * 2; g.add(m); s = 1; break;
-      case 'pylon':
-        m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 5, 6), mat(0x6b7280)); m.position.y = 2.5; g.add(m);
-        m = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), mat(0xffe033, 0xffe033)); m.position.y = 5.2; g.add(m); s = 1; break;
-      case 'tomb':
-        m = new THREE.Mesh(new THREE.BoxGeometry(1, 1.7, 0.3), mat(0x6b6b7a)); m.position.y = 0.85; g.add(m);
-        m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 10, 1, false, 0, Math.PI), mat(0x6b6b7a)); m.rotation.set(Math.PI / 2, 0, Math.PI / 2); m.rotation.order = 'ZXY'; m.position.y = 1.7; g.add(m); s = 1; break;
-      default: s = 1;
+  var CELLS = [0,1,2,3, 4,5,6,7, 8,-1,-1,9, 10,11,12,13, 14,15,16,17];
+  var hex = function (n) { return '#' + ('000000' + n.toString(16)).slice(-6); };
+  var solidAt = function (x, y) { return x < 4 || y < 8 || x > W - 4 || y > H - 2 ? 1 : S.solid[(x / T | 0) + ',' + (y / T | 0)] || 0; };
+
+  function drawMap(cv) {
+    var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    S.solid = {};
+    for (var ty = 0; ty < ROWS * C; ty++) for (var tx = 0; tx < COLS * C; tx++) {
+      // 경계 3칸은 옆 서식지 색이 섞인다
+      var jx = clamp(tx + Math.floor(r() * 5) - 2, 0, COLS * C - 1), jy = clamp(ty + Math.floor(r() * 5) - 2, 0, ROWS * C - 1);
+      var id = CELLS[(jy / C | 0) * COLS + (jx / C | 0)], x = tx * T, y = ty * T;
+      box(id < 0 ? ((tx + ty) % 2 ? '#c9c2b0' : '#bdb5a2') : hex(TH[ORDER[id]].g), x, y, T, T);
+      box('rgba(255,255,255,.18)', x + (r() * 14 | 0), y + (r() * 14 | 0), 2, 2); box('rgba(0,0,0,.14)', x + (r() * 14 | 0), y + (r() * 14 | 0), 2, 2);
+      var own = CELLS[(ty / C | 0) * COLS + (tx / C | 0)], lx = tx % C, ly = ty % C;
+      if (own < 0 || lx === 5 || lx === 6 || ly === 5 || ly === 6 || r() > 0.11) continue;   // 가운데 십자는 길
+      var th = TH[ORDER[own]], k = th.p[r() * th.p.length | 0], a = hex(th.a), key = tx + ',' + ty;
+      if (k === 'pool' || k === 'lava') { S.solid[key] = 2; box(a, x, y, T, T); box('rgba(255,255,255,.5)', x + 3, y + 4, 6, 2); box('rgba(255,255,255,.35)', x + 8, y + 11, 5, 2); continue; }
+      S.solid[key] = 1; box('rgba(0,0,0,.25)', x + 2, y + 13, 12, 3);
+      if (k === 'tree' || k === 'deadtree') { box('#5b3a22', x + 6, y + 9, 4, 6); if (k === 'tree') { box('#1f4d2b', x + 1, y + 3, 14, 8); box(a, x + 3, y, 10, 8); box('rgba(255,255,255,.3)', x + 4, y + 2, 3, 2); } else { box('#3b2f2f', x + 7, y + 1, 2, 9); box('#3b2f2f', x + 3, y + 4, 10, 2); } }
+      else if (k === 'mush') { box('#f1e8d8', x + 6, y + 8, 4, 7); box(a, x + 2, y + 4, 12, 5); box(a, x + 4, y + 2, 8, 2); box('#fff', x + 5, y + 4, 2, 2); }
+      else if (k === 'crystal' || k === 'spike') { box(a, x + 6, y + 1, 4, 14); box(a, x + 3, y + 7, 10, 8); box('#fff', x + 7, y + 3, 2, 6); }
+      else if (k === 'tomb' || k === 'pillar' || k === 'pylon') { box('#6b7280', x + 4, y + 2, 8, 13); box(k === 'pylon' ? '#ffe033' : '#9ca3af', x + 3, y + 1, 10, 4); }
+      else if (k === 'cloud') { S.solid[key] = 0; box('#fff', x + 1, y + 7, 14, 6); box('#fff', x + 4, y + 4, 8, 4); }
+      else { box('#6f6a62', x + 1, y + 6, 14, 9); box('#99948a', x + 3, y + 4, 9, 7); box('#bdb8ae', x + 4, y + 5, 3, 2); }
     }
-    g.scale.setScalar(s || 1); g.rotation.y = r() * 6.28; return g;
   }
-  function label(text, color) {
-    var c = document.createElement('canvas'); c.width = 512; c.height = 128; var x = c.getContext('2d');
-    x.fillStyle = 'rgba(15,23,42,.8)'; x.beginPath(); x.roundRect ? x.roundRect(8, 16, 496, 96, 40) : x.rect(8, 16, 496, 96); x.fill();
-    x.strokeStyle = color; x.lineWidth = 6; x.stroke();
-    x.fillStyle = '#fff'; x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 66);
-    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, fog: false }));
-    sp.scale.set(11, 2.75, 1); return sp;
-  }
-  var EM = {};
-  function emoji(ch) {
-    if (EM[ch]) return EM[ch];
-    var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'); x.font = '48px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 32, 36);
-    return (EM[ch] = new THREE.CanvasTexture(c));
-  }
-
-  /* ---------- 포켓몬 스프라이트 ---------- */
-  function loadImg(c, cb) { var i = 0; (function next() { if (i >= c.length) return cb(null); var im = new Image(); im.crossOrigin = 'anonymous'; im.onload = function () { cb(im); }; im.onerror = next; im.src = c[i++]; })(); }
-  function trim(im) {   // 투명 여백을 잘라 발이 바닥에 닿고 크기가 고르게
-    var w = im.naturalWidth || 1, h = im.naturalHeight || 1, c = document.createElement('canvas'); c.width = w; c.height = h;
-    var x = c.getContext('2d'); x.drawImage(im, 0, 0);
-    try {
-      var d = x.getImageData(0, 0, w, h).data, l = w, t = h, rr = -1, bt = -1;
-      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 12) { if (i < l) l = i; if (i > rr) rr = i; if (j < t) t = j; bt = j; }
-      if (rr < 0) return c;
-      var o = document.createElement('canvas'); o.width = rr - l + 1; o.height = bt - t + 1; o.getContext('2d').drawImage(c, -l, -t); return o;
-    } catch (e) { return c; }
-  }
-  function spawnMon(dome, r, rng) {
+  function cands(r) {   // 픽셀 그림 후보: 5세대 움직임 → 5세대 정지 → PokeAPI 도트
     var v = r; try { v = window.__mp.megaRep(r) || r; } catch (e) {}
-    var H = clamp(0.9 + (Number(r.h) || 1) * 1.4, 1.4, 8) * (r.xxl ? 1.25 : r.xxs ? 0.75 : 1);
-    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.05 }));
-    sp.center.set(0.5, 0); sp.scale.set(H, H, 1); sp.visible = false;
-    var sh = new THREE.Mesh(new THREE.CircleGeometry(H * 0.32, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
-    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.06;
-    var ang = rng() * 6.28, rad = 3 + rng() * 9;
-    var m = { r: r, H: H, sp: sp, sh: sh, dome: dome, x: dome.cx + Math.cos(ang) * rad, z: dome.cz + Math.sin(ang) * rad, st: 'idle', t: rng() * 3, jump: 0, ph: rng() * 6, face: 1 };
-    m.tx = m.x; m.tz = m.z; dome.group.add(sp); dome.group.add(sh);
-    var cands = []; try { cands = (window.__mp3dCands && window.__mp3dCands(v)) || []; } catch (e) {}
-    cands = cands.slice(); if (v.dex) cands.push('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + (r.shiny ? 'shiny/' : '') + v.dex + '.png');
-    loadImg(cands, function (im) {
-      if (m.dead || !S.open) return;
-      var c;
-      if (im) c = trim(im);
-      else { c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d'); x.fillStyle = '#' + ('000000' + TH[dome.type].a.toString(16)).slice(-6); x.beginPath(); x.arc(64, 64, 56, 0, 6.3); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((r.name || '?').charAt(0), 64, 68); }
-      var tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-      var asp = c.width / c.height, h = asp > 1.5 ? H * 1.5 / asp : H;   // 옆으로 긴 그림은 폭 제한
-      m.w = h * asp; m.hh = h; sp.scale.set(m.w, h, 1); sp.material.map = tex; sp.material.needsUpdate = true; sp.visible = true;
+    var u = [], gif = [], png = [], dot = [], P = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/', sh = r.shiny ? 'shiny/' : '';
+    try { u = window.__mp3dCands(v) || []; } catch (e) {}
+    u.forEach(function (s) {
+      var m = /^(.*\/sprites\/)(?:xyani|ani|gen5ani)(-shiny)?\/([^\/]+)\.gif$/.exec(s);
+      if (m) { gif.push(m[1] + 'gen5ani' + (m[2] || '') + '/' + m[3] + '.gif'); png.push(m[1] + 'gen5' + (m[2] || '') + '/' + m[3] + '.png'); }
+      var n = /\/other\/(?:home|showdown)\/(?:shiny\/)?(\d+)\./.exec(s); if (n) dot.push(P + sh + n[1] + '.png');
     });
-    return m;
+    if (v.dex) dot.push(P + sh + v.dex + '.png');
+    return gif.concat(png, dot);
   }
-  function drop(m) { m.dead = true; [m.sp, m.sh].forEach(function (o) { m.dome.group.remove(o); if (o.material.map) o.material.map.dispose(); o.material.dispose(); }); m.sh.geometry.dispose(); }
-  function fill(d) {   // 한 번에 MAXMON 마리, 나머지는 교대
-    d.mons.forEach(drop); var rr = seeded(d.i + 99 + d.page);
-    d.mons = d.list.slice(d.page * MAXMON, (d.page + 1) * MAXMON).map(function (r) { return spawnMon(d, r, rr); });
+  function spawn(d, r, rng) {
+    var el = document.createElement('img'), list = cands(r), i = 0, m = { r: r, d: d, el: el, t: rng() * 2, st: 'idle', face: 1 };
+    for (var n = 0; n < 30; n++) { m.x = d.x + 20 + rng() * (C * T - 40); m.y = d.y + 30 + rng() * (C * T - 40); if (!solidAt(m.x, m.y)) break; }
+    el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
+    el.onload = function () { el.style.width = el.naturalWidth * 0.5 * (r.xxl ? 1.25 : r.xxs ? 0.75 : 1) + 'px'; el.style.visibility = ''; m.foot = /PokeAPI/.test(el.src) ? 82 : 98; };
+    el.onerror = function () { if (i < list.length) el.src = list[i++]; };
+    if (list.length) el.src = list[i++];
+    S.world.appendChild(el); return m;
+  }
+  function fill(d) {
+    d.mons.forEach(function (m) { m.el.remove(); }); var rng = seeded(d.i + 99 + d.page);
+    d.mons = d.list.slice(d.page * MAXMON, (d.page + 1) * MAXMON).map(function (r) { return spawn(d, r, rng); });
   }
   function zoneUI() {
-    var d = S.zoneDome, th = d && TH[d.type], many = d && d.list.length > MAXMON;
-    $('rcZone').textContent = d ? th.e + ' ' + th.h + ' · ' + th.k + ' (' + d.list.length + '마리)' : '🏡 목장 광장';
+    var d = S.zone, th = d && TH[d.type], many = d && d.list.length > MAXMON;
+    $('rcZone').textContent = d ? th.e + ' ' + th.h + ' (' + d.list.length + '마리)' : '🏡 목장 광장';
     var b = $('rcMore'); b.style.display = many ? 'block' : 'none';
     if (many) b.textContent = '🔁 다음 친구들 ' + (d.page + 1) + '/' + Math.ceil(d.list.length / MAXMON);
   }
-
-  /* ---------- 돔 ---------- */
-  function buildDome(d) {
-    if (d.built) return; d.built = true;
-    var th = TH[d.type], rng = seeded(d.i + 7), n = th.n;
-    for (var i = 0; i < n; i++) {
-      var kind = th.p[Math.floor(rng() * th.p.length)], o = mk(kind, th.a, rng), ang = rng() * 6.28, rad = 2.5 + Math.sqrt(rng()) * (DR - 3.5);
-      if (kind === 'cloud') rad = rng() * (DR - 4);
-      o.position.x += d.cx + Math.cos(ang) * rad; o.position.z += d.cz + Math.sin(ang) * rad; d.group.add(o);
-    }
-    fill(d);
-  }
-
   function open() {
     if (S.open || S.swallow) return;
-    var mp = window.__mp;
-    if (!mp || !mp.getList) { toast('목장 연결 코드가 빠져 있어요 (__mp.getList).'); return; }
-    var list = mp.getList() || [];
+    var mp = window.__mp, list = (mp && mp.getList && mp.getList()) || [];
     if (!list.length) { toast('먼저 내 포켓몬을 저장해 주세요.'); return; }
     S.open = true; S.list = list; S.fr = loadFriends(); pullCloud();
     try { var st = {}; for (var k in history.state) st[k] = history.state[k]; st.ranch = 1; history.pushState(st, ''); S.pushed = true; } catch (e) { S.pushed = false; }
-    toast('🌿 목장으로 가는 중…');
-    ensureThree().then(function () { if (S.open && !S.root) start(); }).catch(function () { close(); toast('3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+    start();
   }
-
   function start() {
-    addStyle();
+    if (!$('rcStyle')) { var css = document.createElement('style'); css.id = 'rcStyle';
+      css.textContent = '#rcRoot{position:fixed;inset:0;z-index:99990;background:#1f3b2a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;color:#fff;font-family:monospace}' +
+        '#rcWorld{position:absolute;left:0;top:0;transform-origin:0 0}#rcWorld canvas,.rc-mon,#rcMe{image-rendering:pixelated}#rcWorld>*{position:absolute;pointer-events:none;max-width:none}' +
+        '.rc-b{background:#1e293b;border:2px solid #fff;border-radius:4px;box-shadow:0 3px 0 #000;padding:7px 10px;font-size:13px;font-weight:700;color:#fff}' +
+        '#rcTop{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:8px;z-index:3}#rcZone{flex:1;text-align:center}' +
+        '#rcTp,#rcMore,#rcPrompt{position:absolute;display:none;z-index:2}#rcTp{right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);max-height:55vh;overflow:auto;flex-direction:column;z-index:4}#rcTp button{display:block;color:#fff;font-size:13px;padding:6px;text-align:left}' +
+        '#rcMore{left:8px;top:calc(env(safe-area-inset-top,0px) + 54px)}#rcPrompt{left:8px;right:8px;max-width:360px;margin:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center}' +
+        '#rcPrompt .nm{font-size:15px}#rcPrompt .sb{margin:3px 0 8px;font-size:12px}#rcPrompt .bt{display:flex;gap:6px}#rcPrompt button{flex:1;background:#0891b2;border:0;color:#fff;font-weight:800;padding:9px 2px}';
+      document.head.appendChild(css); }
     var root = document.createElement('div'); root.id = 'rcRoot';
-    root.innerHTML = '<div id="rcTop" class="rc-ui"><button class="rc-b rc-ui" id="rcX" style="position:static">✕ 나가기</button><div id="rcZone" class="rc-b" style="position:static">🏡 목장 광장</div><button class="rc-b rc-ui" id="rcTpB" style="position:static">🧭</button></div>' +
-      '<canvas id="rcMap" class="rc-ui" width="96" height="96"></canvas><div id="rcTp" class="rc-ui rc-b"></div>' +
-      '<div id="rcJoy" class="rc-ui"><div id="rcKnob"></div></div><div id="rcHint" class="rc-ui"></div>' +
-      '<div id="rcPrompt" class="rc-ui rc-b"></div><button id="rcMore" class="rc-ui rc-b" style="display:none;left:10px;top:calc(env(safe-area-inset-top,0px) + 58px)"></button>';
-    document.body.appendChild(root); S.root = root; S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-    $('rcJoy').style.display = touch ? 'block' : 'none';
-    $('rcHint').textContent = touch ? '왼쪽 조이스틱: 이동 · 화면 드래그: 시점 · 🧭: 서식지 이동' : 'WASD/방향키: 이동 · Shift: 달리기 · 마우스 드래그: 시점 · Esc: 나가기';
-
-    var W = innerWidth, Hh = innerHeight;
-    var renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, Hh);
-    renderer.domElement.className = 'rc-gl'; root.insertBefore(renderer.domElement, root.firstChild);
-    var scene = new THREE.Scene(); scene.background = new THREE.Color(0x9ed8ff); scene.fog = new THREE.Fog(0x9ed8ff, 30, 170);
-    var cam = new THREE.PerspectiveCamera(70, W / Hh, 0.1, 400); cam.rotation.order = 'YXZ';
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 0.7));
-    var sun = new THREE.DirectionalLight(0xffffff, 0.45); sun.position.set(40, 80, 30); scene.add(sun);
-    S.renderer = renderer; S.scene = scene; S.cam = cam;
-
-    var ground = new THREE.Mesh(new THREE.CircleGeometry(320, 40), mat(0x5c8f4a)); ground.rotation.x = -Math.PI / 2; scene.add(ground);
-    var plaza = new THREE.Mesh(new THREE.CircleGeometry(16, 40), mat(0x9aa3ad)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.03; scene.add(plaza);
-    var sign = label('🌿 내 포켓몬 목장', '#22d3ee'); sign.position.set(0, 6, -10); scene.add(sign);
-
-    // 포켓몬을 1번 타입 돔으로 분류
+    root.innerHTML = '<div id="rcWorld"><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="16" height="20"></canvas></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcTpB">🧭</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div>';
+    document.body.appendChild(root); S.root = root; S.world = $('rcWorld'); S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    drawMap(S.world.firstChild);
+    var me = $('rcMe').getContext('2d');
+    [['#5b3a22',4,0,8,5],['#f2c39b',5,3,6,6],['#222',6,5,1,2],['#222',9,5,1,2],['#16a34a',3,9,10,6],['#f2c39b',2,10,1,4],['#f2c39b',13,10,1,4],['#334155',4,15,3,5],['#334155',9,15,3,5]].forEach(function (b) { me.fillStyle = b[0]; me.fillRect(b[1], b[2], b[3], b[4]); });
     var DB = (typeof POKEMON_DB !== 'undefined') ? POKEMON_DB : {}, by = {};
-    S.list.forEach(function (r) {
-      var d = DB[r.speciesId], t = d && d.types && d.types.length ? String(d.types[0]).toLowerCase() : 'normal';
-      if (!TH[t]) t = 'normal'; (by[t] = by[t] || []).push(r);
-    });
-    var gc = document.createElement('canvas'); gc.width = gc.height = 1024; var gx = gc.getContext('2d'), px = 512 / DOME;
-    var hex = function (n) { return '#' + ('000000' + n.toString(16)).slice(-6); };
-    gx.fillStyle = '#5c8f4a'; gx.fillRect(0, 0, 1024, 1024);
-    S.doms = ORDER.map(function (type, i) {   // 안쪽 6곳 + 바깥 12곳
-      var inner = i < 6, a = inner ? i * Math.PI / 3 : (i - 6) * Math.PI / 6 + Math.PI / 12, rad = inner ? 36 : 68, th = TH[type], cx = Math.cos(a) * rad, cz = Math.sin(a) * rad;
-      var d = { i: i, type: type, a: a, cx: cx, cz: cz, list: by[type] || [], mons: [], page: 0, built: false, group: new THREE.Group() };
-      var X = 512 + cx * px, Y = 512 + cz * px, g = gx.createRadialGradient(X, Y, 8 * px, X, Y, 23 * px);
-      g.addColorStop(0, hex(th.g)); g.addColorStop(1, hex(th.g) + '00'); gx.fillStyle = g; gx.beginPath(); gx.arc(X, Y, 23 * px, 0, 6.3); gx.fill();
-      var lb = label(th.e + ' ' + th.h + (d.list.length ? ' (' + d.list.length + ')' : ''), hex(th.a));
-      lb.scale.set(7, 1.75, 1); lb.position.set(cx, 9, cz); scene.add(lb);
-      d.group.visible = false; scene.add(d.group); return d;
-    });
-    var land = new THREE.Mesh(new THREE.CircleGeometry(DOME, 64), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(gc) })); land.rotation.x = -Math.PI / 2; land.position.y = 0.01; scene.add(land);
-    [false, true].forEach(function (wire) {
-      scene.add(new THREE.Mesh(new THREE.SphereGeometry(DOME, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbfefff, wireframe: wire, transparent: true, opacity: wire ? 0.18 : 0.06, side: THREE.DoubleSide, depthWrite: false, fog: false })));
-    });
-
-    S.p = { x: 0, z: 14, yaw: 0, pitch: 0 }; S.keys = {}; S.joy = null; S.look = null; S.parts = []; S.target = null; S.zoneDome = null; S.last = 0; S.fc = 0;
-    var tp = $('rcTp'); tp.innerHTML = '<button data-i="-1">🏡 광장</button>' + S.doms.map(function (d) { var th = TH[d.type]; return '<button data-i="' + d.i + '">' + th.e + ' ' + th.h + (d.list.length ? ' · ' + d.list.length : '') + '</button>'; }).join('');
-    tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; teleport(+b.dataset.i); tp.style.display = 'none'; };
-    $('rcTpB').onclick = function () { tp.style.display = tp.style.display === 'flex' ? 'none' : 'flex'; };
+    S.list.forEach(function (r) { var d = DB[r.speciesId], t = d && d.types && d.types[0] ? String(d.types[0]).toLowerCase() : 'normal'; if (!TH[t]) t = 'normal'; (by[t] = by[t] || []).push(r); });
+    S.doms = ORDER.map(function (type, i) { var c = CELLS.indexOf(i); return { i: i, type: type, x: (c % COLS) * C * T, y: (c / COLS | 0) * C * T, list: by[type] || [], mons: [], page: 0 }; });
+    S.p = { x: W / 2, y: H / 2 }; S.keys = {}; S.hold = null; S.target = null; S.zone = undefined; S.last = 0;
+    var tp = $('rcTp'); tp.innerHTML = '<button data-i="-1">🏡 광장</button>' + S.doms.map(function (d) { return '<button data-i="' + d.i + '">' + TH[d.type].e + ' ' + TH[d.type].h + (d.list.length ? ' · ' + d.list.length : '') + '</button>'; }).join('');
+    tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i]; S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none'; };
+    $('rcTpB').onclick = function () { tp.style.display = tp.style.display === 'block' ? 'none' : 'block'; };
     $('rcX').onclick = function () { close(); };
-    $('rcMore').onclick = function () { var d = S.zoneDome; if (!d) return; d.page = (d.page + 1) % Math.ceil(d.list.length / MAXMON); fill(d); S.target = null; drawPrompt(null); zoneUI(); };
+    $('rcMore').onclick = function () { var d = S.zone; if (!d) return; d.page = (d.page + 1) % Math.ceil(d.list.length / MAXMON); fill(d); S.target = null; drawPrompt(null); zoneUI(); };
     $('rcPrompt').onclick = function (e) { var b = e.target.closest('button'); if (b && S.target) act(b.dataset.a, S.target); };
-
+    var aim = function (e) { S.hold = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
+    root.onpointerdown = function (e) { if (!e.target.closest('button,.rc-b')) { aim(e); try { root.setPointerCapture(e.pointerId); } catch (x) {} } };
+    root.onpointermove = function (e) { if (S.hold && S.hold.id === e.pointerId) aim(e); };
+    root.onpointerup = root.onpointercancel = function () { S.hold = null; };
     S.onKey = function (e) { if (e.type === 'keydown' && e.key === 'Escape') return close(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
-    S.onRes = function () { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); };
-    addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey); addEventListener('resize', S.onRes);
-    root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp);
+    addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     S.raf = requestAnimationFrame(tick);
   }
-
-  /* ---------- 입력 ---------- */
-  function onDown(e) {
-    if (e.target.closest('button') || e.target.closest('#rcTp')) return;
-    var joyZone = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.45;
-    if (joyZone && !S.joy) { var jr = $('rcJoy').getBoundingClientRect(); S.joy = { id: e.pointerId, ox: jr.left + jr.width / 2, oy: jr.top + jr.height / 2, dx: 0, dy: 0 }; moveJoy(e); }
-    else if (!S.look) S.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    try { S.root.setPointerCapture(e.pointerId); } catch (x) {}
-  }
-  function moveJoy(e) { var j = S.joy, dx = e.clientX - j.ox, dy = e.clientY - j.oy, l = Math.hypot(dx, dy), m = 46; if (l > m) { dx = dx / l * m; dy = dy / l * m; } j.dx = dx / m; j.dy = dy / m; var k = $('rcKnob'); k.style.left = 36 + dx + 'px'; k.style.top = 36 + dy + 'px'; }
-  function onMove(e) {
-    if (S.joy && e.pointerId === S.joy.id) return moveJoy(e);
-    if (S.look && e.pointerId === S.look.id) { S.p.yaw -= (e.clientX - S.look.x) * 0.005; S.p.pitch = clamp(S.p.pitch - (e.clientY - S.look.y) * 0.004, -1.2, 1.2); S.look.x = e.clientX; S.look.y = e.clientY; }
-  }
-  function onUp(e) {
-    if (S.joy && e.pointerId === S.joy.id) { S.joy = null; var k = $('rcKnob'); k.style.left = '36px'; k.style.top = '36px'; }
-    if (S.look && e.pointerId === S.look.id) S.look = null;
-  }
-  function teleport(i) {
-    if (i < 0) { S.p.x = 0; S.p.z = 14; S.p.yaw = 0; return; }
-    var d = S.doms[i], ux = Math.cos(d.a), uz = Math.sin(d.a), back = 13;
-    S.p.x = d.cx - ux * back; S.p.z = d.cz - uz * back; S.p.yaw = Math.atan2(-ux, -uz); S.p.pitch = 0;
-  }
-
-  /* ---------- 상호작용 ---------- */
-  function beep(f) { try { var A = S.ac || (S.ac = new (window.AudioContext || window.webkitAudioContext)()), o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; g.gain.value = 0.05; o.connect(g); g.connect(A.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + 0.25); o.stop(A.currentTime + 0.26); } catch (e) {} }
-  function burst(m, ch, n) {
-    for (var i = 0; i < n; i++) {
-      var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoji(ch), transparent: true, fog: false }));
-      s.scale.set(0.8, 0.8, 1); s.position.set(m.x + (Math.random() - 0.5) * m.H * 0.6, m.H * (0.6 + Math.random() * 0.5), m.z + (Math.random() - 0.5) * 0.6);
-      S.scene.add(s); S.parts.push({ s: s, vy: 1.2 + Math.random(), life: 1.4 });
-    }
-  }
+  function burst(m, ch) { var s = document.createElement('div'); s.textContent = ch; s.style.cssText = 'left:' + (m.x - 8) + 'px;top:' + (m.y - 46) + 'px;z-index:9999;transition:all 1s'; S.world.appendChild(s); setTimeout(function () { s.style.top = m.y - 70 + 'px'; s.style.opacity = 0; }, 30); setTimeout(function () { s.remove(); }, 1100); }
   function act(a, m) {
     var id = m.r.id, f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
     if (a === 'battle') { close(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
-    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 1; m.jump = 0.6; burst(m, '💖', 4); beep(660); }
-    if (a === 'feed') { if (now - f.feed < 15000) { toast('아직 배가 불러요. 조금 있다가 다시 줘요.'); return; } f.feed = now; f.f += 3; m.jump = 0.8; burst(m, '🍎', 3); burst(m, '💖', 3); beep(880); }
-    saveFriends(); drawPrompt(m);
+    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 1; burst(m, '💖'); }
+    if (a === 'feed') { if (now - f.feed < 15000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += 3; burst(m, '🍎'); }
+    m.jump = 0.5; saveFriends(); drawPrompt(m);
   }
   function drawPrompt(m) {
     var p = $('rcPrompt'); if (!m) { p.style.display = 'none'; return; }
@@ -32407,75 +32250,33 @@ function ccResolveMon(name, DEX, known) {
     p.style.display = 'block';
   }
 
-  /* ---------- 매 프레임 ---------- */
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
-    var dt = Math.min(0.05, ((t - S.last) / 1000) || 0.016); S.last = t; var p = S.p, K = S.keys;
-    var f = (K['w'] || K['arrowup'] ? 1 : 0) - (K['s'] || K['arrowdown'] ? 1 : 0), r = (K['d'] || K['arrowright'] ? 1 : 0) - (K['a'] || K['arrowleft'] ? 1 : 0);
-    if (S.joy) { f += -S.joy.dy; r += S.joy.dx; }
-    if (K['q']) p.yaw += dt * 1.8; if (K['e']) p.yaw -= dt * 1.8;
-    var l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
-    var sp = (K['shift'] || (S.joy && Math.hypot(S.joy.dx, S.joy.dy) > 0.9) ? RUN : WALK) * dt, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
-    p.x += (-sy * f + cy * r) * sp; p.z += (-cy * f - sy * r) * sp;
-    var bl = Math.hypot(p.x, p.z); if (bl > BOUND) { p.x *= BOUND / bl; p.z *= BOUND / bl; }
-    S.cam.position.set(p.x, 1.6 + Math.sin(t / 140) * (l > 0.1 ? 0.04 : 0), p.z); S.cam.rotation.set(p.pitch, p.yaw, 0);
-
-    // 현재 서식지 → 하늘·안개 색
-    var near = null, nd = 1e9;
+    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = innerWidth < 700 ? 2 : 3; S.last = t;
+    var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
+    var camx = clamp(p.x - innerWidth / s / 2, 0, Math.max(0, W - innerWidth / s)), camy = clamp(p.y - innerHeight / s / 2, 0, Math.max(0, H - innerHeight / s));
+    if (S.hold) { var hx = S.hold.x / s + camx - p.x, hy = S.hold.y / s + camy - p.y + 8; if (Math.hypot(hx, hy) > 4) { dx = hx; dy = hy; } }
+    var l = Math.hypot(dx, dy);
+    if (l) { var nx = p.x + dx / l * 80 * dt, ny = p.y + dy / l * 80 * dt, stuck = solidAt(p.x, p.y); if (stuck || !solidAt(nx, p.y)) p.x = clamp(nx, 4, W - 4); if (stuck || !solidAt(p.x, ny)) p.y = clamp(ny, 8, H - 2); }
+    var me = $('rcMe').style; me.left = Math.round(p.x - 8) + 'px'; me.top = Math.round(p.y - 19 - (l && (t / 120 & 1))) + 'px'; me.zIndex = p.y | 0;
+    S.world.style.transform = 'scale(' + s + ') translate(' + -Math.round(camx) + 'px,' + -Math.round(camy) + 'px)';
+    var zone = null, best = null, bd = 40;
     S.doms.forEach(function (d) {
-      var dd = Math.hypot(p.x - d.cx, p.z - d.cz); if (dd < nd) { nd = dd; near = d; }
-      if (dd < 70 && !d.built) buildDome(d);
-      d.group.visible = d.built && dd < 100;
-    });
-    var inside = near && nd < DR + 1 ? near : null;
-    if (inside !== S.zoneDome) { S.zoneDome = inside; zoneUI(); }
-    var tc = new THREE.Color(inside ? TH[inside.type].s : 0x9ed8ff), k = 1 - Math.pow(0.03, dt);
-    S.scene.background.lerp(tc, k); S.scene.fog.color.copy(S.scene.background); S.root.style.background = '#' + S.scene.background.getHexString();
-
-    // 포켓몬: 배회 + 상호작용 대상 찾기
-    var best = null, bs = 1e9, fx = -sy, fz = -cy;
-    S.doms.forEach(function (d) {
-      if (!d.group.visible) return;
+      var inX = p.x - d.x, inY = p.y - d.y; if (inX >= 0 && inX < C * T && inY >= 0 && inY < C * T) zone = d;
+      if (Math.hypot(inX - C * T / 2, inY - C * T / 2) < 420 && !d.built) { d.built = true; fill(d); }
       d.mons.forEach(function (m) {
-        m.t -= dt;
-        if (m.jump > 0) m.jump -= dt;
-        var near2 = Math.hypot(p.x - m.x, p.z - m.z) < 5;   // 사람이 가까우면 멈춰서 기다림
-        if (near2 && m.st === 'walk') { m.st = 'idle'; m.t = 2; }
-        if (m.t <= 0 && !near2) {
-          if (m.st === 'idle') { var a = Math.random() * 6.28, rd = Math.random() * 20; m.tx = d.cx + Math.cos(a) * rd; m.tz = d.cz + Math.sin(a) * rd; m.st = 'walk'; m.t = 8; }
-          else { m.st = 'idle'; m.t = 2 + Math.random() * 5; }
-        }
-        if (m.st === 'walk') {
-          var dx = m.tx - m.x, dz = m.tz - m.z, dl = Math.hypot(dx, dz);
-          if (dl < 0.3) { m.st = 'idle'; m.t = 2 + Math.random() * 4; } else { m.face = (dx * cy - dz * sy) > 0 ? -1 : 1; }
-        }
-        var go = m.st === 'walk', gl = Math.hypot(m.tx - m.x, m.tz - m.z) || 1, ease = 1 - Math.exp(-4 * dt);
-        m.vx = (m.vx || 0) + ((go ? (m.tx - m.x) / gl * 1.4 : 0) - (m.vx || 0)) * ease; m.vz = (m.vz || 0) + ((go ? (m.tz - m.z) / gl * 1.4 : 0) - (m.vz || 0)) * ease;
-        m.x += m.vx * dt; m.z += m.vz * dt;
-        var y = m.st === 'walk' ? Math.abs(Math.sin(t / 160 + m.ph)) * 0.18 : Math.sin(t / 600 + m.ph) * 0.04;
-        if (m.jump > 0) y += Math.sin((1 - m.jump / 0.8) * Math.PI) * 0.9;
-        m.sp.position.set(m.x, Math.max(0, y), m.z); m.sh.position.set(m.x, 0.06, m.z);
-        m.turn = (m.turn == null ? 1 : m.turn) + (m.face - (m.turn == null ? 1 : m.turn)) * (1 - Math.exp(-9 * dt));
-        var br = Math.sin(t / (go ? 80 : 450) + m.ph) * (go ? 0.05 : 0.025), mp = m.sp.material.map, fl = m.turn < 0;
-        if (m.w) m.sp.scale.set(m.w * Math.max(0.12, Math.abs(m.turn)) * (1 - br), m.hh * (1 + br), 1);
-        if (mp) { mp.repeat.x = fl ? -1 : 1; mp.offset.x = fl ? 1 : 0; }
-        var vx = m.x - p.x, vz = m.z - p.z, dist = Math.hypot(vx, vz);
-        if (dist < 4.5 + m.H * 0.3 && (vx * fx + vz * fz) / (dist || 1) > 0.55 && dist < bs) { bs = dist; best = m; }
+        var near = Math.hypot(p.x - m.x, p.y - m.y); m.t -= dt; if (m.jump > 0) m.jump -= dt;
+        if (near < 36) m.st = 'idle';
+        else if (m.t <= 0) { m.st = m.st === 'idle' ? 'walk' : 'idle'; m.t = 1 + Math.random() * 3; var a = Math.random() * 6.28; m.vx = Math.cos(a) * 18; m.vy = Math.sin(a) * 18; }
+        if (m.st === 'walk') { var x = m.x + m.vx * dt, y = m.y + m.vy * dt; if (solidAt(x, y) || x < d.x + 10 || x > d.x + C * T - 10 || y < d.y + 20 || y > d.y + C * T - 4) m.st = 'idle'; else { m.x = x; m.y = y; m.face = m.vx > 0 ? -1 : 1; } }
+        var hop = m.jump > 0 ? Math.sin(m.jump * 2 * Math.PI) * 10 : 0, e = m.el.style;
+        e.left = m.x + 'px'; e.top = m.y - hop + 'px'; e.zIndex = m.y | 0; e.transform = 'translate(-50%,-' + (m.foot || 98) + '%) scaleX(' + m.face + ')';
+        if (near < bd) { bd = near; best = m; }
       });
     });
+    if (zone !== S.zone) { S.zone = zone; zoneUI(); }
     if (best !== S.target) { S.target = best; drawPrompt(best); }
-
-    for (var i = S.parts.length - 1; i >= 0; i--) { var q = S.parts[i]; q.life -= dt; q.s.position.y += q.vy * dt; q.s.material.opacity = clamp(q.life, 0, 1); if (q.life <= 0) { S.scene.remove(q.s); S.parts.splice(i, 1); } }
-    if ((S.fc++ & 5) === 0) minimap();
-    S.renderer.render(S.scene, S.cam);
   }
-  function minimap() {
-    var c = $('rcMap'); if (!c) return; var x = c.getContext('2d'), sc = 44 / BOUND, p = S.p; x.clearRect(0, 0, 96, 96);
-    S.doms.forEach(function (d) { x.fillStyle = '#' + ('000000' + TH[d.type].a.toString(16)).slice(-6); x.beginPath(); x.arc(48 + d.cx * sc, 48 + d.cz * sc, 3.2, 0, 6.3); x.fill(); });
-    var px = 48 + p.x * sc, pz = 48 + p.z * sc; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, pz); x.lineTo(px - Math.sin(p.yaw) * 8, pz - Math.cos(p.yaw) * 8); x.stroke();
-    x.fillStyle = '#fff'; x.beginPath(); x.arc(px, pz, 2.5, 0, 6.3); x.fill();
-  }
-
   // 뒤로가기(◁) = 목장만 닫기. 다른 화면 기록 처리가 끼어들지 않게 막는다
   addEventListener('popstate', function (e) {
     if (S.swallow) { e.stopImmediatePropagation(); S.swallow = false; var cb = S.after; S.after = null; if (cb) cb(); return; }
@@ -32484,9 +32285,8 @@ function ccResolveMon(name, DEX, known) {
   function close(after) {
     if (!S.open) return; S.open = false; pushCloud();
     if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
-    cancelAnimationFrame(S.raf); S.raf = 0; removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey); removeEventListener('resize', S.onRes);
-    try { S.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); S.renderer.dispose(); } catch (e) {}
-    if (S.root) S.root.remove(); S.root = S.scene = S.renderer = null; S.target = S.zoneDome = null; document.body.style.overflow = S.prevOv || ''; MC = {}; EM = {};
+    cancelAnimationFrame(S.raf); removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
+    if (S.root) S.root.remove(); document.body.style.overflow = S.prevOv || ''; S.root = S.world = S.target = S.zone = null;
   }
 
   // 6번 탭 머리줄에 🌿 목장 버튼 끼우기 (＋ 추가 버튼 바로 앞, 기존 레이아웃은 그대로)
