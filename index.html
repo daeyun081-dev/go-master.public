@@ -32092,7 +32092,7 @@ function ccResolveMon(name, DEX, known) {
     normal:   { k: '노말', e: '⚪', h: '초원', g: 0x9bc86d, s: 0xcfe8ff, a: 0x6fb04a, p: ['treeL', 'tree', 'bush', 'flowers', 'rock', 'log', 'tree', 'flowers', 'treeL'], dn: 0.1, cv: ['tuft', 'flowers', 'tuft', 'flowers'], cn: 0.26 },
     fire:     { k: '불꽃', e: '🔥', h: '화산', g: 0x4a2a20, s: 0x6a2d18, a: 0xff5a1f, p: ['ember', 'spike', 'ember', 'rock', 'spike'], dn: 0.1, cv: ['cinder', 'cinder', 'pebble'], cn: 0.2 },
     water:    { k: '물', e: '💧', h: '해변', g: 0xe0cf9f, s: 0x8fd3f0, a: 0x2f8fe0, p: ['palmL', 'palm', 'palmL', 'umbrella', 'rock', 'shell', 'shell', 'log'], dn: 0.09, cv: ['shell', 'starfish', 'shell', 'pebble'], cn: 0.2 },
-    electric: { k: '전기', e: '⚡', h: '폭풍 발전소', g: 0x7a7a52, s: 0x4a4a78, a: 0xffe033, p: ['pylon', 'rock', 'crystal', 'pylon', 'gear'], dn: 0.09, cv: ['sparkle', 'pebble'], cn: 0.12 },
+    electric: { k: '전기', e: '⚡', h: '폭풍 발전소', g: 0x7a7a52, s: 0x4a4a78, a: 0xffe033, p: ['pylon', 'tesla', 'transformer', 'wirepole', 'crystal', 'generator', 'battery', 'turbine', 'gear', 'pylon', 'rock', 'tesla', 'wirepole', 'battery'], dn: 0.18, cv: ['sparkle', 'cable', 'scorch', 'cable', 'pebble', 'sparkle', 'scorch'], cn: 0.34 },
     grass:    { k: '풀', e: '🌿', h: '정글', g: 0x2f7d32, s: 0x9fe0a8, a: 0x2e7d32, p: ['jgiant', 'jtree', 'jtree', 'jgiant', 'jtree', 'tree', 'bush', 'mush', 'log', 'jtree', 'fern'], dn: 0.36, cv: ['bigfern', 'fern', 'tuft', 'tuft', 'bigfern', 'flowers'], cn: 0.55 },
     ice:      { k: '얼음', e: '❄️', h: '설원', g: 0xe8f6ff, s: 0xcfeeff, a: 0x9fe8ff, p: ['snowtreeL', 'snowtree', 'spike', 'rock', 'snowtree', 'snowtreeL'], dn: 0.13, cv: ['frost', 'frost', 'pebble'], cn: 0.16 },
     fighting: { k: '격투', e: '🥊', h: '도장', g: 0xb08a60, s: 0xe0c9a0, a: 0xc22e28, p: ['dummy', 'banner', 'pillar', 'weights', 'bamboo', 'dummy', 'sandbag', 'lantern', 'rock', 'banner'], dn: 0.1, cv: ['mat', 'pebble', 'mat', 'chalk'], cn: 0.22 },
@@ -32156,9 +32156,10 @@ function ccResolveMon(name, DEX, known) {
   var PSZ = { jtree: [40, 56], bigmush: [34, 42], bush: [24, 20], flowers: [24, 14], fern: [24, 18], thorn: [24, 30], shell: [16, 10],
     jgiant: [56, 84], treeL: [44, 60], palmL: [40, 66], deadtreeL: [36, 58], snowtreeL: [32, 52], crystalL: [36, 56], umbrella: [36, 44],
     dummy: [24, 40], banner: [20, 52], weights: [28, 18], bamboo: [30, 56], sandbag: [20, 38], lantern: [18, 34], mat: [22, 14], chalk: [16, 8],
+    tesla: [28, 56], transformer: [30, 36], wirepole: [28, 64], battery: [22, 30], turbine: [40, 70], generator: [34, 32], cable: [24, 8], scorch: [20, 10],
     tuft: [14, 10], bigfern: [32, 22], starfish: [14, 10], cinder: [16, 10], frost: [14, 10], pebble: [14, 8], spore: [14, 12], sparkle: [12, 12] },
-    GC = { mat: 1, chalk: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1 },   // 바닥에 그려지는 낮은 소품(그림자 없음)
-    NONSOLID = { mat: 1, chalk: 1, cloud: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1 };
+    GC = { cable: 1, scorch: 1, mat: 1, chalk: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1 },   // 바닥에 그려지는 낮은 소품(그림자 없음)
+    NONSOLID = { cable: 1, scorch: 1, mat: 1, chalk: 1, cloud: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1 };
   function prop(k, a) { return propC(k, a).toDataURL(); }
   function propC(k, a) {
     var z = PSZ[k] || [24, 36];
@@ -32194,7 +32195,7 @@ function ccResolveMon(name, DEX, known) {
       else if (k === 'snowtreeL') { P.r('#6b4a2a', 14, 44, 4, 8); P.cone('#2f6b4a', 16, 46, 30, 20, 2); P.cone('#3a8a5e', 16, 34, 24, 18, 2); P.cone('#4aa078', 16, 22, 18, 16, 1); P.cone('#5cb88a', 16, 12, 12, 10, 1); P.r('#ffffff', 5, 44, 22, 2); P.r('#ffffff', 8, 32, 16, 2); P.r('#ffffff', 11, 21, 10, 2); P.r('#ffffff', 14, 10, 4, 2); }
       else if (k === 'crystalL') { P.cone(a, 12, 54, 14, 44, 2); P.cone(tone(a, 0.2), 24, 54, 12, 30, 2); P.cone(a, 31, 54, 8, 18, 1); P.r('#fff', 9, 18, 2, 14); P.r('#fff', 22, 30, 2, 8); }
       else if (k === 'umbrella') { P.r('#cfd4dc', 17, 18, 2, 26); P.cone('#e2483d', 18, 22, 34, 14, 2); P.r('#fff', 10, 14, 3, 8); P.r('#fff', 22, 14, 3, 8); P.r('#fff', 16, 9, 3, 6); P.r('#b8322a', 2, 21, 32, 2); P.r('#ffd84d', 6, 40, 10, 3); }
-      else if (k === 'dummy') { P.box('#5a3a1e', 6, 32, 12, 3); P.box('#7a4a26', 10, 14, 4, 19); P.box('#a8793f', 2, 18, 20, 4); P.box('#d9b36a', 8, 21, 8, 11); P.r('#c22e28', 8, 25, 8, 2); P.r('#9a7a3a', 8, 29, 8, 1); P.ball('#e0c07a', 12, 10, 5); P.r('#7a4a26', 10, 9, 1, 1); P.r('#7a4a26', 13, 9, 1, 1); P.r('#c22e28', 7, 6, 10, 2); }
+      else if (k === 'dummy') { P.box('#5a3a1e', 6, 32, 12, 3); P.box('#7a4a26', 10, 14, 4, 19); P.box('#a8793f', 2, 18, 20, 4); P.box('#d9b36a', 8, 21, 8, 11); P.r('#c22e28', 8, 25, 8, 2); P.r('#9a7a3a', 8, 29, 8, 1); P.ball('#e0c07a', 12, 10, 5); P.r('#c22e28', 7, 6, 10, 2); }
       else if (k === 'banner') { P.r('#6b4423', 4, 4, 2, 46); P.ball('#ffd84d', 5, 4, 2); P.box('#c22e28', 6, 10, 12, 24); P.r('#8f1f1a', 6, 32, 12, 2); P.r('#fff', 10, 16, 4, 10); P.r('#fff', 8, 19, 8, 3); P.box('#9ca3af', 1, 48, 8, 3); }
       else if (k === 'weights') { P.r('#4b5563', 5, 9, 18, 2); P.box('#2f3643', 2, 6, 4, 10); P.box('#2f3643', 22, 6, 4, 10); P.box('#6b7280', 6, 7, 3, 8); P.box('#6b7280', 19, 7, 3, 8); P.r('#c22e28', 3, 7, 2, 1); P.r('#c22e28', 23, 7, 2, 1); }
       else if (k === 'bamboo') { var bm = [[5, 16, 40], [13, 8, 48], [21, 12, 44]]; bm.forEach(function (b) { P.box('#5fae4a', b[0], b[1], 3, b[2]); for (var yy = b[1] + 8; yy < b[1] + b[2]; yy += 9) P.r('#3f7f35', b[0], yy, 3, 1); P.r('#7cc95a', b[0] - 4, b[1] + 3, 5, 2); P.r('#7cc95a', b[0] + 3, b[1] + 6, 5, 2); }); }
@@ -32210,6 +32211,14 @@ function ccResolveMon(name, DEX, known) {
       else if (k === 'pebble') { P.ball('#8f8a80', 5, 4, 3); P.ball('#a8a399', 10, 5, 2); P.r('#6d665a', 3, 6, 5, 1); }
       else if (k === 'spore') { P.ball(a, 5, 7, 3); P.ball(tone(a, 0.4), 10, 4, 2); P.r('#fff', 4, 5, 1, 1); }
       else if (k === 'sparkle') { P.r(a, 5, 1, 2, 10); P.r(a, 1, 5, 10, 2); P.r('#fff', 5, 5, 2, 2); }
+      else if (k === 'tesla') { P.box('#6b7280', 8, 46, 12, 8); P.box('#9ca3af', 12, 22, 4, 24); P.r('#ffe033', 9, 32, 10, 2); P.r('#ffe033', 10, 26, 8, 2); P.r('#ffe033', 8, 38, 12, 2); P.ball('#ffe033', 14, 15, 9); P.ball('#fff7a8', 14, 14, 5); P.r('#fff', 2, 8, 4, 1); P.r('#fff6a8', 5, 9, 1, 3); P.r('#fff', 22, 11, 4, 1); P.r('#fff6a8', 22, 12, 1, 3); P.r('#fff', 13, 1, 2, 3); }
+      else if (k === 'transformer') { P.box('#4b5563', 4, 14, 22, 18); P.r('#ffe033', 4, 24, 22, 3); [8, 14, 20].forEach(function (x) { P.r('#1f2937', x, 24, 3, 3); P.box('#e5e7eb', x, 7, 3, 6); P.r('#ffe033', x, 5, 3, 2); }); P.r('#ffe033', 12, 17, 6, 5); P.r('#111827', 14, 18, 2, 2); }
+      else if (k === 'wirepole') { P.box('#7a4a26', 12, 10, 4, 50); P.box('#5a3a1e', 2, 14, 24, 3); P.box('#5a3a1e', 5, 26, 18, 3); [3, 12, 23].forEach(function (x) { P.r('#9ae6b4', x, 9, 2, 5); }); P.r('#9ae6b4', 6, 21, 2, 5); P.r('#9ae6b4', 20, 21, 2, 5); P.r('#111827', 0, 13, 4, 1); P.r('#111827', 24, 13, 4, 1); P.r('#ffe033', 13, 36, 2, 3); }
+      else if (k === 'battery') { P.box('#374151', 3, 9, 16, 19); P.box('#9ca3af', 8, 5, 6, 4); P.r('#ffe033', 3, 15, 16, 7); P.r('#111827', 11, 15, 2, 3); P.r('#111827', 9, 18, 3, 2); P.r('#111827', 10, 20, 2, 3); P.r('#7dff9a', 5, 10, 3, 1); }
+      else if (k === 'turbine') { P.box('#9ca3af', 14, 62, 12, 4); P.box('#e5e7eb', 18, 24, 4, 38); P.ball('#cbd5e1', 20, 21, 4); P.r('#f3f4f6', 19, 2, 3, 16); var ti; for (ti = 0; ti < 14; ti++) { P.r('#f3f4f6', 22 + ti, 21 + (ti * 0.55 | 0), 2, 2); P.r('#f3f4f6', 17 - ti, 21 + (ti * 0.55 | 0), 2, 2); } P.r('#ef4444', 19, 2, 3, 3); }
+      else if (k === 'generator') { P.box('#d4a017', 3, 12, 28, 16); P.r('#6b7280', 5, 16, 10, 8); [17, 19, 21, 23].forEach(function (y) { P.r('#374151', 5, y - 2, 10, 1); }); P.r('#1f2937', 20, 16, 8, 4); P.r('#7dff9a', 22, 22, 3, 2); P.box('#6b7280', 24, 4, 4, 8); P.r('#111827', 6, 28, 5, 3); P.r('#111827', 24, 28, 5, 3); }
+      else if (k === 'cable') { P.r('#111827', 0, 5, 8, 2); P.r('#111827', 8, 3, 8, 2); P.r('#111827', 16, 5, 8, 2); P.r('#ffe033', 2, 5, 2, 1); P.r('#ffe033', 10, 3, 2, 1); P.r('#ffe033', 18, 5, 2, 1); }
+      else if (k === 'scorch') { P.ball('#2b2b2b', 10, 5, 5); P.r('#ffe033', 8, 2, 2, 1); P.r('#ffe033', 10, 3, 1, 3); P.r('#fff7a8', 11, 5, 2, 1); }
       else { P.ball('#8f8a80', 11, 27, 8); P.ball('#a8a399', 17, 30, 4); }
     }, !!GC[k]);
   }
@@ -32242,7 +32251,7 @@ function ccResolveMon(name, DEX, known) {
   function putS(src, x, y, z, w, h) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; if (w) { im.style.width = w + 'px'; im.style.height = h + 'px'; } S.world.appendChild(im); return im; }
   function drawMap(cv) {
     var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
-    S.solid = {}; S.liq = {}; S.tall = [];
+    S.solid = {}; S.liq = {}; S.tall = []; S.lights = [];
     var RC = C / 2 - 1, VO = [], HO = [], ji, jj; for (ji = 0; ji < C; ji++) { jj = ji * 18 / C; VO[ji] = (jj >= 6 && jj < 9) || (jj >= 12 && jj < 15) ? 1 : 0; HO[ji] = jj >= 10 && jj < 13 ? 1 : jj >= 15 && jj < 17 ? -1 : 0; }   // 길이 살짝 굽이치게 (칸 경계에서는 항상 0 → 옆 구역 길과 이어짐)
     var RD = {   // 서식지별 길: k 종류 · b 바닥 · s 무늬 · e 가장자리
       normal:   { k: 'dirt',    b: '#c9a76a', s: '#a98650', e: '#8a6a3a' },
@@ -32398,6 +32407,7 @@ function ccResolveMon(name, DEX, known) {
       var ox = (c0 % COLS) * C, oy = (c0 / COLS | 0) * C;
       RING = { id: fi, t0: ox + RC + 2, t1: ox + C - 2, u0: oy + RC + 2, u1: oy + C - 2, cx: (ox + C - 5) * T, cy: (oy + C - 5) * T };
     })();
+    var GLOW = { torch: { r: 46, c: '125,255,154', h: 0.7 }, lantern: { r: 42, c: '255,211,107', h: 0.6 }, pylon: { r: 46, c: '255,224,51', h: 0.75 }, tesla: { r: 60, c: '255,240,120', h: 0.8 }, generator: { r: 28, c: '125,255,154', h: 0.5 }, battery: { r: 22, c: '255,224,51', h: 0.5 }, transformer: { r: 26, c: '255,224,51', h: 0.55 }, turbine: { r: 18, c: '255,90,90', h: 0.96 }, ember: { r: 36, c: '255,120,40', h: 0.4 }, crystal: { r: 36, c: null, h: 0.6 }, crystalL: { r: 46, c: null, h: 0.6 }, bigmush: { r: 28, c: null, h: 0.5 } };
     var late = [];   // 바닥 소품은 타일을 다 깐 뒤에 그려서 옆 타일에 잘리지 않게
     for (var ty = 0; ty < ROWS * C; ty++) for (var tx = 0; tx < COLS * C; tx++) {
       var jx = clamp(tx + Math.floor(r() * 5) - 2, 0, COLS * C - 1), jy = clamp(ty + Math.floor(r() * 5) - 2, 0, ROWS * C - 1);
@@ -32409,7 +32419,7 @@ function ccResolveMon(name, DEX, known) {
       box(base, x, y, T, T); box(shade(base, 0.04), x, y, 8, 8); box(shade(base, 0.02), x + 8, y + 8, 8, 8);
       if (road) { roadTile(ORDER[own], x, y, { u: u, v: v, q: q, tx: tx, ty: ty, vert: vb, horz: hb, door: false, el: vb && !hb && lx === RC + vo, er: vb && !hb && lx === RC + 1 + vo, et: hb && !vb && ly === RC + ho, eb: hb && !vb && ly === RC + 1 + ho }); continue; }
       var lk = liq(tx, ty), key = tx + ',' + ty;
-      if (lk) { drawLiquid(lk, x, y, tx, ty, u, v, q); if (lk !== 'ice') S.solid[key] = 2; S.liq[key] = lk; continue; }
+      if (lk) { drawLiquid(lk, x, y, tx, ty, u, v, q); if ((tx + ty) % 3 === 0 && lk !== 'water' && lk !== 'ice') S.lights.push({ x: x + 8, y: y + 8, r: 34, a: 0.7, c: lk === 'lava' ? '255,120,40' : lk === 'poison' ? '200,100,255' : '90,255,200' }); if (lk !== 'ice') S.solid[key] = 2; S.liq[key] = lk; continue; }
       var t = ORDER[id]; deco(t, th, base, x, y, u, v, q, tx, ty);
       [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (d2, k2) {   // 물가 젖은 땅
         var l2 = liq(tx + d2[0], ty + d2[1]); if (!l2) return; var cw = LQ[l2].w;
@@ -32423,6 +32433,7 @@ function ccResolveMon(name, DEX, known) {
       var k = th.p[r() * th.p.length | 0], a = oa, psz = PSZ[k] || [24, 36];
       if (NONSOLID[k]) { cc = cvc[k + a] || (cvc[k + a] = propC(k, a)); late.push([cc, x + 8 - psz[0] / 2 | 0, y + 16 - psz[1]]); continue; }
       S.solid[key] = 1;
+      var GL = GLOW[k]; if (GL && (k !== 'bigmush' || ORDER[own] === 'poison' || ORDER[own] === 'fairy')) S.lights.push({ x: x + 8, y: y + 16 - psz[1] * GL.h, r: GL.r, a: 0.8, c: GL.c || ((th.a >> 16) + ',' + (th.a >> 8 & 255) + ',' + (th.a & 255)) });
       var im = putS(cache[k + a] || (cache[k + a] = prop(k, a)), x + 8 - psz[0] / 2, y + 16 - psz[1], y + 14, psz[0], psz[1]);
       if (psz[1] >= 40) S.tall.push({ el: im, l: x + 8 - psz[0] / 2, t: y + 16 - psz[1], w: psz[0], h: psz[1], z: y + 14, f: 0 });
     }
@@ -32457,6 +32468,8 @@ function ccResolveMon(name, DEX, known) {
       for (li = 0; li < 12 && cvL.length; li++) { la = lr() * 6.283; cvk = cvL[lr() * cvL.length | 0];   // 바닥 소품 흩뿌리기
         var cc3 = cvc2[cvk + acc] || (cvc2[cvk + acc] = propC(cvk, acc)); g.drawImage(cc3, Math.round(cx + Math.cos(la) * (48 + lr() * 8) - cc3.width / 2), Math.round(cy + Math.sin(la) * (15 + lr() * 5) - cc3.height / 2)); }
       for (fa = (R.x + 12) / T | 0; fa <= (R.x + R.w - 12) / T | 0; fa++) for (fb = (R.y + R.h * 0.55) / T | 0; fb <= (R.y + R.h - 6) / T | 0; fb++) S.solid[fa + ',' + fb] = 1;
+      S.lights.push({ x: cx, y: R.y + R.h * 0.5, r: 84, a: 0.9, c: (th2.a >> 16) + ',' + (th2.a >> 8 & 255) + ',' + (th2.a & 255) });
+      [-26, 26].forEach(function (dl) { S.lights.push({ x: cx + dl, y: cy - 16, r: 48, a: 0.85, c: '255,229,138' }); });
       var bm = document.createElement('div'); bm.className = 'rc-beam'; bm.style.cssText = 'left:' + (cx - 9) + 'px;top:' + (R.y - 50) + 'px;width:18px;height:' + (R.h + 36) + 'px;z-index:' + (R.y + R.h - 1) + ';--c:' + acc; S.world.appendChild(bm);
       var lm = putS(landmark(t), R.x, R.y, R.y + R.h, R.w, R.h); lm.className = 'rc-mon rc-lm'; lm.style.setProperty('--c', acc);
       S.tall.push({ el: lm, l: R.x, t: R.y, w: R.w, h: R.h, z: R.y + R.h, f: 0 });
@@ -32472,7 +32485,7 @@ function ccResolveMon(name, DEX, known) {
       });
       var sg = document.createElement('div'); sg.className = 'rc-sign'; sg.textContent = th2.e + ' ' + th2.h;
       sg.style.cssText = 'left:' + cx + 'px;top:' + (R.y + R.h - 2) + 'px;transform:translateX(-50%);z-index:' + (R.y + R.h + 12) + ';font:bold 11px monospace;white-space:nowrap;background:#1e293b;color:#fff;border:3px solid ' + acc + ';border-radius:6px;box-shadow:0 0 14px ' + acc + ',0 3px 0 #000;padding:3px 10px;text-shadow:0 1px 0 #000';
-      S.world.appendChild(sg);
+      // 지역 이름 간판은 맵에 표시하지 않음 (상단 지역 표시는 그대로)
     });
     var lamp = art(16, 34, function (P) { P.box('#475569', 6, 10, 4, 22); P.ball('#ffe58a', 8, 8, 6); });
     var bed = art(32, 18, function (P) { P.box('#8a5a30', 1, 8, 30, 8); [4, 11, 18, 25].forEach(function (x, i) { P.ball(i % 2 ? '#ff6fb0' : '#ffd84d', x + 2, 6, 3); }); });
@@ -32480,9 +32493,11 @@ function ccResolveMon(name, DEX, known) {
     var tree = prop('tree', '#4caf50'), K = 1.5 * C / 18;
     [[-150, -70, lamp, 16, 34], [134, -70, lamp, 16, 34], [-150, 40, lamp, 16, 34], [134, 40, lamp, 16, 34], [-100, -60, bed, 32, 18], [68, -60, bed, 32, 18], [-100, 52, bed, 32, 18], [68, 52, bed, 32, 18], [-60, 10, bench, 30, 18], [30, 10, bench, 30, 18], [-180, -96, tree, 24, 36], [156, -96, tree, 24, 36], [-180, 56, tree, 24, 36], [156, 56, tree, 24, 36]].forEach(function (o) {
       var w = o[3] * 2, h = o[4] * 2, x = W / 2 + o[0] * K, y = H / 2 + o[1] * K; putS(o[2], x, y, y + h, w, h); fp(x, y, w, h);
+      if (o[2] === lamp) S.lights.push({ x: x + w / 2, y: y + h * 0.28, r: 80, a: 0.9, c: '255,229,138' });
     });
     var f = art(48, 44, function (P) { P.box('#9ca3af', 2, 30, 44, 12); P.r('#4fb8f0', 6, 27, 36, 5); P.box('#cbd5e1', 20, 14, 8, 16); P.ball('#7fd0ff', 24, 10, 8); });
     putS(f, W / 2 - 48, H / 2 - 150, H / 2 - 62, 96, 88); fp(W / 2 - 48, H / 2 - 150, 96, 88);
+    S.lights.push({ x: W / 2, y: H / 2 - 110, r: 100, a: 0.85, c: '127,208,255' });
   }
   function outerTile() {   // 맵 바깥(카메라가 끝에서도 플레이어를 가운데 잡을 때 보이는 숲)
     var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
@@ -32601,11 +32616,12 @@ function ccResolveMon(name, DEX, known) {
   function phase() {   // 일출·일몰 전후 40분은 노을
     var n = Date.now(), d = new Date(), w = S.wx || {}, rise = w.rise ? new Date(w.rise) : null, set = w.set ? new Date(w.set) : null;
     var m = d.getHours() * 60 + d.getMinutes(), r = rise ? rise.getHours() * 60 + rise.getMinutes() : 420, e = set ? set.getHours() * 60 + set.getMinutes() : 1100;
-    return Math.abs(m - r) < 40 || Math.abs(m - e) < 40 ? 'dusk' : m > r && m < e ? 'day' : 'night';
+    if (m >= r - 80 && m < r + 30) { S.dawnK = clamp((r + 30 - m) / 110, 0, 1); return 'dawn'; }   // 새벽: 일출 80분 전부터 30분 뒤까지 서서히 밝아짐
+    return Math.abs(m - e) < 40 ? 'dusk' : m > r && m < e ? 'day' : 'night';
   }
   function wxUI() {
     var el = $('rcWx'); if (!el) return; el.style.display = 'none'; el.textContent = ''; return;   // 날씨 글자(맑음 등)는 표시하지 않음 (낮/밤 계산용 날씨 조회는 그대로)
-    var w = S.wx || {}, ph = { day: '낮', dusk: '노을', night: '밤' }[phase()];
+    var w = S.wx || {}, ph = { day: '낮', dawn: '새벽', dusk: '노을', night: '밤' }[phase()];
     var n = { clear: '☀️ 맑음', cloud: '☁️ 흐림', fog: '🌫️ 안개', rain: '🌧️ 비', snow: '❄️ 눈', storm: '⛈️ 뇌우' }[w.kind];
     el.textContent = n ? n + ' ' + w.temp + '° · ' + ph + ' · ' + w.where : ph + (w.kind === 'none' ? ' · 날씨 못 불러옴' : ' · 날씨 확인 중');
   }
@@ -32650,14 +32666,30 @@ function ccResolveMon(name, DEX, known) {
       if (ft < 0.14) { var bx = ((cy * 0.37) % 1) * W2; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, W2, H2); g.fillStyle = '#fff6a8'; for (var k = 0; k < 8; k++) g.fillRect((bx + (((k * 53 + cy * 17) % 7) - 3) * 6 * z) | 0, (k * H2 / 8) | 0, z * 2, (H2 / 8 + z) | 0); }
     }
   }
-  function sky(t, px, py, s, zn) {
+  function nightLayer(g, t, W2, H2, s, px, py, cx, cy, k, col) {   // 진짜 밤: 맵 전체를 푸른 어둠으로 덮고, 가로등·횃불·건물·용암 주변만 밝게 뚫는다
+    var L = S.lights || [], i, o, sx, sy, r, vis = [];
+    var hole = function (x, y, rr, a) { var gr = g.createRadialGradient(x, y, rr * 0.08, x, y, rr); gr.addColorStop(0, 'rgba(0,0,0,' + a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
+    g.fillStyle = 'rgba(' + col + ',' + (0.7 * k).toFixed(3) + ')'; g.fillRect(0, 0, W2, H2);
+    g.globalCompositeOperation = 'destination-out';
+    hole(px, py, 56 * s, 0.5);   // 내 작은 랜턴
+    for (i = 0; i < L.length; i++) {
+      o = L[i]; r = o.r * s * (1 + Math.sin(t / 230 + i * 1.7) * 0.04); sx = (o.x - cx) * s; sy = (o.y - cy) * s;
+      if (sx < -r || sx > W2 + r || sy < -r || sy > H2 + r) continue;
+      hole(sx, sy, r, o.a || 0.8); vis.push([sx, sy, r, o.c]);
+    }
+    g.globalCompositeOperation = 'lighter';
+    vis.forEach(function (v) { var gr = g.createRadialGradient(v[0], v[1], 0, v[0], v[1], v[2] * 0.7); gr.addColorStop(0, 'rgba(' + v[3] + ',.26)'); gr.addColorStop(1, 'rgba(' + v[3] + ',0)'); g.fillStyle = gr; g.fillRect(v[0] - v[2], v[1] - v[2], v[2] * 2, v[2] * 2); });
+    g.globalCompositeOperation = 'source-over';
+  }
+  function sky(t, px, py, s, zn, cx0, cy0) {
     var c = $('rcSky'), W2 = innerWidth, H2 = innerHeight; if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
     var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
     g.clearRect(0, 0, W2, H2);
+    if (ph === 'night') nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, 1, '6,12,50');
+    if (ph === 'dawn') { var dk = S.dawnK; nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, dk, '46,34,100'); all('rgba(255,140,110,' + (0.2 * (1 - dk)).toFixed(3) + ')'); }   // 새벽: 보랏빛 어둠 → 분홍빛 해돋이
     if (k === 'cloud' || k === 'rain' || k === 'storm') all('rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');
     if (k === 'fog') all('rgba(225,230,235,.45)');
     if (ph === 'dusk') all('rgba(255,120,40,.22)');
-    if (ph === 'night') { var l = g.createRadialGradient(px, py, 20 * s, px, py, 110 * s); l.addColorStop(0, 'rgba(10,15,60,.12)'); l.addColorStop(1, 'rgba(10,15,60,.62)'); all(l); }
     if (k === 'rain' || k === 'storm' || k === 'snow') {
       var snow = k === 'snow'; g.fillStyle = snow ? '#fff' : 'rgba(180,215,255,.75)';
       for (var i = 0; i < 110; i++) { var y = (i * 97 + t * (snow ? 0.05 : 0.55)) % H2, x = (i * 173 + (snow ? Math.sin(t / 700 + i) * 18 : -y * 0.2) + W2) % W2; g.fillRect(x | 0, y | 0, snow ? 4 : 2, snow ? 4 : 12); }
@@ -32933,6 +32965,87 @@ function ccResolveMon(name, DEX, known) {
     b.style.display = vis ? 'block' : 'none'; b.textContent = lab; b.disabled = dis; b.classList.toggle('dis', dis);
   }
 
+  // ================= 포켓몬끼리 상호작용 =================
+  // 같은 구역(또는 광장)에서 마주치면: 인사 💬 · 술래잡기 ✨ · 대련 💥(상성 이모지) · 같이 낮잠 💤
+  var CLASH = { 'fire|water': '💦', 'fire|grass': '🔥', 'electric|water': '⚡', 'grass|ice': '❄️', 'fire|ice': '💨', 'bug|fire': '🔥', 'electric|ground': '💥', 'dark|fairy': '💢', 'fighting|normal': '💥', 'fighting|rock': '💥', 'ghost|psychic': '👁️', 'dragon|fairy': '💢', 'flying|rock': '💨', 'poison|psychic': '☠️' };
+  var FAST = { electric: 1, flying: 1, bug: 1, fairy: 1, dark: 1, normal: 1, fire: 1, ice: 1 };
+  function ixBounds(m) { return m.mode === 'plaza' ? [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h] : [m.d.x, m.d.y, m.d.x + C * T, m.d.y + C * T]; }
+  function ixMove(m, tx, ty, sp, dt, away) {
+    var dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, b = ixBounds(m), v = m.v, nx, ny;
+    if (away) { dx = -dx; dy = -dy; }
+    m.vx = dx / d * sp; m.vy = dy / d * sp; nx = m.x + m.vx * dt; ny = m.y + m.vy * dt;
+    var free = function (x, y) { return x > b[0] + 10 && x < b[2] - 10 && y > b[1] + 20 && y < b[3] - 4 && (v.fly || (!solidAt(x, y) && !S.liq[(x / T | 0) + ',' + (y / T | 0)])); };
+    if (free(nx, ny)) { m.x = nx; m.y = ny; } else if (free(nx, m.y)) m.x = nx; else if (free(m.x, ny)) m.y = ny; else return false;
+    if (Math.abs(m.vx) > 1) m.face = m.vx > 0 ? -1 : 1;
+    return true;
+  }
+  function ixRelease(q, cd) { q.ix = null; q.st = 'idle'; q.dur = 0; q.t = 0.5 + Math.random(); q.vx = q.vy = 0; q.ixCd = cd + Math.random() * 6; }
+  function ixCancel(m) { var o = m.ix && m.ix.with; ixRelease(m, 4); if (o && o.ix && o.ix.with === m) ixRelease(o, 4); }
+  function ixEnd(m, loser) {
+    var o = m.ix.with; ixRelease(m, 8); if (o && o.ix && o.ix.with === m) ixRelease(o, 8);
+    if (loser) { loser.st = 'shiver'; loser.dur = loser.t = 1; fx(loser.x - 4, loser.y - 30, '💫', 0, -12, 10, 900); }
+  }
+  function canIx(m) {
+    return !m.go && !m.ix && !m.dead && !(m.ixCd > 0) && (m.st === 'idle' || m.st === 'walk') && !S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)] && Math.hypot(S.p.x - m.x, S.p.y - m.y) > 50;
+  }
+  function startIx(a, b) {
+    var ta = a.d.type, tb = b.d.type, key = [ta, tb].sort().join('|'), roll = Math.random(), kind, emo;
+    if (CLASH[key] && roll < 0.7) kind = 'spar'; else if ((ta === 'fighting' || tb === 'fighting') && roll < 0.6) kind = 'spar';
+    else if ((FAST[ta] || FAST[tb]) && roll < 0.45) kind = 'chase'; else if (roll < 0.75) kind = 'greet'; else kind = 'nap';
+    emo = kind === 'spar' ? (CLASH[key] || '💥') : kind === 'greet' ? (ta === tb ? '💖' : '💬') : kind === 'chase' ? '✨' : '💤';
+    a.ix = { with: b, role: 'a', kind: kind, ph: 'go', to: 4, emo: emo };
+    b.ix = { with: a, role: 'b', kind: kind, ph: 'go', to: 4, emo: emo };
+  }
+  function ixAct(a, b) {
+    var x = a.ix, y = b.ix, K = x.kind, D, st, mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - 34;
+    a.face = b.x > a.x ? -1 : 1; b.face = a.x > b.x ? -1 : 1;
+    if (K === 'chase') { x.ph = y.ph = 'run'; x.rt = y.rt = 3; x.blk = y.blk = 0; a.st = b.st = 'walk'; a.dur = b.dur = 0; fx(mx - 4, my, '❗', 0, -10, 10, 700); return; }
+    if (K === 'nap') { b.face = a.face; D = 4.5 + Math.random() * 2; st = 'sleep'; }
+    else if (K === 'spar') { D = 2.4; st = 'train'; } else { D = 1.7; st = 'play'; }
+    x.ph = y.ph = 'act'; a.st = b.st = st; a.dur = a.t = b.dur = b.t = D; a.fxT = b.fxT = 0; x.fe = 0;
+    if (K !== 'nap') fx(mx - 4, my, x.emo, 0, -12, 12, 1100);
+  }
+  function ixStep(m, dt, t) {
+    var x = m.ix, o = x.with, d, sp, K;
+    if (!o || o.dead || o.go || !o.ix || o.ix.with !== m) { ixCancel(m); return; }
+    K = x.kind; d = Math.hypot(o.x - m.x, o.y - m.y);
+    if (x.ph === 'go') {
+      m.t = 9;
+      if (x.role === 'b') { m.st = 'idle'; m.dur = 0; m.face = o.x > m.x ? -1 : 1; return; }
+      x.to -= dt; if (x.to <= 0) { ixCancel(m); return; }
+      if (d > (K === 'nap' ? 15 : 20)) { m.st = 'walk'; if (!ixMove(m, o.x, o.y, clamp((m.v.spd || 18) * 1.6, 22, 40), dt, false)) ixCancel(m); return; }
+      ixAct(m, o); return;
+    }
+    if (x.ph === 'run') {
+      m.t = 9; x.rt -= dt; m.st = 'walk'; m.dur = 0; sp = clamp((m.v.spd || 18) * 2.4, 34, 70);
+      if (x.rt <= 0) { ixEnd(m); return; }
+      if (x.role === 'a') {
+        if (!ixMove(m, o.x, o.y, sp * 0.95, dt, false)) { ixCancel(m); return; }
+        if (d < 11) { x.ph = o.ix.ph = 'act'; m.st = o.st = 'play'; m.dur = m.t = o.dur = o.t = 1.3; m.fxT = o.fxT = 0; fx((m.x + o.x) / 2 - 4, m.y - 34, '😆', 0, -12, 12, 1000); }
+      } else if (!ixMove(m, o.x, o.y, sp, dt, true)) { x.blk += dt; if (x.blk > 0.5) { ixEnd(m); } }
+      return;
+    }
+    // act
+    m.face = o.x > m.x ? -1 : 1; if (K === 'nap') m.face = x.role === 'a' ? m.face : o.face;
+    if (K === 'spar' && x.role === 'a' && t - (x.fe || 0) > 480) { x.fe = t; fx((m.x + o.x) / 2 - 4 + Math.random() * 6, Math.min(m.y, o.y) - 26, x.emo, Math.random() * 10 - 5, -14, 11, 700); }
+    if (m.t <= 0) { if (K === 'spar') ixEnd(m, Math.random() < 0.5 ? m : o); else ixEnd(m); }
+  }
+  function social(dt) {
+    var groups = {}, k, g, i, j, a, b, dx, dy, d2;
+    S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.dead) return; if (m.ixCd > 0) m.ixCd -= dt; (groups[m.mode === 'plaza' ? 'P' : d.i] = groups[m.mode === 'plaza' ? 'P' : d.i] || []).push(m); }); });
+    for (k in groups) {
+      g = groups[k]; if (g.length < 2) continue;
+      for (i = 0; i < g.length; i++) {
+        a = g[i]; if (!canIx(a)) continue;
+        for (j = i + 1; j < g.length; j++) {
+          b = g[j]; dx = b.x - a.x; dy = b.y - a.y; if (dx > 64 || dx < -64 || dy > 48 || dy < -48 || !canIx(b)) continue;
+          d2 = Math.hypot(dx, dy); if (d2 < 14 || d2 > 64 || Math.random() > dt * 0.4) continue;
+          startIx(a, b); break;
+        }
+      }
+    }
+  }
+
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = innerWidth < 700 ? 2 : 3; S.last = t;
@@ -32973,7 +33086,9 @@ function ccResolveMon(name, DEX, known) {
         var lq0 = S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)], wet0 = !!v.swim && lq0 === v.swim && deepAt(m.x, m.y, v.swim);
         var pz = m.mode === 'plaza', bx0 = pz ? PLZ.x : d.x, by0 = pz ? PLZ.y : d.y, bx1 = pz ? PLZ.x + PLZ.w : d.x + C * T, by1 = pz ? PLZ.y + PLZ.h : d.y + C * T;
         m.t -= dt; if (m.jump > 0) m.jump -= dt;
+        if (m.ix && (m.go || near < 40)) ixCancel(m);
         if (m.go) { march(m, dt); if (m.dead) return; }
+        else if (m.ix) ixStep(m, dt, t);
         else if (near < 36 && m.st !== 'dig') { if (m.st !== 'idle') { m.st = 'idle'; m.soar = 0; } if (near < 60) m.face = p.x > m.x ? -1 : 1; }
         else if (m.t <= 0) {
           if (m.st === 'dig') { m.st = 'idle'; m.jump = 0.5; m.t = 1 + Math.random() * 2; }
@@ -32994,7 +33109,7 @@ function ccResolveMon(name, DEX, known) {
           }
           else { m.st = 'idle'; m.dur = 0; m.soar = 0; m.t = 1 + Math.random() * 3; if (Math.random() < 0.35) m.face = -m.face; if (Math.random() < (v.hop || 0.12) && !wet0) m.jump = 0.5; }
         }
-        if (m.st === 'walk' && !m.go) {
+        if (m.st === 'walk' && !m.go && !m.ix) {
           if (v.zig) { m.zt -= dt; if (m.zt <= 0) { m.zt = 0.35; a = Math.atan2(m.vy, m.vx) + (Math.random() - 0.5) * 2.4; sp = Math.hypot(m.vx, m.vy); m.vx = Math.cos(a) * sp; m.vy = Math.sin(a) * sp; } }
           var x = m.x + m.vx * dt, y = m.y + m.vy * dt, sv = solidAt(x, y), wall = x < 8 || y < 14 || x > W - 8 || y > H - 6, ltx = S.liq[(x / T | 0) + ',' + (y / T | 0)];
           var okm = !wall && (!sv || v.fly || (sv === 2 && v.swim && ltx === v.swim));
@@ -33056,12 +33171,13 @@ function ccResolveMon(name, DEX, known) {
       });
       if (d.mons.some(function (m) { return m.dead; })) d.mons = d.mons.filter(function (m) { return !m.dead; });
     });
+    social(dt);
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
       if (hid !== o.f) { o.f = hid; o.el.style.opacity = hid ? '0.45' : ''; }
     }
-    sky(t, (px - camx) * s, (py - camy - 10) * s, s, zone);
+    sky(t, (px - camx) * s, (py - camy - 10) * s, s, zone, camx, camy);
     var qn = 0, qm, pp;   // 호출/해산 길찾기는 프레임당 3마리씩만 계산
     while (S.pq.length && qn++ < 3) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
     callUI(!zone);
