@@ -32113,10 +32113,19 @@ function ccResolveMon(name, DEX, known) {
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   function toast(m) { try { window.toast(m); } catch (e) { try { alert(m); } catch (e2) {} } }
   function seeded(n) { var s = n * 9301 + 49297; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
-  function loadFriends() { try { return JSON.parse(localStorage.getItem(FKEY) || '{}') || {}; } catch (e) { return {}; } }
-  function saveLocal() { try { localStorage.setItem(FKEY, JSON.stringify(S.fr)); } catch (e) {} }
+  var RIDEF = 50;   // 친밀도 50 이상(영혼의 단짝)이면 타고 다닐 수 있음
+  function curUid() { try { var d = window.__mp.ranchDoc(); return d ? d.parent.parent.id : ''; } catch (e) { return ''; } }   // 로그인한 구글 계정 uid
+  function fkey() { return FKEY + (S.uid ? '_' + S.uid : ''); }   // 기기 안 캐시도 계정별로 따로 (다른 계정 기록이 섞이지 않게)
+  function loadFriends() {
+    try {
+      var k = fkey(), raw = localStorage.getItem(k);
+      if (!raw && S.uid) { raw = localStorage.getItem(FKEY); if (raw) { localStorage.setItem(k, raw); localStorage.removeItem(FKEY); } }   // 예전(계정 구분 없던) 기록은 처음 여는 계정으로 이사
+      return JSON.parse(raw || '{}') || {};
+    } catch (e) { return {}; }
+  }
+  function saveLocal() { try { localStorage.setItem(fkey(), JSON.stringify(S.fr)); } catch (e) {} }
   function saveFriends() { saveLocal(); clearTimeout(S.ct); S.ct = setTimeout(pushCloud, 1500); }
-  function cloudFail() { S.cloud = null; toast('친밀도는 이 기기에만 저장돼요 (클라우드 저장 실패).'); }
+  function cloudFail() { S.cloud = null; toast('친밀도를 계정에 저장하지 못했어요. 이 기기에만 저장돼요. (Firestore 규칙에 users/{uid}/ranch 허용이 필요할 수 있어요)'); }
   function pushCloud() {
     clearTimeout(S.ct); if (!S.cloud) return; var o = {};
     S.list.forEach(function (r) { if (S.fr[r.id]) o[r.id] = S.fr[r.id]; });
@@ -32124,7 +32133,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function pullCloud() {   // 먼저 읽고 큰 값으로 합친 뒤에만 쓴다 (다른 기기 기록 보호)
     S.cloud = null; var d = null; try { d = window.__mp.ranchDoc(); } catch (e) {}
-    if (!d) return;
+    if (!d) { toast('구글 로그인을 하면 친밀도가 계정에 저장돼요. 지금은 이 기기에만 저장돼요.'); return; }
     d.get().then(function (snap) {
       var c = (snap.exists && snap.data()) || {};
       Object.keys(c).forEach(function (id) { var a = S.fr[id] || {}, b = c[id] || {}; S.fr[id] = { f: Math.max(a.f || 0, b.f || 0), pet: Math.max(a.pet || 0, b.pet || 0), feed: Math.max(a.feed || 0, b.feed || 0) }; });
@@ -32680,6 +32689,10 @@ function ccResolveMon(name, DEX, known) {
     g.fillStyle = 'rgba(' + col + ',' + (0.7 * k).toFixed(3) + ')'; g.fillRect(0, 0, W2, H2);
     g.globalCompositeOperation = 'destination-out';
     hole(px, py, 56 * s, 0.5);   // 내 작은 랜턴
+    if (S.flash) {   // 손전등: 넓은 주변광 + 바라보는 방향으로 길게 뻗는 빛
+      var fd = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[S.dir] || [0, 1];
+      hole(px, py, 120 * s, 0.9); hole(px + fd[0] * 55 * s, py + fd[1] * 55 * s, 125 * s, 0.9); hole(px + fd[0] * 105 * s, py + fd[1] * 105 * s, 85 * s, 0.7);
+    }
     for (i = 0; i < L.length; i++) {
       o = L[i]; r = o.r * s * (1 + Math.sin(t / 230 + i * 1.7) * 0.04); sx = (o.x - cx) * s; sy = (o.y - cy) * s;
       if (sx < -r || sx > W2 + r || sy < -r || sy > H2 + r) continue;
@@ -32724,8 +32737,8 @@ function ccResolveMon(name, DEX, known) {
   var NEED = { lava: ['🔥', '용암', '내열 수트'], poison: ['☠️', '독 늪', '방독 수트'], spirit: ['👻', '유령 연못', '영혼 수트'] };
   function canSwim(k) { var su = SUITS[S.suit | 0]; return k === 'water' || (!!k && !!su && su.liq === k); }
   function liqAt(x, y) { return S.liq[(x / T | 0) + ',' + (y / T | 0)]; }
-  function swimKind(x, y) { var k = liqAt(x, y); return k && k !== 'ice' && canSwim(k) ? k : null; }   // 지금 이 자리에서 수영 중인 액체 종류(아니면 null)
-  function pBlock(x, y) { var v = solidAt(x, y); return v === 2 && canSwim(liqAt(x, y)) ? 0 : v; }   // 플레이어가 못 가는 곳 (맞는 수트면 액체도 통과)
+  function swimKind(x, y) { if (S.ride && S.ride.v.fly) return null; var k = liqAt(x, y); return k && k !== 'ice' && canSwim(k) ? k : null; }   // 지금 이 자리에서 수영 중인 액체 종류(아니면 null)
+  function pBlock(x, y) { var v = solidAt(x, y); if (S.ride && v) { var rv = S.ride.v; if (rv.fly) return x < 8 || y < 14 || x > W - 8 || y > H - 6 ? 1 : 0; if (v === 2 && rv.swim && liqAt(x, y) === rv.swim) return 0; } return v === 2 && canSwim(liqAt(x, y)) ? 0 : v; }   // 플레이어가 못 가는 곳 (맞는 수트면 액체도 통과)
   function inLiquid() { var k = liqAt(S.p.x, S.p.y); return !!k && k !== 'ice'; }
   function hint(msg) {
     var h = $('rcHint'); if (!h) return; h.textContent = msg; h.style.display = 'block'; clearTimeout(S.hintTm);
@@ -32733,7 +32746,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function needSuit(k) {
     var n = NEED[k]; if (!n || Date.now() - (S.hintT || 0) < 2500) return; S.hintT = Date.now();
-    hint(n[0] + ' ' + n[1] + '에서 수영하려면 ' + n[2] + '가 필요해요! (우측 위 👕에서 갈아입기)');
+    hint(n[0] + ' ' + n[1] + '에서 수영하려면 ' + n[2] + '가 필요해요! (우측 위 🧰에서 갈아입기)');
   }
   function suitBody(b, side, up, l, r, su) {   // 수트 모습 (헬멧 + 바이저 + 산소통)
     var c = su.c;
@@ -32754,7 +32767,9 @@ function ccResolveMon(name, DEX, known) {
   }
   function setSuit(i) { S.suit = i; try { localStorage.setItem('ranchSuit', SUITS[i].id); } catch (e) {} S.meKey = ''; drawMe(S.dir, 0); }
   function wdRender() {
-    $('rcWd').innerHTML = SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '<small>' + u.d + '</small></button>'; }).join('');
+    var tl2 = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎾 놀이 도구 (던지면 친구들이 달려와요)</div>' + TOYS.map(function (o) { return '<button data-t="' + o.id + '"' + (S.tool === o.id ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (S.tool === o.id ? ' ✔' : '') + '<small>' + o.d + '</small></button>'; }).join('') + '<div style="font-size:10px;opacity:.7;padding:6px 6px 2px;border-top:1px solid rgba(255,255,255,.25);margin-top:4px">👕 옷</div>';
+    var fl = '<button data-f="1"' + (S.flash ? ' class="on"' : '') + ' style="border-bottom:1px solid rgba(255,255,255,.25);margin-bottom:4px">🔦 <b>손전등</b> ' + (S.flash ? 'ON ✔' : 'OFF') + '<small>밤·새벽에 켜면 시야가 넓어져요</small></button>';
+    $('rcWd').innerHTML = fl + tl2 + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '<small>' + u.d + '</small></button>'; }).join('');
   }
   function drawMe(dir, f) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
     var key = dir + f + S.suit; if (key === S.meKey) return; S.meKey = key;
@@ -32785,7 +32800,7 @@ function ccResolveMon(name, DEX, known) {
     if (S.open || S.swallow) return;
     var mp = window.__mp, list = (mp && mp.getList && mp.getList()) || [];
     if (!list.length) { toast('먼저 내 포켓몬을 저장해 주세요.'); return; }
-    S.open = true; S.list = list; S.fr = loadFriends(); pullCloud(); S.wx = null;
+    S.open = true; S.list = list; S.uid = curUid(); S.fr = loadFriends(); pullCloud(); S.wx = null;
     try { var st = {}; for (var k in history.state) st[k] = history.state[k]; st.ranch = 1; history.pushState(st, ''); S.pushed = true; } catch (e) { S.pushed = false; }
     start();
   }
@@ -32807,15 +32822,22 @@ function ccResolveMon(name, DEX, known) {
         '#rcHint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 104px);transform:translateX(-50%);z-index:6;display:none;max-width:86%;text-align:center;pointer-events:none}';
       document.head.appendChild(css); }
     var root = document.createElement('div'); root.id = 'rcRoot';
-    root.innerHTML = '<div id="rcWorld"><div id="rcOuter"></div><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">👕</button><button class="rc-b" id="rcTpB">🧭</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div><button class="rc-b" id="rcCall"></button><div id="rcWd" class="rc-b"></div><div id="rcHint" class="rc-b"></div>';
+    root.innerHTML = '<div id="rcWorld"><div id="rcOuter"></div><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">🧰</button><button class="rc-b" id="rcTpB">🧭</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div><button class="rc-b" id="rcCall"></button><div id="rcWd" class="rc-b"></div><div id="rcHint" class="rc-b"></div>';
     document.body.appendChild(root); S.root = root; S.world = $('rcWorld'); S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     $('rcOuter').style.cssText = 'left:-1600px;top:-1600px;width:' + (W + 3200) + 'px;height:' + (H + 3200) + 'px;z-index:-1;background:#143219 url(' + outerTile() + ') 0 0/64px 64px';
     drawMap(S.world.querySelector('canvas'));
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
+    try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
+    S.tool = null; S.toy = null; S.ride = null; S.rideH = 0;
+    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:72vh;overflow:auto}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
+    var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
     S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
     $('rcWd').onclick = function (e) {
-      var b = e.target.closest('button'); if (!b) return; var i = +b.dataset.i;
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🔦 손전등 ON — 어두울 때 앞이 더 넓게 보여요' : '🔦 손전등 OFF'); return; }
+      if (b.dataset.t) { S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 선택! 오른쪽 아래 버튼(또는 스페이스바)으로 던져요' : '도구를 내려놓았어요'); return; }
+      var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
       setSuit(i); $('rcWd').style.display = 'none'; hint(SUITS[i].e + ' ' + SUITS[i].n + ' 착용! ' + SUITS[i].d);
@@ -32841,13 +32863,14 @@ function ccResolveMon(name, DEX, known) {
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = end;
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.onKey = function (e) { if (e.type === 'keydown' && e.key === 'Escape') return close(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
+    S.onKey = function (e) { if (e.type === 'keydown' && e.key === 'Escape') return close(); if (e.type === 'keydown' && e.key === ' ' && S.tool) { e.preventDefault(); throwToy(); return; } S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     S.raf = requestAnimationFrame(tick);
   }
   function burst(m, ch) { var s = document.createElement('div'); s.textContent = ch; s.style.cssText = 'left:' + (m.x - 8) + 'px;top:' + (m.y - 46) + 'px;z-index:9999;transition:all 1s'; S.world.appendChild(s); setTimeout(function () { s.style.top = m.y - 70 + 'px'; s.style.opacity = 0; }, 30); setTimeout(function () { s.remove(); }, 1100); }
   function act(a, m) {
     var id = m.r.id, f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
+    if (a === 'ride') { if (S.ride === m) dismount(); else startRide(m); drawPrompt(m); return; }
     if (a === 'battle') { close(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
     if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 1; burst(m, '💖'); }
     if (a === 'feed') { if (now - f.feed < 15000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += 3; burst(m, '🍎'); }
@@ -32857,7 +32880,7 @@ function ccResolveMon(name, DEX, known) {
     var p = $('rcPrompt'); if (!m) { p.style.display = 'none'; return; }
     var f = (S.fr[m.r.id] || { f: 0 }).f, nm = (m.r.nick ? m.r.nick + ' (' + m.r.name + ')' : m.r.name) + (m.r.shiny ? ' ✨' : '');
     p.innerHTML = '<div class="nm">' + nm.replace(/</g, '&lt;') + '</div><div class="sb">' + (m.r.level != null ? 'Lv ' + m.r.level + ' · ' : '') + hearts(f) + ' ' + mood(f) + '</div>' +
-      '<div class="bt"><button data-a="pet">🤚 쓰다듬기</button><button data-a="feed">🍎 먹이</button><button class="g" data-a="battle">⚔️ 대전</button></div>';
+      '<div class="bt"><button data-a="pet">🤚 쓰다듬기</button><button data-a="feed">🍎 먹이</button><button class="g" data-a="battle">⚔️ 대전</button>' + (f >= RIDEF || S.ride === m ? '<button data-a="ride">' + (S.ride === m ? '⬇️ 내리기' : '🏇 타기') + '</button>' : '') + '</div>';
     p.style.display = 'block';
   }
 
@@ -32948,7 +32971,7 @@ function ccResolveMon(name, DEX, known) {
     if (Math.abs(m.vx) > 1) m.face = m.vx > 0 ? -1 : 1;
   }
   function callAll() {
-    if (S.gs) return;
+    if (S.gs) return; if (S.ride) dismount();
     S.doms.forEach(function (d) { if (!d.built) { d.built = true; fill(d); } addExtras(d); });
     var all = []; S.doms.forEach(function (d) { all = all.concat(d.mons); });
     if (!all.length) return;
@@ -32973,6 +32996,126 @@ function ccResolveMon(name, DEX, known) {
     b.style.display = vis ? 'block' : 'none'; b.textContent = lab; b.disabled = dis; b.classList.toggle('dis', dis);
   }
 
+  // ================= 타기 (친밀도 50 이상) =================
+  function startRide(m) {
+    if (m.go || m.dead) { toast('지금은 이동 중이라 탈 수 없어요.'); return; }
+    if (S.ride) dismount();
+    if (m.ix) ixCancel(m); m.tj = null; S.ride = m; m.x = S.p.x; m.y = S.p.y; m.st = 'idle'; m.dur = 0; m.jump = 0.5;
+    fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1000);
+    hint('🏇 ' + (m.r.nick || m.r.name) + ' 위에 탔어요!' + (m.v.fly ? ' (하늘을 날아 장애물을 넘어요)' : m.v.swim ? ' (' + ({ water: '물', lava: '용암', poison: '독 늪' }[m.v.swim] || '액체') + ' 위도 건너요)' : ''));
+  }
+  function dismount() {
+    var m = S.ride; if (!m) return; S.ride = null; S.rideH = 0;
+    m.st = 'idle'; m.dur = 0; m.vx = m.vy = 0; m.t = 1 + Math.random() * 2; m.jump = 0.5; m.face = -m.face;
+    var b = ixBounds(m), i, x, y;
+    if (m.x < b[0] + 10 || m.x > b[2] - 10 || m.y < b[1] + 20 || m.y > b[3] - 4) {   // 자기 구역 밖이면 집으로 돌려보냄
+      for (i = 0; i < 30; i++) { x = m.d.x + 30 + Math.random() * (C * T - 60); y = m.d.y + 50 + Math.random() * (C * T - 80); if (!solidAt(x, y)) break; }
+      m.hx = x; m.hy = y; sendTo(m, x, y, 'return');
+    }
+  }
+  function rideAnim(m) {
+    m.t = 9; m.dur = 0; m.st = S.rmv ? 'walk' : 'idle'; m.vx = (S.rdx || 0) * 30; m.vy = 0;
+    if (Math.abs(S.rdx || 0) > 0.2) m.face = S.rdx > 0 ? -1 : 1;
+  }
+
+  // ================= 놀이 도구 (공·막대·원반·털실) =================
+  // 🧰에서 도구를 고르고 던지면, 그 도구를 좋아하는 타입의 포켓몬이 달려와요.
+  // 막대·원반 = 물어서 나한테 가져오기 / 공 = 드리블해서 굴려주기 / 털실 = 이리저리 굴리며 장난
+  var TOYS = [
+    { id: 'ball', e: '⚽', n: '공', d: '차고 굴리며 나한테 몰아줘요' },
+    { id: 'stick', e: '🪵', n: '막대', d: '물어서 나한테 가져와요' },
+    { id: 'disc', e: '🥏', n: '원반', d: '낚아채서 나한테 가져와요' },
+    { id: 'yarn', e: '🧶', n: '털실', d: '이리저리 굴리며 장난쳐요' }
+  ];
+  function toSet(a) { var o = {}; a.split(' ').forEach(function (t) { o[t] = 1; }); return o; }
+  var LIKE = {
+    ball: toSet('normal fire electric water fighting fairy dark ground steel ice grass dragon'),
+    stick: toSet('normal dark fire ground fighting grass bug electric rock steel'),
+    disc: toSet('flying dragon electric normal fire psychic fairy ghost ice water'),
+    yarn: toSet('normal fairy ghost psychic bug poison dark water grass')
+  };
+  var TDIR = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+  function toyInfo(id) { var r = null; TOYS.forEach(function (t) { if (t.id === id) r = t; }); return r; }
+  function toyUI() {
+    var b = $('rcThrow'); if (!b) return; var t = toyInfo(S.tool);
+    b.style.display = t ? 'block' : 'none'; if (t) b.innerHTML = t.e + '<small>던지기</small>';
+  }
+  function clearToy() { if (S.toy) { S.toy.dead = 1; if (S.toy.el) S.toy.el.remove(); S.toy = null; } }
+  function throwToy() {
+    var t = toyInfo(S.tool); if (!S.open || !t || Date.now() - (S.thT || 0) < 500) return; S.thT = Date.now(); clearToy();
+    var fd = TDIR[S.dir] || [0, 1], dist = 105, sx = S.p.x, sy = S.p.y, tx = sx + fd[0] * dist, ty = sy + fd[1] * dist;
+    while (dist > 16 && solidAt(tx, ty)) { dist -= 10; tx = sx + fd[0] * dist; ty = sy + fd[1] * dist; }
+    var el = document.createElement('div'); el.className = 'rc-toy'; el.textContent = t.e; S.world.appendChild(el);
+    S.toy = { kind: t.id, el: el, st: 'fly', p: 0, sx: sx, sy: sy - 6, tx: tx, ty: ty, x: sx, y: sy, vx: 0, vy: 0, age: 0, holder: null };
+  }
+  function landToy(T0) {
+    var zd = null, pool = [], n = 0;
+    S.doms.forEach(function (d) { if (T0.x >= d.x && T0.x < d.x + C * T && T0.y >= d.y && T0.y < d.y + C * T) zd = d; });
+    if (zd) pool = zd.mons; else S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.mode === 'plaza') pool.push(m); }); });
+    pool = pool.filter(function (m) { return !m.go && !m.dead && !m.tj && S.ride !== m && m.st !== 'dig' && LIKE[T0.kind][m.d.type] && Math.hypot(m.x - T0.x, m.y - T0.y) < 320; })
+      .sort(function (a, b) { return Math.hypot(a.x - T0.x, a.y - T0.y) - Math.hypot(b.x - T0.x, b.y - T0.y); }).slice(0, 2);
+    pool.forEach(function (m) { if (m.ix) ixCancel(m); m.tj = { toy: T0, ph: 'run', kn: 0 }; m.st = 'walk'; m.dur = 0; fx(m.x - 4, m.y - 34, '❗', 0, -10, 11, 700); n++; });
+    if (!n) hint('🙂 이 도구에 관심 있는 친구가 근처에 없어요 (다른 도구나 다른 구역을 시도해 보세요)');
+  }
+  function toyTick(dt, t) {
+    var T0 = S.toy; if (!T0) return;
+    var z = 0, rot = 0, p, h, nx, ny, f;
+    if (T0.st === 'fly') {
+      T0.p += dt / 0.65; p = Math.min(1, T0.p); T0.x = T0.sx + (T0.tx - T0.sx) * p; T0.y = T0.sy + (T0.ty - T0.sy) * p; z = Math.sin(p * Math.PI) * 30; rot = p * 720;
+      if (p >= 1) { T0.st = 'rest'; T0.y = T0.ty; landToy(T0); }
+    } else if (T0.holder) {
+      h = T0.holder; T0.x = h.x - h.face * h.el.offsetWidth * 0.3; T0.y = h.y; z = h.el.offsetHeight * 0.55;
+    } else {
+      T0.age += dt;
+      if (T0.vx || T0.vy) {
+        nx = T0.x + T0.vx * dt; ny = T0.y + T0.vy * dt;
+        if (solidAt(nx, T0.y)) T0.vx = -T0.vx * 0.6; else T0.x = nx;
+        if (solidAt(T0.x, ny)) T0.vy = -T0.vy * 0.6; else T0.y = ny;
+        f = Math.pow(0.04, dt); T0.vx *= f; T0.vy *= f; if (Math.hypot(T0.vx, T0.vy) < 4) T0.vx = T0.vy = 0;
+        rot = t / 2.5; z = Math.abs(Math.sin(t / 90)) * 3 * Math.min(1, Math.hypot(T0.vx, T0.vy) / 30);
+      }
+      if (T0.life !== undefined) { T0.life -= dt; if (T0.life <= 0) { clearToy(); return; } }
+      else if (T0.age > 45) { clearToy(); return; }
+    }
+    var e = T0.el.style; e.left = T0.x.toFixed(1) + 'px'; e.top = (T0.y - z).toFixed(1) + 'px'; e.zIndex = (T0.y | 0) + 1;
+    e.transform = 'translate(-50%,-90%) rotate(' + rot.toFixed(0) + 'deg)';
+  }
+  function tjEnd(m, happy) {
+    m.tj = null; m.st = 'idle'; m.dur = 0; m.vx = m.vy = 0; m.t = 0.6 + Math.random() * 1.5; m.ixCd = 3;
+    if (happy) {
+      fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1100); m.st = 'play'; m.dur = m.t = 1.2;
+      var f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 });
+      if (Date.now() - (m.toyT || 0) > 8000) { m.toyT = Date.now(); f.f += 1; saveFriends(); }
+    }
+  }
+  function toyStep(m, dt) {
+    var j = m.tj, T0 = j.toy, k, sp, dd, an;
+    if (!S.toy || S.toy !== T0 || T0.dead) { tjEnd(m); return; }
+    k = T0.kind; sp = clamp((m.v.spd || 18) * 2.2, 32, 66);
+    if (j.ph === 'wait') { if (m.t <= 0) { if (j.next === 'done') tjEnd(m, true); else j.ph = j.next; } return; }
+    if (j.ph === 'run') {
+      m.t = 9; m.st = 'walk'; m.dur = 0; dd = Math.hypot(T0.x - m.x, T0.y - m.y);
+      if (T0.holder && T0.holder !== m) { tjEnd(m); return; }
+      if (dd > 12) { if (!ixMove(m, T0.x, T0.y, sp, dt, false)) { j.blk = (j.blk || 0) + dt; if (j.blk > 1) tjEnd(m); } return; }
+      if (k === 'stick' || k === 'disc') { T0.holder = m; T0.vx = T0.vy = 0; j.ph = 'carry'; j.to = 14; fx(m.x - 4, m.y - 30, '✨', 0, -12, 10, 800); return; }
+      j.kn++; m.st = 'play'; m.dur = m.t = 0.5; j.ph = 'wait';
+      if (k === 'ball') {
+        an = Math.atan2(S.p.y - T0.y, S.p.x - T0.x) + (Math.random() - 0.5) * 0.7; T0.vx = Math.cos(an) * 150; T0.vy = Math.sin(an) * 150;
+        j.next = j.kn >= 4 || Math.hypot(S.p.x - T0.x, S.p.y - T0.y) < 34 ? 'done' : 'run';
+      } else {
+        an = Math.random() * 6.283; T0.vx = Math.cos(an) * 95; T0.vy = Math.sin(an) * 95; j.next = j.kn >= 3 ? 'done' : 'run';
+        fx(m.x - 4, m.y - 30, '🐾', 0, -10, 9, 600);
+      }
+      return;
+    }
+    if (j.ph === 'carry') {
+      m.t = 9; m.st = 'walk'; m.dur = 0; j.to -= dt; dd = Math.hypot(S.p.x - m.x, S.p.y - m.y);
+      if (j.to <= 0) { T0.holder = null; tjEnd(m); return; }
+      if (dd > 24) { if (!ixMove(m, S.p.x, S.p.y, sp, dt, false)) { T0.holder = null; tjEnd(m); } return; }
+      T0.holder = null; T0.x = m.x - m.face * 10; T0.y = m.y; T0.life = 3; tjEnd(m, true);
+    }
+  }
+
   // ================= 포켓몬끼리 상호작용 =================
   // 같은 구역(또는 광장)에서 마주치면: 인사 💬 · 술래잡기 ✨ · 대련 💥(상성 이모지) · 같이 낮잠 💤
   var CLASH = { 'fire|water': '💦', 'fire|grass': '🔥', 'electric|water': '⚡', 'grass|ice': '❄️', 'fire|ice': '💨', 'bug|fire': '🔥', 'electric|ground': '💥', 'dark|fairy': '💢', 'fighting|normal': '💥', 'fighting|rock': '💥', 'ghost|psychic': '👁️', 'dragon|fairy': '💢', 'flying|rock': '💨', 'poison|psychic': '☠️' };
@@ -32994,7 +33137,7 @@ function ccResolveMon(name, DEX, known) {
     if (loser) { loser.st = 'shiver'; loser.dur = loser.t = 1; fx(loser.x - 4, loser.y - 30, '💫', 0, -12, 10, 900); }
   }
   function canIx(m) {
-    return !m.go && !m.ix && !m.dead && !(m.ixCd > 0) && (m.st === 'idle' || m.st === 'walk') && !S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)] && Math.hypot(S.p.x - m.x, S.p.y - m.y) > 50;
+    return !m.go && !m.ix && !m.tj && S.ride !== m && !m.dead && !(m.ixCd > 0) && (m.st === 'idle' || m.st === 'walk') && !S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)] && Math.hypot(S.p.x - m.x, S.p.y - m.y) > 50;
   }
   function startIx(a, b) {
     var ta = a.d.type, tb = b.d.type, key = [ta, tb].sort().join('|'), roll = Math.random(), kind, emo;
@@ -33059,10 +33202,11 @@ function ccResolveMon(name, DEX, known) {
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = innerWidth < 700 ? 2 : 3; S.last = t;
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
     var power = 1;
+    if (S.ride && (S.ride.dead || S.ride.el.parentNode !== S.world)) S.ride = null;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
-    var l = Math.hypot(dx, dy);
+    var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
     if (l) {
-      var step = (swimKind(p.x, p.y) ? 105 : 150) * power * dt, nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
+      var step = (swimKind(p.x, p.y) ? 105 : 150) * power * dt * (S.ride ? clamp(1.15 + (S.ride.v.spd || 18) / 50, 1.3, 1.7) : 1), nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
       if (stuck || !bkx) p.x = clamp(nx, 8, W - 8);
       bky = pBlock(p.x, ny); if (stuck || !bky) p.y = clamp(ny, 14, H - 6);
       if (!stuck && (bkx === 2 || bky === 2)) needSuit(bkx === 2 ? liqAt(nx, oy) : liqAt(p.x, ny));   // 수트가 안 맞는 액체 앞
@@ -33073,8 +33217,8 @@ function ccResolveMon(name, DEX, known) {
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
     var camx = Math.round((px - innerWidth / s / 2) * s) / s, camy = Math.round((py - 10 - innerHeight / s / 2) * s) / s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
-    var me = $('rcMe').style; me.left = (px - 10) + 'px'; me.top = Math.round((py - 25 + bobP) * s) / s + 'px'; me.zIndex = p.y | 0;
-    var cpm = swK ? 'inset(0 0 8px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
+    var me = $('rcMe').style; me.left = (px - 10) + 'px'; S.rideH = S.ride ? clamp(S.ride.el.offsetHeight * 0.5 + (S.ride.v.hover || 0), 8, 48) : 0; me.top = Math.round((py - 25 + bobP - S.rideH) * s) / s + 'px'; me.zIndex = (p.y | 0) + (S.ride ? 2 : 0);
+    var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
       if (S.pwk !== swK) { S.pwk = swK; S.pwv.className = 'rc-wv ' + swK; S.prip.className = 'rc-rip ' + swK; }
@@ -33094,9 +33238,12 @@ function ccResolveMon(name, DEX, known) {
         var lq0 = S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)], wet0 = !!v.swim && lq0 === v.swim && deepAt(m.x, m.y, v.swim);
         var pz = m.mode === 'plaza', bx0 = pz ? PLZ.x : d.x, by0 = pz ? PLZ.y : d.y, bx1 = pz ? PLZ.x + PLZ.w : d.x + C * T, by1 = pz ? PLZ.y + PLZ.h : d.y + C * T;
         m.t -= dt; if (m.jump > 0) m.jump -= dt;
+        if (m.tj && m.go) m.tj = null;
         if (m.ix && (m.go || near < 40)) ixCancel(m);
         if (m.go) { march(m, dt); if (m.dead) return; }
+        else if (m.tj) toyStep(m, dt);
         else if (m.ix) ixStep(m, dt, t);
+        else if (S.ride === m) rideAnim(m);
         else if (near < 36 && m.st !== 'dig') { if (m.st !== 'idle') { m.st = 'idle'; m.soar = 0; } if (near < 60) m.face = p.x > m.x ? -1 : 1; }
         else if (m.t <= 0) {
           if (m.st === 'dig') { m.st = 'idle'; m.jump = 0.5; m.t = 1 + Math.random() * 2; }
@@ -33117,7 +33264,7 @@ function ccResolveMon(name, DEX, known) {
           }
           else { m.st = 'idle'; m.dur = 0; m.soar = 0; m.t = 1 + Math.random() * 3; if (Math.random() < 0.35) m.face = -m.face; if (Math.random() < (v.hop || 0.12) && !wet0) m.jump = 0.5; }
         }
-        if (m.st === 'walk' && !m.go && !m.ix) {
+        if (m.st === 'walk' && !m.go && !m.ix && !m.tj && S.ride !== m) {
           if (v.zig) { m.zt -= dt; if (m.zt <= 0) { m.zt = 0.35; a = Math.atan2(m.vy, m.vx) + (Math.random() - 0.5) * 2.4; sp = Math.hypot(m.vx, m.vy); m.vx = Math.cos(a) * sp; m.vy = Math.sin(a) * sp; } }
           var x = m.x + m.vx * dt, y = m.y + m.vy * dt, sv = solidAt(x, y), wall = x < 8 || y < 14 || x > W - 8 || y > H - 6, ltx = S.liq[(x / T | 0) + ',' + (y / T | 0)];
           var okm = !wall && (!sv || v.fly || (sv === 2 && v.swim && ltx === v.swim));
@@ -33179,7 +33326,7 @@ function ccResolveMon(name, DEX, known) {
       });
       if (d.mons.some(function (m) { return m.dead; })) d.mons = d.mons.filter(function (m) { return !m.dead; });
     });
-    social(dt);
+    toyTick(dt, t); social(dt);
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
@@ -33192,6 +33339,7 @@ function ccResolveMon(name, DEX, known) {
     if (zone !== S.zone) { S.zone = zone; zoneUI(); }
     if (best !== S.target) { S.target = best; drawPrompt(best); }
   }
+  addEventListener('pagehide', function () { if (S.open) pushCloud(); });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
   // 뒤로가기(◁) = 목장만 닫기. 다른 화면 기록 처리가 끼어들지 않게 막는다
   addEventListener('popstate', function (e) {
     if (S.swallow) { e.stopImmediatePropagation(); S.swallow = false; var cb = S.after; S.after = null; if (cb) cb(); return; }
