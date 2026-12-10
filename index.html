@@ -32781,7 +32781,11 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#5a4aa8', helmHi: '#9a8ae8', visor: '#aaffea', visorHi: '#ffffff', top: '#4a3a8a', pants: '#2f2760', trim: '#7dffd0', glove: '#2a2150', boot: '#1f1a40', tank: '#3aa890', tank2: '#8fffe0' } }
   ];
   var NEED = { lava: ['🔥', '용암', '내열 수트'], poison: ['☠️', '독 늪', '방독 수트'], spirit: ['👻', '유령 연못', '영혼 수트'] };
-  function canSwim(k) { var su = SUITS[S.suit | 0]; return k === 'water' || (!!k && !!su && su.liq === k); }
+  function lavaRider() {   // 용암은 불·땅·바위 타입 포켓몬(복합 포함)만 타고 건널 수 있음
+    var m = S.ride; if (!m) return false;
+    try { var d = POKEMON_DB[m.r.speciesId], ts = d && d.types ? d.types : [m.d.type]; return ts.some(function (t) { t = String(t).toLowerCase(); return t === 'fire' || t === 'ground' || t === 'rock'; }); } catch (e) { return m.d.type === 'fire' || m.d.type === 'ground' || m.d.type === 'rock'; }
+  }
+  function canSwim(k) { if (S.ride && k) return k !== 'lava' || lavaRider(); var su = SUITS[S.suit | 0]; return k === 'water' || (!!k && !!su && su.liq === k); }
   function liqAt(x, y) { return S.liq[(x / T | 0) + ',' + (y / T | 0)]; }
   function swimKind(x, y) { if (S.ride && S.ride.v.fly) return null; var k = liqAt(x, y); return k && k !== 'ice' && canSwim(k) ? k : null; }   // 지금 이 자리에서 수영 중인 액체 종류(아니면 null)
   function pBlock(x, y) { var v = solidAt(x, y); if (S.ride && v) { var rv = S.ride.v; if (rv.fly) return x < 8 || y < 14 || x > W - 8 || y > H - 6 ? 1 : 0; if (v === 2 && rv.swim && liqAt(x, y) === rv.swim) return 0; } return v === 2 && canSwim(liqAt(x, y)) ? 0 : v; }   // 플레이어가 못 가는 곳 (맞는 수트면 액체도 통과)
@@ -32792,6 +32796,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function needSuit(k) {
     var n = NEED[k]; if (!n || Date.now() - (S.hintT || 0) < 2500) return; S.hintT = Date.now();
+    if (S.ride && k === 'lava') { hint('🌋 용암은 불·땅·바위 타입 포켓몬만 타고 건널 수 있어요!'); return; }
     hint(n[0] + ' ' + n[1] + '에서 수영하려면 ' + n[2] + '가 필요해요! (우측 위 🧰에서 갈아입기)');
   }
   function suitBody(b, side, up, l, r, su) {   // 수트 모습 (헬멧 + 바이저 + 산소통)
@@ -33076,7 +33081,7 @@ function ccResolveMon(name, DEX, known) {
   function startRide(m) {
     if (m.go || m.dead) { toast('지금은 이동 중이라 탈 수 없어요.'); return; }
     if (S.ride) dismount();
-    if (m.ix) ixCancel(m); m.tj = null; m.fl = null; S.ride = m; m.x = S.p.x; m.y = S.p.y; m.st = 'idle'; m.dur = 0; m.jump = 0.5;
+    if (m.ix) ixCancel(m); m.tj = null; m.fl = null; S.ride = m; m.fs = m.face; S.rmo = 0; m.x = S.p.x; m.y = S.p.y; m.st = 'idle'; m.dur = 0; m.jump = 0.5;
     fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1000);
     hint('🏇 ' + (m.r.nick || m.r.name) + ' 위에 탔어요!' + (m.v.fly ? ' (하늘을 날아 장애물을 넘어요)' : m.v.swim ? ' (' + ({ water: '물', lava: '용암', poison: '독 늪' }[m.v.swim] || '액체') + ' 위도 건너요)' : ''));
   }
@@ -33359,19 +33364,28 @@ function ccResolveMon(name, DEX, known) {
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
     if (l) {
-      var step = (swimKind(p.x, p.y) ? 105 : 150) * power * dt * (S.ride ? clamp(1.15 + (S.ride.v.spd || 18) / 50, 1.3, 1.7) : 1), nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
+      var step = (swimKind(p.x, p.y) ? 105 : 150) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
       if (stuck || !bkx) p.x = clamp(nx, 8, W - 8);
       bky = pBlock(p.x, ny); if (stuck || !bky) p.y = clamp(ny, 14, H - 6);
       if (!stuck && (bkx === 2 || bky === 2)) needSuit(bkx === 2 ? liqAt(nx, oy) : liqAt(p.x, ny));   // 수트가 안 맞는 액체 앞
     }
     if (l) S.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    {   // 타고 있을 때 움직임을 부드럽게: 속도·기울기를 천천히 따라가게 하고, 걸음 박자(rph)를 속도에 맞춰 돌림
+      var rk = Math.min(1, dt * 7);
+      S.rsm = (S.rsm || 0) + ((S.ride && l ? power : 0) - (S.rsm || 0)) * rk;
+      S.rlean = (S.rlean || 0) + ((S.ride && l ? dx / l * power : 0) - (S.rlean || 0)) * Math.min(1, dt * 8);
+      S.rph = (S.rph || 0) + dt * (5 + 9 * S.rsm);
+    }
     if (S.ride) { S.ride.x = p.x; S.ride.y = p.y; }   // 타고 있는 포켓몬은 항상 내 자리에
-    drawMe(S.dir, l ? 1 + (t / 150 & 1) : 0);
+    drawMe(S.dir, l ? 1 + (S.ride ? (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (t / 150 & 1)) : 0);
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
     var camx = Math.round((px - innerWidth / s / 2) * s) / s, camy = Math.round((py - 10 - innerHeight / s / 2) * s) / s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
-    var me = $('rcMe').style; me.left = (px - 10) + 'px'; S.rideH = S.ride ? clamp(S.ride.el.offsetHeight * 0.5 + (S.ride.v.hover || 0), 8, 48) : 0; me.top = Math.round((py - 25 + bobP - S.rideH) * s) / s + 'px'; me.zIndex = (p.y | 0) + (S.ride ? 2 : 0);
+    var me = $('rcMe').style; me.left = (px - 10) + 'px'; S.rideH = S.ride ? clamp(S.ride.el.offsetHeight * 0.5 + (S.ride.v.hover || 0), 8, 48) : 0; var rsR = S.rsm || 0, rExt = S.ride ? Math.abs(Math.sin((S.rph || 0) - 0.9)) * 2 * rsR : 0;   // 탄 사람은 포켓몬보다 살짝 늦게 출렁
+    me.top = Math.round((py - 25 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt) * s) / s + 'px'; me.zIndex = (p.y | 0) + (S.ride ? 2 : 0);
+    me.transformOrigin = '50% 100%';
+    me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin((S.rph || 0) - 0.5) * 1.8 * rsR + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg) scale(1,' + (1 - (1 - Math.abs(Math.sin((S.rph || 0) - 0.9))) * 0.05 * rsR).toFixed(3) + ')' : '';
     if (S.tool === 'stick') {   // 막대를 들고 있는 모습
       if (!S.stk || S.stk.parentNode !== S.world) { S.stk = document.createElement('div'); S.stk.className = 'rc-toy'; S.stk.textContent = '🪵'; S.world.appendChild(S.stk); }
       S.stk.style.display = ''; S.stk.style.left = (px + (S.dir === 'left' ? -9 : 9)).toFixed(1) + 'px'; S.stk.style.top = (py - 3 + bobP - S.rideH).toFixed(1) + 'px';
@@ -33466,8 +33480,21 @@ function ccResolveMon(name, DEX, known) {
             if (!m.sp2 && pr > 0.9) { m.sp2 = 1; if (near < 280) fx(m.x - 4, m.y - 12, v.swim === 'lava' ? '🔥' : '💦', 0, -10, 9, 700); }
             tx2 = m.x + dir * 16 * dt; if (S.liq[(tx2 / T | 0) + ',' + (m.y / T | 0)] === v.swim) m.x = tx2; break;
         }
+        var fc = m.face;
+        if (S.ride === m) {   // 탄 상태: 속도에 맞춘 통통 걸음 + 달리는 방향으로 몸 기울이기 + 부드러운 방향 전환
+          var rs = S.rsm || 0, ph = S.rph || 0, ab = Math.abs(Math.sin(ph)), sq;
+          m.fs = m.fs == null ? m.face : m.fs; m.fs += (m.face - m.fs) * Math.min(1, dt * 14); fc = m.fs;
+          if (swim) { rot = S.rlean * 4 + Math.sin(t / 420 + m.ph) * 3 * (1 - rs * 0.5); }
+          else if (v.hover || v.fly) { lift += Math.sin(ph * 0.5) * (1 + rs * 1.5); rot = S.rlean * 10 + Math.sin(ph * 0.5) * 2 * rs; }
+          else {
+            bnc = ab * 3.5 * rs; rot = S.rlean * 6 + Math.sin(ph) * 2.5 * rs; sq = (1 - ab) * 0.06 * rs;
+            sy = sy - sq + ab * 0.02 * rs; sx = sx + sq * 0.6;
+            if (rs > 0.7 && t - (m.fxD || 0) > 240) { m.fxD = t; fx(m.x - dir * 7, m.y - 3, '💨', -dir * 8, -5, 7, 450); }   // 달릴 때 먼지
+          }
+          S.rmo = hop + (lift - (v.hover || 0)) + bnc;   // 탄 사람이 같이 출렁이도록 기록
+        }
         e.left = Math.round((m.x + ox) * s) / s + 'px'; e.top = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px'; e.zIndex = m.y | 0;
-        e.transform = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (m.face * sx).toFixed(3) + ',' + sy.toFixed(3) + ')';
+        e.transform = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + sy.toFixed(3) + ')';
         var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : '';
         if (cp !== m.cp) { m.cp = cp; e.clipPath = cp; }
         var mk = !dig && clipP > 0 ? 'linear-gradient(to bottom,#000 ' + Math.max(0, 100 - (clipP | 0) - 16) + '%,rgba(0,0,0,0) ' + (100 - (clipP | 0)) + '%)' : '';   // 물에 잠긴 부분은 서서히 흐려지게
