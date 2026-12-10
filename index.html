@@ -32751,8 +32751,11 @@ function ccResolveMon(name, DEX, known) {
     vis.forEach(function (v) { var gr = g.createRadialGradient(v[0], v[1], 0, v[0], v[1], v[2] * 0.7); gr.addColorStop(0, 'rgba(' + v[3] + ',.14)'); gr.addColorStop(1, 'rgba(' + v[3] + ',0)'); g.fillStyle = gr; g.fillRect(v[0] - v[2], v[1] - v[2], v[2] * 2, v[2] * 2); });
     g.globalCompositeOperation = 'source-over';
   }
+  // 화면 크기는 window.innerWidth/Height 대신 실제 목장 화면(#rcRoot)의 크기를 기준으로 (태블릿 세로 등에서 둘이 달라 한쪽으로 쏠리고 밤 효과가 일부만 덮이던 문제)
+  function vw() { var r = S.root; return (r && r.clientWidth) || innerWidth; }
+  function vh() { var r = S.root; return (r && r.clientHeight) || innerHeight; }
   function sky(t, px, py, s, zn, cx0, cy0) {
-    var c = $('rcSky'), W2 = innerWidth, H2 = innerHeight; if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
+    var c = $('rcSky'), W2 = vw(), H2 = vh(); if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
     var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
     g.clearRect(0, 0, W2, H2);
     if (ph === 'night') nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, 1, '6,12,50');
@@ -33359,7 +33362,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
-    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = innerWidth < 700 ? 2 : 3; S.last = t;
+    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = vw() < 700 ? 2 : 3; S.last = t;
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
     var power = 1, fcnt = 0; S.fq = 0;
     if (S.tool === 'stick') S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
@@ -33380,10 +33383,10 @@ function ccResolveMon(name, DEX, known) {
       S.rph = (S.rph || 0) + dt * (5 + 9 * S.rsm);
     }
     if (S.ride) { S.ride.x = p.x; S.ride.y = p.y; }   // 타고 있는 포켓몬은 항상 내 자리에
-    drawMe(S.dir, l ? 1 + (S.ride ? (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (t / 150 & 1)) : 0);
+    drawMe(S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir, l ? 1 + (S.ride ? (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (t / 150 & 1)) : 0);
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
-    var camx = Math.round((px - innerWidth / s / 2) * s) / s, camy = Math.round((py - 10 - innerHeight / s / 2) * s) / s;
+    var camx = Math.round((px - vw() / s / 2) * s) / s, camy = Math.round((py - 10 - vh() / s / 2) * s) / s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
     var me = $('rcMe').style; me.left = (px - 10) + 'px'; S.rideH = S.ride ? clamp(S.ride.el.offsetHeight * 0.5 + (S.ride.v.hover || 0), 8, 48) : 0; var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
     me.top = Math.round((py - 25 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt) * s) / s + 'px'; me.zIndex = (p.y | 0) + (S.ride ? 2 : 0);
