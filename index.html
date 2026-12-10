@@ -30783,6 +30783,21 @@ function ccResolveMon(name, DEX, known) {
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var fin = function (v) { return typeof v === 'number' && isFinite(v); };
   var R = { dbg: [], built: false, token: 0, running: false, over: false, human: true, auto: false, muted: false, turn: 0, me: null, foe: null, st: null };
+  /* 뒤로가기 2단계 처리: 열려 있는 동안 기록 1칸을 늘 유지 → 첫 뒤로가기=배틀 초기화(다시 1칸 유지), 두 번째 뒤로가기=닫기 */
+  var backPushed = false, resettedByBack = false;
+  function rtPushBack() { try { var hs = Object.assign({}, history.state || {}); hs.rt = 1; history.pushState(hs, ''); backPushed = true; } catch (e) { backPushed = false; } }
+  function onBackPop(e) {
+    if (!backPushed) return;
+    backPushed = false; e.stopImmediatePropagation();
+    if (!resettedByBack) {
+      resettedByBack = true;
+      try { toast('뒤로가기 → 배틀 초기화 (한 번 더 누르면 닫혀요)'); } catch (er) {}
+      try { prepare(); } catch (er) {}
+      rtPushBack();
+    } else {
+      api.close(true);
+    }
+  }
 
   /* ---------- 소리 ---------- */
   var AC = null;
@@ -31612,12 +31627,20 @@ function ccResolveMon(name, DEX, known) {
       };
       document.addEventListener('keydown', R.hkey, true);
       $('rtRoot').classList.add('rt-on'); $('rtRoot').setAttribute('aria-hidden', 'false');
+      resettedByBack = false; rtPushBack(); window.addEventListener('popstate', onBackPop, true);
       requestAnimationFrame(function () { fxResize(); wxResize(); envApply(); envFetch(); prepare(); });
     },
-    close: function () {
+    close: function (fromPop) {
       if (!R.built) return; stopAll(); R.over = true; clearInterval(ENV.timer);
       $('rtRoot').classList.remove('rt-on'); $('rtRoot').setAttribute('aria-hidden', 'true'); $('rtIntro').classList.remove('rt-on'); $('rtResult').classList.remove('rt-on');
       document.documentElement.style.overflow = ''; document.body.style.overflow = ''; if (R.hkey) { document.removeEventListener('keydown', R.hkey, true); R.hkey = null; }
+      window.removeEventListener('popstate', onBackPop, true); resettedByBack = false;
+      if (backPushed && fromPop !== true) {   // 뒤로가기가 아니라 ✕·닫기 버튼으로 닫을 때는 우리가 만든 기록 한 칸을 되돌린다
+        backPushed = false;
+        var ig = function (ev) { window.removeEventListener('popstate', ig, true); ev.stopImmediatePropagation(); };
+        window.addEventListener('popstate', ig, true);
+        try { history.back(); } catch (er) { window.removeEventListener('popstate', ig, true); }
+      } else backPushed = false;
     },
     _throw: function (i) {
       var f = R.me; if (!f || !f.human || !R.running || R.over || !f.alive) return; var m = f.ch[i]; if (!m || f.q) return;
