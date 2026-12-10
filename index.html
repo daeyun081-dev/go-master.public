@@ -32089,24 +32089,24 @@ function ccResolveMon(name, DEX, known) {
   var ORDER = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
   // k 타입이름 · e 이모지 · h 서식지 이름 · g 바닥색 · s 하늘/안개색 · a 포인트색 · p 소품 종류 · n 소품 개수
   var TH = {
-    normal:   { k: '노말', e: '⚪', h: '초원', g: 0x9bc86d, s: 0xcfe8ff, a: 0x6fb04a, p: ['tree', 'rock', 'mush'], n: 22 },
-    fire:     { k: '불꽃', e: '🔥', h: '화산', g: 0x4a2a20, s: 0x6a2d18, a: 0xff5a1f, p: ['lava', 'rock', 'spike'], n: 26 },
-    water:    { k: '물', e: '💧', h: '해변', g: 0xe0cf9f, s: 0x8fd3f0, a: 0x2f8fe0, p: ['pool', 'pool', 'rock', 'tree'], n: 16 },
+    normal:   { k: '노말', e: '⚪', h: '초원', g: 0x9bc86d, s: 0xcfe8ff, a: 0x6fb04a, p: ['tree', 'tree', 'rock', 'mush', 'log'], n: 22 },
+    fire:     { k: '불꽃', e: '🔥', h: '화산', g: 0x4a2a20, s: 0x6a2d18, a: 0xff5a1f, p: ['lava', 'ember', 'spike', 'ember'], n: 26 },
+    water:    { k: '물', e: '💧', h: '해변', g: 0xe0cf9f, s: 0x8fd3f0, a: 0x2f8fe0, p: ['pool', 'palm', 'pool', 'rock', 'palm'], n: 16 },
     electric: { k: '전기', e: '⚡', h: '폭풍 발전소', g: 0x7a7a52, s: 0x4a4a78, a: 0xffe033, p: ['pylon', 'rock', 'crystal'], n: 20 },
-    grass:    { k: '풀', e: '🌿', h: '정글', g: 0x3f8f3a, s: 0x9fe0a8, a: 0x2e7d32, p: ['tree', 'tree', 'tree', 'mush'], n: 42 },
-    ice:      { k: '얼음', e: '❄️', h: '설원', g: 0xe8f6ff, s: 0xcfeeff, a: 0x9fe8ff, p: ['spike', 'rock', 'spike'], n: 26 },
+    grass:    { k: '풀', e: '🌿', h: '정글', g: 0x3f8f3a, s: 0x9fe0a8, a: 0x2e7d32, p: ['tree', 'tree', 'tree', 'mush', 'log'], n: 42 },
+    ice:      { k: '얼음', e: '❄️', h: '설원', g: 0xe8f6ff, s: 0xcfeeff, a: 0x9fe8ff, p: ['snowtree', 'spike', 'rock', 'snowtree'], n: 26 },
     fighting: { k: '격투', e: '🥊', h: '도장', g: 0xb08a60, s: 0xe0c9a0, a: 0xc22e28, p: ['pillar', 'rock'], n: 16 },
-    poison:   { k: '독', e: '☠️', h: '독 늪', g: 0x5a3a6a, s: 0x6a4a80, a: 0xb04fd0, p: ['mush', 'pool', 'deadtree'], n: 24 },
-    ground:   { k: '땅', e: '🏜️', h: '사막', g: 0xd2ad52, s: 0xf0d9a0, a: 0xb8863a, p: ['mesa', 'rock', 'rock'], n: 16 },
+    poison:   { k: '독', e: '☠️', h: '독 늪', g: 0x5a3a6a, s: 0x6a4a80, a: 0xb04fd0, p: ['mush', 'pool', 'deadtree', 'pool'], n: 24 },
+    ground:   { k: '땅', e: '🏜️', h: '사막', g: 0xd2ad52, s: 0xf0d9a0, a: 0xb8863a, p: ['cactus', 'mesa', 'rock', 'cactus'], n: 16 },
     flying:   { k: '비행', e: '🕊️', h: '하늘 정원', g: 0xc7d8ee, s: 0x9cc8ff, a: 0xffffff, p: ['cloud', 'pillar', 'cloud'], n: 18 },
     psychic:  { k: '에스퍼', e: '🔮', h: '수정 숲', g: 0x7a4a8a, s: 0xc78ad0, a: 0xff6fb0, p: ['crystal', 'crystal', 'rock'], n: 22 },
-    bug:      { k: '벌레', e: '🐛', h: '곤충 숲', g: 0x7aa33a, s: 0xc8e88a, a: 0x8cc63f, p: ['mush', 'tree', 'rock'], n: 30 },
+    bug:      { k: '벌레', e: '🐛', h: '곤충 숲', g: 0x7aa33a, s: 0xc8e88a, a: 0x8cc63f, p: ['mush', 'tree', 'log', 'rock'], n: 30 },
     rock:     { k: '바위', e: '🪨', h: '바위 협곡', g: 0x8a8478, s: 0xcfc8b8, a: 0x7d7466, p: ['rock', 'rock', 'mesa'], n: 24 },
-    ghost:    { k: '고스트', e: '👻', h: '묘지', g: 0x3a3050, s: 0x2a2040, a: 0x9a7ae0, p: ['tomb', 'deadtree', 'crystal'], n: 26 },
+    ghost:    { k: '고스트', e: '👻', h: '묘지', g: 0x3a3050, s: 0x2a2040, a: 0x9a7ae0, p: ['tomb', 'deadtree', 'torch', 'tomb'], n: 26 },
     dragon:   { k: '드래곤', e: '🐉', h: '용의 봉우리', g: 0x4a5a7a, s: 0x5a6a9a, a: 0x5a7cff, p: ['mesa', 'crystal', 'rock'], n: 18 },
     dark:     { k: '악', e: '🌑', h: '어둠의 숲', g: 0x2a2a30, s: 0x1a1a26, a: 0x5a4a6a, p: ['deadtree', 'rock', 'crystal'], n: 24 },
-    steel:    { k: '강철', e: '⚙️', h: '강철 도시', g: 0x9aa4ad, s: 0xcdd6de, a: 0x8fa0b0, p: ['pillar', 'pylon', 'rock'], n: 18 },
-    fairy:    { k: '페어리', e: '🧚', h: '요정 정원', g: 0xf3b6d6, s: 0xffd9ef, a: 0xff8fc8, p: ['mush', 'crystal', 'tree'], n: 24 }
+    steel:    { k: '강철', e: '⚙️', h: '강철 도시', g: 0x9aa4ad, s: 0xcdd6de, a: 0x8fa0b0, p: ['pillar', 'pylon', 'gear', 'rock'], n: 18 },
+    fairy:    { k: '페어리', e: '🧚', h: '요정 정원', g: 0xf3b6d6, s: 0xffd9ef, a: 0xff8fc8, p: ['mush', 'crystal', 'flower', 'tree', 'flower'], n: 24 }
   };
   var S = { open: false };
   var $ = function (id) { return document.getElementById(id); };
@@ -32137,7 +32137,7 @@ function ccResolveMon(name, DEX, known) {
 
   var CELLS = [0,1,2,3, 4,5,6,7, 8,-1,-1,9, 10,11,12,13, 14,15,16,17];
   var hex = function (n) { return '#' + ('000000' + n.toString(16)).slice(-6); };
-  var solidAt = function (x, y) { return x < 4 || y < 8 || x > W - 4 || y > H - 2 ? 1 : S.solid[(x / T | 0) + ',' + (y / T | 0)] || 0; };
+  var solidAt = function (x, y) { return x < 8 || y < 14 || x > W - 8 || y > H - 6 ? 1 : S.solid[(x / T | 0) + ',' + (y / T | 0)] || 0; };
 
   function shade(c, f) { var n = parseInt(c.slice(1), 16), m = function (v) { return clamp(Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)), 0, 255); }; return 'rgb(' + m(n >> 16) + ',' + m(n >> 8 & 255) + ',' + m(n & 255) + ')'; }
   function art(w, h, fn) {   // 입체 도트: 윗면 밝게, 오른쪽 어둡게
@@ -32161,6 +32161,14 @@ function ccResolveMon(name, DEX, known) {
       else if (k === 'pylon') { P.box('#6b7280', 10, 10, 5, 24); P.ball('#ffe033', 12, 8, 6); }
       else if (k === 'mesa') { P.box(a, 3, 18, 19, 16); P.r(shade(a, -0.2), 3, 24, 19, 2); }
       else if (k === 'cloud') { P.ball('#eef6ff', 8, 24, 6); P.ball('#ffffff', 15, 22, 8); }
+      else if (k === 'palm') { P.box('#a8793f', 11, 16, 3, 18); P.r('#2fa24e', 4, 10, 16, 3); P.r('#3dbb5e', 6, 7, 12, 3); P.r('#238a3e', 1, 13, 7, 2); P.r('#238a3e', 16, 13, 7, 2); P.r('#1c6e32', 9, 5, 6, 2); P.ball('#6b4423', 13, 16, 2); }
+      else if (k === 'cactus') { P.box('#3f9a4a', 9, 12, 6, 22); P.box('#3f9a4a', 3, 20, 6, 4); P.box('#3f9a4a', 3, 14, 3, 8); P.box('#3f9a4a', 15, 22, 6, 4); P.box('#3f9a4a', 18, 16, 3, 8); P.r('#ff6fb0', 11, 8, 3, 3); P.r('#cfeec0', 11, 18, 1, 1); P.r('#cfeec0', 12, 24, 1, 1); }
+      else if (k === 'snowtree') { P.r('#6b4a2a', 11, 28, 3, 6); P.cone('#2f6b4a', 12, 30, 22, 14, 2); P.cone('#3a8a5e', 12, 21, 17, 12, 2); P.cone('#4aa078', 12, 13, 12, 11, 1); P.r('#ffffff', 8, 16, 8, 2); P.r('#ffffff', 5, 25, 14, 2); P.r('#ffffff', 10, 6, 4, 2); }
+      else if (k === 'flower') { P.r('#3f8f3a', 11, 20, 2, 14); P.r('#4caf50', 7, 27, 4, 2); P.r('#4caf50', 14, 25, 4, 2); P.ball(a, 12, 14, 7); P.ball('#fff3b0', 12, 14, 3); }
+      else if (k === 'torch') { P.box('#4a4062', 10, 20, 4, 14); P.box('#6a5a8a', 7, 18, 10, 4); P.ball('#7dff9a', 12, 12, 5); P.ball('#e8ffe0', 12, 13, 2); }
+      else if (k === 'gear') { P.ball('#8fa0b0', 12, 24, 9); P.r('#64748b', 2, 22, 4, 4); P.r('#64748b', 18, 22, 4, 4); P.r('#64748b', 10, 13, 4, 3); P.r('#64748b', 10, 32, 4, 2); P.ball('#475569', 12, 24, 4); }
+      else if (k === 'ember') { P.ball('#3a2a26', 11, 27, 8); P.ball('#4a342e', 17, 30, 4); P.r('#ff6a1a', 7, 24, 6, 1); P.r('#ffb347', 10, 28, 1, 3); P.r('#ff6a1a', 14, 29, 3, 1); }
+      else if (k === 'log') { P.box('#8a5a30', 2, 24, 20, 8); P.r('#d9a66a', 2, 24, 3, 8); P.r('#6cc04a', 8, 22, 7, 2); P.r('#5a3a1e', 9, 27, 8, 1); }
       else { P.ball('#8f8a80', 11, 27, 8); P.ball('#a8a399', 17, 30, 4); }
     });
   }
@@ -32193,27 +32201,108 @@ function ccResolveMon(name, DEX, known) {
   function drawMap(cv) {
     var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
     S.solid = {};
+    var VO = [0,0,0,0,0,1,1,0,0,-1,-1,0], HO = [0,0,1,1,0,0,0,0,1,1,0,0];   // 길이 살짝 굽이치게 (칸 경계에서는 항상 0 → 옆 구역 길과 이어짐)
+    var RD = {   // 서식지별 길: k 종류 · b 바닥 · s 무늬 · e 가장자리
+      normal:   { k: 'dirt',    b: '#c9a76a', s: '#a98650', e: '#8a6a3a' },
+      fire:     { k: 'basalt',  b: '#2c1c19', s: '#4a2a22', e: '#ff6a1a' },
+      water:    { k: 'plank',   b: '#c29a62', s: '#6b4423', e: '#7a5028' },
+      electric: { k: 'plate',   b: '#5d6170', s: '#454956', e: '#ffe033' },
+      grass:    { k: 'dirt',    b: '#8f7140', s: '#6e5430', e: '#2e6a2c' },
+      ice:      { k: 'ice',     b: '#d9eef9', s: '#a9d9ee', e: '#8fd0ea' },
+      fighting: { k: 'slab',    b: '#dccdae', s: '#bfae88', e: '#b0261f' },
+      poison:   { k: 'plank',   b: '#6e5560', s: '#3d2a3a', e: '#3a2236' },
+      ground:   { k: 'dust',    b: '#ecd391', s: '#c9a24f', e: '#b8863a' },
+      flying:   { k: 'cloud',   b: '#f4f9ff', s: '#d6e6fb', e: '#a9cdf5' },
+      psychic:  { k: 'crystal', b: '#5d3a7c', s: '#7a4f9c', e: '#ff6fb0' },
+      bug:      { k: 'litter',  b: '#977a3a', s: '#75602c', e: '#4f7a2a' },
+      rock:     { k: 'gravel',  b: '#aaa49a', s: '#7d7466', e: '#6d665a' },
+      ghost:    { k: 'crack',   b: '#5d5674', s: '#3a3050', e: '#2a2040' },
+      dragon:   { k: 'rune',    b: '#62739a', s: '#4a5a7a', e: '#5affd0' },
+      dark:     { k: 'cobble',  b: '#3b3946', s: '#26242e', e: '#14131a' },
+      steel:    { k: 'grate',   b: '#707987', s: '#565e6b', e: '#ffd84d' },
+      fairy:    { k: 'petal',   b: '#ffe6f3', s: '#f3b6d6', e: '#ff8fc8' }
+    };
+    function roadTile(t, x, y, o) {
+      var c = RD[t], b = c.b, u = o.u, v = o.v, q = o.q, w = (o.tx + o.ty) % 3, hz = o.horz && !o.vert, lc = ['#6cc04a', '#d9a63a', '#b5651d'][w], i;
+      box(b, x, y, T, T);
+      switch (c.k) {
+        case 'dirt': box(c.s, u, v, 3, 2); box(shade(b, 0.22), u + 5, v + 3, 2, 1); box(shade(b, -0.12), u - 2, v + 5, 2, 1); break;
+        case 'basalt': box(c.s, x + 2, y + 3, 5, 3); box(c.s, x + 9, y + 9, 5, 4); if (q < 0.5) { box('#ff6a1a', u - 2, v, 5, 1); box('#ff6a1a', u + 2, v + 1, 1, 3); box('#ffc247', u, v, 2, 1); } break;
+        case 'plank': if (hz) { box(c.s, x, y, 1, T); box(c.s, x + 8, y, 1, T); } else { box(c.s, x, y, T, 1); box(c.s, x, y + 8, T, 1); } box(shade(b, 0.18), x + 2, y + 4, 5, 1); box('#2a1808', x + 2, y + 3, 1, 1); box('#2a1808', x + 13, y + 11, 1, 1); break;
+        case 'plate': box(shade(b, 0.12), x + 1, y + 1, 14, 14); box(c.s, x, y + 15, T, 1); box(c.s, x + 15, y, 1, T); [[2, 2], [12, 2], [2, 12], [12, 12]].forEach(function (p) { box('#9aa0ae', x + p[0], y + p[1], 1, 1); }); if (q < 0.14) { box('#ffe033', u - 2, v, 2, 1); box('#ffe033', u, v + 1, 2, 1); } break;
+        case 'ice': box(c.s, u - 2, v + 2, 6, 2); if (q < 0.35) { box('#fff', u, v - 2, 1, 5); box('#fff', u - 2, v, 5, 1); } else if (q < 0.6) { box(c.e, u - 3, v, 6, 1); box(c.e, u + 2, v + 1, 1, 3); } break;
+        case 'slab': box(c.s, x, y + 15, T, 1); box(c.s, x + (o.ty % 2 ? 4 : 11), y, 1, T - 1); box(shade(b, 0.2), x, y, T, 1); if (q < 0.08) box(c.e, u, v, 2, 2); break;
+        case 'dust': box(c.s, u - 3, v, 8, 1); box(shade(b, 0.25), u - 3, v + 1, 8, 1); if (q < 0.12) box(c.s, u, v + 5, 2, 1); break;
+        case 'cloud': box('#fff', u, v, 6, 2); box('#fff', u + 2, v - 1, 3, 1); box(c.s, u + 1, v + 2, 5, 1); box(c.s, x + 2, y + 12, 4, 1); break;
+        case 'crystal': box(c.s, x, y, 8, 8); box(c.s, x + 8, y + 8, 8, 8); if (q < 0.3) { box('#ffb0dc', u, v - 2, 1, 5); box('#ffb0dc', u - 2, v, 5, 1); box('#fff', u, v, 1, 1); } break;
+        case 'litter': box(lc, u, v, 3, 2); box(['#d9a63a', '#b5651d', '#6cc04a'][w], u + 5, v + 4, 3, 2); box(c.s, u - 2, v + 3, 2, 1); break;
+        case 'gravel': box(c.s, u, v, 2, 2); box(shade(b, 0.2), u + 5, v + 3, 2, 1); box(c.s, u - 3, v + 5, 1, 1); box(shade(b, -0.1), x + 3, y + 12, 3, 2); break;
+        case 'crack': box(c.s, u - 3, v, 6, 1); box(c.s, u + 2, v + 1, 1, 4); box(shade(b, 0.12), x, y, T, 1); if (q < 0.22) { box('#9dff9a', u + 3, v - 2, 1, 1); box('rgba(157,255,154,.35)', u + 2, v - 1, 3, 1); } break;
+        case 'rune': box(c.s, x, y + 15, T, 1); box(c.s, x + 15, y, 1, T); box(shade(b, 0.12), x + 1, y + 1, 14, 1); if (q < 0.22) { box(c.e, u, v, 1, 4); box(c.e, u - 1, v + 1, 3, 1); } break;
+        case 'cobble': box(c.s, x, y + 7, T, 1); box(c.s, x, y + 15, T, 1); box(c.s, x + (o.ty % 2 ? 5 : 11), y, 1, 7); box(c.s, x + (o.ty % 2 ? 11 : 4), y + 8, 1, 7); if (q < 0.18) box('#7a5a9a', u, v, 1, 1); break;
+        case 'grate':
+          box(c.s, x, y, T, 1); box(c.s, x, y + 15, T, 1); box(c.s, u, v, 2, 1);
+          if (o.vert && !o.horz && !o.door && (o.ty & 1)) box(c.e, x + (o.el ? 14 : 0), y + 2, 2, 8);
+          else if (o.horz && !o.vert && (o.tx & 1)) box(c.e, x + 2, y + (o.et ? 14 : 0), 8, 2);
+          break;
+        case 'petal': box(c.s, x, y + 15, T, 1); box(c.s, x + (o.ty % 2 ? 4 : 11), y, 1, T - 1); box(c.e, u, v, 2, 2); box('#fff', u + 4, v + 3, 2, 1); if (q < 0.2) box('#fff', u - 2, v + 5, 1, 1); break;
+      }
+      var ew = c.k === 'basalt' ? 1 : 2;
+      if (o.el) box(c.e, x, y, ew, T); if (o.er) box(c.e, x + T - ew, y, ew, T); if (o.et) box(c.e, x, y, T, ew); if (o.eb) box(c.e, x, y + T - ew, T, ew);
+    }
+    function deco(t, th, base, x, y, u, v, q, tx, ty) {   // 서식지별 바닥 무늬
+      var D = function (f) { return shade(base, f); }, a = hex(th.a), w = (tx * 7 + ty * 13) % 5, fc;
+      switch (t) {
+        case 'normal': box(D(-0.25), u, v, 1, 3); box(D(-0.25), u + 2, v + 1, 1, 2); box(D(0.25), u + 1, v - 1, 1, 2);
+          if (q < 0.14) { fc = ['#ffffff', '#ffd84d', '#ff9ec4', '#b9a2ff'][w % 4]; box(fc, u + 4, v - 2, 1, 1); box(fc, u + 3, v - 1, 3, 1); box(fc, u + 4, v, 1, 1); box('#ffb300', u + 4, v - 1, 1, 1); } break;
+        case 'fire': if (q < 0.38) { box('#ff6a1a', u - 3, v, 7, 1); box('#ff6a1a', u + 3, v + 1, 1, 3); box('#ffc247', u, v, 3, 1); } else if (q < 0.62) { box(D(0.14), u, v, 3, 2); box(D(-0.3), u + 2, v + 2, 2, 1); } if (w === 0) box('#ff8a2a', u + 5, v - 3, 1, 1); break;
+        case 'water': box(D(-0.12), u - 2, v, 6, 1); box(D(-0.12), u + 3, v - 1, 3, 1); box(D(0.2), u, v + 2, 4, 1);
+          if (q < 0.1) { box('#fff0e0', u + 4, v + 2, 2, 2); box('#f2a7b8', u + 4, v + 2, 1, 1); } else if (q > 0.94) { box('#ff8a65', u, v, 1, 3); box('#ff8a65', u - 1, v + 1, 3, 1); } break;
+        case 'electric': box('rgba(0,0,0,.22)', x, y + 15, T, 1); box('rgba(0,0,0,.18)', x + 15, y, 1, T); box(D(0.15), x + 1, y + 1, 3, 1); box('#9a9a6a', x + 2, y + 2, 1, 1); box('#9a9a6a', x + 13, y + 13, 1, 1);
+          if (q < 0.14) { box('#ffe033', u - 2, v, 2, 1); box('#ffe033', u, v + 1, 2, 1); box('#ffe033', u + 2, v + 2, 2, 1); box('#fff7a8', u + 1, v, 1, 1); } break;
+        case 'grass': box(D(-0.3), u, v, 1, 4); box(D(-0.3), u - 2, v + 1, 1, 3); box(D(-0.3), u + 2, v + 1, 1, 3); box(D(0.25), u + 1, v, 1, 2); box(D(0.25), u - 3, v + 3, 1, 2);
+          if (q < 0.1) { box('#ff5a8a', u + 3, v - 2, 2, 2); box('#ffd84d', u + 3, v - 2, 1, 1); } else if (q > 0.9) box('#1f6a2a', u, v + 4, 4, 2); break;
+        case 'ice': if (q < 0.25) { box('#bfe4f6', u - 3, v, 6, 1); box('#bfe4f6', u + 2, v + 1, 1, 3); } else if (q < 0.5) { box('#fff', u, v - 2, 1, 5); box('#fff', u - 2, v, 5, 1); box('#c8f0ff', u, v, 1, 1); } else box(D(-0.06), u, v + 1, 5, 2); break;
+        case 'fighting': box('rgba(60,30,10,.28)', x, y + 7, T, 1); box('rgba(60,30,10,.28)', x, y + 15, T, 1); box('rgba(60,30,10,.2)', x + (ty % 2 ? 5 : 11), y, 1, 7); box('rgba(60,30,10,.2)', x + (ty % 2 ? 11 : 3), y + 8, 1, 7);
+          if (q < 0.06) { box('rgba(80,50,20,.35)', u, v, 3, 4); box('rgba(80,50,20,.35)', u + 4, v + 3, 3, 4); } break;
+        case 'poison': box(D(-0.18), u - 2, v, 6, 2); if (q < 0.2) { box('#d28cf0', u + 3, v - 2, 3, 3); box('#7a3a9a', u + 4, v - 1, 1, 1); } else if (q > 0.85) box('#8bd04a', u, v, 2, 1); break;
+        case 'ground': box(D(-0.14), u - 3, v, 8, 1); box(D(0.2), u - 3, v + 1, 8, 1);
+          if (q < 0.1) { box(D(-0.4), u, v + 3, 1, 3); box(D(-0.4), u + 1, v + 5, 3, 1); } else if (q > 0.93) { box('#f4ecd8', u, v + 3, 4, 1); box('#f4ecd8', u - 1, v + 2, 2, 1); } break;
+        case 'flying': if (q < 0.5) { box('#ffffff', u, v, 6, 2); box('#ffffff', u + 2, v - 1, 3, 1); box('#e2efff', u + 1, v + 2, 5, 1); } else { box('#ffffff', u, v - 2, 1, 5); box('#ffffff', u - 2, v, 5, 1); } break;
+        case 'psychic': if (q < 0.3) { box('#ffd0ec', u, v - 2, 1, 5); box('#ffd0ec', u - 2, v, 5, 1); box('#fff', u, v, 1, 1); } else if (q < 0.45) { box(a, u - 2, v - 2, 5, 1); box(a, u - 2, v + 2, 5, 1); box(a, u - 2, v - 1, 1, 3); box(a, u + 2, v - 1, 1, 3); } break;
+        case 'bug': box(D(-0.25), u, v, 1, 3); box(D(-0.25), u + 2, v + 1, 1, 2); if (q < 0.2) box(['#d9a63a', '#b5651d', '#e8c04a'][w % 3], u + 3, v - 2, 3, 2); break;
+        case 'rock': box(D(-0.2), u, v, 3, 2); box(D(0.2), u + 1, v - 1, 2, 1); if (q < 0.18) { box(D(-0.45), u - 3, v + 3, 6, 1); box(D(-0.45), u + 2, v + 3, 1, 3); } break;
+        case 'ghost': box(D(0.1), u - 2, v, 6, 1); if (q < 0.15) { box('#9dff9a', u + 3, v - 2, 1, 1); box('rgba(157,255,154,.4)', u + 2, v - 1, 3, 1); } else if (q > 0.9) box(D(-0.4), u, v, 1, 4); break;
+        case 'dragon': box(D(-0.18), u - 2, v, 6, 1); box(D(0.12), x + 2, y + 4, 4, 1); box(D(0.12), x + 10, y + 10, 4, 1); if (q < 0.1) { box(a, u, v, 1, 3); box(a, u - 1, v + 1, 3, 1); } break;
+        case 'dark': box(D(0.18), u, v, 2, 1); if (q < 0.12) box('#7a5a9a', u + 3, v - 2, 1, 1); else if (q > 0.88) { box('#14131a', u, v, 1, 4); box('#14131a', u + 1, v + 1, 1, 3); box('#14131a', u - 1, v + 1, 1, 2); } break;
+        case 'steel': box('rgba(0,0,0,.2)', x, y + 15, T, 1); box('rgba(0,0,0,.2)', x + 15, y, 1, T); box(D(0.2), x, y, T, 1); [[2, 2], [13, 2], [2, 13], [13, 13]].forEach(function (p) { box('#6b7280', x + p[0], y + p[1], 1, 1); });
+          if (q < 0.08) { box('#ffd84d', x + 3, y + 7, 10, 2); for (var i = 0; i < 3; i++) box('#2a2a2a', x + 4 + i * 3, y + 7, 1, 2); } break;
+        case 'fairy': box(D(-0.12), u, v, 1, 3);
+          if (q < 0.3) { fc = ['#ffffff', '#ff6fb0', '#c9a0ff', '#fff08a'][w % 4]; box(fc, u + 3, v - 2, 1, 1); box(fc, u + 2, v - 1, 3, 1); box(fc, u + 3, v, 1, 1); box('#ffd84d', u + 3, v - 1, 1, 1); } else if (q < 0.45) { box('#fff', u, v - 1, 1, 3); box('#fff', u - 1, v, 3, 1); } break;
+      }
+    }
+
     for (var ty = 0; ty < ROWS * C; ty++) for (var tx = 0; tx < COLS * C; tx++) {
       var jx = clamp(tx + Math.floor(r() * 5) - 2, 0, COLS * C - 1), jy = clamp(ty + Math.floor(r() * 5) - 2, 0, ROWS * C - 1);
       var id = CELLS[(jy / C | 0) * COLS + (jx / C | 0)], own = CELLS[(ty / C | 0) * COLS + (tx / C | 0)], x = tx * T, y = ty * T, lx = tx % C, ly = ty % C;
-      var road = lx === 5 || lx === 6 || ly === 5 || ly === 6;
+      var vo = VO[ly], ho = HO[lx], vb = lx === 5 + vo || lx === 6 + vo, hb = ly === 5 + ho || ly === 6 + ho, door = lx === 2 && (ly === 4 || ly === 5), road = vb || hb || door;
       if (own < 0) { box('#b9b19d', x, y, T, T); [0, 8].forEach(function (o) { box('#d8d1bd', x + (o ? 4 : 0), y + o, 7, 6); box('#d8d1bd', x + (o ? 12 : 8), y + o, 4, 6); }); continue; }
       if (id < 0) id = own;
       var th = TH[ORDER[id]], base = hex(th.g), u = x + (r() * 10 | 0) + 2, v = y + (r() * 10 | 0) + 2, q = r();
       box(base, x, y, T, T); box(shade(base, 0.04), x, y, 8, 8); box(shade(base, 0.02), x + 8, y + 8, 8, 8);
-      if (road) { box('rgba(196,160,106,.85)', x, y, T, T); box('rgba(90,64,32,.35)', u, v, 3, 2); box('rgba(255,240,200,.45)', x + 16 - (u - x), v, 2, 2); if (ly === 5) box('rgba(70,45,20,.4)', x, y, T, 2); if (lx === 5) box('rgba(70,45,20,.4)', x, y, 2, T); continue; }
-      var t = ORDER[id];
-      if (t === 'fire') { if (q < 0.3) { box('#ff7a1f', u - 2, v, 6, 1); box('#ffb347', u + 3, v + 1, 1, 4); } }
-      else if (t === 'water' || t === 'ground') { box(shade(base, -0.15), u - 2, v, 6, 1); box(shade(base, -0.15), u + 3, v - 1, 3, 1); }
-      else if (t === 'ice' || t === 'flying' || t === 'psychic') { if (q < 0.4) { box('#fff', u, v - 2, 1, 5); box('#fff', u - 2, v, 5, 1); } }
-      else if (t === 'steel' || t === 'fighting') { box('rgba(0,0,0,.18)', x, y + 15, T, 1); box('rgba(0,0,0,.18)', x + (ty % 2 ? 4 : 11), y, 1, T); }
-      else { box(shade(base, -0.28), u, v, 1, 4); box(shade(base, -0.28), u - 2, v + 1, 1, 3); box(shade(base, -0.28), u + 2, v + 1, 1, 3); if (q < 0.12) { box(t === 'normal' || t === 'grass' ? '#ffe45c' : hex(th.a), u + 3, v - 3, 3, 3); box('#fff', u + 4, v - 2, 1, 1); } }
-      if ((lx >= 1 && lx <= 3 && ly >= 1 && ly <= 3) || r() > 0.11) continue;   // 대표 건물 자리는 비움
+      if (road) { roadTile(ORDER[own], x, y, { u: u, v: v, q: q, tx: tx, ty: ty, vert: vb || door, horz: hb, door: door && !hb, el: (vb && !hb && lx === 5 + vo) || (door && !hb), er: (vb && !hb && lx === 6 + vo) || (door && !hb), et: hb && !vb && ly === 5 + ho && lx !== 2, eb: hb && !vb && ly === 6 + ho }); continue; }
+      var t = ORDER[id]; deco(t, th, base, x, y, u, v, q, tx, ty);
+      if ((lx >= 1 && lx <= 3 && ly >= 1 && ly <= 3) || r() > 0.13) continue;   // 대표 건물 자리는 비움
       th = TH[ORDER[own]]; var k = th.p[r() * th.p.length | 0], a = hex(th.a), key = tx + ',' + ty;
-      if (k === 'pool' || k === 'lava') { S.solid[key] = 2; box(shade(base, -0.4), x, y, T, T); box(a, x + 1, y + 4, 14, 11); box('rgba(255,255,255,.55)', x + 3, y + 7, 6, 1); box('rgba(255,255,255,.4)', x + 8, y + 11, 5, 1); continue; }
+      if (k === 'pool' || k === 'lava') { S.solid[key] = 2; var lv = k === 'lava'; box(shade(base, -0.4), x, y, T, T); box(lv ? '#2a1612' : shade(a, -0.4), x, y + 3, T, 13); box(a, x + 1, y + 4, 14, 11); box(lv ? '#ffb347' : shade(a, 0.3), x + 3, y + 7, 8, 2); box(lv ? '#fff0b0' : 'rgba(255,255,255,.55)', x + 3, y + 6, 4, 1); box(lv ? '#ff6a1a' : 'rgba(255,255,255,.4)', x + 8, y + 11, 5, 1); if (lv) box('#fff0b0', x + 10, y + 8, 2, 2); continue; }
       S.solid[key] = k === 'cloud' ? 0 : 1;
       put(cache[k + a] || (cache[k + a] = prop(k, a)), x - 4, y - 20, y + 14);
     }
+    var HD = '#173d22', HL = '#2a6a35', HS = '#0e2616', hx, hy;   // 가장자리 수풀 울타리
+    box(HD, 0, 0, W, 12); box(HD, 0, H - 8, W, 8); box(HD, 0, 0, 8, H); box(HD, W - 8, 0, 8, H);
+    for (hx = 0; hx < W; hx += 6) { box(HL, hx, 2 + ((hx / 6 | 0) % 2) * 3, 4, 3); box(HL, hx + 1, H - 6 + ((hx / 6 | 0) % 2) * 2, 4, 3); }
+    for (hy = 0; hy < H; hy += 6) { box(HL, 1 + ((hy / 6 | 0) % 2) * 2, hy, 3, 4); box(HL, W - 5 + ((hy / 6 | 0) % 2) * 2, hy, 3, 4); }
+    box(HS, 0, 10, W, 2); box('rgba(0,0,0,.25)', 0, 12, W, 3); box('rgba(0,0,0,.2)', 8, 12, 3, H - 20); box('rgba(0,0,0,.2)', W - 11, 12, 3, H - 20);
     ORDER.forEach(function (t, i) {
       var c = CELLS.indexOf(i), x0 = (c % COLS) * C * T, y0 = (c / COLS | 0) * C * T;
       for (var i2 = 1; i2 <= 3; i2++) for (var j2 = 2; j2 <= 3; j2++) S.solid[((x0 / T) + i2) + ',' + ((y0 / T) + j2)] = 1;
@@ -32231,6 +32320,18 @@ function ccResolveMon(name, DEX, known) {
     var f = art(48, 44, function (P) { P.box('#9ca3af', 2, 30, 44, 12); P.r('#4fb8f0', 6, 27, 36, 5); P.box('#cbd5e1', 20, 14, 8, 16); P.ball('#7fd0ff', 24, 10, 8); });
     put(f, W / 2 - 24, H / 2 - 66, H / 2 - 24);
     for (var fx = -1; fx <= 0; fx++) for (var fy = -3; fy <= -2; fy++) S.solid[(W / 2 / T + fx) + ',' + (H / 2 / T + fy)] = 1;
+  }
+  function outerTile() {   // 맵 바깥(카메라가 끝에서도 플레이어를 가운데 잡을 때 보이는 숲)
+    var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
+    var R = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    R('#143219', 0, 0, 64, 64);
+    [[6, 30], [30, 6], [58, 36], [44, 62], [20, 58], [60, 8]].forEach(function (p) { R('#1c4a27', p[0], p[1], 1, 3); R('#1c4a27', p[0] + 2, p[1] + 1, 1, 2); });
+    var blob = function (cx, cy, rad) {
+      for (var yy = -rad; yy < rad; yy++) { var k = Math.round(Math.sqrt(rad * rad - yy * yy)); R('#1e5a2e', cx - k, cy + yy, k * 2, 1); R('#154a24', cx + (k / 2 | 0), cy + yy, Math.ceil(k / 2), 1); }
+      R('#3a8a48', cx - (rad / 2 | 0), cy - (rad / 2 | 0), rad / 2 | 0, 2); R('#2f7a3d', cx - rad + 3, cy - 2, 3, 2);
+    };
+    blob(16, 20, 13); blob(46, 16, 11); blob(32, 48, 14); blob(58, 54, 6); blob(6, 56, 6);
+    return c.toDataURL();
   }
   function cands(r) {   // 픽셀 그림 후보: 5세대 움직임 → 5세대 정지 → PokeAPI 도트
     var v = r; try { v = window.__mp.megaRep(r) || r; } catch (e) {}
@@ -32288,7 +32389,45 @@ function ccResolveMon(name, DEX, known) {
     var n = { clear: '☀️ 맑음', cloud: '☁️ 흐림', fog: '🌫️ 안개', rain: '🌧️ 비', snow: '❄️ 눈', storm: '⛈️ 뇌우' }[w.kind];
     el.textContent = n ? n + ' ' + w.temp + '° · ' + ph + ' · ' + w.where : ph + (w.kind === 'none' ? ' · 날씨 못 불러옴' : ' · 날씨 확인 중');
   }
-  function sky(t, px, py, s) {
+  function amb(g, t, type, W2, H2, s) {   // 서식지별 분위기 입자 (화면 좌표)
+    var tt = t / 1000, z = Math.max(2, Math.round(s)), i, a, b, x, y, al, ph = phase(), glow = ph === 'day' ? 0.45 : 1;
+    var spark = function (cx, cy, col) { g.fillStyle = col; g.fillRect(cx - z, cy, z * 3, z); g.fillRect(cx, cy - z, z, z * 3); };
+    for (i = 0; i < 26; i++) {
+      a = (i * 0.618034) % 1; b = (i * 0.414214 + 0.27) % 1;
+      switch (type) {
+        case 'fire': case 'dragon':
+          y = H2 - (tt * (14 + b * 22) * z + b * H2) % H2; x = a * W2 + Math.sin(tt * 1.5 + i) * 8 * z;
+          g.globalAlpha = 0.35 + 0.5 * b; g.fillStyle = type === 'fire' ? (i % 3 ? '#ff8a2a' : '#ffd36b') : (i % 3 ? '#7aa0ff' : '#9dfff0'); g.fillRect(x | 0, y | 0, z, z); break;
+        case 'ice':
+          y = (tt * (10 + b * 14) * z + b * H2) % H2; x = a * W2 + Math.sin(tt + i) * 6 * z; g.globalAlpha = 0.85; g.fillStyle = '#fff'; g.fillRect(x | 0, y | 0, z, z); break;
+        case 'normal':
+          x = (tt * (8 + b * 10) * z + a * W2) % W2; y = b * H2 + Math.sin(tt * 1.2 + i) * 10 * z; g.globalAlpha = 0.5; g.fillStyle = i % 2 ? '#fff7c0' : '#ffd0e0'; g.fillRect(x | 0, y | 0, z * 2, z); break;
+        case 'grass': case 'bug': case 'electric':
+          x = a * W2 + Math.sin(tt * 0.7 + i * 2) * 20 * z; y = b * H2 + Math.cos(tt * 0.6 + i) * 16 * z; al = Math.max(0, Math.sin(tt * (type === 'electric' ? 4 : 2) + i * 3)) * glow;
+          g.fillStyle = type === 'electric' ? '#ffe033' : '#eaff7a'; g.globalAlpha = al * 0.25; g.fillRect((x - z) | 0, (y - z) | 0, z * 3, z * 3); g.globalAlpha = al; g.fillRect(x | 0, y | 0, z, z); break;
+        case 'fairy': case 'psychic': case 'steel': case 'water': {
+          var ph2 = (tt * 1.8 + i * 2.3), cyc = Math.floor(ph2 / 6.283), a2 = ((i + cyc * 7) * 0.618034) % 1, b2 = ((i + cyc * 5) * 0.414214 + 0.1) % 1;
+          al = Math.max(0, Math.sin(ph2)); if (type === 'steel' && al < 0.7) break; g.globalAlpha = al;
+          spark((a2 * W2) | 0, (b2 * H2) | 0, type === 'fairy' ? (i % 2 ? '#fff' : '#ffb0dc') : type === 'psychic' ? (i % 2 ? '#ffd0ec' : '#e0b0ff') : type === 'water' ? '#e8f8ff' : '#e5f2ff'); break; }
+        case 'ghost':
+          y = H2 - (tt * (5 + b * 8) * z + b * H2) % H2; x = a * W2 + Math.sin(tt * 0.8 + i) * 14 * z; g.globalAlpha = 0.2 + 0.25 * Math.sin(tt + i); g.fillStyle = '#bff5c8'; g.fillRect(x | 0, y | 0, z, z * 3); break;
+        case 'poison':
+          y = H2 - (tt * (8 + b * 10) * z + b * H2) % H2; x = a * W2 + Math.sin(tt + i) * 6 * z; g.globalAlpha = 0.7; g.strokeStyle = '#d696f0'; g.lineWidth = z; g.strokeRect(x | 0, y | 0, z * 3, z * 3); break;
+        case 'ground': case 'rock': case 'fighting':
+          if (i > 14) break; x = (tt * (25 + b * 30) * z + a * W2) % W2; y = b * H2 + Math.sin(tt + i) * 4 * z; g.globalAlpha = 0.4; g.fillStyle = type === 'rock' ? '#cfc8b8' : '#e8cf9a'; g.fillRect(x | 0, y | 0, z * 2, z); break;
+        case 'flying':
+          if (i > 10) break; x = (tt * (10 + b * 14) * z + a * W2) % W2; y = b * H2; g.globalAlpha = 0.35; g.fillStyle = '#fff'; g.fillRect(x | 0, y | 0, z * 8, z * 2); g.fillRect((x + z * 2) | 0, (y - z) | 0, z * 4, z); break;
+        case 'dark':
+          x = a * W2 + Math.sin(tt * 0.5 + i) * 10 * z; y = b * H2 + Math.cos(tt * 0.4 + i) * 10 * z; g.globalAlpha = 0.3 + 0.3 * Math.sin(tt + i); g.fillStyle = '#9a7ac0'; g.fillRect(x | 0, y | 0, z, z); break;
+      }
+    }
+    g.globalAlpha = 1;
+    if (type === 'electric') {   // 4초마다 번쩍이는 번개
+      var cy = Math.floor(tt / 4), ft = tt % 4;
+      if (ft < 0.14) { var bx = ((cy * 0.37) % 1) * W2; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, W2, H2); g.fillStyle = '#fff6a8'; for (var k = 0; k < 8; k++) g.fillRect((bx + (((k * 53 + cy * 17) % 7) - 3) * 6 * z) | 0, (k * H2 / 8) | 0, z * 2, (H2 / 8 + z) | 0); }
+    }
+  }
+  function sky(t, px, py, s, zn) {
     var c = $('rcSky'), W2 = innerWidth, H2 = innerHeight; if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
     var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
     g.clearRect(0, 0, W2, H2);
@@ -32301,6 +32440,7 @@ function ccResolveMon(name, DEX, known) {
       for (var i = 0; i < 110; i++) { var y = (i * 97 + t * (snow ? 0.05 : 0.55)) % H2, x = (i * 173 + (snow ? Math.sin(t / 700 + i) * 18 : -y * 0.2) + W2) % W2; g.fillRect(x | 0, y | 0, snow ? 4 : 2, snow ? 4 : 12); }
     }
     if (k === 'storm' && t % 7000 < 90) all('rgba(255,255,255,.3)');
+    if (zn) amb(g, t, zn.type, W2, H2, s);
   }
   function stick(h) {   // h 가 없으면 왼쪽 아래 대기 위치
     var j = $('rcJoy'), n = $('rcKnob'); if (!j) return;
@@ -32345,7 +32485,7 @@ function ccResolveMon(name, DEX, known) {
         '#rcRoot{-webkit-touch-callout:none}#rcSky{position:absolute;left:0;top:0;pointer-events:none;z-index:1}#rcWx{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:2;font-size:11px;pointer-events:none}' +
         '#rcJoy{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.28);box-sizing:border-box;z-index:2;display:none;pointer-events:none}#rcKnob{position:absolute;left:31px;top:31px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85)}' +
         '#rcRoot.touch #rcJoy{display:block}#rcRoot.touch #rcPrompt{bottom:calc(env(safe-area-inset-bottom,0px) + 154px)}' +
-        '#rcWorld{position:absolute;left:0;top:0;transform-origin:0 0}#rcWorld canvas,.rc-mon,#rcMe{image-rendering:pixelated}#rcWorld>*{position:absolute;pointer-events:none;max-width:none}' +
+        '#rcWorld{position:absolute;left:0;top:0;transform-origin:0 0}#rcWorld canvas,.rc-mon,#rcMe,#rcOuter{image-rendering:pixelated}#rcWorld>*{position:absolute;pointer-events:none;max-width:none}' +
         '.rc-b{background:#1e293b;border:2px solid #fff;border-radius:4px;box-shadow:0 3px 0 #000;padding:7px 10px;font-size:13px;font-weight:700;color:#fff}' +
         '#rcTop{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:8px;z-index:3}#rcZone{flex:1;text-align:center}' +
         '#rcTp,#rcMore,#rcPrompt{position:absolute;display:none;z-index:2}#rcTp{right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);max-height:55vh;overflow:auto;flex-direction:column;z-index:4}#rcTp button{display:block;color:#fff;font-size:13px;padding:6px;text-align:left}' +
@@ -32353,9 +32493,10 @@ function ccResolveMon(name, DEX, known) {
         '#rcPrompt .nm{font-size:15px}#rcPrompt .sb{margin:3px 0 8px;font-size:12px}#rcPrompt .bt{display:flex;gap:6px}#rcPrompt button{flex:1;background:#0891b2;border:0;color:#fff;font-weight:800;padding:9px 2px}';
       document.head.appendChild(css); }
     var root = document.createElement('div'); root.id = 'rcRoot';
-    root.innerHTML = '<div id="rcWorld"><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">👕</button><button class="rc-b" id="rcTpB">🧭</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div>';
+    root.innerHTML = '<div id="rcWorld"><div id="rcOuter"></div><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">👕</button><button class="rc-b" id="rcTpB">🧭</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div>';
     document.body.appendChild(root); S.root = root; S.world = $('rcWorld'); S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    drawMap(S.world.firstChild);
+    $('rcOuter').style.cssText = 'left:-1600px;top:-1600px;width:' + (W + 3200) + 'px;height:' + (H + 3200) + 'px;z-index:-1;background:#143219 url(' + outerTile() + ') 0 0/64px 64px';
+    drawMap(S.world.querySelector('canvas'));
     S.outfit = 0; try { S.outfit = (+localStorage.getItem('ranchOutfit') || 0) % OUT.length; } catch (e) {}
     S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { S.outfit = (S.outfit + 1) % OUT.length; try { localStorage.setItem('ranchOutfit', S.outfit); } catch (e) {} };
@@ -32402,15 +32543,17 @@ function ccResolveMon(name, DEX, known) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = innerWidth < 700 ? 2 : 3; S.last = t;
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
-    var camx = clamp(p.x - innerWidth / s / 2, 0, Math.max(0, W - innerWidth / s)), camy = clamp(p.y - innerHeight / s / 2, 0, Math.max(0, H - innerHeight / s));
     var power = 1;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     var l = Math.hypot(dx, dy);
-    if (l) { var step = 96 * power * dt, nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = solidAt(p.x, p.y); if (stuck || !solidAt(nx, p.y)) p.x = clamp(nx, 4, W - 4); if (stuck || !solidAt(p.x, ny)) p.y = clamp(ny, 8, H - 2); }
+    if (l) { var step = 96 * power * dt, nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = solidAt(p.x, p.y); if (stuck || !solidAt(nx, p.y)) p.x = clamp(nx, 8, W - 8); if (stuck || !solidAt(p.x, ny)) p.y = clamp(ny, 14, H - 6); }
     if (l) S.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     drawMe(S.dir, l ? 1 + (t / 150 & 1) : 0);
-    var me = $('rcMe').style; me.left = Math.round(p.x - 10) + 'px'; me.top = Math.round(p.y - 25) + 'px'; me.zIndex = p.y | 0;
-    S.world.style.transform = 'scale(' + s + ') translate(' + -Math.round(camx) + 'px,' + -Math.round(camy) + 'px)';
+    // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
+    var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
+    var camx = Math.round((px - innerWidth / s / 2) * s) / s, camy = Math.round((py - 10 - innerHeight / s / 2) * s) / s;
+    var me = $('rcMe').style; me.left = (px - 10) + 'px'; me.top = (py - 25) + 'px'; me.zIndex = p.y | 0;
+    S.world.style.transform = 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
     var zone = null, best = null, bd = 40;
     S.doms.forEach(function (d) {
       var inX = p.x - d.x, inY = p.y - d.y; if (inX >= 0 && inX < C * T && inY >= 0 && inY < C * T) zone = d;
@@ -32421,11 +32564,11 @@ function ccResolveMon(name, DEX, known) {
         else if (m.t <= 0) { m.st = m.st === 'idle' ? 'walk' : 'idle'; m.t = 1 + Math.random() * 3; var a = Math.random() * 6.28; m.vx = Math.cos(a) * 18; m.vy = Math.sin(a) * 18; }
         if (m.st === 'walk') { var x = m.x + m.vx * dt, y = m.y + m.vy * dt; if (solidAt(x, y) || x < d.x + 10 || x > d.x + C * T - 10 || y < d.y + 20 || y > d.y + C * T - 4) m.st = 'idle'; else { m.x = x; m.y = y; m.face = m.vx > 0 ? -1 : 1; } }
         var hop = m.jump > 0 ? Math.sin(m.jump * 2 * Math.PI) * 10 : 0, e = m.el.style;
-        e.left = m.x + 'px'; e.top = m.y - hop + 'px'; e.zIndex = m.y | 0; e.transform = 'translate(-50%,-' + (m.foot || 98) + '%) scaleX(' + m.face + ')';
+        e.left = Math.round(m.x * s) / s + 'px'; e.top = Math.round((m.y - hop) * s) / s + 'px'; e.zIndex = m.y | 0; e.transform = 'translate(-50%,-' + (m.foot || 98) + '%) scaleX(' + m.face + ')';
         if (near < bd) { bd = near; best = m; }
       });
     });
-    sky(t, (p.x - camx) * s, (p.y - camy - 10) * s, s);
+    sky(t, (px - camx) * s, (py - camy - 10) * s, s, zone);
     if (zone !== S.zone) { S.zone = zone; zoneUI(); }
     if (best !== S.target) { S.target = best; drawPrompt(best); }
   }
