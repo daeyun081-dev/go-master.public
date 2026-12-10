@@ -31387,10 +31387,13 @@ function ccResolveMon(name, DEX, known) {
     + '.rt-p.rise{animation:rtPr var(--d) ease-in-out var(--l) infinite}.rt-p.fall{animation:rtPf var(--d) linear var(--l) infinite}.rt-p.twk{animation:rtPt var(--d) ease-in-out var(--l) infinite}.rt-p.drift{animation:rtPd var(--d) linear var(--l) infinite}.rt-p.wander{animation:rtPg var(--d) ease-in-out var(--l) infinite}'
     + '@keyframes rtPr{0%{opacity:0;transform:translate(0,0)}15%{opacity:.8}80%{opacity:.4}100%{opacity:0;transform:translate(calc(var(--sw)*1px),calc(var(--r)*-1vh))}}@keyframes rtPf{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:.85}90%{opacity:.75}100%{opacity:0;transform:translate(calc(var(--sw)*1px),calc(var(--r)*1vh)) rotate(240deg)}}@keyframes rtPt{0%,100%{opacity:.1;transform:scale(.55)}50%{opacity:.9;transform:scale(1)}}@keyframes rtPd{0%{opacity:0;transform:translate(-14vw,0)}12%{opacity:.7}88%{opacity:.6}100%{opacity:0;transform:translate(114vw,calc(var(--sw)*1px))}}@keyframes rtPg{0%,100%{opacity:0;transform:translate(0,0)}22%{opacity:.85}50%{opacity:.3;transform:translate(calc(var(--sw)*1px),-16px)}78%{opacity:.85}}'
     + '@media (prefers-reduced-motion:reduce){.rt-p,.rt-fx,.rt-gear,.rt-flmv{animation:none !important}.rt-p{display:none}}'
-    + '.rt-body.rt-gl img{position:relative;z-index:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)) drop-shadow(0 0 3px rgba(255,238,170,.95)) drop-shadow(0 0 12px rgba(255,200,64,.72))}'
-    + '.rt-gold{position:absolute;bottom:0;left:50%;pointer-events:none;z-index:0}.rt-gold:before{content:"";position:absolute;inset:-28% -36%;border-radius:50%;background:radial-gradient(ellipse at 50% 54%,rgba(255,228,135,.6) 0,rgba(255,202,72,.32) 38%,rgba(255,190,50,0) 70%);animation:rtGB 5s ease-in-out infinite}'
-    + '.rt-gold:after{content:"";position:absolute;inset:-46% -52%;border-radius:50%;background:repeating-conic-gradient(rgba(255,226,130,.15) 0 6deg,rgba(255,226,130,0) 6deg 30deg);-webkit-mask-image:radial-gradient(closest-side,rgba(0,0,0,.9) 10%,transparent 100%);mask-image:radial-gradient(closest-side,rgba(0,0,0,.9) 10%,transparent 100%);animation:rtGR 48s linear infinite}'
-    + '@keyframes rtGB{0%,100%{opacity:.6;transform:scale(.97)}50%{opacity:1;transform:scale(1.05)}}@keyframes rtGR{to{transform:rotate(360deg)}}.rt-gstars{position:absolute;bottom:0;left:50%;pointer-events:none;z-index:2}';
+    + '.rt-body.rt-fxo img{position:relative;z-index:1}'
+    + '.rt-body.rt-au img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)) drop-shadow(0 0 3px rgba(var(--ac),.8)) drop-shadow(0 0 11px rgba(var(--ac),.5))}'
+    + '.rt-body.rt-gl img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)) drop-shadow(0 0 3px rgba(255,236,160,.8)) drop-shadow(0 0 11px rgba(255,200,64,.55))}'
+    + '.rt-body.rt-au.rt-gl img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)) drop-shadow(0 0 3px rgba(var(--ac),.7)) drop-shadow(0 0 7px rgba(255,214,110,.55)) drop-shadow(0 0 14px rgba(var(--ac),.4))}'
+    + '.rt-halo{position:absolute;bottom:0;left:50%;pointer-events:none;z-index:0}.rt-halo:before{content:"";position:absolute;inset:-22% -30%;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,rgba(var(--hc),.52) 0,rgba(var(--hc),.26) 36%,rgba(var(--hc),0) 68%);animation:rtGB 6s ease-in-out infinite}'
+    + '.rt-aum{position:absolute;left:var(--x);bottom:6%;width:var(--s);height:var(--s);margin-left:calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle,rgba(var(--hc),.75) 0,rgba(var(--hc),.28) 45%,rgba(var(--hc),0) 72%);opacity:0;animation:rtAum var(--d) ease-out var(--l) infinite}'
+    + '@keyframes rtGB{0%,100%{opacity:.65;transform:scale(.98)}50%{opacity:1;transform:scale(1.04)}}@keyframes rtAum{0%{opacity:0;transform:translateY(0) scale(.6)}18%{opacity:.85}100%{opacity:0;transform:translateY(calc(var(--rh,120px)*-1)) scale(1.35)}}.rt-gstars{position:absolute;bottom:0;left:50%;pointer-events:none;z-index:2}';
 
   var ARENA = {
     Normal: { seed: 11, sky: ['#9ecfee', '#cfe8f4', '#f8efd3'], gr: ['#aad58c', '#84b96e', '#5f9a58'], pad: ['#eef8d8', '#b7da9c'], hg: 'rgba(255,240,190,.5)', fx: ['rays'], ray: 'rgba(255,246,205,.15)',
@@ -31516,38 +31519,33 @@ function ccResolveMon(name, DEX, known) {
 
   /* ---------- 전투원 ---------- */
   var RT_RINGS = ['ring-shadow-normal', 'ring-apex-shadow', 'ring-purified-rose', 'ring-purified-soft', 'ring-apex-purified', 'ring-apex-purified-soft', 'ring-apex-purified-lugia', 'ring-apex-purified-lugia-soft'];
-  function rtSyncRing(f) {   // 실사 모드 일러스트에도 1번 탭과 같은 그림자/APEX 그림자/APEX 정화 이펙트를 입힌다
-    if (!f || !f.img) return;
-    RT_RINGS.forEach(function (c) { f.img.classList.remove(c); });
+  function rtSyncRing(f) {   // 실사 모드: 그림자/정화/에이팩스/반짝반짝/이로치 = 전부 "포켓몬 윤곽을 따라 번지는 빛" (네모 틀 없음)
+    if (!f || !f.img || !f.body) return;
+    RT_RINGS.concat(['ring-bgd', 'ring-bgd-shadow-normal', 'ring-bgd-apex-shadow', 'ring-bgd-purified-soft', 'ring-bgd-apex-purified-soft', 'ring-bgd-apex-purified-lugia-soft']).forEach(function (c) { f.img.classList.remove(c); });
     var ring = '';
     try { if (f.mineRt && window.__rtMine) ring = window.__rtMine.ring(f.mineRt) || ''; } catch (e) {}   // 내 포켓몬에서 켠 정화·그림자·에이팩스 우선
     try { if (!ring && typeof ringClassFor === 'function') ring = ringClassFor(f.speciesId) || ''; } catch (e) {}
-    if (ring) ring.split(/\s+/).forEach(function (c) { if (c) f.img.classList.add(c); });
-    // 이로치 효과: 그림 위에 겹치는 반짝임 층 (크기는 sizeSprites 가 그림에 맞춘다)
-    try {
-      var old = f.body && f.body.querySelector('.rt-shy'); if (old) old.remove();
-      var sy = (f.mineRt && window.__rtMine) ? window.__rtMine.shy(f.mineRt) : null;
-      if (sy && f.body) {
-        var sd = document.createElement('div'); sd.className = 'rt-shy' + sy.cls;
-        sd.style.cssText = 'position:absolute;bottom:0;left:50%;pointer-events:none;z-index:2;border-radius:0;overflow:hidden';
-        sd.innerHTML = sy.stars; f.body.appendChild(sd);
-      }
-    } catch (e) {}
-    // 반짝반짝: 포켓몬 둘레에 금빛 아우라 (은은한 금빛 후광 + 천천히 도는 빛살 + 윤곽을 따라 번지는 금빛 + 6번 탭과 같은 반짝이 별)
-    try {
-      if (f.body) {
-        Array.prototype.forEach.call(f.body.querySelectorAll('.rt-gold,.rt-gstars'), function (e) { e.remove(); });
-        f.body.classList.remove('rt-gl');
-        if (rtHas(f, 'glit') && window.__rtMine) {
-          var gd = window.__rtMine.gold({ glit: 1, shiny: !!((f.mineRt && f.mineRt.shiny) || (f.mineRec && f.mineRec.fxShiny)) });
-          if (gd) {
-            f.body.classList.add('rt-gl');
-            var g1 = document.createElement('div'); g1.className = 'rt-gold rt-gsz'; f.body.insertBefore(g1, f.body.firstChild);
-            var g2 = document.createElement('div'); g2.className = 'rt-gstars rt-gsz' + (gd.plain ? ' mp-glit-plain' : ''); g2.innerHTML = gd.stars; f.body.appendChild(g2);
-          }
-        }
-      }
-    } catch (e) {}
+    // 1번 탭용 ring 클래스는 그림 뒤에 네모 배경을 깔기 때문에 3D 모드에선 안 붙이고, 같은 색의 윤곽 빛으로 대신한다
+    var kind = null;
+    if (/apex-shadow/.test(ring)) kind = '255,105,205';
+    else if (/shadow/.test(ring)) kind = '165,105,240';
+    else if (/apex-purified-lugia/.test(ring)) kind = '125,205,255';
+    else if (/apex-purified/.test(ring)) kind = '115,232,150';
+    else if (/purified/.test(ring)) kind = '255,248,232';
+    Array.prototype.forEach.call(f.body.querySelectorAll('.rt-halo,.rt-gstars,.rt-shy'), function (e) { e.remove(); });
+    ['rt-gl', 'rt-au', 'rt-fxo'].forEach(function (c) { f.body.classList.remove(c); });
+    var glit = rtHas(f, 'glit'), shiny = !!((f.mineRt && f.mineRt.shiny) || (f.mineRec && f.mineRec.fxShiny));
+    var mkHalo = function (rgb, n) {
+      var h = document.createElement('div'); h.className = 'rt-halo rt-gsz'; h.style.setProperty('--hc', rgb);
+      var m = ''; for (var i = 0; i < n; i++) m += '<i class="rt-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (9 + Math.random() * 13).toFixed(0) + 'px;--d:' + (5.5 + Math.random() * 4).toFixed(1) + 's;--l:-' + (Math.random() * 9).toFixed(1) + 's"></i>';
+      h.innerHTML = m; f.body.insertBefore(h, f.body.firstChild); return h;
+    };
+    if (kind) { f.body.classList.add('rt-au', 'rt-fxo'); f.body.style.setProperty('--ac', kind); mkHalo(kind, 6); }
+    if (glit) { f.body.classList.add('rt-gl', 'rt-fxo'); mkHalo('255,206,84', 5); }
+    if ((glit || shiny) && window.__rtMine && window.__rtMine.gold) {
+      var gd = window.__rtMine.gold({ glit: 1, shiny: shiny });   // 6번 탭과 같은 반짝이 별 (이로치면 금빛 별 / 이로치 아니면 은은한 금빛 점)
+      if (gd) { var g2 = document.createElement('div'); g2.className = 'rt-gstars rt-gsz' + (gd.plain ? ' mp-glit-plain' : ''); g2.innerHTML = gd.stars; f.body.appendChild(g2); f.body.classList.add('rt-fxo'); }
+    }
   }
   function mkFighter(n, side, el) {
     ensureStats(n);
@@ -31581,7 +31579,7 @@ function ccResolveMon(name, DEX, known) {
         h = h2; w = w2; if (sk < 1) hHud = h;
       }
       img.style.height = h + 'px'; img.style.width = w + 'px';
-      { Array.prototype.forEach.call(f.body ? f.body.querySelectorAll('.rt-shy,.rt-gsz') : [], function (shyEl) { shyEl.style.width = w + 'px'; shyEl.style.height = h + 'px'; shyEl.style.marginLeft = (-w / 2) + 'px'; }); }
+      { Array.prototype.forEach.call(f.body ? f.body.querySelectorAll('.rt-shy,.rt-gsz') : [], function (shyEl) { shyEl.style.setProperty('--rh', (h * 0.85) + 'px'); shyEl.style.width = w + 'px'; shyEl.style.height = h + 'px'; shyEl.style.marginLeft = (-w / 2) + 'px'; }); }
       // HP·에너지 패널(HUD)을 각 포켓몬 바로 위, 가운데에 맞춰 배치
       var hud = f.hud, box = img.closest('.rt-fighter'); if (!hud || !box) return;
       var sr = st.getBoundingClientRect(), br = box.getBoundingClientRect(), hw = hud.offsetWidth || 200;
