@@ -7160,6 +7160,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 if (n === 6 && !window.__myPokeOn) document.getElementById('tabBtn6').classList.add('hidden');
             });
             document.getElementById(`tab${tabNum}`).classList.remove('hidden');
+            if (tabNum === 6 && window.RANCH && window.RANCH.resume) { try { window.RANCH.resume(); } catch (e) {} }   // 대전하러 나간 월드가 있으면 그대로 다시 띄움
             if (tabNum === 1) requestAnimationFrame(() => syncAllChargeSlotLayouts());
             if (tabNum === 3 && window.learnerScaleApplyAll) requestAnimationFrame(window.learnerScaleApplyAll);
             if (tabNum === 3 && window.mvTileApply) requestAnimationFrame(window.mvTileApply);
@@ -32829,11 +32830,37 @@ function ccResolveMon(name, DEX, known) {
     out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, 20, 26); if (dir === 'left') out.setTransform(-1, 0, 0, 1, 20, 0);
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { out.drawImage(sil, d[0], d[1]); }); out.drawImage(c, 0, 0);
   }
+  function sigOf(list) { return list.map(function (r) { return r.id; }).join(','); }
+  function drop() {   // 보관해 둔 월드를 완전히 버림
+    if (S.root) S.root.remove(); S.root = S.world = S.target = S.zone = null; S.sus = false; document.body.style.overflow = S.prevOv || '';
+  }
+  function pushHist() { try { var st = {}; for (var k in history.state) st[k] = history.state[k]; st.ranch = 1; history.pushState(st, ''); S.pushed = true; } catch (e) { S.pushed = false; } }
+  function resume() {   // 대전하러 나갔다가 6번 탭으로 돌아오면 월드를 있던 자리 그대로 다시 보여줌
+    if (!S.sus || S.open || S.swallow) return false;
+    var mp = window.__mp, list = (mp && mp.getList && mp.getList()) || [];
+    if (!S.root || !document.body.contains(S.root) || !list.length || sigOf(list) !== S.sig || curUid() !== S.uid) { drop(); return false; }
+    S.sus = false; S.open = true; S.list = list; S.fr = loadFriends(); pullCloud(); pushHist();
+    S.root.style.display = ''; S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    S.keys = {}; S.hold = null; S.last = 0;
+    addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
+    getWeather(); S.wxT = setInterval(getWeather, 900000);
+    S.raf = requestAnimationFrame(tick);
+    return true;
+  }
+  function suspend(after) {   // 월드를 지우지 않고 숨김 (위치·불러 둔 포켓몬·타고 있던 것 모두 유지)
+    if (!S.open) { if (after) after(); return; }
+    S.open = false; S.sus = true; pushCloud();
+    if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
+    cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; S.keys = {}; stick(null);
+    removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
+    if (S.root) S.root.style.display = 'none'; document.body.style.overflow = S.prevOv || '';
+  }
   function open() {
     if (S.open || S.swallow) return;
+    if (S.sus && resume()) return;
     var mp = window.__mp, list = (mp && mp.getList && mp.getList()) || [];
     if (!list.length) { toast('먼저 내 포켓몬을 저장해 주세요.'); return; }
-    S.open = true; S.list = list; S.uid = curUid(); S.fr = loadFriends(); pullCloud(); S.wx = null;
+    S.sig = sigOf(list); S.open = true; S.list = list; S.uid = curUid(); S.fr = loadFriends(); pullCloud(); S.wx = null;
     try { var st = {}; for (var k in history.state) st[k] = history.state[k]; st.ranch = 1; history.pushState(st, ''); S.pushed = true; } catch (e) { S.pushed = false; }
     start();
   }
@@ -32904,7 +32931,7 @@ function ccResolveMon(name, DEX, known) {
   function act(a, m) {
     var id = m.r.id, f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
     if (a === 'ride') { if (S.ride === m) dismount(); else startRide(m); drawPrompt(m); return; }
-    if (a === 'battle') { close(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
+    if (a === 'battle') { suspend(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
     var dayBonus = function () {   // 오늘 처음 만난 포켓몬은 보너스
       var d = new Date(), key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
       if (f.day === key) return; f.day = key; f.f += 6; burst(m, '🎁'); toast('🎁 오늘 처음 만났어요! 친밀도 +6');
@@ -33469,7 +33496,7 @@ function ccResolveMon(name, DEX, known) {
     if (S.open && S.pushed) { e.stopImmediatePropagation(); S.pushed = false; close(); }
   }, true);
   function close(after) {
-    if (!S.open) return; S.open = false; pushCloud();
+    if (!S.open) { if (S.sus) drop(); return; } S.open = false; pushCloud();
     if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
     cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
     if (S.root) S.root.remove(); document.body.style.overflow = S.prevOv || ''; S.root = S.world = S.target = S.zone = null;
@@ -33483,7 +33510,7 @@ function ccResolveMon(name, DEX, known) {
     b.onclick = open; add.classList.remove('ml-auto'); add.parentNode.insertBefore(b, add);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
-  window.RANCH = { open: open, close: close, bond: bond, _state: S };
+  window.RANCH = { open: open, close: close, bond: bond, resume: resume, _state: S };
 })();
 </script>
 </body>
