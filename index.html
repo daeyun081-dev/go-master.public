@@ -8008,6 +8008,13 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     const c2 = document.getElementById(`${p}Charge2Btn`); if(c2) { c2.disabled = true; c2.className = "px-3 py-2 bg-gray-800 text-gray-500 font-bold rounded text-xs opacity-50 cursor-not-allowed"; }
                     const c3 = document.getElementById(`${p}Charge3Btn`); if(c3) { c3.disabled = true; c3.className = "px-3 py-2 bg-gray-800 text-gray-500 font-bold rounded text-xs opacity-50 cursor-not-allowed"; }
                 });
+                if (simState.bondArmed) {   // 목장 친밀도: 싸우는 걸 실제로 지켜본 배틀이 끝났을 때만 (저장된 끝난 상태를 불러온 경우는 제외)
+                    simState.bondArmed = false;
+                    try {
+                        const _w = (simState.p1.currentHp > 0 ? 1 : 0) - (simState.p2.currentHp > 0 ? 1 : 0), _seen = {};
+                        [[simState.p1, _w], [simState.p2, -_w]].forEach(function (x) { const id = x[0] && x[0].mineId; if (!id || _seen[id]) return; _seen[id] = 1; window.RANCH && window.RANCH.bond && window.RANCH.bond(id, x[1] > 0 ? 'w' : x[1] < 0 ? 'l' : 'd'); });
+                    } catch (e) {}
+                }
                 if (!simState.gameOverLogged) {
                     const _goLine = logMessage(`🏁 <strong class="text-rose-400">배틀 종료! 포켓몬이 쓰러졌습니다.</strong>`, null, false, true);
                     simState.gameOverLogged = true;
@@ -8017,6 +8024,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 }
             } else {
                 simState.gameOverLogged = false;
+                if (simState.p1 && simState.p2) simState.bondArmed = true;   // 둘 다 살아 있는 배틀을 봤다
                 checkBattleReady(); syncLogHeight();
             }
         }
@@ -28072,6 +28080,7 @@ function formsCollect() {
             });
             if (mvSet) { updateMoves(pNum, 2); ['FastSelect', 'Charge1Select', 'Charge2Select'].forEach(function (id) { try { styleMoveSelect('p' + pNum + id); } catch (e) {} }); }
         } catch (e) {}
+        if (pp) pp.mineId = r.id;   // 목장 친밀도용: 이 자리 포켓몬이 '내 포켓몬' 누구인지 (다른 포켓몬을 고르면 새 객체가 만들어져 자동으로 사라짐)
         if (pp && (r.shiny || src)) { try { renderPokemonCard(pNum); } catch (e) {} }
         photoMode($('p' + pNum + 'Sprite'), !!src && isPhotoUrl(src));   // 사진만 꽉 채우기, 3D는 원래 모양
         if (pp) { pp.mineRec = fxSlim(r); pp.mineRt = rtSlim(r); }   // 6번 탭 카드와 같은 이펙트 (배경·XXS/XXL·반짝반짝·그림자·정화) / mineRt = 실사 모드용
@@ -31833,6 +31842,10 @@ function ccResolveMon(name, DEX, known) {
     var me = R.me, foe = R.foe, out;
     if (timeUp) { var a = me.hp / me.maxHp, b = foe.hp / foe.maxHp; out = a > b ? 'w' : a < b ? 'l' : 'd'; } else out = (!me.alive && !foe.alive) ? 'd' : (!foe.alive ? 'w' : 'l');
     [me, foe].forEach(function (f) { if (!f.alive && f.body.animate) f.body.animate([{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: 'translateY(46px) rotate(' + (f === me ? -18 : 18) + 'deg)', opacity: 0 }], { duration: 1000, easing: 'ease-in', fill: 'forwards' }); });
+    try {   // 목장 친밀도: 함께 끝까지 싸우면 오름 (양쪽 다 내 포켓몬이면 둘 다)
+      var bs = window.simState || simState, b1 = bs && bs.p1, b2 = bs && bs.p2, rb = window.RANCH && window.RANCH.bond;
+      if (rb) { if (b1 && b1.mineId) rb(b1.mineId, out); if (b2 && b2.mineId && b2.mineId !== (b1 && b1.mineId)) rb(b2.mineId, out === 'w' ? 'l' : out === 'l' ? 'w' : 'd'); }
+    } catch (e) {}
     sfx(out === 'w' ? 'win' : 'faint'); banner(out === 'w' ? '🏆 승리!' : out === 'l' ? '쓰러졌다…' : '무승부', out === 'w' ? '#fde047' : '#fda4af');
     setTimeout(function () { if (tok === R.token) showResult(out, timeUp); }, 1500);
   }
@@ -32131,14 +32144,34 @@ function ccResolveMon(name, DEX, known) {
     S.list.forEach(function (r) { if (S.fr[r.id]) o[r.id] = S.fr[r.id]; });
     try { S.cloud.set(o, { merge: true }).catch(cloudFail); } catch (e) { cloudFail(); }
   }
-  function pullCloud() {   // 먼저 읽고 큰 값으로 합친 뒤에만 쓴다 (다른 기기 기록 보호)
-    S.cloud = null; var d = null; try { d = window.__mp.ranchDoc(); } catch (e) {}
-    if (!d) { toast('구글 로그인을 하면 친밀도가 계정에 저장돼요. 지금은 이 기기에만 저장돼요.'); return; }
+  function pullCloud(cb) {   // 먼저 읽고 큰 값으로 합친 뒤에만 쓴다 (다른 기기 기록 보호). cb = 합친 직후(또는 클라우드가 없을 때 바로) 한 번 실행
+    S.cloud = null; var d = null, done = false, cbOnce = function () { if (done || !cb) return; done = true; try { cb(); } catch (e) {} }; try { d = window.__mp.ranchDoc(); } catch (e) {}
+    if (!d) { if (!cb) toast('구글 로그인을 하면 친밀도가 계정에 저장돼요. 지금은 이 기기에만 저장돼요.'); cbOnce(); return; }
     d.get().then(function (snap) {
       var c = (snap.exists && snap.data()) || {};
-      Object.keys(c).forEach(function (id) { var a = S.fr[id] || {}, b = c[id] || {}; S.fr[id] = { f: Math.max(a.f || 0, b.f || 0), pet: Math.max(a.pet || 0, b.pet || 0), feed: Math.max(a.feed || 0, b.feed || 0) }; });
-      S.cloud = d; saveLocal(); pushCloud(); if (S.open && S.target) drawPrompt(S.target);
-    }).catch(cloudFail);
+      Object.keys(c).forEach(function (id) { var a = S.fr[id] || {}, b = c[id] || {}; S.fr[id] = { f: Math.max(a.f || 0, b.f || 0), pet: Math.max(a.pet || 0, b.pet || 0), feed: Math.max(a.feed || 0, b.feed || 0), bat: Math.max(a.bat || 0, b.bat || 0), day: (a.day || '') > (b.day || '') ? a.day : b.day }; });
+      S.cloud = d; saveLocal(); cbOnce(); pushCloud(); if (S.open && S.target) drawPrompt(S.target);
+    }).catch(function () { cloudFail(); cbOnce(); });
+  }
+  // ================= 함께 대전하면 친밀도 상승 =================
+  // 1번 탭 배틀·실사 모드가 끝까지 진행되면 바깥(배틀 쪽)에서 RANCH.bond(내 포켓몬 id, 'w'|'l'|'d') 를 불러준다. 목장을 열지 않았어도 동작.
+  var BOND_CD = 20000;   // 같은 포켓몬은 20초에 한 번만 (다시 싸우기 연타로 올리는 것 방지)
+  function bond(id, out) {
+    try {
+      var mp = window.__mp, list = (mp && mp.getList && mp.getList()) || [], r = null, i;
+      for (i = 0; i < list.length; i++) if (list[i].id === id) { r = list[i]; break; }
+      if (!r) return;
+      var gain = out === 'w' ? 6 : 4;   // 이기면 +6, 지거나 비겨도 함께 싸웠으니 +4
+      var apply = function () {
+        var f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
+        if (now - (f.bat || 0) < BOND_CD) return;
+        f.bat = now; f.f += gain; saveFriends();
+        toast('⚔️ ' + (r.nick || r.name || '포켓몬') + '와(과) 함께 싸웠어요! 친밀도 +' + gain);
+        if (S.open && S.target && S.target.r.id === id) drawPrompt(S.target);
+      };
+      if (S.open && S.fr) { apply(); return; }
+      S.list = list; S.uid = curUid(); S.fr = loadFriends(); pullCloud(apply);   // 목장이 닫혀 있으면 기록을 불러와 합친 뒤에 올린다
+    } catch (e) {}
   }
   function mood(f) { return f < 5 ? '서먹서먹해요' : f < 20 ? '조금 친해졌어요' : f < 50 ? '단짝이에요' : '영혼의 단짝이에요'; }
   function hearts(f) { var n = f <= 0 ? 0 : Math.min(5, Math.ceil(f / 12)); return '❤'.repeat(n) + '♡'.repeat(5 - n); }
@@ -32872,8 +32905,12 @@ function ccResolveMon(name, DEX, known) {
     var id = m.r.id, f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
     if (a === 'ride') { if (S.ride === m) dismount(); else startRide(m); drawPrompt(m); return; }
     if (a === 'battle') { close(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
-    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 1; burst(m, '💖'); }
-    if (a === 'feed') { if (now - f.feed < 15000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += 3; burst(m, '🍎'); }
+    var dayBonus = function () {   // 오늘 처음 만난 포켓몬은 보너스
+      var d = new Date(), key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      if (f.day === key) return; f.day = key; f.f += 6; burst(m, '🎁'); toast('🎁 오늘 처음 만났어요! 친밀도 +6');
+    };
+    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 2; burst(m, '💖'); dayBonus(); }
+    if (a === 'feed') { if (now - f.feed < 10000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += 5; burst(m, '🍎'); dayBonus(); }
     m.jump = 0.5; saveFriends(); drawPrompt(m);
   }
   function drawPrompt(m) {
@@ -33093,7 +33130,7 @@ function ccResolveMon(name, DEX, known) {
     if (happy) {
       fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1100); m.st = 'play'; m.dur = m.t = 1.2;
       var f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 });
-      if (Date.now() - (m.toyT || 0) > 8000) { m.toyT = Date.now(); f.f += 1; saveFriends(); }
+      if (Date.now() - (m.toyT || 0) > 4000) { m.toyT = Date.now(); f.f += 3; saveFriends(); }
     }
   }
   function toyStep(m, dt) {
@@ -33259,6 +33296,20 @@ function ccResolveMon(name, DEX, known) {
     }
   }
 
+  // 함께 지내기: 타고 다니면 15초마다 +2, 곁에 머물러 있으면 20초마다 +1
+  function bondTick(dt, near) {
+    var m, f;
+    if (S.ride) {
+      S.rideAcc = (S.rideAcc || 0) + dt;
+      if (S.rideAcc >= 15) { S.rideAcc = 0; m = S.ride; f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 2; burst(m, '💞'); saveFriends(); if (S.target === m) drawPrompt(m); }
+      return;
+    }
+    S.rideAcc = 0;
+    if (!near || near.dead || near.go || S.gs) { S.nearAcc = 0; S.nearM = null; return; }
+    if (S.nearM !== near) { S.nearM = near; S.nearAcc = 0; return; }
+    S.nearAcc = (S.nearAcc || 0) + dt;
+    if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 1; burst(near, '💗'); saveFriends(); drawPrompt(near); }
+  }
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = innerWidth < 700 ? 2 : 3; S.last = t;
@@ -33398,7 +33449,7 @@ function ccResolveMon(name, DEX, known) {
       });
       if (d.mons.some(function (m) { return m.dead; })) d.mons = d.mons.filter(function (m) { return !m.dead; });
     });
-    toyTick(dt, t); social(dt);
+    toyTick(dt, t); social(dt); bondTick(dt, best);
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
@@ -33432,7 +33483,7 @@ function ccResolveMon(name, DEX, known) {
     b.onclick = open; add.classList.remove('ml-auto'); add.parentNode.insertBefore(b, add);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
-  window.RANCH = { open: open, close: close, _state: S };
+  window.RANCH = { open: open, close: close, bond: bond, _state: S };
 })();
 </script>
 </body>
