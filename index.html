@@ -32648,6 +32648,9 @@ function ccResolveMon(name, DEX, known) {
       if (!solidAt(m.x, m.y)) break;
     }
     if (solidAt(m.x, m.y) && !(v.swim && S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)] === v.swim)) { m.x = d.x + C * T / 2; m.y = d.y + C * T / 2; }
+    var sv = S.saved && S.saved[r.id];   // 저장해 둔 자리 (자기 서식지 안일 때만)
+    if (sv && sv[0] > d.x && sv[0] < d.x + C * T && sv[1] > d.y && sv[1] < d.y + C * T && (!solidAt(sv[0], sv[1]) || (v.swim && S.liq[(sv[0] / T | 0) + ',' + (sv[1] / T | 0)] === v.swim))) { m.x = sv[0]; m.y = sv[1]; }
+    if (sv) delete S.saved[r.id];
     el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
     el.onload = function () { el.style.width = el.naturalWidth * 0.6 * (r.xxl ? 1.25 : r.xxs ? 0.75 : 1) + 'px'; el.style.visibility = ''; m.foot = /PokeAPI/.test(el.src) ? 82 : 98; el.style.transformOrigin = '50% ' + m.foot + '%'; };
     el.onerror = function () { if (i < list.length) el.src = list[i++]; };
@@ -32853,7 +32856,31 @@ function ccResolveMon(name, DEX, known) {
     out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, 20, 26); if (dir === 'left') out.setTransform(-1, 0, 0, 1, 20, 0);
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { out.drawImage(sil, d[0], d[1]); }); out.drawImage(c, 0, 0);
   }
-  function sigOf(list) { return list.map(function (r) { return r.id; }).join(','); }
+  function sigOf(list) { return JSON.stringify(list, function (k, v) { return k === 'ranchBond' ? undefined : v; }); }   // 포켓몬 정보가 바뀌면 월드를 새로 만듦
+  // ===== 월드 상태 저장 (앱을 껐다 켜도 유지): 내 위치·도구·탄 포켓몬·구역 페이지·포켓몬 위치 =====
+  function skey() { return 'ranchState_v1' + (S.uid ? '_' + S.uid : ''); }
+  function saveState() {
+    if (!S.root || !S.p || !S.doms) return;
+    try {
+      var mons = {}, pages = {}, k; for (k in S.saved) mons[k] = S.saved[k];   // 아직 안 가 본 구역은 이전 기록 유지
+      S.doms.forEach(function (d) {
+        pages[d.type] = d.page;
+        d.mons.forEach(function (m) { if (!m.dead) mons[m.r.id] = [Math.round(m.x), Math.round(m.y)]; });
+      });
+      localStorage.setItem(skey(), JSON.stringify({ x: S.p.x, y: S.p.y, dir: S.dir, tool: S.tool, ride: S.ride ? S.ride.r.id : null, pages: pages, mons: mons }));
+    } catch (e) {}
+  }
+  function restoreState(v) {
+    if (v.x >= 0 && v.x <= W && v.y >= 0 && v.y <= H) S.p = { x: v.x, y: v.y };
+    if (v.dir) { S.dir = v.dir; S.meKey = ''; drawMe(v.dir, 0); }
+    S.tool = v.tool || null; toyUI();
+    if (!v.ride) return;
+    S.doms.forEach(function (d) {
+      var i = d.list.map(function (r) { return r.id; }).indexOf(v.ride); if (i < 0) return;
+      d.page = i / MAXMON | 0; d.built = true; fill(d);
+      d.mons.forEach(function (m) { if (m.r.id === v.ride) startRide(m); });
+    });
+  }
   function drop() {   // 보관해 둔 월드를 완전히 버림
     if (S.root) S.root.remove(); S.root = S.world = S.target = S.zone = null; S.sus = false; document.body.style.overflow = S.prevOv || '';
   }
@@ -32872,7 +32899,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function suspend(after) {   // 월드를 지우지 않고 숨김 (위치·불러 둔 포켓몬·타고 있던 것 모두 유지)
     if (!S.open) { if (after) after(); return; }
-    S.open = false; S.sus = true; pushCloud();
+    saveState(); S.open = false; S.sus = true; pushCloud(); $('rcTp').style.display = $('rcWd').style.display = 'none';
     if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
     cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; S.keys = {}; stick(null);
     removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
@@ -32931,10 +32958,13 @@ function ccResolveMon(name, DEX, known) {
     S.doms = ORDER.map(function (type, i) { var c = CELLS.indexOf(i); return { i: i, type: type, x: (c % COLS) * C * T, y: (c / COLS | 0) * C * T, list: by[type] || [], mons: [], page: 0 }; });
     S.p = { x: W / 2, y: H / 2 }; S.keys = {}; S.hold = null; S.target = null; S.zone = undefined; S.last = 0;
     S.gs = 0; S.gN = S.gD = 0; S.pq = []; S.cuk = ''; S.pwv = S.prip = null; S.pwk = null; S.psw = null; S.mcp = '';
+    var sd = null; try { sd = JSON.parse(localStorage.getItem(skey()) || 'null'); } catch (e) {}
+    S.saved = (sd && sd.mons) || {};
+    if (sd && sd.pages) S.doms.forEach(function (d) { var n = sd.pages[d.type] | 0; d.page = n * MAXMON < d.list.length ? n : 0; });
     var tp = $('rcTp'); tp.innerHTML = '<button data-i="-1">🏡 광장</button>' + S.doms.map(function (d) { return '<button data-i="' + d.i + '">' + TH[d.type].e + ' ' + TH[d.type].h + (d.list.length ? ' · ' + d.list.length : '') + '</button>'; }).join('');
     tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i]; S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none'; };
     $('rcTpB').onclick = function () { $('rcWd').style.display = 'none'; tp.style.display = tp.style.display === 'block' ? 'none' : 'block'; };
-    $('rcX').onclick = function () { close(); };
+    $('rcX').onclick = function () { suspend(); };
     $('rcMore').onclick = function () { var d = S.zone; if (!d) return; d.page = (d.page + 1) % Math.ceil(d.list.length / MAXMON); fill(d); S.target = null; drawPrompt(null); zoneUI(); };
     $('rcPrompt').onclick = function (e) { var b = e.target.closest('button'); if (b && S.target) act(b.dataset.a, S.target); };
     if ('ontouchstart' in window || navigator.maxTouchPoints > 0) root.classList.add('touch');
@@ -32946,8 +32976,9 @@ function ccResolveMon(name, DEX, known) {
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = end;
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.onKey = function (e) { if (e.type === 'keydown' && e.key === 'Escape') return close(); if (e.type === 'keydown' && e.key === ' ' && S.tool) { e.preventDefault(); throwToy(); return; } S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
+    S.onKey = function (e) { if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && e.key === ' ' && S.tool) { e.preventDefault(); throwToy(); return; } S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
+    if (sd) restoreState(sd);
     S.raf = requestAnimationFrame(tick);
   }
   function burst(m, ch) { var s = document.createElement('div'); s.textContent = ch; s.style.cssText = 'left:' + (m.x - 8) + 'px;top:' + (m.y - 46) + 'px;z-index:9999;transition:all 1s'; S.world.appendChild(s); setTimeout(function () { s.style.top = m.y - 70 + 'px'; s.style.opacity = 0; }, 30); setTimeout(function () { s.remove(); }, 1100); }
@@ -33540,14 +33571,16 @@ function ccResolveMon(name, DEX, known) {
     if (zone !== S.zone) { S.zone = zone; zoneUI(); }
     if (best !== S.target) { S.target = best; drawPrompt(best); }
   }
-  addEventListener('pagehide', function () { if (S.open) pushCloud(); });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
+  addEventListener('pagehide', function () { if (S.open) { saveState(); pushCloud(); } });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
+  document.addEventListener('visibilitychange', function () { if (S.open && document.hidden) saveState(); });
+  setInterval(function () { if (S.open) saveState(); }, 5000);
   // 뒤로가기(◁) = 목장만 닫기. 다른 화면 기록 처리가 끼어들지 않게 막는다
   addEventListener('popstate', function (e) {
     if (S.swallow) { e.stopImmediatePropagation(); S.swallow = false; var cb = S.after; S.after = null; if (cb) cb(); return; }
-    if (S.open && S.pushed) { e.stopImmediatePropagation(); S.pushed = false; close(); }
+    if (S.open && S.pushed) { e.stopImmediatePropagation(); S.pushed = false; suspend(); }
   }, true);
   function close(after) {
-    if (!S.open) { if (S.sus) drop(); return; } S.open = false; pushCloud();
+    if (!S.open) { if (S.sus) drop(); return; } saveState(); S.open = false; pushCloud();
     if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
     cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
     if (S.root) S.root.remove(); document.body.style.overflow = S.prevOv || ''; S.root = S.world = S.target = S.zone = null;
