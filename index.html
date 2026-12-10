@@ -7161,6 +7161,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             });
             document.getElementById(`tab${tabNum}`).classList.remove('hidden');
             if (tabNum === 6 && window.RANCH && window.RANCH.resume) { try { window.RANCH.resume(); } catch (e) {} }   // 대전하러 나간 월드가 있으면 그대로 다시 띄움
+            if (tabNum === 6 && window.RANCH && window.RANCH.notify) { try { window.RANCH.notify(); } catch (e) {} }
             if (tabNum === 1) requestAnimationFrame(() => syncAllChargeSlotLayouts());
             if (tabNum === 3 && window.learnerScaleApplyAll) requestAnimationFrame(window.learnerScaleApplyAll);
             if (tabNum === 3 && window.mvTileApply) requestAnimationFrame(window.mvTileApply);
@@ -32128,7 +32129,12 @@ function ccResolveMon(name, DEX, known) {
   var S = { open: false };
   var $ = function (id) { return document.getElementById(id); };
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-  function toast(m) { try { window.toast(m); } catch (e) { try { alert(m); } catch (e2) {} } }
+  function toast(m) {   // 확인 창 없이 픽셀 모양 알림 (잠시 뒤 저절로 사라짐)
+    var t = $('rcNews');
+    if (!t) { t = document.createElement('div'); t.id = 'rcNews'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 160px);transform:translateX(-50%);z-index:100005;width:max-content;max-width:86vw;white-space:pre-line;text-align:center;pointer-events:none;background:#1e293b;color:#fff;border:2px solid #fff;border-radius:4px;box-shadow:0 3px 0 #000;padding:8px 12px;font-family:monospace;font-size:13px;font-weight:700'; document.body.appendChild(t); }
+    t.textContent = t.textContent ? t.textContent + '\n' + m : m;
+    clearTimeout(S.nt); S.nt = setTimeout(function () { t.remove(); }, 3000);
+  }
   function seeded(n) { var s = n * 9301 + 49297; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
   var RIDEF = 50;   // 친밀도 50 이상(영혼의 단짝)이면 타고 다닐 수 있음
   function curUid() { try { var d = window.__mp.ranchDoc(); return d ? d.parent.parent.id : ''; } catch (e) { return ''; } }   // 로그인한 구글 계정 uid
@@ -32182,12 +32188,17 @@ function ccResolveMon(name, DEX, known) {
         var f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
         if (now - (f.bat || 0) < BOND_CD) return;
         f.bat = now; f.f += gain; saveFriends();
-        toast('⚔️ ' + (r.nick || r.name || '포켓몬') + '와(과) 함께 싸웠어요! 친밀도 +' + gain);
+        (S.news = S.news || []).push('⚔️ ' + (r.nick || r.name || '포켓몬') + '와(과) 함께 싸웠어요! 친밀도 +' + gain); notify();
         if (S.open && S.target && S.target.r.id === id) drawPrompt(S.target);
       };
       if (S.open && S.fr) { apply(); return; }
       S.list = list; S.uid = curUid(); S.fr = loadFriends(); pullCloud(apply);   // 목장이 닫혀 있으면 기록을 불러와 합친 뒤에 올린다
     } catch (e) {}
+  }
+  // 대전 친밀도 알림은 6번 탭(또는 월드)이 보일 때만 띄움. 다른 탭이면 모아 뒀다가 돌아오면 보여줌
+  function notify() {
+    var tab = $('tab6'); if (!S.news || !S.news.length || !(S.open || (tab && !tab.classList.contains('hidden')))) return;
+    toast(S.news.join('\n')); S.news = [];
   }
   function mood(f) { return f < 5 ? '서먹서먹해요' : f < 20 ? '조금 친해졌어요' : f < 50 ? '단짝이에요' : '영혼의 단짝이에요'; }
   function hearts(f) { var n = f <= 0 ? 0 : Math.min(5, Math.ceil(f / 12)); return '❤'.repeat(n) + '♡'.repeat(5 - n); }
@@ -32857,27 +32868,61 @@ function ccResolveMon(name, DEX, known) {
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { out.drawImage(sil, d[0], d[1]); }); out.drawImage(c, 0, 0);
   }
   function sigOf(list) { return JSON.stringify(list, function (k, v) { return k === 'ranchBond' ? undefined : v; }); }   // 포켓몬 정보가 바뀌면 월드를 새로 만듦
+  // 탈것 그림의 가운데 부분에서 실제 몸 윗선(등)을 찾아 앉는 높이(위에서부터의 비율)를 정함. 못 읽으면 0.55
+  var SEAT = {};
+  function seatOf(m) {
+    var src = m.el.src; if (src in SEAT) return SEAT[src];
+    SEAT[src] = 0.55;
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+        var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+        var a = g.getImageData(0, 0, w, h).data, x, y, x0 = w, x1 = -1, y0 = h, y1 = -1, tops = [];
+        for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        for (x = Math.round(x0 + (x1 - x0) * 0.4); x <= x0 + (x1 - x0) * 0.6; x++) for (y = y0; y <= y1; y++) if (a[(y * w + x) * 4 + 3] > 40) { tops.push(y); break; }
+        if (!tops.length) return;
+        tops.sort(function (p, q) { return p - q; });
+        SEAT[src] = clamp((tops[tops.length >> 1] + (y1 - y0) * 0.14) / h, 0.2, 0.75);
+      } catch (e) {}
+    };
+    im.src = src; return SEAT[src];
+  }
   // ===== 월드 상태 저장 (앱을 껐다 켜도 유지): 내 위치·도구·탄 포켓몬·구역 페이지·포켓몬 위치 =====
   function skey() { return 'ranchState_v1' + (S.uid ? '_' + S.uid : ''); }
   function saveState() {
     if (!S.root || !S.p || !S.doms) return;
     try {
-      var mons = {}, pages = {}, k; for (k in S.saved) mons[k] = S.saved[k];   // 아직 안 가 본 구역은 이전 기록 유지
+      var mons = {}, pages = {}, gath = {}, k; for (k in S.saved) mons[k] = S.saved[k];   // 아직 안 가 본 구역은 이전 기록 유지
       S.doms.forEach(function (d) {
         pages[d.type] = d.page;
-        d.mons.forEach(function (m) { if (!m.dead) mons[m.r.id] = [Math.round(m.x), Math.round(m.y)]; });
+        d.mons.forEach(function (m) {
+          if (m.dead) return;
+          var away = S.gs && m.mode;   // 불러모은 중이면 원래 자리(hx,hy)를 서식지 위치로 저장
+          mons[m.r.id] = [Math.round(away ? m.hx : m.x), Math.round(away ? m.hy : m.y)];
+          if (S.gs === 1 && m.mode) gath[m.r.id] = m.mode === 'plaza' ? [Math.round(m.x), Math.round(m.y), m.hx, m.hy] : [m.gx, m.gy, m.hx, m.hy];
+        });
       });
-      localStorage.setItem(skey(), JSON.stringify({ x: S.p.x, y: S.p.y, dir: S.dir, tool: S.tool, ride: S.ride ? S.ride.r.id : null, pages: pages, mons: mons }));
+      localStorage.setItem(skey(), JSON.stringify({ x: S.p.x, y: S.p.y, dir: S.dir, tool: S.tool, ride: S.ride ? S.ride.r.id : null, pages: pages, mons: mons, gs: S.gs === 1 ? 1 : 0, gath: gath }));
     } catch (e) {}
   }
   function restoreState(v) {
     if (v.x >= 0 && v.x <= W && v.y >= 0 && v.y <= H) S.p = { x: v.x, y: v.y };
     if (v.dir) { S.dir = v.dir; S.meKey = ''; drawMe(v.dir, 0); }
     S.tool = v.tool || null; toyUI();
+    if (v.gs && v.gath) {   // 불러모았던 친구들을 광장에 그대로
+      S.doms.forEach(function (d) { if (!d.built) { d.built = true; fill(d); } addExtras(d); });
+      var n = 0;
+      S.doms.forEach(function (d) { d.mons.forEach(function (m) {
+        var q = v.gath[m.r.id]; if (!q) return;
+        m.x = q[0]; m.y = q[1]; m.hx = q[2]; m.hy = q[3]; m.mode = 'plaza'; m.go = 0; m.st = 'idle'; n++;
+      }); });
+      if (n) { S.gs = 1; S.gN = S.gD = n; S.cuk = ''; }
+    }
     if (!v.ride) return;
     S.doms.forEach(function (d) {
       var i = d.list.map(function (r) { return r.id; }).indexOf(v.ride); if (i < 0) return;
-      d.page = i / MAXMON | 0; d.built = true; fill(d);
+      if (!d.built) { d.page = i / MAXMON | 0; d.built = true; fill(d); }
       d.mons.forEach(function (m) { if (m.r.id === v.ride) startRide(m); });
     });
   }
@@ -32959,7 +33004,7 @@ function ccResolveMon(name, DEX, known) {
     S.p = { x: W / 2, y: H / 2 }; S.keys = {}; S.hold = null; S.target = null; S.zone = undefined; S.last = 0;
     S.gs = 0; S.gN = S.gD = 0; S.pq = []; S.cuk = ''; S.pwv = S.prip = null; S.pwk = null; S.psw = null; S.mcp = '';
     var sd = null; try { sd = JSON.parse(localStorage.getItem(skey()) || 'null'); } catch (e) {}
-    S.saved = (sd && sd.mons) || {};
+    S.saved = Object.assign({}, sd && sd.mons);
     if (sd && sd.pages) S.doms.forEach(function (d) { var n = sd.pages[d.type] | 0; d.page = n * MAXMON < d.list.length ? n : 0; });
     var tp = $('rcTp'); tp.innerHTML = '<button data-i="-1">🏡 광장</button>' + S.doms.map(function (d) { return '<button data-i="' + d.i + '">' + TH[d.type].e + ' ' + TH[d.type].h + (d.list.length ? ' · ' + d.list.length : '') + '</button>'; }).join('');
     tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i]; S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none'; };
@@ -33419,7 +33464,7 @@ function ccResolveMon(name, DEX, known) {
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
     var camx = Math.round((px - vw() / s / 2) * s) / s, camy = Math.round((py - 10 - vh() / s / 2) * s) / s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
-    var me = $('rcMe').style; me.left = (px - 10) + 'px'; S.rideH = S.ride ? clamp(S.ride.el.offsetHeight * 0.5 + (S.ride.v.hover || 0), 8, 48) : 0; var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
+    var me = $('rcMe').style; me.left = (px - 10) + 'px'; S.rideH = S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0; var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
     me.top = Math.round((py - 25 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt) * s) / s + 'px'; me.zIndex = (p.y | 0) + (S.ride ? 2 : 0);
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
@@ -33594,7 +33639,7 @@ function ccResolveMon(name, DEX, known) {
     b.onclick = open; add.classList.remove('ml-auto'); add.parentNode.insertBefore(b, add);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
-  window.RANCH = { open: open, close: close, bond: bond, resume: resume, _state: S };
+  window.RANCH = { open: open, close: close, notify: notify, bond: bond, resume: resume, _state: S };
 })();
 </script>
 </body>
