@@ -33155,7 +33155,7 @@ function ccResolveMon(name, DEX, known) {
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
     S.tool = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
-    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{filter:drop-shadow(0 0 1.5px rgba(170,210,255,.6)) drop-shadow(0 0 5px rgba(110,165,245,.4));animation:rcWandGlow 3.2s ease-in-out infinite alternate}@keyframes rcWandGlow{from{filter:drop-shadow(0 0 1.2px rgba(170,210,255,.45)) drop-shadow(0 0 4px rgba(110,165,245,.28))}to{filter:drop-shadow(0 0 2px rgba(170,210,255,.7)) drop-shadow(0 0 8px rgba(110,165,245,.5))}}@media (prefers-reduced-motion:reduce){.rc-wand{animation:none}}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
+    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{filter:drop-shadow(0 0 1.5px rgba(170,210,255,.5)) drop-shadow(0 0 5px rgba(110,165,245,.32));animation:rcWandGlow 3.2s ease-in-out infinite alternate}@keyframes rcWandGlow{from{filter:drop-shadow(0 0 1.2px rgba(170,210,255,.4)) drop-shadow(0 0 4px rgba(110,165,245,.24))}to{filter:drop-shadow(0 0 2px rgba(170,210,255,.62)) drop-shadow(0 0 7px rgba(110,165,245,.42))}}@media (prefers-reduced-motion:reduce){.rc-wand{animation:none}}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
     S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
@@ -33469,18 +33469,33 @@ function ccResolveMon(name, DEX, known) {
   // ================= 막대 들고 다니기 =================
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
-  // 신비한 막대 모델: 눈이 편한 차분한 파랑의 가느다란 1자 막대. 주변을 은은한 푸른 에너지(오라)가 덮고 천천히 숨 쉬듯 번짐
+  // 신비한 막대 모델: 눈이 편한 차분한 파랑 막대(윗부분이 살짝 굵은 머리 + 곧은 자루). 주변에 번개불꽃 같은 푸른 에너지가 짧게 튀고 은은한 오라가 감쌈
   function wandEl() {
-    var rows = ['W', 'L', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'D'];
+    var rows = ['.........', '.........', '..LWWWM..', '..MMMMD..', '...LMD...', '...LMD...', '...LMD...', '...LMD...', '...LMD...', '...LMD...', '...LMD...', '...LMD...', '...LMD...', '...LMD...', '...LMD...', '...DDD...', '.........', '.........'];
     var pal = { W: '#dcedfb', L: '#b4d3f2', M: '#86b5e6', D: '#5f8fc6' };
-    var w0 = 1, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
+    var w0 = 9, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
     var g = c.getContext('2d'), x, y;
     for (y = 0; y < h0; y++) for (x = 0; x < w0; x++) { var col = pal[rows[y].charAt(x)]; if (col) { g.fillStyle = col; g.fillRect(x + 1, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
     var q = sil.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1d1a2b'; q.fillRect(0, 0, c.width, c.height);
-    var out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
-    var o = out.getContext('2d'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
-    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 70%'; return out;
+    var base = document.createElement('canvas'); base.width = c.width; base.height = c.height;   // 막대 본체(윤곽 포함) — 에너지는 매 프레임 이 위에 새로 그림
+    var o = base.getContext('2d'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
+    var out = document.createElement('canvas'); out.width = base.width; out.height = base.height; out._base = base;
+    try { out._rm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { out._rm = false; }
+    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 64%'; wandFx(out); return out;
+  }
+  // 막대 주변을 감도는 번개불꽃 에너지: 막대 옆면에서 짧게 갈라지는 푸른 스파크 1~2줄 + 끝에서 일렁이는 작은 불꽃. 약하고 짧게, 약 0.1초마다 새로 그림
+  function wandFx(cv) {
+    var g = cv.getContext('2d'), n, k, i, side, x, y, a, dot = function (px, py, col, al) { g.globalAlpha = al; g.fillStyle = col; g.fillRect(px, py, 1, 1); };
+    g.clearRect(0, 0, cv.width, cv.height); g.drawImage(cv._base, 0, 0);
+    if (cv._rm) return;
+    n = Math.random() < 0.3 ? 0 : (Math.random() < 0.45 ? 2 : 1);   // 가끔은 잠잠하게
+    for (k = 0; k < n; k++) {
+      side = Math.random() < 0.5 ? -1 : 1; x = side < 0 ? 3 : 7; y = 5 + (Math.random() * 11 | 0); a = 3 + (Math.random() * 2 | 0);
+      for (i = 0; i < a; i++) { dot(x, y, i === 0 ? '#eaf5ff' : '#a6cdf7', i === 0 ? 0.95 : 0.8 - i * 0.14); x += side; y += (Math.random() * 3 | 0) - 1; }
+    }
+    dot(5, 2, '#e6f3ff', 0.85); if (Math.random() < 0.6) dot(5 + (Math.random() < 0.5 ? -1 : 1), 2, '#a6cdf7', 0.55); if (Math.random() < 0.55) dot(5, 1, '#cfe6ff', 0.55); if (Math.random() < 0.2) dot(5, 0, '#a6cdf7', 0.4);
+    g.globalAlpha = 1;
   }
   var F_RANGE = 110, F_LOSE = 300, F_MAX = 1;   // 인식 범위 · 놓치는 거리 · 동시에 따라오는 최대 마리 수
   function canFollow(m) { return !m.go && !m.dead && !m.tj && !m.fl && S.ride !== m && m.st !== 'dig' && m.mode !== 'plaza' && !S.gs; }
@@ -33664,9 +33679,10 @@ function ccResolveMon(name, DEX, known) {
       if (!S.stk || S.stk.parentNode !== S.world) { S.stk = wandEl(); S.world.appendChild(S.stk); }
       // 항상 캐릭터의 왼손에 쥠(방향이 바뀌어도 같은 손): 앞모습=화면 오른쪽 · 뒷모습=화면 왼쪽(몸 뒤) · 왼쪽을 볼 땐 가까운 손이라 앞 · 오른쪽을 볼 땐 먼 손이라 몸 뒤
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
-      var wq = vd === 'up' ? [-7, -7, -15, -1] : vd === 'down' ? [6, -7, 12, 3] : vd === 'left' ? [-5, -7, -25, 3] : [5, -7, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
+      var wq = vd === 'up' ? [-7, -8, -15, -1] : vd === 'down' ? [6, -8, 12, 3] : vd === 'left' ? [-5, -8, -25, 3] : [5, -8, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
-      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-70%) rotate(' + wq[2] + 'deg)';
+      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-64%) rotate(' + wq[2] + 'deg)';
+      if (t - (S.stkT || 0) > 100) { S.stkT = t; wandFx(S.stk); }
     } else if (S.stk) S.stk.style.display = 'none';
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
