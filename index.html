@@ -33155,7 +33155,7 @@ function ccResolveMon(name, DEX, known) {
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
     S.tool = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
-    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{filter:drop-shadow(0 0 2px rgba(90,150,245,.5)) drop-shadow(0 0 6px rgba(70,130,235,.32))}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
+    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{filter:drop-shadow(0 0 2px rgba(60,130,255,.6)) drop-shadow(0 0 6px rgba(40,110,250,.4))}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
     S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
@@ -33469,11 +33469,11 @@ function ccResolveMon(name, DEX, known) {
   // ================= 막대 들고 다니기 =================
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
-  // 신비한 막대 모델: 가는 파란 막대 + 둘레에 날카롭게 뻗은 푸른 가시 모양 에너지. 번쩍이지 않고 아주 천천히 길이만 일렁임
+  // 신비한 막대 모델: 가는 파란 막대 + 둘레에 번개처럼 지그재그로 꺾이며 뻗는 날카로운 푸른 에너지. 번쩍이지 않고 번개 길이만 아주 천천히 일렁임
   function wandEl() {
     var rows = ['.', '.', '.', '.', 'W', 'L', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'D', '.', '.', '.'];
-    var pal = { W: '#dcedfb', L: '#b4d3f2', M: '#86b5e6', D: '#5f8fc6' };
-    var cx = 5, h0 = rows.length, c = document.createElement('canvas'); c.width = 11; c.height = h0 + 2;
+    var pal = { W: '#cfe6ff', L: '#8fc2ff', M: '#5a9cf2', D: '#3d78d0' };
+    var cx = 7, h0 = rows.length, c = document.createElement('canvas'); c.width = 15; c.height = h0 + 2;
     var g = c.getContext('2d'), y;
     for (y = 0; y < h0; y++) { var col = pal[rows[y]]; if (col) { g.fillStyle = col; g.fillRect(cx, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
@@ -33484,30 +33484,40 @@ function ccResolveMon(name, DEX, known) {
     try { out._rm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { out._rm = false; }
     out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 65%'; wandFx(out, 0); return out;
   }
-  // 막대 둘레의 푸른 에너지: 둥근 빛 대신 날카롭게 뻗은 가시(결정 조각) 모양. 양옆에서 위쪽으로 비스듬히 뻗고, 끝은 뾰족하게 밝아짐.
-  // 번쩍이지 않고 가시 길이만 아주 천천히 늘었다 줄었다 함
-  var WSPK = [[18, -1, 3], [16, 1, 4], [13, -1, 4], [11, 1, 3], [9, -1, 3], [7, 1, 4]];   // [막대 위 세로 위치, 방향(-1 왼 · 1 오른), 기본 길이]
+  // 막대 둘레의 푸른 에너지: 막대에 바짝 붙어 튀는 가늘고 날카로운 번개. 규칙 없이 꺾이는 짧은 번개 두 줄기가
+  // 막대 여기저기에 나타났다가 아주 천천히(약 1.3초마다) 모양을 바꿈. 번쩍이지 않음
+  function wandRnd(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
   function wandFx(cv, t) {
-    var g = cv.getContext('2d'), cx = 5, rm = cv._rm, T0 = rm ? 0 : t, k, i, n, sp, ln, x, y, f, j, ph, px, py;
-    var dot = function (a, b, col, al) { g.globalAlpha = al; g.fillStyle = col; g.fillRect(a, b, 1, 1); };
+    var g = cv.getContext('2d'), cx = 7, rm = cv._rm, T0 = rm ? 0 : t, seed = Math.floor(T0 / 1300), k, i, y, y0, len, off, prev, r, f, x, j, ph, px, py, col, d, dir, al, fl, sw, tall;
+    var dot = function (a, b, c2, al) { g.globalAlpha = al; g.fillStyle = c2; g.fillRect(a, b, 1, 1); };
     g.clearRect(0, 0, cv.width, cv.height);
-    g.fillStyle = '#4f8fee'; g.globalAlpha = 0.12; g.fillRect(cx - 2, 5, 5, 15);   // 바탕에 옅게 깔린 기운 (굵어 보이게)
-    g.fillStyle = '#74a9f7'; g.globalAlpha = 0.22; g.fillRect(cx - 1, 4, 3, 17);
+    g.fillStyle = '#2f6fe8'; g.globalAlpha = 0.07; g.fillRect(cx - 2, 4, 5, 17);   // 바탕에 옅게 깔린 푸른 기운
     g.globalAlpha = 1; g.drawImage(cv._base, 0, 0);
-    for (k = 0; k < WSPK.length; k++) {   // 가시: 뿌리는 두 칸, 끝으로 갈수록 한 칸으로 가늘어지며 위로 휘어 뻗음
-      sp = WSPK[k]; ln = sp[2] + Math.round(Math.sin(T0 / 900 + k * 1.7)); if (ln < 2) ln = 2;
-      for (i = 0; i < ln; i++) {
-        x = cx + sp[1] * (2 + i); y = sp[0] - Math.floor(i * 0.75); f = i / (ln - 1);
-        dot(x, y, f > 0.66 ? '#e2f0ff' : f > 0.33 ? '#9cc6ff' : '#6aa3f5', 0.5 + 0.4 * f);
-        if (i < ln - 1 - (ln > 3 ? 1 : 0)) dot(x, y + 1, '#4f8fee', 0.42 - 0.2 * f);
+    for (k = 0; k < 2; k++) {
+      y0 = 5 + k * 7 + Math.floor(wandRnd(seed * 3 + k * 7) * 3); len = 7 + Math.floor(wandRnd(seed * 5 + k * 3 + 1) * 3); prev = (wandRnd(seed + k * 9) < 0.5 ? -1 : 1); dir = prev > 0 ? -1 : 1;
+      for (i = 0; i < len; i++) {
+        y = y0 + i; if (y > 20) break;
+        r = wandRnd(seed * 11 + k * 31 + i * 3 + 2); d = (r < 0.35 ? 2 : 1) * (wandRnd(seed * 13 + k * 17 + i * 5 + 4) < 0.62 ? dir : -dir);   // 보폭 1~2칸, 방향은 제멋대로 → 불규칙한 꺾임
+        off = prev + d; if (off > 2 || off < -2) { off = prev - d; }
+        dir = off > prev ? 1 : off < prev ? -1 : dir;
+        f = i / (len - 1); al = Math.min(1, 0.45 + i * 0.3, 0.45 + (len - 1 - i) * 0.3);   // 양 끝은 옅게 가늘어지듯 사라짐
+        col = r > 0.82 ? '#e6f3ff' : f > 0.7 ? '#9fd0ff' : f > 0.35 ? '#5aa8ff' : '#3d8bff';   // 뿌리는 진한 파랑 → 끝으로 갈수록 밝게, 가끔 하얀 반짝임
+        if (Math.abs(off - prev) > 1) dot(cx + (off + prev) / 2, y, '#4a9bff', 0.8 * al);   // 크게 꺾일 땐 가운데 한 칸만 이어 줌
+        dot(cx + off + (off > 0 ? 1 : -1), y, '#3d8bff', 0.16 * al);   // 번개 바깥쪽으로 아주 옅은 푸른 빛 한 겹
+        dot(cx + off, y, col, 0.95 * al);
+        prev = off;
       }
     }
-    dot(cx, 4 - 0, '#e2f0ff', 0.9); dot(cx, 3, '#bcdcff', 0.8); dot(cx, 2, '#8fbcf7', 0.6); dot(cx, 1, '#6aa3f5', 0.35);   // 끝에서 위로 길게 뻗는 뾰족한 가시
-    dot(cx, 20, '#8fbcf7', 0.5); dot(cx, 21, '#6aa3f5', 0.3);   // 아래쪽 끝가시
-    if (!rm) {   // 가시 조각이 위로 천천히 떠오름
-      for (j = 0; j < 3; j++) {
-        ph = ((T0 / 2800 + j / 3) % 1); py = Math.round(21 - ph * 16); px = cx + (j % 2 ? 1 : -1) * (2 + (j >> 1));
-        dot(px, py, '#cfe6ff', Math.sin(ph * Math.PI) * 0.65); dot(px, py - 1, '#9cc6ff', Math.sin(ph * Math.PI) * 0.4);
+    // 막대 끝에서 일렁이는 작은 푸른 불꽃: 밑동은 넓고 위로 갈수록 좁아지며, 끝이 살짝 좌우로 흔들림
+    fl = Math.sin(T0 / 330) + Math.sin(T0 / 510 + 1.3); sw = fl > 0.7 ? 1 : fl < -0.7 ? -1 : 0; tall = fl > -0.2;
+    dot(cx - 1, 3, '#3d8bff', 0.5); dot(cx, 3, '#9fd0ff', 0.9); dot(cx + 1, 3, '#3d8bff', 0.5);
+    dot(cx - 1, 2, '#3d8bff', 0.55); dot(cx, 2, '#e6f3ff', 0.95); dot(cx + 1, 2, '#3d8bff', 0.55);
+    dot(cx, 1, '#9fd0ff', 0.9); dot(cx + sw, 1, '#5aa8ff', sw ? 0.75 : 0); dot(cx + sw, tall ? 0 : 1, '#8cc8ff', tall ? 0.8 : 0.9); if (tall) dot(cx + sw * 2, 0, '#3d8bff', sw ? 0.45 : 0);
+    dot(cx, 20, '#8cc8ff', 0.55); dot(cx, 21, '#3d8bff', 0.25);   // 아래쪽 끝은 짧게 사그라드는 빛
+    if (!rm) {   // 불씨: 막대 양옆에서 작은 푸른 불꽃 조각이 흔들리며 위로 올라가다 사라짐
+      for (j = 0; j < 4; j++) {
+        ph = ((T0 / 2600 + j / 4) % 1); py = Math.round(20 - ph * 17); px = cx + (j % 2 ? 1 : -1) * (2 + (j >> 1)) + Math.round(Math.sin(T0 / 420 + j * 2) * 0.6);
+        dot(px, py, ph > 0.55 ? '#9fd0ff' : '#e6f3ff', Math.sin(ph * Math.PI) * 0.8); dot(px, py + 1, '#3d8bff', Math.sin(ph * Math.PI) * 0.4);
       }
     }
     g.globalAlpha = 1;
