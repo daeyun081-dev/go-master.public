@@ -32953,7 +32953,7 @@ function ccResolveMon(name, DEX, known) {
   // 옷 갈아입기 = 수트 고르기. 일반 물은 어떤 옷이든 수영 가능 · 용암/독/유령 연못은 맞는 수트를 입어야 수영 가능
   var SUITS = [
     { id: 'base', e: '👕', n: '기본 옷', d: '일반 물 + 유령 연못에서 수영할 수 있어요', liq: null },
-    { id: 'fire', e: '🔥', n: '내열 수트', d: '일반 물 + 용암에서 수영할 수 있어요 · 스페이스바 꾹(모바일은 두 손가락 터치)=🔥 불꽃 대쉬', liq: 'lava',
+    { id: 'fire', e: '🔥', n: '내열 수트', d: '일반 물 + 용암에서 수영할 수 있어요 · 스페이스바 꾹(모바일은 두 손가락 터치)·🔥 버튼 꾹=불꽃 대쉬 (최대 1.5초, 게이지 충전식)', liq: 'lava',
       c: { helm: '#c93a14', helmHi: '#ff8a4a', visor: '#ffcf5a', visorHi: '#fff3b0', top: '#e2501f', pants: '#8a2e18', trim: '#ffd84d', glove: '#3a2a26', boot: '#2a1a16', tank: '#6b7280', tank2: '#cbd5e1' } },
     { id: 'toxic', e: '☠️', n: '방독 수트', d: '독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
       c: { helm: '#d9c522', helmHi: '#fff27a', visor: '#8affc0', visorHi: '#eafff3', top: '#e8d12a', pants: '#b39e18', trim: '#2b2b2b', glove: '#3a3a3a', boot: '#2a2a2a', tank: '#4b5563', tank2: '#9ca3af' } },
@@ -32965,7 +32965,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
     { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있어요', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
-    { id: 'electric', e: '⚡', n: '전기 수트', d: '어디서나 이동 속도가 1.5배 빨라져요!', liq: null,
+    { id: 'electric', e: '⚡', n: '전기 수트', d: '어디서나 이동 속도가 2배 빨라져요!', liq: null,
       c: { helm: '#f2c200', helmHi: '#fff066', visor: '#fff9db', visorHi: '#ffffff', top: '#ffd43b', pants: '#b8860b', trim: '#fff3bf', glove: '#5c4a00', boot: '#3d3100', tank: '#ffe066', tank2: '#fff9db' } },
     { id: 'ice', e: '❄️', n: '얼음 수트', d: '어디서나 얼음 위처럼 쭈우욱 미끄러져요! 멈추려 해도 한참 미끄러져요', liq: null,
       c: { helm: '#4dd4e8', helmHi: '#c3f7ff', visor: '#e6fbff', visorHi: '#ffffff', top: '#66d9e8', pants: '#2b8fa3', trim: '#dffcff', glove: '#1d5e6e', boot: '#133f49', tank: '#99e9f2', tank2: '#ffffff' } },
@@ -33003,7 +33003,7 @@ function ccResolveMon(name, DEX, known) {
   function swimSpd(k) { return k ? (aquaOn(k) ? AQUA_SWIM : 105) : 150; }   // k = 지금 수영 중인 액체 종류(없으면 육지)
   // ⚡ 전기 수트: 모든 지역(땅·물 등)에서 이동 속도 1.5배 (예전 '달리기 신발' 장비를 대체)
   var POIS_MUL = 0.5;   // ☠️ 독 늪에 들어가 중독되면 이동 속도 절반 (방독 수트·탈것이면 중독 안 됨)
-  var ELEC_SPD = 1.5, DASH_MUL = 2.5;   // 🔥 내열 수트 대쉬 속도 배율
+  var ELEC_SPD = 2, DASH_MUL = 2.5;   // 🔥 내열 수트 대쉬 속도 배율
   function elecMul() { var su = !S.ride && SUITS[S.suit | 0]; return su && su.id === 'electric' ? ELEC_SPD : 1; }
   var HIT = 4;
   function edgeFree(x, y) {
@@ -33239,7 +33239,6 @@ function ccResolveMon(name, DEX, known) {
     var c = document.createElement('canvas'); c.width = 34; c.height = 30; var g = c.getContext('2d'), st = f === 1 ? 2 : 0, st2 = f === 2 ? 2 : 0;
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, o = '#3b2414', m = '#c98a3d', hi = '#e8b866', mane = '#7a4a22', cr = '#5fe0c8', cr2 = '#d4fff4';
     if (dir === 'left' || dir === 'right') {
-      if (dir === 'left') { g.translate(34, 0); g.scale(-1, 1); }
       [[7, st], [11, st2], [20, st2], [24, st]].forEach(function (q) { b(o, q[0], 20, 4, 9 - q[1]); b(m, q[0] + 1, 20, 2, 6 - q[1]); b(cr, q[0] + 1, 27 - q[1], 2, 1); });
       b(o, 5, 12, 23, 11); b(m, 6, 13, 21, 9); b(hi, 8, 19, 17, 3);
       b(o, 1, 8, 5, 8); b(mane, 2, 9, 3, 6); b(cr, 1, 5, 3, 4);   // 꼬리
@@ -33303,6 +33302,20 @@ function ccResolveMon(name, DEX, known) {
       }
       o.el.style.left = x + 'px'; o.el.style.top = (y - lift) + 'px'; return true;
     });
+  }
+  function flameFx(x, y, dx, dy) {   // 🔥 뒤로 뻗는 불꽃 꼬리 + 불씨
+    var n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, ang = Math.atan2(-uy, -ux) * 180 / Math.PI + 45;
+    var add = function (w, bg, off, side, dist, life, tear, glow) {
+      var e = document.createElement('div'), r = tear ? 'rotate(' + ang + 'deg)' : '';
+      e.style.cssText = 'position:absolute;pointer-events:none;z-index:' + ((y + 8 | 0) - (uy < 0 ? -1 : 1)) + ';width:' + w + 'px;height:' + w + 'px;left:' + (x - ux * off - uy * side - w / 2) + 'px;top:' + (y - uy * off + ux * side - w / 2) + 'px;border-radius:' + (tear ? '50% 0 50% 50%' : '50%') + ';background:' + bg + ';box-shadow:0 0 ' + glow + 'px #ff6a00';
+      S.world.appendChild(e);
+      e.animate([{ transform: 'translate(0,0) ' + r + ' scale(1)', opacity: 1 }, { transform: 'translate(' + (-ux * dist) + 'px,' + (-uy * dist - 6) + 'px) ' + r + ' scale(.15)', opacity: 0 }], { duration: life, easing: 'ease-out', fill: 'forwards' });
+      setTimeout(function () { e.remove(); }, life);
+    };
+    var j = (Math.random() - 0.5) * 5;
+    add(13, 'radial-gradient(circle,#ffb300 20%,#ff4d00 60%,#c81e00)', 8, j, 14, 360, true, 6);
+    add(7, 'radial-gradient(circle,#fff 25%,#ffe45c 70%,#ff9800)', 6, j * 0.5, 8, 240, true, 3);
+    if (Math.random() < 0.4) add(2, '#ffd36b', 10, j * 2, 24, 520, false, 3);
   }
   function drawMe(dir, f) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
     var key = dir + f + S.suit + (S.ride ? 'r' : '') + '|' + (S.wf | 0); if (key === S.meKey) return; S.meKey = key;
@@ -33919,7 +33932,7 @@ function ccResolveMon(name, DEX, known) {
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
-    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('bug')) S.wreq = 1; else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; }; root.appendChild(jbn);
+    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; }; root.appendChild(jbn);
     S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
     $('rcWd').onclick = function (e) {
@@ -34567,19 +34580,26 @@ function ccResolveMon(name, DEX, known) {
     if (S.stickOn) S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
     if (S.ride && (S.ride.dead || S.ride.el.parentNode !== S.world)) S.ride = null;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
-    { var isB = suitIs('bug'), isP = suitIs('psychic'), sk = $('rcSkill');
-      if (sk) { sk.style.display = isB || isP ? 'block' : 'none'; var lab = isB ? '🕸️<small>거미줄</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } }
+    { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), sk = $('rcSkill');
+      if (sk) { sk.style.display = isB || isP || isF ? 'block' : 'none'; var lab = isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } }
       if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
       if (webStep(dt)) { dx = 0; dy = 0; }
       tkStep(dt, t); }
     {   // 🔥 내열 수트 대쉬: 스페이스바 꾹 / 모바일 두 손가락 터치 → 바라보는 방향(스틱을 잡고 있으면 그 방향)으로 빠르게 돌진 + 불꽃 이펙트
       var dsu = SUITS[S.suit | 0], dKey = !!K[' '], dTouch = S.ptr ? Object.keys(S.ptr).length >= 2 : false;
-      S.dash = !!dsu && dsu.id === 'fire' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && (dKey || dTouch);
+      var dOk = !!dsu && dsu.id === 'fire' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35;
+      if (S.dg === undefined) S.dg = 1;
+      S.dash = dOk && (dKey || dTouch || S.dbtn) && !S.dlock && S.dg > 0;
+      if (S.dash) { S.dg = Math.max(0, S.dg - dt / 1.5); if (!S.dg) S.dlock = true; }   // 최대 1.5초 대쉬
+      else { S.dg = Math.min(1, S.dg + dt / 2.5); if (S.dg >= 0.5) S.dlock = false; }   // 2.5초면 가득 충전
       if (S.dash) {
         if (!(dx || dy)) { var fd = S.dir || 'down'; dx = fd === 'right' ? 1 : fd === 'left' ? -1 : 0; dy = fd === 'down' ? 1 : fd === 'up' ? -1 : 0; }
         power = 1;
-        if (t - (S.dfx || 0) > 45) { S.dfx = t; var dl = Math.hypot(dx, dy) || 1, bx = p.x - dx / dl * 8 + (Math.random() - 0.5) * 8, by = p.y - 6 + (Math.random() - 0.5) * 8; fx(bx, by, Math.random() < 0.7 ? '🔥' : '✨', -dx / dl * 10, -12 - Math.random() * 8, 9 + Math.random() * 6, 520); }
+        if (t - (S.dfx || 0) > 40) { S.dfx = t; flameFx(p.x, p.y - 8, dx, dy); }
       }
+      if (!S.dbar || S.dbar.parentNode !== S.world) { S.dbar = document.createElement('div'); S.dbar.style.cssText = 'position:absolute;width:20px;height:3px;background:#2a1408;border:1px solid #000;z-index:9997;pointer-events:none'; S.dbar.appendChild(document.createElement('div')); S.world.appendChild(S.dbar); }
+      S.dbar.style.display = dOk && S.dg < 1 ? 'block' : 'none'; S.dbar.style.left = (p.x - 11) + 'px'; S.dbar.style.top = (p.y + 3) + 'px';
+      S.dbar.firstChild.style.cssText = 'height:100%;width:' + (S.dg * 100) + '%;background:' + (S.dlock ? '#8a6a5a' : 'linear-gradient(90deg,#ff3d00,#ffd000)');
     }
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
     {   // ☠️ 독 늪: 방독 수트 없이 들어가면 중독 → 늪을 나온 뒤에도 3초간 느려짐 (방독 수트 · 탈것은 면역)
