@@ -33443,16 +33443,23 @@ function ccResolveMon(name, DEX, known) {
       if (mode === 2 && S.open) musStart(); else musStop();
       if (mode === 0 && amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.2); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.2); }
     }
-    function unlock() { if (mode > 0 && S.open) { init(); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } } }
-    function enter() { if (mode > 0) { init(); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } } apply(); }
+    function lvl(v) { try { if (ctx && master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(v, ctx.currentTime, 0.04); } } catch (e) {} }   // 전체 음량을 빠르게 올리고 내림 (꺼질 땐 바로 0으로)
+    function unlock() { if (mode > 0 && S.open && !document.hidden) { init(); lvl(0.85); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } } }
+    function enter() { if (mode > 0) { init(); lvl(0.85); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } } apply(); }
+    function hush() {   // 앱을 끄거나 다른 앱·탭으로 나가면 소리를 즉시 멈춤 (월드는 열린 상태 그대로)
+      if (!ctx) return; musStop(); lvl(0);
+      try { if (amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } } catch (e) {}
+      setTimeout(function () { if (ctx && (document.hidden || !S.open) && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } }, 120);
+    }
+    function wake() { if (S.open && mode > 0 && !document.hidden) { init(); lvl(0.85); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } apply(); } }   // 앱으로 돌아오면 다시 켬
     function leave() {
       musStop(); if (!ctx) return;
       if (amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.3); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.3); }
-      setTimeout(function () { if (!S.open && ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } }, 1800);
+      lvl(0); setTimeout(function () { if (!S.open && ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } }, 300);
     }
     function cycle() {
       mode = mode === 2 ? 1 : mode === 1 ? 0 : 2; try { localStorage.setItem('ranchSound', String(mode)); } catch (e) {}
-      if (mode > 0) { init(); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } }
+      if (mode > 0) { init(); lvl(0.85); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } }
       apply(); hint(mode === 2 ? '🔊 소리 전체 켜짐 (배경음 + 효과음)' : mode === 1 ? '🔔 효과음만 켜짐 (배경음 꺼짐)' : '🔇 소리 꺼짐');
       if (mode > 0) setTimeout(function () { ui('click'); }, 60);
     }
@@ -33491,7 +33498,7 @@ function ccResolveMon(name, DEX, known) {
     function zoneChange(d) { if (mus.on) mus.pend = modeFor(d); }
     function guard(fn) { return function () { try { return fn.apply(null, arguments); } catch (e) { if (!Z.err) { Z.err = 1; try { console.warn('[sound]', e); } catch (e2) {} } } }; }
     return {
-      enter: guard(enter), leave: guard(leave), unlock: guard(unlock), cycle: guard(cycle), sync: guard(sync), walk: guard(walk), liq: guard(liqChange), mon: guard(monTick), emote: guard(emote), react: guard(react),
+      enter: guard(enter), leave: guard(leave), hush: guard(hush), wake: guard(wake), unlock: guard(unlock), cycle: guard(cycle), sync: guard(sync), walk: guard(walk), liq: guard(liqChange), mon: guard(monTick), emote: guard(emote), react: guard(react),
       social: guard(social), hit: guard(hit), toy: guard(toy), ui: guard(ui), splash: guard(splash), sparkle: guard(sparkle), zone: guard(zoneChange),
       _t: { init: init, cry: cry, tone: tone, nz: nz, stepSnd: stepSnd, out: out, mus: mus, musStep: musStep, force: function (v) { force = v; }, mode: function (v) { mode = v; }, snore: snore, splash: splash, emote: emote, ui: ui, toy: toy, hit: hit, thunder: thunder, nature: nature, CRY: CRY, MODES: MODES, sfxB: function () { return sfxB; }, musB: function () { return musB; } }
     };
@@ -34437,8 +34444,9 @@ function ccResolveMon(name, DEX, known) {
     if (zone !== S.zone) { S.zone = zone; zoneUI(); SND.zone(zone); }
     if (best !== S.target) { S.target = best; drawPrompt(best); }
   }
-  addEventListener('pagehide', function () { if (S.open) { saveState(); pushCloud(); } });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
-  document.addEventListener('visibilitychange', function () { if (S.open && document.hidden) saveState(); });
+  addEventListener('pagehide', function () { SND.hush(); if (S.open) { saveState(); pushCloud(); } });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
+  document.addEventListener('visibilitychange', function () { if (document.hidden) SND.hush(); else SND.wake(); if (S.open && document.hidden) saveState(); });   // 앱을 끄거나 화면을 나가면 소리 즉시 멈춤 / 돌아오면 다시 켬
+  addEventListener('pageshow', function () { SND.wake(); });
   setInterval(function () { if (S.open) saveState(); }, 5000);
   // 뒤로가기(◁) = 목장만 닫기. 다른 화면 기록 처리가 끼어들지 않게 막는다
   addEventListener('popstate', function (e) {
