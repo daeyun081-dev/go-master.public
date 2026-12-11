@@ -32790,6 +32790,26 @@ function ccResolveMon(name, DEX, known) {
     requestAnimationFrame(function () { requestAnimationFrame(function () { e.style.transform = 'translate(' + dx + 'px,' + dy + 'px)' + (bub ? ' scale(1.3)' : ''); e.style.opacity = 0; }); });
     setTimeout(function () { e.remove(); S.fxN = Math.max(0, (S.fxN || 1) - 1); }, life + 100);
   }
+  function auraFx(x, y, big) {   // 👻 유령 수트 통과: 유령 대신 보랏빛 · 검은 기운이 잠깐 퍼졌다가 사라져요
+    if (!S.world || (S.fxN || 0) > 30) return;
+    var n = big ? 3 : 2;
+    for (var i = 0; i < n; i++) (function (i) {
+      S.fxN = (S.fxN || 0) + 1;
+      var e = document.createElement('div'), sz = (big ? 30 : 22) + i * 9 + Math.random() * 6, life = 700 + i * 160 + (big ? 200 : 0),
+          ox = (Math.random() - 0.5) * 8, oy = (Math.random() - 0.5) * 6, c1 = i % 2 ? 'rgba(104,40,170,.62)' : 'rgba(18,4,34,.78)';
+      e.style.cssText = 'position:absolute;pointer-events:none;border-radius:50%;z-index:9998;left:' + (x + ox).toFixed(1) + 'px;top:' + (y + oy).toFixed(1) + 'px;width:' + sz.toFixed(0) + 'px;height:' + (sz * 0.86).toFixed(0) + 'px;' +
+        'background:radial-gradient(ellipse at 50% 50%,' + c1 + ' 0,rgba(70,22,120,.42) 42%,rgba(140,70,220,.16) 66%,rgba(140,70,220,0) 100%);filter:blur(2.2px);' +
+        'opacity:0;transform:translate(-50%,-50%) scale(.35);transition:transform ' + life + 'ms cubic-bezier(.2,.7,.3,1),opacity ' + Math.round(life * 0.35) + 'ms ease-out';
+      S.world.appendChild(e);
+      setTimeout(function () {
+        requestAnimationFrame(function () {
+          e.style.opacity = big ? '.9' : '.7'; e.style.transform = 'translate(-50%,-50%) scale(' + (1.7 + i * 0.35).toFixed(2) + ')';
+          setTimeout(function () { e.style.transition = 'opacity ' + Math.round(life * 0.6) + 'ms ease-in'; e.style.opacity = '0'; }, life * 0.4);
+        });
+      }, i * 90);
+      setTimeout(function () { e.remove(); S.fxN = Math.max(0, (S.fxN || 1) - 1); }, life + i * 90 + life * 0.6 + 150);
+    })(i);
+  }
   function el_h(m) { return m.el.offsetHeight || 40; }
   function isFlyer(r) {   // 비행 타입(복합 포함) 여부
     try { var e = POKEMON_DB[r.speciesId]; return !!(e && e.types && e.types.some(function (t) { return String(t).toLowerCase() === 'flying'; })); } catch (e2) { return false; }
@@ -33808,18 +33828,18 @@ function ccResolveMon(name, DEX, known) {
       apply(); hint(mode === 2 ? '🔊 소리 전체 켜짐 (배경음 + 효과음)' : mode === 1 ? '🔔 효과음만 켜짐 (배경음 꺼짐)' : '🔇 소리 꺼짐');
       if (mode > 0) setTimeout(function () { ui('click'); }, 60);
     }
-    function suitStep(id) {   // 수트별 발소리. 맞는 게 없으면 false → 원래 바닥 소리
-      var o = out(0.4, 0, 0.1), t0 = now0(), j = 0.9 + Math.random() * 0.2;
-      if (id === 'electric') { nz(o, t0, 0.05, 0.3, 'highpass', 4000 * j, 6000, 2); tone(o, 'square', 1500 * j, 300, t0, 0.07, 0.08); }
-      else if (id === 'bug') { [0, 0.05, 0.1].forEach(function (d) { nz(o, t0 + d, 0.02, 0.3, 'bandpass', 3200 * j, 2600, 6); }); }
-      else if (id === 'ground') { tone(o, 'sine', 110 * j, 50, t0, 0.14, 0.5); nz(o, t0, 0.1, 0.25, 'lowpass', 500, 200, 1); }
-      else if (id === 'dragon') { tone(o, 'sine', 80 * j, 40, t0, 0.2, 0.55); nz(o, t0 + 0.05, 0.25, 0.2, 'bandpass', 500, 200, 0.7, 0.08); }
-      else if (id === 'steel') { tone(o, 'square', 420 * j, 380, t0, 0.09, 0.09); tone(o, 'triangle', 1250 * j, 1200, t0, 0.14, 0.12); nz(o, t0, 0.05, 0.25, 'lowpass', 700, 300, 1); }
-      else if (id === 'ice') { nz(o, t0, 0.25, 0.2, 'highpass', 2500 * j, 5000, 0.7, 0.08); }
-      else if (id === 'spirit') { tone(o, 'sine', 330 * j, 260, t0, 0.3, 0.1, 0.1); }
-      else if (id === 'fairy') { tone(o, 'sine', 1600 * j, 1600, t0, 0.12, 0.1); tone(o, 'sine', 2400 * j, 2400, t0 + 0.06, 0.12, 0.07); }
-      else return false;
-      return true;
+    function boostSnd(fo, f0, first) {   // 🔥 불꽃 부스터: first=점화 '푸우웅!' 분사 시작 / 아니면 일정하게 이어지는 제트 분사음 (70ms마다 호출)
+      var rr = Math.random;
+      if (first) {
+        nz(fo, f0, 0.55, 0.8, 'lowpass', 300, 2300, 0.8, 0.05);                      // 훅 하고 터져 나오는 분사
+        nz(fo, f0, 0.45, 0.35, 'bandpass', 700, 1900, 1.1, 0.04);                    // 불길이 뻗는 기운
+        tone(fo, 'sine', 95, 44, f0, 0.5, 0.5, 0.01);                                // 점화 '쿵'
+        tone(fo, 'sawtooth', 85, 240, f0, 0.45, 0.13, 0.05); tone(fo, 'sawtooth', 87, 246, f0, 0.45, 0.1, 0.05);   // 차오르는 에너지
+      }
+      nz(fo, f0, 0.24, 0.55, 'lowpass', 1150 + rr() * 120, 650, 0.8, 0.04);        // 쏴아아 이어지는 분사 바람
+      nz(fo, f0, 0.22, 0.14, 'bandpass', 1700, 1250, 0.7, 0.04);                    // 불꽃 열기
+      tone(fo, 'sawtooth', 78 + rr() * 3, 70, f0, 0.24, 0.15, 0.04);               // 부스터 엔진 웅웅
+      tone(fo, 'triangle', 156 + rr() * 4, 140, f0, 0.22, 0.06, 0.04);
     }
     function walk(p, swK, moving, t) {   // 매 프레임: 내 발소리·헤엄 소리·날씨
       Z.st = 0;
@@ -33833,12 +33853,8 @@ function ccResolveMon(name, DEX, known) {
       if (!moving) return;
       if (S.dash && suitIs('fire')) {   // 🔥 불꽃 부스터: 점화 '푸우웅' + 계속 이어지는 로켓 분사음
         var fo = out(0.5, 0, 0.12), f0 = now0();
-        if (!Z.fdash) { Z.fdash = 1; nz(fo, f0, 0.4, 0.9, 'lowpass', 300, 2600, 0.8, 0.03); tone(fo, 'sawtooth', 90, 300, f0, 0.35, 0.18, 0.03); }
-        if (t - (Z.ft || 0) > 70) {
-          Z.ft = t;
-          nz(fo, f0, 0.2, 0.55, 'lowpass', 1500 + Math.random() * 300, 600, 0.7, 0.03);          // 분사되는 바람 소리
-          tone(fo, 'sawtooth', 70 + Math.random() * 12, 62, f0, 0.2, 0.14, 0.02);                  // 로켓 엔진 웅웅거림
-        }
+        var fst = !Z.fdash; if (fst) Z.fdash = 1;
+        if (fst || t - (Z.ft || 0) > 70) { Z.ft = t; boostSnd(fo, f0, fst); }
         Z.sdist = 0; return;
       }
       if (!S.dash) Z.fdash = 0;
@@ -33848,7 +33864,6 @@ function ccResolveMon(name, DEX, known) {
       var stride = r ? (r.v.fly || r.v.hover ? 30 : 38) : 33;
       if (Z.sdist < stride) return; Z.sdist -= stride;
       if (r && (r.v.fly || r.v.hover)) wing(p.x, p.y, 0.7, true);
-      else if (!r && suitStep((SUITS[S.suit | 0] || {}).id)) return;
       else stepAt(p.x, p.y, r ? clamp(((r.el && r.el.offsetWidth) || 40) / 34, 1, 3) : 1, r ? 1.2 : 0.75, true);
     }
     function liqChange(prev, kind) {   // 내가 물/용암/늪에 들어가고 나올 때
@@ -34761,7 +34776,8 @@ function ccResolveMon(name, DEX, known) {
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
-      if (gIn && l && t - (S.gfx || 0) > 420) { S.gfx = t; fx(px + Math.random() * 8 - 4, py - 12, '👻', Math.random() * 8 - 4, -12, 9, 800); } }
+      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); }   // 물체에 들어갈 때·나올 때 기운이 확 퍼짐
+      else if (gIn && l && t - (S.gfx || 0) > 520) { S.gfx = t; auraFx(px, py - 10, false); } }   // 통과해 걷는 동안엔 가볍게 번짐
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
     if (S.stickOn) {   // 막대를 들고 있는 모습
