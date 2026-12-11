@@ -32968,10 +32968,17 @@ function ccResolveMon(name, DEX, known) {
     if (S.ride && k === 'lava') { hint('🌋 용암은 불·땅·바위 타입 포켓몬만 타고 건널 수 있어요!'); return; }
     hint(n[0] + ' ' + n[1] + '에서 수영하려면 ' + n[2] + '가 필요해요! (우측 위 🧰에서 갈아입기)');
   }
-  function suitBody(b, side, up, l, r, su) {   // 수트 모습 (헬멧 + 바이저 + 산소통)
+  // 다리 그리기. 앞/뒤 모습·탈것 위는 기존 그대로, 옆모습 걷기는 다리가 앞뒤로 벌어졌다(1,2) 모였다(3,4) 하며 번갈아 나감
+  var SIDE_LEG = { 0: [7, 10, 0, 0], 1: [5, 11, 1, 0], 2: [11, 5, 0, 1], 3: [8, 8, 1, 0], 4: [8, 8, 0, 1] };   // [먼 다리 x, 가까운 다리 x, 먼 다리 들기, 가까운 다리 들기]
+  function legs(b, side, f, l, r, pants, boot) {
+    if (!side || S.ride || !SIDE_LEG[f]) { b(pants, 6, 19, 3, 4 - l); b(pants, 11, 19, 3, 4 - r); b(boot, side ? 5 : 6, 23 - l, 4, 2); b(boot, 11, 23 - r, side ? 4 : 3, 2); return; }
+    var p = SIDE_LEG[f];
+    b(pants, p[0], 19, 3, 4 - p[2]); b(boot, p[0], 23 - p[2], 4, 2);
+    b(pants, p[1], 19, 3, 4 - p[3]); b(boot, p[1], 23 - p[3], 4, 2);
+  }
+  function suitBody(b, side, up, l, r, su, f) {   // 수트 모습 (헬멧 + 바이저 + 산소통)
     var c = su.c;
-    b(c.boot, side ? 5 : 6, 23 - l, 4, 2); b(c.boot, 11, 23 - r, side ? 4 : 3, 2);
-    b(c.pants, 6, 19, 3, 4 - l); b(c.pants, 11, 19, 3, 4 - r);
+    legs(b, side, f, l, r, c.pants, c.boot);
     b(c.top, 5, 13, 10, 6); b(c.trim, 5, 17, 10, 1);
     if (side) { b(c.top, 9, 14, 3, 4); b(c.glove, 9 + r - l, 18, 3, 2); } else { b(c.top, 3, 13, 2, 4); b(c.top, 15, 13, 2, 4); b(c.glove, 3, 17 - l, 2, 2); b(c.glove, 15, 17 - r, 2, 2); }
     if (up) { b(c.tank, 6, 12, 8, 8); b(c.tank2, 7, 13, 2, 6); b(c.trim, 6, 16, 8, 1); }
@@ -32992,12 +32999,12 @@ function ccResolveMon(name, DEX, known) {
     $('rcWd').innerHTML = fl + tl2 + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '<small>' + u.d + '</small></button>'; }).join('');
   }
   function drawMe(dir, f) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
-    var key = dir + f + S.suit; if (key === S.meKey) return; S.meKey = key;
+    var key = dir + f + S.suit + (S.ride ? 'r' : ''); if (key === S.meKey) return; S.meKey = key;
     var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d'), o = OUT[0], side = dir === 'left' || dir === 'right', up = dir === 'up';
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
     var l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0, su = SUITS[S.suit];
-    if (su && su.c) suitBody(b, side, up, l, r, su); else {
-    b(o[1], 6, 19, 3, 4 - l); b(o[1], 11, 19, 3, 4 - r); b('#7a3e1d', side ? 5 : 6, 23 - l, 4, 2); b('#7a3e1d', 11, 23 - r, side ? 4 : 3, 2);   // 다리·장화
+    if (su && su.c) suitBody(b, side, up, l, r, su, f); else {
+    legs(b, side, f, l, r, o[1], '#7a3e1d');   // 다리·장화
     b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
     if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
     if (side) { b(o[0], 9, 14, 3, 4); b('#f6c9a0', 9 + r - l, 18, 3, 2); } else { b(o[0], 3, 13, 2, 4); b(o[0], 15, 13, 2, 4); b('#f6c9a0', 3, 17 - l, 2, 2); b('#f6c9a0', 15, 17 - r, 2, 2); }
@@ -33464,16 +33471,16 @@ function ccResolveMon(name, DEX, known) {
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
   // 신비한 막대 모델: 눈이 편하도록 채도를 낮춘 톤. 막대 모양에 검 느낌만 살짝: 끝이 뾰족한 강철빛 윗부분 + 은은한 룬 줄 + 작은 금빛 가드 + 감긴 손잡이 + 푸른 끝(쥐는 곳 기준으로 회전)
   function wandEl() {
-    var rows = ['..l..', '.lmk.', '.lRk.', '.lRk.', '.lRk.', '.lRk.', '.lmk.', 'bBBBb', '.sSD.', '.sSD.', '.BBB.', '.sSD.', '.sSD.', '.BBB.', '.sSD.', '..D..', '..G..'];
-    var pal = { l: '#d3dcea', m: '#a3b3cb', k: '#6f819f', R: '#8fd6c8', B: '#c2b283', b: '#8f8159', s: '#8e98bd', S: '#5b6388', D: '#3d4466', G: '#85bccf' };
-    var w0 = 5, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
+    var rows = ['.l.', '.m.', '.R.', '.R.', '.R.', '.m.', 'bBb', '.S.', '.S.', '.D.', '.S.', '.D.', '.S.', '.B.', '.G.'];
+    var pal = { l: '#d3dcea', m: '#a3b3cb', R: '#8fd6c8', B: '#c2b283', b: '#8f8159', S: '#6a739b', D: '#474e73', G: '#85bccf' };
+    var w0 = 3, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
     var g = c.getContext('2d'), x, y;
     for (y = 0; y < h0; y++) for (x = 0; x < w0; x++) { var col = pal[rows[y].charAt(x)]; if (col) { g.fillStyle = col; g.fillRect(x + 1, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
     var q = sil.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1d1a2b'; q.fillRect(0, 0, c.width, c.height);
     var out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
     var o = out.getContext('2d'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
-    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 65%'; return out;
+    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 62%'; return out;
   }
   var F_RANGE = 110, F_LOSE = 300, F_MAX = 1;   // 인식 범위 · 놓치는 거리 · 동시에 따라오는 최대 마리 수
   function canFollow(m) { return !m.go && !m.dead && !m.tj && !m.fl && S.ride !== m && m.st !== 'dig' && m.mode !== 'plaza' && !S.gs; }
@@ -33644,7 +33651,7 @@ function ccResolveMon(name, DEX, known) {
       S.rph = (S.rph || 0) + dt * (5 + 9 * S.rsm);
     }
     if (S.ride) { S.ride.x = p.x; S.ride.y = p.y; }   // 타고 있는 포켓몬은 항상 내 자리에
-    drawMe(S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir, l ? 1 + (S.ride ? (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (t / 150 & 1)) : 0);
+    { var vdr = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir; drawMe(vdr, l ? (S.ride ? 1 + (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (vdr === 'left' || vdr === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1))) : 0); }
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
     var camx = Math.round((px - vw() / s / 2) * s) / s, camy = Math.round((py - 10 - vh() / s / 2) * s) / s;
@@ -33659,7 +33666,7 @@ function ccResolveMon(name, DEX, known) {
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
       var wq = vd === 'up' ? [-7, -6, -15, -1] : vd === 'down' ? [6, -6, 12, 3] : vd === 'left' ? [-5, -6, -25, 3] : [5, -6, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
-      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-65%) rotate(' + wq[2] + 'deg)';
+      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-62%) rotate(' + wq[2] + 'deg)';
     } else if (S.stk) S.stk.style.display = 'none';
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
