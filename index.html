@@ -33489,7 +33489,7 @@ function ccResolveMon(name, DEX, known) {
   var WG = [[14, 55, 196], [28, 92, 255], [58, 138, 255], [132, 186, 255]];   // 푸른 쪽: 진한 파랑 → 연한 파랑
   var WR = [[142, 28, 46], [188, 40, 56], [222, 66, 74], [240, 128, 120]];   // 붉은 쪽: 진한 빨강 → 연한 빨강
   function wandMix(v, m) { var a = wandGrad(v, WG), b = wandGrad(v, WR); return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * m); }); }
-  function wandRed(t) { var v = (1 - Math.cos(6.283 * t / 14000)) / 2; v = Math.max(0, Math.min(1, (v - 0.5) * 1.7 + 0.5)); return v * v * (3 - 2 * v); }   // 0=파란 분위기 · 1=붉은 분위기. 막대 전체가 함께 천천히 바뀜 (한 바퀴 14초)
+  function wandRed(t) { var u = t % 80000, h = u % 40000, v = h < 10000 ? 0 : (1 - Math.cos(Math.PI * (h - 10000) / 30000)) / 2; return u < 40000 ? v : 1 - v; }   // 0=파랑 · 1=빨강. 파랑 10초 → 30초 동안 변화 → 빨강 10초 → 30초 동안 복귀
   function wandGrad(v, WG) { var p = Math.max(0, Math.min(0.999, v)) * (WG.length - 1), i = Math.floor(p), f = p - i, a = WG[i], b = WG[i + 1]; return [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f), Math.round(a[2] + (b[2] - a[2]) * f)]; }
   function wandFx(cv, t) {
     var g = cv.getContext('2d'), cx = 7, rm = cv._rm, T0 = rm ? 0 : t, y, v, c, a, fl, sw, tall, gr = cv._gr || 0, H, yy, tipY, f;
