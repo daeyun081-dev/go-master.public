@@ -33831,14 +33831,13 @@ function ccResolveMon(name, DEX, known) {
       if (suitIs('wing') && S.alt > 0.35) { Z.glide = (Z.glide || 0) + d; if (Z.glide > 70) { Z.glide = 0; nz(out(0.3, 0, 0.1), now0(), 0.6, 0.2, 'bandpass', 500, 900, 0.8, 0.25); } return; }
       if (!S.dash) Z.fdash = 0;
       if (!moving) return;
-      if (S.dash && suitIs('fire')) {   // 🔥 불꽃 부스터: 점화 '푸우웅' + 계속 이어지는 로켓 분사음 + 타닥이는 불꽃 소리
+      if (S.dash && suitIs('fire')) {   // 🔥 불꽃 부스터: 점화 '푸우웅' + 계속 이어지는 로켓 분사음
         var fo = out(0.5, 0, 0.12), f0 = now0();
-        if (!Z.fdash) { Z.fdash = 1; nz(fo, f0, 0.4, 0.9, 'lowpass', 300, 2600, 0.8, 0.03); tone(fo, 'sawtooth', 90, 300, f0, 0.35, 0.18, 0.03); nz(fo, f0, 0.12, 0.5, 'highpass', 3500, 5000, 1); }
+        if (!Z.fdash) { Z.fdash = 1; nz(fo, f0, 0.4, 0.9, 'lowpass', 300, 2600, 0.8, 0.03); tone(fo, 'sawtooth', 90, 300, f0, 0.35, 0.18, 0.03); }
         if (t - (Z.ft || 0) > 70) {
           Z.ft = t;
           nz(fo, f0, 0.2, 0.55, 'lowpass', 1500 + Math.random() * 300, 600, 0.7, 0.03);          // 분사되는 바람 소리
           tone(fo, 'sawtooth', 70 + Math.random() * 12, 62, f0, 0.2, 0.14, 0.02);                  // 로켓 엔진 웅웅거림
-          if (Math.random() < 0.7) nz(fo, f0 + Math.random() * 0.05, 0.03, 0.4, 'highpass', 4500 + Math.random() * 2500, 6000, 3);   // 불꽃 타닥
         }
         Z.sdist = 0; return;
       }
@@ -34008,12 +34007,12 @@ function ccResolveMon(name, DEX, known) {
       if (b.dataset.g) { toggleGear(b.dataset.g); return; }
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
       if (b.dataset.t === 'flash') { if (!S.torch && handsFull()) return; S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구는 왼손에 들어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
-      if (b.dataset.t === 'stick') { if (!S.stickOn && heldN() >= 2 && S.torch && S.tool) { var ot = toyInfo(S.tool); S.tool = null; S.stickOn = true; toyUI(); $('rcWd').style.display = 'none'; hint('🪄 ' + (ot ? ot.e : '') + ' 이(가) 막대로 바뀌었어요! (🏮 랜턴은 그대로 들고 있어요)'); return; }   // 랜턴이 1순위: 손이 가득 차면 랜턴은 두고 다른 도구끼리 교체
+      if (b.dataset.t === 'stick') { if (!S.stickOn && heldN() >= 2 && S.torch && S.tool) { S.tool = null; S.stickOn = true; toyUI(); $('rcWd').style.display = 'none'; return; }   // 랜턴이 1순위: 손이 가득 차면 랜턴은 두고 다른 도구끼리 교체
         if (!S.stickOn && handsFull()) return; S.stickOn = !S.stickOn; toyUI(); $('rcWd').style.display = 'none'; hint(S.stickOn ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : '🪄 막대를 내려놓았어요'); return; }
       if (b.dataset.t) {
         if (!S.tool && S.torch && S.stickOn) {   // 랜턴+막대를 들고 있을 때 다른 도구(털실·공·원반)를 고르면 막대가 그 도구로 변해요 (랜턴은 1순위라 그대로)
-          S.stickOn = false; S.tool = b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var si = toyInfo(S.tool);
-          hint('🪄 막대가 ' + si.e + ' ' + si.n + '(으)로 바뀌었어요! (🏮 랜턴은 그대로 들고 있어요) · 오른쪽 아래 버튼(또는 Q 키)으로 던져요'); return;
+          S.stickOn = false; S.tool = b.dataset.t; toyUI(); $('rcWd').style.display = 'none';
+          return;
         }
         if (!S.tool && handsFull()) return; S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 Q 키)으로 던져요 (다시 누르면 내려놓기)' : '도구를 내려놓았어요'); return; }
       var i = +b.dataset.i;
