@@ -34259,14 +34259,17 @@ function ccResolveMon(name, DEX, known) {
       S.stk._lx = S.stk._rm ? 0 : S.flx; S.stk._ly = S.stk._rm ? 0 : S.fly; S.stk._e = S.stk._rm ? 0 : S.fle;
       if (t - (S.stkT || 0) > 50) { S.stkT = t; S.stk._gr = (S.stk._gr || 0) + ((fcnt > 0 ? 1 : 0) - (S.stk._gr || 0)) * 0.18; wandFx(S.stk, t); }   // 따라오는 포켓몬이 있으면 불꽃이 부드럽게 커짐
     } else if (S.stk) S.stk.style.display = 'none';
-    if (S.torch) {   // 랜턴을 들고 있는 모습 (항상 캐릭터의 오른손 · 막대는 왼손이라 같이 들어도 겹치지 않음): 손에서 아래로 늘어뜨려 은은하게 흔들림
+    if (S.torch) {   // 랜턴을 들고 있는 모습: 항상 캐릭터의 오른손에 쥠(방향이 바뀌어도 같은 손) · 막대는 왼손이라 같이 들어도 겹치지 않음
       if (!S.fl || S.fl.parentNode !== S.world) { S.fl = flashEl(); S.world.appendChild(S.fl); }
+      // 앞모습=화면 왼쪽 · 뒷모습=화면 오른쪽(몸 뒤) · 왼쪽을 볼 땐 먼 손이라 몸 뒤 · 오른쪽을 볼 땐 가까운 손이라 앞 (막대와 좌우 대칭)
       var fv = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
-      var fq = { down: [-6, -3], up: [6, -3], left: [-3, -3], right: [6, -3] }[fv] || [6, -3];   // [가로, 세로] — 앞모습=화면 왼쪽 · 뒷모습=화면 오른쪽 · 왼쪽을 볼 땐 몸 뒤 · 오른쪽을 볼 땐 앞
-      var fhx = px + fq[0], fhy = py + fq[1] + bobP - S.rideH;
-      S.fl.style.display = ''; S.fl.style.left = fhx.toFixed(1) + 'px'; S.fl.style.top = fhy.toFixed(1) + 'px';
-      S.fl.style.zIndex = (p.y | 0) + (fv === 'up' || fv === 'left' ? -1 : 3);
-      S.fl.style.transform = 'translate(-50%,0) rotate(' + (Math.sin(t / 380) * 4).toFixed(1) + 'deg)';
+      var fq = fv === 'up' ? [7, -11, -8, -1] : fv === 'down' ? [-6, -11, 8, 3] : fv === 'left' ? [-5, -11, -12, -1] : [5, -11, 12, 3];   // [가로, 세로, 기본 기울기, 겹침 순서]
+      // 흔들림: 이동 반대쪽으로 살짝 쏠렸다가 돌아오고, 걸을 땐 걸음 박자에 맞춰 통통 흔들림
+      S.lsw = (S.lsw || 0) + ((l ? dx / l * power : 0) - (S.lsw || 0)) * Math.min(1, dt * 8);
+      var lbob = l ? Math.abs(Math.sin(t / 140)) * 1.2 : 0, lang = fq[2] + S.lsw * 14 + Math.sin(t / 420) * 2.5;
+      S.fl.style.display = ''; S.fl.style.left = (px + fq[0]).toFixed(1) + 'px'; S.fl.style.top = (py + fq[1] + bobP - S.rideH - lbob * 0.5).toFixed(1) + 'px';
+      S.fl.style.zIndex = (p.y | 0) + (fq[3] < 0 && S.ride ? 1 : fq[3]);
+      S.fl.style.transform = 'translate(-50%,-12%) rotate(' + lang.toFixed(1) + 'deg)';
     } else if (S.fl) { S.fl.style.display = 'none'; }
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
