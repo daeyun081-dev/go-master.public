@@ -33608,7 +33608,7 @@ function ccResolveMon(name, DEX, known) {
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
     S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } S.labs = null; S.scL = null;
-    S.tool = null; S.stickOn = false; S.hold = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
+    S.tool = null; S.stickOn = false; S.hold = null; S.htoy = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
@@ -33852,7 +33852,9 @@ function ccResolveMon(name, DEX, known) {
   }
   function clearToy() { if (S.toy) { S.toy.dead = 1; if (S.toy.el) S.toy.el.remove(); S.toy = null; } }
   function throwToy() {
-    var t = toyInfo(S.tool); if (!S.open || !t || t.id === 'stick' || t.id === 'flash' || Date.now() - (S.thT || 0) < 500) return; S.thT = Date.now(); clearToy();
+    var t = toyInfo(S.tool); if (!S.open || !t || t.id === 'stick' || t.id === 'flash' || Date.now() - (S.thT || 0) < 500) return;
+    if (S.toy && S.toy.kind === t.id) { hint('🤲 ' + t.e + ' 은(는) 지금 밖에 있어요! 직접 주워 오거나 친구가 가져다줄 때까지 기다려요'); return; }
+    S.thT = Date.now(); clearToy();
     var fd = TDIR[S.dir] || [0, 1], dist = 105, sx = S.p.x, sy = S.p.y, tx = sx + fd[0] * dist, ty = sy + fd[1] * dist;
     while (dist > 16 && solidAt(tx, ty)) { dist -= 10; tx = sx + fd[0] * dist; ty = sy + fd[1] * dist; }
     var el = document.createElement('div'); el.className = 'rc-toy'; el.textContent = t.e; S.world.appendChild(el);
@@ -33888,6 +33890,7 @@ function ccResolveMon(name, DEX, known) {
       if (T0.life !== undefined) { T0.life -= dt; if (T0.life <= 0) { clearToy(); return; } }
       else if (T0.age > 45) { clearToy(); return; }
     }
+    if (T0.st !== 'fly' && !T0.holder && T0.age > 0.6 && Math.hypot(S.p.x - T0.x, S.p.y - T0.y) < 18) { var pk = T0; clearToy(); SND.toy('land', pk); fx(S.p.x - 4, S.p.y - 26, '✋', 0, -12, 10, 700); return; }   // 내가 직접 주우면 손에 다시 생김
     var e = T0.el.style; e.left = T0.x.toFixed(1) + 'px'; e.top = (T0.y - z).toFixed(1) + 'px'; e.zIndex = (T0.y | 0) + 1;
     e.transform = 'translate(-50%,-90%) rotate(' + rot.toFixed(0) + 'deg)';
   }
@@ -33923,7 +33926,7 @@ function ccResolveMon(name, DEX, known) {
       m.t = 9; m.st = 'walk'; m.dur = 0; j.to -= dt; dd = Math.hypot(S.p.x - m.x, S.p.y - m.y);
       if (j.to <= 0) { T0.holder = null; tjEnd(m); return; }
       if (dd > 24) { if (!ixMove(m, S.p.x, S.p.y, sp, dt, false)) { T0.holder = null; tjEnd(m); } return; }
-      T0.holder = null; T0.x = m.x - m.face * 10; T0.y = m.y; T0.life = 3; tjEnd(m, true);
+      T0.holder = null; tjEnd(m, true); clearToy(); fx(S.p.x - 4, S.p.y - 26, '🤲', 0, -12, 10, 800);   // 물어다 주면 바로 내 손에 생김
     }
   }
 
@@ -34281,13 +34284,13 @@ function ccResolveMon(name, DEX, known) {
     } else if (S.fl) { S.fl.style.display = 'none'; }
     {   // 공·원반·털실: 던지기 전엔 손에 들고 있어요. 손 배정: 랜턴이 오른손을 제일 먼저 차지 → 그다음 막대가 왼손 → 이 도구는 남는 손 (랜턴 없으면 오른손 / 랜턴만 있으면 왼손 / 셋 다 있으면 손이 모자라 안 보여요)
       var ht = S.tool && toyInfo(S.tool), hh = !ht ? 0 : S.torch ? (S.stickOn ? 0 : 'L') : 'R';
-      if (ht && hh && !(S.toy && S.toy.st === 'fly')) {
-        if (!S.hold || S.hold.parentNode !== S.world || S.hold._k !== S.tool) { if (S.hold) S.hold.remove(); S.hold = document.createElement('div'); S.hold.className = 'rc-toy'; S.hold.textContent = ht.e; S.hold._k = S.tool; S.hold.style.fontSize = '10px'; S.world.appendChild(S.hold); }
+      if (ht && hh && !(S.toy && S.toy.kind === S.tool)) {   // 던진 같은 도구가 밖에 있으면(날아가는 중·땅에 있음·포켓몬이 물고 있음) 손은 빈손
+        if (!S.htoy || S.htoy.parentNode !== S.world || S.htoy._k !== S.tool) { if (S.htoy) S.htoy.remove(); S.htoy = document.createElement('div'); S.htoy.className = 'rc-toy'; S.htoy.textContent = ht.e; S.htoy._k = S.tool; S.htoy.style.fontSize = '10px'; S.world.appendChild(S.htoy); }
         var hv = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
         var hq = hh === 'L' ? (hv === 'up' ? [-7, -1] : hv === 'down' ? [6, 3] : hv === 'left' ? [-5, 3] : [5, -1]) : (hv === 'up' ? [7, -1] : hv === 'down' ? [-6, 3] : hv === 'left' ? [-5, -1] : [5, 3]);   // 왼손(막대와 같은 자리) / 오른손(랜턴과 같은 자리) · [가로, 겹침 순서]
-        S.hold.style.display = ''; S.hold.style.left = (px + hq[0]).toFixed(1) + 'px'; S.hold.style.top = (py - 5 + bobP - S.rideH - (l ? Math.abs(Math.sin(t / 140)) * 0.8 : 0)).toFixed(1) + 'px';
-        S.hold.style.zIndex = (p.y | 0) + (hq[1] < 0 && S.ride ? 1 : hq[1]); S.hold.style.transform = 'translate(-50%,-50%)';
-      } else if (S.hold) S.hold.style.display = 'none';
+        S.htoy.style.display = ''; S.htoy.style.left = (px + hq[0]).toFixed(1) + 'px'; S.htoy.style.top = (py - 5 + bobP - S.rideH - (l ? Math.abs(Math.sin(t / 140)) * 0.8 : 0)).toFixed(1) + 'px';
+        S.htoy.style.zIndex = (p.y | 0) + (hq[1] < 0 && S.ride ? 1 : hq[1]); S.htoy.style.transform = 'translate(-50%,-50%)';
+      } else if (S.htoy) S.htoy.style.display = 'none';
     }
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
