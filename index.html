@@ -32426,7 +32426,7 @@ function ccResolveMon(name, DEX, known) {
         P.ball('#d2ad52', 17, 15, 17); P.r('#c49a44', 2, 18, 30, 3); P.r('#e8c877', 6, 4, 10, 3);
       }
       else if (k === 'bones') {   // 사막의 뼈
-        P.r('#f1e8d8', 2, 6, 18, 5); P.ball('#f1e8d8', 11, 4, 5); P.r('#3a2c2c', 9, 3, 1, 1); P.r('#3a2c2c', 13, 3, 1, 1);
+        P.r('#f1e8d8', 2, 6, 18, 5); P.ball('#f1e8d8', 11, 4, 5);
       }
       else if (k === 'totem') {   // 사막 토템
         P.box('#b8863a', 6, 4, 8, 44); P.r('#8a5a30', 6, 14, 8, 2); P.r('#8a5a30', 6, 28, 8, 2); P.ball('#6b4a1f', 10, 10, 3); P.r('#c22e28', 7, 2, 6, 3);
@@ -32463,7 +32463,7 @@ function ccResolveMon(name, DEX, known) {
   function putS(src, x, y, z, w, h) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; if (w) { im.style.width = w + 'px'; im.style.height = h + 'px'; } S.world.appendChild(im); return im; }
   function drawMap(cv) {
     var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
-    S.solid = {}; S.liq = {}; S.tall = []; S.lights = [];
+    S.solid = {}; S.liq = {}; S.road = {}; S.tall = []; S.lights = [];
     var RC = C / 2 - 1, VO = [], HO = [], ji, jj; for (ji = 0; ji < C; ji++) { jj = ji * 18 / C; VO[ji] = (jj >= 6 && jj < 9) || (jj >= 12 && jj < 15) ? 1 : 0; HO[ji] = jj >= 10 && jj < 13 ? 1 : jj >= 15 && jj < 17 ? -1 : 0; }   // 길이 살짝 굽이치게 (칸 경계에서는 항상 0 → 옆 구역 길과 이어짐)
     var RD = {   // 서식지별 길: k 종류 · b 바닥 · s 무늬 · e 가장자리
       normal:   { k: 'dirt',    b: '#c9a76a', s: '#a98650', e: '#8a6a3a' },
@@ -32629,7 +32629,7 @@ function ccResolveMon(name, DEX, known) {
       if (id < 0) id = own;
       var th = TH[ORDER[id]], base = hex(th.g), u = x + (r() * 10 | 0) + 2, v = y + (r() * 10 | 0) + 2, q = r();
       box(base, x, y, T, T); box(shade(base, 0.04), x, y, 8, 8); box(shade(base, 0.02), x + 8, y + 8, 8, 8);
-      if (road) { roadTile(ORDER[own], x, y, { u: u, v: v, q: q, tx: tx, ty: ty, vert: vb, horz: hb, door: false, el: vb && !hb && lx === RC + vo, er: vb && !hb && lx === RC + 1 + vo, et: hb && !vb && ly === RC + ho, eb: hb && !vb && ly === RC + 1 + ho }); continue; }
+      if (road) { S.road[tx + ',' + ty] = RD[ORDER[own]].k; roadTile(ORDER[own], x, y, { u: u, v: v, q: q, tx: tx, ty: ty, vert: vb, horz: hb, door: false, el: vb && !hb && lx === RC + vo, er: vb && !hb && lx === RC + 1 + vo, et: hb && !vb && ly === RC + ho, eb: hb && !vb && ly === RC + 1 + ho }); continue; }
       var lk = liq(tx, ty), key = tx + ',' + ty;
       if (lk) { drawLiquid(lk, x, y, tx, ty, u, v, q); if ((tx + ty) % 3 === 0 && lk !== 'water' && lk !== 'ice') S.lights.push({ x: x + 8, y: y + 8, r: 34, a: 0.7, c: lk === 'lava' ? '255,120,40' : lk === 'poison' ? '200,100,255' : '90,255,200' }); if (lk !== 'ice') S.solid[key] = 2; S.liq[key] = lk; continue; }
       var t = ORDER[id]; deco(t, th, base, x, y, u, v, q, tx, ty);
@@ -32843,9 +32843,12 @@ function ccResolveMon(name, DEX, known) {
     return Math.abs(m - e) < 40 ? 'dusk' : m > r && m < e ? 'day' : 'night';
   }
   function wxUI() {
-    var el = $('rcWx'); if (!el) return; el.style.display = 'none'; el.textContent = ''; return;   // 날씨 글자(맑음 등)는 표시하지 않음 (낮/밤 계산용 날씨 조회는 그대로)
+    var el = $('rcWx'); if (!el) return; if (!(S.gear && S.gear.wx)) { el.style.display = 'none'; el.textContent = ''; return; }   // 기상 관측기를 켰을 때만 날씨 표시 (낮/밤 계산용 날씨 조회는 항상)
+    el.style.display = 'block'; el.style.top = 'calc(env(safe-area-inset-top,0px) + 100px)';
     var w = S.wx || {}, ph = { day: '낮', dawn: '새벽', dusk: '노을', night: '밤' }[phase()];
     var n = { clear: '☀️ 맑음', cloud: '☁️ 흐림', fog: '🌫️ 안개', rain: '🌧️ 비', snow: '❄️ 눈', storm: '⛈️ 뇌우' }[w.kind];
+    var hm = new Date(); hm = ('0' + hm.getHours()).slice(-2) + ':' + ('0' + hm.getMinutes()).slice(-2);
+    el.textContent = hm + ' · ' + (n ? n + ' ' + w.temp + '° · ' + ph + (w.where ? ' · ' + w.where : '') : ph + (w.kind === 'none' ? ' · 날씨 못 불러옴' : ' · 날씨 확인 중')); return;
     el.textContent = n ? n + ' ' + w.temp + '° · ' + ph + ' · ' + w.where : ph + (w.kind === 'none' ? ' · 날씨 못 불러옴' : ' · 날씨 확인 중');
   }
   function amb(g, t, type, W2, H2, s) {   // 서식지별 분위기 입자 (화면 좌표)
@@ -32895,7 +32898,7 @@ function ccResolveMon(name, DEX, known) {
     g.fillStyle = 'rgba(' + col + ',' + (0.7 * k).toFixed(3) + ')'; g.fillRect(0, 0, W2, H2);
     g.globalCompositeOperation = 'destination-out';
     hole(px, py, 56 * s, 0.5);   // 내 작은 랜턴
-    if (S.flash) {   // 손전등: 넓은 주변광 + 바라보는 방향으로 길게 뻗는 빛
+    if (S.tool === 'flash') {   // 손전등: 넓은 주변광 + 바라보는 방향으로 길게 뻗는 빛
       var fd = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[S.dir] || [0, 1];
       hole(px, py, 120 * s, 0.9); hole(px + fd[0] * 55 * s, py + fd[1] * 55 * s, 125 * s, 0.9); hole(px + fd[0] * 105 * s, py + fd[1] * 105 * s, 85 * s, 0.7);
     }
@@ -32992,10 +32995,13 @@ function ccResolveMon(name, DEX, known) {
     }
     b(c.trim, 9, 0, 2, 2);
   }
-  function setSuit(i) { S.suit = i; try { localStorage.setItem('ranchSuit', SUITS[i].id); } catch (e) {} S.meKey = ''; drawMe(S.dir, 0); }
+  function setSuit(i) { SND.ui('suit'); S.suit = i; try { localStorage.setItem('ranchSuit', SUITS[i].id); } catch (e) {} S.meKey = ''; drawMe(S.dir, 0); }
   function wdRender() {
-    var tl2 = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎾 놀이 도구 (막대는 들고 다니기 · 나머지는 던지기)</div>' + TOYS.map(function (o) { return '<button data-t="' + o.id + '"' + (S.tool === o.id ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (S.tool === o.id ? ' ✔' : '') + '<small>' + o.d + '</small></button>'; }).join('') + '<div style="font-size:10px;opacity:.7;padding:6px 6px 2px;border-top:1px solid rgba(255,255,255,.25);margin-top:4px">👕 옷</div>';
-    var fl = '<button data-f="1"' + (S.flash ? ' class="on"' : '') + ' style="border-bottom:1px solid rgba(255,255,255,.25);margin-bottom:4px">🔦 <b>손전등</b> ' + (S.flash ? 'ON ✔' : 'OFF') + '<small>밤·새벽에 켜면 시야가 넓어져요</small></button>';
+    var tl2 = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎾 놀이 도구 (막대는 들고 다니기 · 나머지는 던지기)</div>' + TOYS.filter(function (o) { return o.id !== 'flash'; }).map(function (o) { return '<button data-t="' + o.id + '"' + (S.tool === o.id ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (S.tool === o.id ? ' ✔' : '') + '<small>' + o.d + '</small></button>'; }).join('') + '<div style="font-size:10px;opacity:.7;padding:6px 6px 2px;border-top:1px solid rgba(255,255,255,.25);margin-top:4px">👕 옷</div>';
+    var fl = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🛠 실용 도구 (손전등은 들고 다니기 · 나머지는 켜고 끄기)</div>';
+    var fo = toyInfo('flash'); fl += '<button data-t="flash"' + (S.tool === 'flash' ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.tool === 'flash' ? ' ✔' : '') + '<small>' + fo.d + '</small></button>';
+    GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '<small>' + g.d + '</small></button>'; });
+    fl += '<div style="border-top:1px solid rgba(255,255,255,.25);margin-top:4px"></div>';
     $('rcWd').innerHTML = fl + tl2 + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '<small>' + u.d + '</small></button>'; }).join('');
   }
   function drawMe(dir, f) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
@@ -33044,6 +33050,437 @@ function ccResolveMon(name, DEX, known) {
     };
     im.src = src; return SEAT[src];
   }
+  // ===================== 🔊 월드 소리 =====================
+  // 파일 없이 전부 Web Audio로 합성: 포켓몬 울음(종마다 다른 목소리) · 코골이/하품 · 동작·상호작용 소리 · 바닥별 발소리 · 물소리 ·
+  // 날씨/새/귀뚜라미 · 구역마다 분위기가 바뀌는 잔잔한 배경음. 우측 위 🔊(전체) → 🔔(효과음만) → 🔇(끔) 순서로 바뀌고 선택은 기억해요.
+  var SND = (function () {
+    var ctx = null, master, comp, sfxB, musB, musIn, musSend, musDly, rev, noiseBuf, amb = null;
+    var mode = 2, vox = 0, force = false, Z = { ambT: 0, brdT: 0, thT: 0, cryT: 0, sdist: 0, sx: null, sy: null, st: 0, spk: 0 };
+    try { var sv0 = localStorage.getItem('ranchSound'); if (sv0 === '0' || sv0 === '1' || sv0 === '2') mode = +sv0; } catch (e) {}
+
+    function hash(s) { var h = 2166136261, i; s = String(s); for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+    function rngOf(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function mhz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+
+    function init(c0) {
+      if (ctx) return ctx;
+      if (c0) ctx = c0; else {
+        var AC0 = window.AudioContext || window.webkitAudioContext; if (!AC0) return null;
+        try { ctx = new AC0(); } catch (e) { ctx = null; return null; }
+      }
+      var i, c, d, n;
+      comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.22;
+      master = ctx.createGain(); master.gain.value = 0.85; master.connect(comp); comp.connect(ctx.destination);
+      sfxB = ctx.createGain(); sfxB.gain.value = 1; sfxB.connect(master);
+      musB = ctx.createGain(); musB.gain.value = 0; musB.connect(master);
+      n = ctx.sampleRate * 2.6 | 0; var ir = ctx.createBuffer(2, n, ctx.sampleRate);   // 잔향(공기감)
+      for (c = 0; c < 2; c++) { d = ir.getChannelData(c); for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); }
+      rev = ctx.createConvolver(); rev.buffer = ir; var rg = ctx.createGain(); rg.gain.value = 0.7; rev.connect(rg); rg.connect(master);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3 | 0, ctx.sampleRate); d = noiseBuf.getChannelData(0); for (i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      musIn = ctx.createGain(); musIn.connect(musB); musSend = ctx.createGain(); musSend.gain.value = 0.55; musIn.connect(musSend); musSend.connect(rev);
+      musDly = ctx.createDelay(1.5); musDly.delayTime.value = 0.42;   // 음악용 메아리
+      var fb = ctx.createGain(), dl = ctx.createBiquadFilter(); fb.gain.value = 0.32; dl.type = 'lowpass'; dl.frequency.value = 2400;
+      musDly.connect(dl); dl.connect(fb); fb.connect(musDly); dl.connect(musIn);
+      return ctx;
+    }
+    function live() { return !!ctx && mode > 0 && (force || (ctx.state === 'running' && S.open)); }
+    function track(nd) { vox++; nd.onended = function () { vox--; }; }
+
+    // ---- 기본 재료: 소리 위치(거리·좌우) / 출력단 / 음 / 잡음
+    function place(x, y, R, vol) {   // 멀수록 작게, 좌우로 퍼지게. 너무 멀면 null
+      var d = Math.hypot(x - S.p.x, y - S.p.y), k; R = R || 300; if (d > R) return null;
+      k = 1 - d / R; k = k * k * (vol == null ? 1 : vol); if (k < 0.012) return null;
+      return { v: k, p: clamp((x - S.p.x) / 200, -1, 1) * 0.85 };
+    }
+    function out(v, pan, wet) {
+      var g = ctx.createGain(), last = g; g.gain.value = v;
+      if (pan && ctx.createStereoPanner) { var sp = ctx.createStereoPanner(); sp.pan.value = pan; g.connect(sp); last = sp; }
+      last.connect(sfxB);
+      if (wet) { var w = ctx.createGain(); w.gain.value = wet; last.connect(w); w.connect(rev); }
+      return g;
+    }
+    function tone(o, ty, f0, f1, t, d, v, a) {
+      var os = ctx.createOscillator(), g = ctx.createGain(); os.type = ty; a = a || 0.006;
+      os.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) os.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      os.connect(g); g.connect(o); os.start(t); os.stop(t + d + 0.05); track(os); return os;
+    }
+    function nz(o, t, d, v, ft, f0, f1, q, a) {
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); a = a || 0.005;
+      s.buffer = noiseBuf; s.loop = true; f.type = ft; f.Q.value = q || 1; f.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(a, d * 0.5)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(f); f.connect(g); g.connect(o); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.05); track(s);
+    }
+    function now0(dl) { return ctx.currentTime + 0.012 + (dl || 0); }
+
+    // ================= 울음소리 =================
+    // w 파형 · vr/vd 떨림 속도/깊이 · nz 숨소리 섞기 · fm [비율, 깊이] · lp 고음 깎기(배수) · sy 음절 수 · du 음절 길이 · gl 음 높낮이 변화 · pm 기본 음높이 배수 · ec 메아리
+    var CRY = {
+      normal:   { w: 'triangle', vr: 5, vd: .015, nz: 0, lp: 6, sy: [1, 2], du: .17, gl: .15, pm: 1 },
+      fire:     { w: 'sawtooth', vr: 11, vd: .03, nz: .35, lp: 4.5, sy: [1, 2], du: .2, gl: -.3, pm: .85 },
+      water:    { w: 'sine', vr: 8, vd: .05, nz: 0, fm: [2, .5], lp: 6, sy: [2, 3], du: .11, gl: .5, pm: 1.15 },
+      electric: { w: 'square', vr: 22, vd: .04, nz: .15, lp: 6, sy: [2, 3], du: .08, gl: .3, pm: 1.5 },
+      grass:    { w: 'triangle', vr: 4, vd: .02, nz: 0, lp: 4, sy: [1, 2], du: .22, gl: .1, pm: 1.05 },
+      ice:      { w: 'sine', vr: 6, vd: .01, nz: 0, fm: [3.5, .3], lp: 8, sy: [2, 3], du: .13, gl: .2, pm: 1.6, ec: .4 },
+      fighting: { w: 'sawtooth', vr: 3, vd: .01, nz: .2, lp: 3, sy: [1, 2], du: .17, gl: -.35, pm: .8 },
+      poison:   { w: 'sawtooth', vr: 14, vd: .08, nz: .1, lp: 3, sy: [1, 2], du: .25, gl: -.1, pm: .95 },
+      ground:   { w: 'sawtooth', vr: 5, vd: .02, nz: .25, lp: 2.5, sy: [1, 2], du: .28, gl: -.2, pm: .6 },
+      flying:   { w: 'square', vr: 16, vd: .05, nz: 0, lp: 6, sy: [2, 4], du: .09, gl: .4, pm: 1.7 },
+      psychic:  { w: 'sine', vr: 5, vd: .03, nz: 0, fm: [1.5, .6], lp: 8, sy: [1, 2], du: .3, gl: .2, pm: 1.2, ec: .5 },
+      bug:      { w: 'square', vr: 30, vd: .06, nz: .25, lp: 6, sy: [3, 5], du: .05, gl: 0, pm: 1.7 },
+      rock:     { w: 'sawtooth', vr: 2, vd: .01, nz: .35, lp: 2, sy: [1, 1], du: .3, gl: -.3, pm: .5 },
+      ghost:    { w: 'sine', vr: 4, vd: .08, nz: 0, fm: [1.01, .5], lp: 5, sy: [1, 2], du: .4, gl: -.2, pm: .9, ec: .7 },
+      dragon:   { w: 'sawtooth', vr: 6, vd: .02, nz: .35, lp: 3.5, sy: [1, 2], du: .35, gl: -.4, pm: .55, ec: .2 },
+      dark:     { w: 'sawtooth', vr: 25, vd: .05, nz: .3, lp: 2.5, sy: [1, 2], du: .22, gl: -.25, pm: .75 },
+      steel:    { w: 'sine', vr: 0, vd: 0, nz: 0, fm: [1.41, 1.2], lp: 8, sy: [1, 2], du: .2, gl: -.1, pm: .95 },
+      fairy:    { w: 'sine', vr: 7, vd: .02, nz: 0, fm: [2, .2], lp: 9, sy: [2, 4], du: .09, gl: .35, pm: 1.8, ec: .45 }
+    };
+    function voice(o, pr, f0, f1, t, d, vow, nzm) {
+      var g = ctx.createGain(), lp = ctx.createBiquadFilter(), fo = ctx.createBiquadFilter(), os = ctx.createOscillator(), l, lg, md, mg;
+      lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f0 * pr.lp); lp.Q.value = 0.8;
+      fo.type = 'peaking'; fo.frequency.value = vow; fo.Q.value = 2.2; fo.gain.value = 9;   // 모음 느낌 (종마다 다른 음색)
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + Math.min(0.02, d * 0.2)); g.gain.setValueAtTime(1, t + d * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      os.type = pr.w; os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(f1, t + d); os.connect(lp);
+      if (pr.vr) { l = ctx.createOscillator(); lg = ctx.createGain(); l.frequency.value = pr.vr; lg.gain.value = f0 * pr.vd; l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + d + 0.05); track(l); }
+      if (pr.fm) { md = ctx.createOscillator(); mg = ctx.createGain(); md.frequency.setValueAtTime(f0 * pr.fm[0], t); md.frequency.exponentialRampToValueAtTime(f1 * pr.fm[0], t + d); mg.gain.value = f0 * pr.fm[1]; md.connect(mg); mg.connect(os.frequency); md.start(t); md.stop(t + d + 0.05); track(md); }
+      lp.connect(fo); fo.connect(g); g.connect(o); os.start(t); os.stop(t + d + 0.05); track(os);
+      if (nzm) nz(o, t, d, nzm * 0.7, 'bandpass', Math.min(6000, f0 * 2.4), Math.min(6000, f1 * 2.4), 1.2, 0.01);
+    }
+    // mood: idle 평소 · happy 기쁨 · sleep 하품/잠꼬대 · roar 포효 · hit 기합 · yelp 깽 · alert 어! · soft 작게
+    function cry(m, mood, vol, dl) {
+      if (!live() || vox > 34 || !m || !m.r) return;
+      var pl = place(m.x, m.y, 340, vol == null ? 1 : vol); if (!pl) return;
+      var pr = CRY[m.d && m.d.type] || CRY.normal, rn = rngOf(hash(m.r.speciesId || m.r.name || m.r.id)), wd = (m.el && m.el.offsetWidth) || 40;
+      var base = 700 * Math.pow(30 / clamp(wd, 16, 260), 0.6) * pr.pm * (0.82 + rn() * 0.4), vow = 500 + rn() * 1900, cont = rn() < 0.5 ? 1 : -1;   // 덩치가 클수록 낮은 목소리
+      var n = pr.sy[0] + (rn() * (pr.sy[1] - pr.sy[0] + 1) | 0), t = now0(dl), dm = 1, pm = 1, gl = pr.gl, nzm = pr.nz, i, du, f0, f1;
+      if (mood === 'happy') { pm = 1.22; dm = 0.8; gl = Math.abs(gl) + 0.25; n = Math.min(n + 1, 3); }
+      else if (mood === 'sleep') { pm = 0.72; dm = 2.2; gl = -0.35; n = 1; }
+      else if (mood === 'roar') { pm = 0.78; dm = 2.1; gl = -0.3; n = 1; nzm = Math.max(nzm, 0.3); }
+      else if (mood === 'hit') { pm = 1.05; dm = 0.7; gl = -0.4; n = 1; }
+      else if (mood === 'yelp') { pm = 1.45; dm = 0.6; gl = -0.5; n = Math.min(n, 2); }
+      else if (mood === 'alert') { pm = 1.3; dm = 0.55; gl = 0.3; n = 1; }
+      var o = out(0.3 * pl.v, pl.p, (pr.ec || 0.1) * (mood === 'roar' ? 1.4 : 1));
+      for (i = 0; i < n; i++) {
+        du = pr.du * dm * (0.8 + rn() * 0.5);
+        f0 = clamp(base * pm * (1 + (rn() - 0.5) * 0.3 + (i ? cont * i * 0.08 : 0)), 60, 2600); f1 = clamp(f0 * (1 + gl * (0.7 + rn() * 0.6)), 60, 2800);
+        voice(o, pr, f0, f1, t, du, vow, nzm);
+        t += du * 1.05 + 0.025 + rn() * 0.05;
+      }
+    }
+    function snore(m) {   // 드르렁 쿠우 (덩치가 클수록 낮고 큼)
+      var pl = place(m.x, m.y, 260, 0.9); if (!pl || vox > 34) return;
+      var wd = (m.el && m.el.offsetWidth) || 40, b = clamp(95 * Math.pow(30 / clamp(wd, 16, 260), 0.4), 50, 170), t = now0(), o = out(0.5 * pl.v, pl.p, 0.08);
+      nz(o, t, 0.75, 0.6, 'lowpass', 260, 560, 1.2, 0.35); tone(o, 'sawtooth', b * 1.7, b * 1.35, t + 0.05, 0.55, 0.14, 0.25);
+      nz(o, t + 0.9, 0.85, 0.5, 'lowpass', 560, 220, 1, 0.2); tone(o, 'sawtooth', b * 1.2, b * 0.8, t + 0.95, 0.65, 0.12, 0.2);
+    }
+
+    // ================= 바닥별 발소리 =================
+    var ROADS = { dirt: 'dirt', basalt: 'cinder', plank: 'wood', plate: 'metal', ice: 'ice', slab: 'stone', dust: 'sand', cloud: 'cloud', crystal: 'crystal', litter: 'leaves', gravel: 'gravel', crack: 'stone', rune: 'stone', cobble: 'stone', grate: 'metal', petal: 'petal' };
+    var GROUND = { normal: 'grass', fire: 'cinder', water: 'sand', electric: 'dirt', grass: 'grass', ice: 'snow', fighting: 'dirt', poison: 'mud', ground: 'sand', flying: 'cloud', psychic: 'crystal', bug: 'leaves', rock: 'gravel', ghost: 'dirt', dragon: 'stone', dark: 'dirt', steel: 'metal', fairy: 'petal' };
+    function surfAt(x, y) {
+      var tx = x / T | 0, ty = y / T | 0, k = tx + ',' + ty, r = S.road && S.road[k];
+      if (S.liq && S.liq[k] === 'ice') return 'ice';
+      if (r) return ROADS[r] || 'dirt';
+      if (x >= PLZ.x && x < PLZ.x + PLZ.w && y >= PLZ.y && y < PLZ.y + PLZ.h) return 'stone';   // 광장은 돌바닥
+      return GROUND[ORDER[CELLS[(ty / C | 0) * COLS + (tx / C | 0)]]] || 'grass';
+    }
+    function stepSnd(sf, o, t, w) {
+      var f = (0.92 + Math.random() * 0.16) / Math.pow(w, 0.35), i, rr = Math.random;
+      switch (sf) {
+        case 'grass': nz(o, t, 0.09, 0.5, 'bandpass', 2600 * f, 1800 * f, 0.7, 0.012); nz(o, t, 0.07, 0.3, 'lowpass', 380 * f, 200 * f, 0.8, 0.004); break;
+        case 'leaves': for (i = 0; i < 3; i++) nz(o, t + i * 0.024 + rr() * 0.01, 0.045, 0.32, 'highpass', 3000 * f + rr() * 800, 3600 * f, 0.6, 0.003); nz(o, t, 0.06, 0.22, 'lowpass', 420 * f, 220 * f, 0.8, 0.004); break;
+        case 'dirt': nz(o, t, 0.1, 0.6, 'lowpass', 900 * f, 350 * f, 0.7, 0.004); nz(o, t, 0.05, 0.2, 'bandpass', 1800 * f, 1500 * f, 0.8, 0.003); break;
+        case 'sand': nz(o, t, 0.15, 0.4, 'bandpass', 3200 * f, 1600 * f, 0.6, 0.025); nz(o, t, 0.1, 0.32, 'lowpass', 500 * f, 240 * f, 0.7, 0.006); break;
+        case 'gravel': for (i = 0; i < 4; i++) nz(o, t + i * 0.022, 0.035, 0.36, 'bandpass', (2200 + rr() * 2600) * f, 1800 * f, 1.4, 0.002); nz(o, t, 0.07, 0.25, 'lowpass', 500 * f, 250 * f, 0.7, 0.004); break;
+        case 'cinder': for (i = 0; i < 3; i++) nz(o, t + i * 0.026, 0.04, 0.34, 'bandpass', (1400 + rr() * 1800) * f, 1100 * f, 1.3, 0.002); nz(o, t, 0.08, 0.35, 'lowpass', 400 * f, 180 * f, 0.7, 0.004); break;
+        case 'stone': tone(o, 'triangle', 230 * f, 120 * f, t, 0.07, 0.34, 0.002); nz(o, t, 0.035, 0.45, 'highpass', 2400 * f, 3000 * f, 0.8, 0.001); nz(o, t, 0.08, 0.2, 'bandpass', 900 * f, 700 * f, 2, 0.002); break;
+        case 'wood': tone(o, 'sine', 190 * f, 110 * f, t, 0.1, 0.55, 0.002); tone(o, 'triangle', 420 * f, 260 * f, t, 0.05, 0.2, 0.001); nz(o, t, 0.04, 0.25, 'bandpass', 1400 * f, 1000 * f, 1.5, 0.001); break;
+        case 'metal': tone(o, 'sine', 980 * f, 940 * f, t, 0.2, 0.16, 0.001); tone(o, 'sine', 1530 * f, 1500 * f, t, 0.14, 0.1, 0.001); tone(o, 'triangle', 160 * f, 90 * f, t, 0.07, 0.34, 0.001); nz(o, t, 0.03, 0.3, 'highpass', 3500, 4200, 0.8, 0.001); break;
+        case 'snow': nz(o, t, 0.15, 0.5, 'bandpass', 1900 * f, 1000 * f, 0.8, 0.02); nz(o, t + 0.04, 0.05, 0.28, 'highpass', 2600 * f, 2600 * f, 0.7, 0.002); nz(o, t + 0.08, 0.05, 0.22, 'highpass', 3000 * f, 3000 * f, 0.7, 0.002); nz(o, t, 0.07, 0.25, 'lowpass', 300 * f, 200 * f, 0.7, 0.004); break;
+        case 'ice': tone(o, 'sine', 1700 * f, 1350 * f, t, 0.06, 0.16, 0.001); nz(o, t, 0.03, 0.3, 'highpass', 4200, 4800, 0.8, 0.001); tone(o, 'sine', 300 * f, 190 * f, t, 0.06, 0.22, 0.002); break;
+        case 'mud': nz(o, t, 0.17, 0.6, 'lowpass', 520 * f, 160 * f, 3, 0.01); tone(o, 'sine', 140 * f, 300 * f, t, 0.12, 0.3, 0.01); break;
+        case 'cloud': nz(o, t, 0.22, 0.2, 'lowpass', 700 * f, 400 * f, 0.5, 0.07); break;
+        case 'crystal': var cf = (1500 + rr() * 900) * f; tone(o, 'sine', cf, cf * 0.985, t, 0.2, 0.15, 0.001); tone(o, 'triangle', 210 * f, 120 * f, t, 0.06, 0.22, 0.002); nz(o, t, 0.02, 0.2, 'highpass', 5000, 5000, 0.8, 0.001); break;
+        case 'petal': nz(o, t, 0.14, 0.24, 'bandpass', 4200 * f, 3000 * f, 0.5, 0.035); tone(o, 'sine', 1900 * f, 1900 * f, t, 0.1, 0.04, 0.02); break;
+      }
+    }
+    function stepAt(x, y, w, vol, self) {
+      if (vox > 32) return;
+      var pl = self ? { v: 1, p: 0 } : place(x, y, 190, 1); if (!pl) return;
+      stepSnd(surfAt(x, y), out(vol * pl.v, pl.p, 0.04), now0(), w);
+    }
+    function wing(x, y, vol, self) {   // 날갯짓 팔랑
+      var pl = self ? { v: 1, p: 0 } : place(x, y, 170, 1); if (!pl || vox > 32) return;
+      var o = out(vol * pl.v, pl.p, 0.05), t = now0();
+      nz(o, t, 0.16, 0.5, 'bandpass', 500, 1500, 0.8, 0.04); nz(o, t + 0.17, 0.14, 0.4, 'bandpass', 600, 1700, 0.8, 0.03);
+    }
+
+    // ================= 물소리 =================
+    function splash(x, y, kind, size, out0) {
+      if (!live() || vox > 32) return; var pl = place(x, y, 330, size == null ? 1 : size); if (!pl) return;
+      var o = out(0.55 * pl.v, pl.p, 0.22), t = now0(), i, bf;
+      kind = kind || 'water';
+      if (kind === 'lava') { nz(o, t, 0.55, 0.7, 'lowpass', 700, 200, 1.2, 0.01); for (i = 0; i < 3; i++) tone(o, 'sine', 90 + Math.random() * 30, 170, t + 0.05 + i * 0.12, 0.14, 0.4, 0.01); nz(o, t, 0.4, 0.14, 'highpass', 5000, 6000, 0.8, 0.02); }
+      else if (kind === 'poison') { nz(o, t, 0.5, 0.6, 'lowpass', 520, 180, 1.4, 0.02); tone(o, 'sine', 110, 260, t, 0.22, 0.4, 0.02); for (i = 0; i < 3; i++) tone(o, 'sine', 200 + Math.random() * 120, 520, t + 0.1 + i * 0.12, 0.1, 0.18, 0.01); }
+      else if (kind === 'spirit') { tone(o, 'sine', 600, 980, t, 0.6, 0.25, 0.05); tone(o, 'sine', 900, 1480, t + 0.05, 0.55, 0.12, 0.05); nz(o, t, 0.4, 0.2, 'bandpass', 3000, 5000, 1, 0.05); }
+      else {
+        nz(o, t, out0 ? 0.28 : 0.4, out0 ? 0.55 : 0.85, 'bandpass', 2200, 500, 0.8, 0.006); nz(o, t, 0.25, 0.35, 'highpass', 3500, 5200, 0.7, 0.004);
+        for (i = 0; i < (out0 ? 2 : 4); i++) { bf = 300 + Math.random() * 400; tone(o, 'sine', bf, bf * 1.8, t + 0.05 + i * 0.06, 0.08, 0.17, 0.004); }
+      }
+    }
+    function stroke(kind) {   // 헤엄치는 중 물 젓는 소리
+      if (vox > 30) return; var o = out(0.22, 0, 0.1), t = now0();
+      if (kind === 'lava') { nz(o, t, 0.3, 0.5, 'lowpass', 500, 200, 1, 0.05); tone(o, 'sine', 100, 150, t, 0.15, 0.3, 0.02); }
+      else if (kind === 'poison') { nz(o, t, 0.3, 0.45, 'lowpass', 420, 190, 1.3, 0.05); tone(o, 'sine', 180, 320, t, 0.12, 0.2, 0.02); }
+      else if (kind === 'spirit') tone(o, 'sine', 700, 1000, t, 0.35, 0.15, 0.05);
+      else { nz(o, t, 0.3, 0.55, 'bandpass', 1500, 600, 0.7, 0.04); nz(o, t + 0.08, 0.2, 0.22, 'highpass', 3000, 4200, 0.7, 0.02); }
+    }
+
+    // ================= 동작·상호작용 =================
+    function whoosh(o, t, d, v, a, b) { nz(o, t, d, v, 'bandpass', a, b, 1.3, d * 0.4); }
+    function hit(x, y, m) {
+      if (!live() || vox > 32) return; var pl = place(x, y, 320, 1); if (!pl) return;
+      var o = out(0.6 * pl.v, pl.p, 0.08), t = now0();
+      nz(o, t, 0.09, 0.8, 'bandpass', 1500, 600, 0.9, 0.002); tone(o, 'triangle', 170, 60, t, 0.13, 0.55, 0.002); nz(o, t, 0.03, 0.4, 'highpass', 3000, 3600, 0.8, 0.001);
+      if (m && Math.random() < 0.5) cry(m, 'hit', 0.55, 0.02);
+    }
+    function boing(o, t, v) { tone(o, 'sine', 260, 560, t, 0.13, v, 0.006); tone(o, 'triangle', 520, 1120, t, 0.09, v * 0.35, 0.004); }
+    function emote(m, xn, near) {
+      if (!live() || !m || vox > 30) return; var t0 = now0(), pl, o, i, ty = m.d && m.d.type;
+      if (xn === 'sleep') { m.snT = (typeof performance !== 'undefined' ? performance.now() : 0) + 1400; cry(m, 'sleep', 0.5); return; }
+      if (xn === 'roar') { cry(m, 'roar', 1.05); pl = place(m.x, m.y, 360, 0.7); if (pl) nz(out(0.4 * pl.v, pl.p, 0.2), t0, 0.9, 0.5, 'lowpass', 260, 90, 1, 0.1); return; }
+      if (xn === 'stretch') { cry(m, 'sleep', 0.32); return; }
+      pl = place(m.x, m.y, 300, 1); if (!pl) return;
+      o = out(0.5 * pl.v, pl.p, 0.1);
+      if (xn === 'play') { cry(m, 'happy', 0.55); for (i = 0; i < 3; i++) boing(o, t0 + i * 0.5 + 0.05, 0.3); }
+      else if (xn === 'spin') { whoosh(o, t0, 0.45, 0.45, 500, 2600); whoosh(o, t0 + 0.45, 0.45, 0.4, 2600, 500); if (ty === 'fairy' || ty === 'psychic' || ty === 'ice') for (i = 0; i < 4; i++) tone(o, 'sine', 1500 + i * 380, 1500 + i * 380, t0 + 0.12 * i, 0.3, 0.1, 0.004); }
+      else if (xn === 'shiver') {
+        if (ty === 'electric') for (i = 0; i < 6; i++) nz(o, t0 + i * 0.13 + Math.random() * 0.05, 0.05, 0.45, 'highpass', 2500 + Math.random() * 2000, 5000, 0.8, 0.001);
+        else if (ty === 'ice') for (i = 0; i < 7; i++) tone(o, 'sine', 1800 + Math.random() * 1500, 2000, t0 + i * 0.1, 0.2, 0.09, 0.002);
+        else for (i = 0; i < 8; i++) { tone(o, 'square', 170 + Math.random() * 40, 150, t0 + i * 0.09, 0.035, 0.1, 0.002); nz(o, t0 + i * 0.09, 0.025, 0.12, 'highpass', 3000, 3000, 0.8, 0.001); }
+      }
+      else if (xn === 'dive') { splash(m.x, m.y, m.v && m.v.swim, 0.8); }
+      else if (xn === 'train') { for (i = 0; i < 3; i++) { nz(o, t0 + i * 0.3, 0.09, 0.7, 'bandpass', 1500, 600, 0.9, 0.002); tone(o, 'triangle', 170, 60, t0 + i * 0.3, 0.13, 0.5, 0.002); } cry(m, 'hit', 0.7); }
+      else if (xn === 'sway') { var sw = tone(o, 'sine', 250, 270, t0, 1.2, 0.1, 0.3); }
+      else if (xn === 'float') { for (i = 0; i < 3; i++) tone(o, 'sine', 500 * (i + 1), 520 * (i + 1) + 120, t0 + i * 0.08, 0.9, 0.06, 0.12); }
+      else if (xn === 'dig') { for (i = 0; i < 5; i++) { nz(o, t0 + i * 0.13, 0.1, 0.55, 'bandpass', 900, 600, 1, 0.005); nz(o, t0 + i * 0.13, 0.08, 0.3, 'lowpass', 400, 200, 0.7, 0.004); } }
+      else if (xn === 'pop') { tone(o, 'sine', 200, 420, t0, 0.09, 0.35, 0.004); nz(o, t0, 0.18, 0.35, 'lowpass', 700, 260, 0.8, 0.005); }
+    }
+    function react(m, k) {
+      if (!live() || !m) return; var pl = place(m.x, m.y, 340, 1), t0 = now0(), o, i;
+      if (k === 'pet') { cry(m, 'happy', 0.9); if (pl) { o = out(0.3 * pl.v, pl.p, 0.2); nz(o, t0, 0.09, 0.4, 'lowpass', 600, 300, 0.7, 0.02); tone(o, 'sine', 1320, 1760, t0 + 0.06, 0.25, 0.1, 0.004); } }
+      else if (k === 'feed') { if (pl) { o = out(0.5 * pl.v, pl.p, 0.05); for (i = 0; i < 3; i++) { nz(o, t0 + i * 0.16, 0.07, 0.6, 'bandpass', 1500, 800, 1.1, 0.003); tone(o, 'triangle', 230, 140, t0 + i * 0.16, 0.06, 0.3, 0.003); } } cry(m, 'happy', 0.85, 0.55); }
+      else if (k === 'ride') { cry(m, 'happy', 0.95); if (pl) { o = out(0.4 * pl.v, pl.p, 0.05); tone(o, 'triangle', 200, 110, t0 + 0.05, 0.12, 0.5, 0.004); nz(o, t0 + 0.05, 0.1, 0.35, 'lowpass', 900, 400, 0.8, 0.004); } }
+      else if (k === 'down') cry(m, 'happy', 0.55);
+      else if (k === 'battle') cry(m, 'roar', 1);
+      else if (k === 'alert') cry(m, 'alert', 0.7, Math.random() * 0.25);
+      else if (k === 'happy') cry(m, 'happy', 0.7, Math.random() * 0.2);
+      else if (k === 'lose') cry(m, 'yelp', 0.8);
+    }
+    function social(a, b, K) {
+      if (!live()) return;
+      if (K === 'greet') { cry(a, 'happy', 0.75); cry(b, 'happy', 0.75, 0.38); }
+      else if (K === 'spar') { cry(a, 'hit', 0.85); cry(b, 'hit', 0.85, 0.28); }
+      else if (K === 'chase') { cry(a, 'alert', 0.65); cry(b, 'yelp', 0.55, 0.22); }
+      else if (K === 'nap') { cry(a, 'sleep', 0.45); cry(b, 'sleep', 0.45, 0.6); }
+    }
+    function toy(k, T0) {
+      if (!live() || vox > 32) return; var t0 = now0(), o, x = T0 ? T0.x : S.p.x, y = T0 ? T0.y : S.p.y, pl, i;
+      if (k === 'throw') { o = out(0.35, 0, 0.05); whoosh(o, t0, 0.35, 0.55, 600, 2400); return; }
+      pl = place(x, y, 330, 1); if (!pl) return; o = out(0.5 * pl.v, pl.p, 0.08); t0 += 0.08;
+      var kd = T0 && T0.kind;
+      if (kd === 'ball') { for (i = 0; i < 3; i++) tone(o, 'sine', 320 - i * 40, 160 - i * 20, t0 + i * (0.18 - i * 0.03), 0.12, 0.5 / (i + 1), 0.003); }
+      else if (kd === 'disc') { whoosh(o, t0, 0.28, 0.4, 2600, 1200); tone(o, 'sine', 2200, 1800, t0 + 0.2, 0.1, 0.1, 0.003); }
+      else if (kd === 'yarn') { nz(o, t0, 0.12, 0.35, 'lowpass', 700, 250, 0.8, 0.01); tone(o, 'sine', 210, 120, t0, 0.1, 0.25, 0.005); }
+      else { tone(o, 'triangle', 650, 320, t0, 0.07, 0.4, 0.002); nz(o, t0, 0.05, 0.4, 'bandpass', 1400, 900, 1.5, 0.002); }
+    }
+    function ui(k, m) {
+      if (!live() || vox > 36) return; var o = out(0.4, 0, 0.12), t0 = now0(), i;
+      if (k === 'click') tone(o, 'sine', 900, 700, t0, 0.05, 0.4, 0.003);
+      else if (k === 'call') { tone(o, 'sine', 1300, 1900, t0, 0.32, 0.22, 0.02); tone(o, 'sine', 1900, 1500, t0 + 0.4, 0.4, 0.2, 0.02); tone(o, 'sine', 1300, 1300, t0 + 0.4, 0.4, 0.07, 0.02); }
+      else if (k === 'dismiss') { tone(o, 'sine', 1000, 520, t0, 0.35, 0.16, 0.01); tone(o, 'sine', 750, 400, t0 + 0.15, 0.3, 0.1, 0.01); }
+      else if (k === 'suit') { nz(o, t0, 0.3, 0.5, 'bandpass', 1800, 900, 0.7, 0.05); nz(o, t0 + 0.12, 0.2, 0.3, 'bandpass', 2400, 1200, 0.7, 0.03); }
+      else if (k === 'gift') { [784, 988, 1175, 1568].forEach(function (f, j) { tone(o, 'sine', f, f, t0 + j * 0.08, 0.35, 0.14, 0.004); }); }
+      else if (k === 'heart') { tone(o, 'sine', 1175, 1175, t0, 0.3, 0.1, 0.004); tone(o, 'sine', 1568, 1568, t0 + 0.09, 0.4, 0.09, 0.004); }
+    }
+    function sparkle(x, y) {   // 순간이동 반짝
+      if (!live() || vox > 30) return; var tn = typeof performance !== 'undefined' ? performance.now() : 0; if (tn - Z.spk < 90) return; Z.spk = tn;
+      var pl = place(x, y, 300, 1); if (!pl) return; var o = out(0.3 * pl.v, pl.p, 0.3), t0 = now0(), i;
+      for (i = 0; i < 4; i++) tone(o, 'sine', 1400 + i * 420 + Math.random() * 100, 1500 + i * 420, t0 + i * 0.05, 0.3, 0.1, 0.003);
+    }
+
+    // ================= 날씨·자연 소리 =================
+    function ambInit() {
+      if (amb) return; var s1 = ctx.createBufferSource(), f1 = ctx.createBiquadFilter(), h1 = ctx.createBiquadFilter(), g1 = ctx.createGain(), s2 = ctx.createBufferSource(), f2 = ctx.createBiquadFilter(), g2 = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+      s1.buffer = noiseBuf; s1.loop = true; f1.type = 'bandpass'; f1.frequency.value = 4200; f1.Q.value = 0.4; h1.type = 'highpass'; h1.frequency.value = 1200; g1.gain.value = 0; s1.connect(f1); f1.connect(h1); h1.connect(g1); g1.connect(master); s1.start();   // 빗소리
+      s2.buffer = noiseBuf; s2.loop = true; f2.type = 'bandpass'; f2.frequency.value = 450; f2.Q.value = 0.8; g2.gain.value = 0; s2.connect(f2); f2.connect(g2); g2.connect(master); s2.start(0, 1);   // 바람 소리
+      l.frequency.value = 0.13; lg.gain.value = 0.012; l.connect(lg); lg.connect(g2.gain); l.start();
+      amb = { rain: g1, wind: g2 };
+    }
+    function thunder() {
+      var o = out(0.7, 0, 0.35), t0 = now0(); nz(o, t0, 2.6, 1, 'lowpass', 520, 70, 0.8, 0.03); nz(o, t0, 0.3, 0.5, 'highpass', 2200, 900, 0.7, 0.001); tone(o, 'sine', 58, 34, t0, 2.2, 0.6, 0.05);
+    }
+    function nature() {
+      var k = (S.wx || {}).kind, ty = S.zone ? S.zone.type : 'plaza', ph = phase(), t0 = now0(), o, i, j, f, pan = Math.random() * 1.2 - 0.6;
+      if (k === 'rain' || k === 'storm' || k === 'snow' || !{ normal: 1, grass: 1, bug: 1, fairy: 1, flying: 1, water: 1, plaza: 1 }[ty]) return;
+      o = out(0.28, pan, 0.25);
+      if (ph === 'day' || ph === 'dawn') { f = 2400 + Math.random() * 1800; for (i = 0; i < 2 + (Math.random() * 3 | 0); i++) tone(o, 'sine', f, f * 1.5, t0 + i * 0.11, 0.08, 0.5, 0.005); }   // 새소리
+      else { for (j = 0; j < 3; j++) for (i = 0; i < 5; i++) tone(o, 'sine', 4300, 4300, t0 + j * 0.9 + i * 0.075, 0.05, 0.3, 0.004); }   // 귀뚜라미
+    }
+    function ambTick(t) {
+      if (t < Z.ambT) return; Z.ambT = t + 900; if (!ctx) return;
+      var k = (S.wx || {}).kind, on = live(), tn = ctx.currentTime;
+      if (on) ambInit();
+      if (amb) { amb.rain.gain.setTargetAtTime(on ? (k === 'rain' ? 0.05 : k === 'storm' ? 0.085 : 0) : 0, tn, 0.9); amb.wind.gain.setTargetAtTime(on ? (k === 'snow' ? 0.04 : k === 'storm' ? 0.03 : 0) : 0, tn, 0.9); }
+      if (!on) return;
+      if (k === 'storm' && t > Z.thT) { Z.thT = t + 12000 + Math.random() * 20000; thunder(); }
+      if (t > Z.brdT) { Z.brdT = t + 7000 + Math.random() * 9000; nature(); }
+    }
+
+    // ================= 배경음악 (직접 만든 잔잔한 곡 · 구역마다 분위기가 달라져요) =================
+    // r 으뜸음 · bpm · pr 코드 진행 [으뜸음에서 반음 수, 화음] · sc 멜로디 음계 · pd 패드 파형 · pl 아르페지오 파형 · lp 패드 밝기
+    var Q = { M: [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], M9: [0, 4, 7, 14], m9: [0, 3, 7, 14] };
+    var MAJ = [0, 2, 4, 7, 9], MIN = [0, 3, 5, 7, 10];
+    var MODES = {
+      bright:  { r: 60, bpm: 84, pr: [[0, 'M9'], [9, 'm7'], [5, 'M9'], [7, 'M']], sc: MAJ, pd: 'triangle', pl: 'sine', lp: 1500 },
+      meadow:  { r: 67, bpm: 80, pr: [[0, 'M'], [5, 'M9'], [0, 'M'], [7, 'M']], sc: MAJ, pd: 'triangle', pl: 'triangle', lp: 1400 },
+      ember:   { r: 62, bpm: 92, pr: [[0, 'm'], [10, 'M'], [8, 'M'], [7, 'M']], sc: MIN, pd: 'sawtooth', pl: 'triangle', lp: 800 },
+      tide:    { r: 65, bpm: 72, pr: [[0, 'M9'], [2, 'M'], [9, 'm7'], [7, 'M']], sc: MAJ, pd: 'sine', pl: 'sine', lp: 1600 },
+      spark:   { r: 64, bpm: 104, pr: [[0, 'M'], [10, 'M'], [5, 'M'], [7, 'M']], sc: MAJ, pd: 'triangle', pl: 'square', lp: 1300 },
+      frost:   { r: 69, bpm: 66, pr: [[0, 'M9'], [9, 'm7'], [5, 'M7'], [7, 'M']], sc: MAJ, pd: 'sine', pl: 'sine', lp: 1800 },
+      dojo:    { r: 62, bpm: 100, pr: [[0, 'm'], [10, 'M'], [8, 'M'], [10, 'M']], sc: MIN, pd: 'sawtooth', pl: 'triangle', lp: 750 },
+      swamp:   { r: 61, bpm: 70, pr: [[0, 'm9'], [1, 'M'], [0, 'm9'], [10, 'M']], sc: MIN, pd: 'triangle', pl: 'sine', lp: 900 },
+      dune:    { r: 57, bpm: 82, pr: [[0, 'm'], [10, 'M'], [0, 'm'], [5, 'M']], sc: MIN, pd: 'triangle', pl: 'triangle', lp: 1100 },
+      crystal: { r: 66, bpm: 68, pr: [[0, 'M7'], [4, 'm'], [5, 'M7'], [7, 'M']], sc: MAJ, pd: 'sine', pl: 'sine', lp: 1800 },
+      rock:    { r: 50, bpm: 74, pr: [[0, 'm'], [3, 'M'], [10, 'M'], [5, 'm']], sc: MIN, pd: 'sawtooth', pl: 'triangle', lp: 700 },
+      ghost:   { r: 59, bpm: 60, pr: [[0, 'm'], [8, 'M'], [5, 'm'], [7, 'M']], sc: MIN, pd: 'sine', pl: 'sine', lp: 1000 },
+      dragon:  { r: 52, bpm: 78, pr: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']], sc: MIN, pd: 'sawtooth', pl: 'triangle', lp: 850 },
+      dark:    { r: 48, bpm: 64, pr: [[0, 'm'], [8, 'M'], [5, 'm'], [1, 'M']], sc: MIN, pd: 'triangle', pl: 'sine', lp: 800 },
+      steel:   { r: 55, bpm: 90, pr: [[0, 'M'], [5, 'M'], [2, 'm'], [7, 'M']], sc: MAJ, pd: 'triangle', pl: 'square', lp: 1200 }
+    };
+    var MOOD = { normal: 'bright', fire: 'ember', water: 'tide', electric: 'spark', grass: 'meadow', ice: 'frost', fighting: 'dojo', poison: 'swamp', ground: 'dune', flying: 'bright', psychic: 'crystal', bug: 'meadow', rock: 'rock', ghost: 'ghost', dragon: 'dragon', dark: 'dark', steel: 'steel', fairy: 'crystal' };
+    var mus = { on: false, tm: null, t: 0, i: 0, bar: 0, cur: MODES.bright, pend: null, mi: 3 };
+    function modeFor(d) { return MODES[(d && MOOD[d.type]) || 'bright'] || MODES.bright; }
+    function padNote(n, t, d, wave, lpf) {
+      [-7, 7].forEach(function (det) {
+        var os = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+        os.type = wave; os.frequency.value = mhz(n); os.detune.value = det; f.type = 'lowpass'; f.frequency.value = lpf; f.Q.value = 0.5;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.034, t + 1.6); g.gain.setValueAtTime(0.034, t + d - 0.5); g.gain.linearRampToValueAtTime(0.0001, t + d + 1.4);
+        os.connect(f); f.connect(g); g.connect(musIn); os.start(t); os.stop(t + d + 1.5);
+      });
+    }
+    function pluck(n, t, v, wave, dly) {
+      var os = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      os.type = wave; os.frequency.value = mhz(n); f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(700, t + 0.5);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      os.connect(f); f.connect(g); g.connect(musIn); if (dly) { var s = ctx.createGain(); s.gain.value = dly; g.connect(s); s.connect(musDly); }
+      os.start(t); os.stop(t + 1);
+    }
+    function bell(n, t, v) {
+      var f = mhz(n), a = ctx.createOscillator(), b = ctx.createOscillator(), ga = ctx.createGain(), gb = ctx.createGain(), s = ctx.createGain();
+      a.type = 'sine'; b.type = 'sine'; a.frequency.value = f; b.frequency.value = f * 2.01;
+      ga.gain.setValueAtTime(0.0001, t); ga.gain.linearRampToValueAtTime(v, t + 0.012); ga.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+      gb.gain.setValueAtTime(0.0001, t); gb.gain.linearRampToValueAtTime(v * 0.28, t + 0.01); gb.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      a.connect(ga); b.connect(gb); ga.connect(musIn); gb.connect(musIn); s.gain.value = 0.6; ga.connect(s); s.connect(musDly); a.start(t); b.start(t); a.stop(t + 2.3); b.stop(t + 0.8);
+    }
+    var ARP = [0, 2, 1, 3, 2, 4, 3, 1];
+    function musStep(t) {
+      var M = mus.cur, sd = 30 / M.bpm, s = mus.i % 16, night = false, ch, ct = [], k, i, base, vel;
+      try { night = phase() === 'night'; } catch (e) {}
+      vel = night ? 0.72 : 1;
+      if (s === 0) {
+        if (mus.pend && mus.pend !== mus.cur) { mus.cur = M = mus.pend; sd = 30 / M.bpm; }
+        mus.pend = null; mus.ch = M.pr[mus.bar++ % M.pr.length]; ch = mus.ch;
+        base = M.r + ch[0]; Q[ch[1]].forEach(function (o) { ct.push(base + o); });
+        var d = sd * 16; ct.forEach(function (n) { padNote(n, t, d, M.pd, M.lp); }); padNote(base - 12, t, d, 'sine', 500);
+        mus.ct = ct;
+      }
+      ch = mus.ch; ct = mus.ct; if (!ch || !ct) return; base = M.r + ch[0];
+      if (s === 0 || s === 8) pluck(base - 12 + (s === 8 ? 7 : 0), t, 0.075 * vel, 'sine', 0);   // 낮은 베이스
+      if (Math.random() < (s % 2 ? 0.3 : 0.88)) { var idx = ARP[s % 8] % (ct.length + 3), nn = idx < ct.length ? ct[idx] : ct[idx - ct.length] + 12; pluck(nn + (s % 8 === 3 ? 12 : 0), t, (s % 4 === 0 ? 0.05 : 0.032) * vel, M.pl, 0.28); }   // 오르내리는 아르페지오
+      if ((s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) && Math.random() < (night ? 0.2 : 0.34)) {   // 가끔 울리는 맑은 종소리 멜로디
+        mus.mi = clamp(mus.mi + (Math.random() * 5 | 0) - 2, 0, 9);
+        bell(M.r + 12 + M.sc[mus.mi % 5] + (mus.mi >= 5 ? 12 : 0), t, 0.05 * vel);
+      }
+    }
+    function musPump() {
+      if (!mus.on || !ctx) return; var tn = ctx.currentTime;
+      if (mus.t < tn) mus.t = tn + 0.08;
+      while (mus.t < tn + 1.6) { try { musStep(mus.t); } catch (e) {} mus.t += 30 / mus.cur.bpm; mus.i++; }
+    }
+    function musStart() {
+      if (mus.on || !ctx) return; mus.on = true; mus.t = 0; mus.i = 0; mus.pend = modeFor(S.zone); mus.cur = mus.pend;
+      musB.gain.cancelScheduledValues(ctx.currentTime); musB.gain.setTargetAtTime(0.45, ctx.currentTime, 1.4);
+      clearInterval(mus.tm); mus.tm = setInterval(musPump, 220); musPump();
+    }
+    function musStop() {
+      mus.on = false; clearInterval(mus.tm); if (musB && ctx) { musB.gain.cancelScheduledValues(ctx.currentTime); musB.gain.setTargetAtTime(0, ctx.currentTime, 0.25); }
+    }
+
+    // ================= 바깥(게임)에서 부르는 함수들 =================
+    function sync() {
+      var b = $('rcSnd'); if (!b) return; b.textContent = mode === 2 ? '🔊' : mode === 1 ? '🔔' : '🔇';
+      b.title = mode === 2 ? '소리 전체 켜짐' : mode === 1 ? '효과음만 켜짐' : '소리 꺼짐';
+    }
+    function apply() {
+      sync(); if (!ctx) return; Z.ambT = 0;
+      if (mode === 2 && S.open) musStart(); else musStop();
+      if (mode === 0 && amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.2); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.2); }
+    }
+    function unlock() { if (mode > 0 && S.open) { init(); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } } }
+    function enter() { if (mode > 0) { init(); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } } apply(); }
+    function leave() {
+      musStop(); if (!ctx) return;
+      if (amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.3); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.3); }
+      setTimeout(function () { if (!S.open && ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } }, 1800);
+    }
+    function cycle() {
+      mode = mode === 2 ? 1 : mode === 1 ? 0 : 2; try { localStorage.setItem('ranchSound', String(mode)); } catch (e) {}
+      if (mode > 0) { init(); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } }
+      apply(); hint(mode === 2 ? '🔊 소리 전체 켜짐 (배경음 + 효과음)' : mode === 1 ? '🔔 효과음만 켜짐 (배경음 꺼짐)' : '🔇 소리 꺼짐');
+      if (mode > 0) setTimeout(function () { ui('click'); }, 60);
+    }
+    function walk(p, swK, moving, t) {   // 매 프레임: 내 발소리·헤엄 소리·날씨
+      Z.st = 0;
+      var d = Math.hypot(p.x - (Z.sx == null ? p.x : Z.sx), p.y - (Z.sy == null ? p.y : Z.sy)); Z.sx = p.x; Z.sy = p.y; if (d > 40) d = 0;
+      ambTick(t);
+      if (!live() || !moving) return;
+      Z.sdist += d; var r = S.ride;
+      if (swK) { if (Z.sdist >= 28) { Z.sdist = 0; stroke(swK); } return; }
+      var stride = r ? (r.v.fly || r.v.hover ? 30 : 38) : 33;
+      if (Z.sdist < stride) return; Z.sdist -= stride;
+      if (r && (r.v.fly || r.v.hover)) wing(p.x, p.y, 0.7, true);
+      else stepAt(p.x, p.y, r ? clamp(((r.el && r.el.offsetWidth) || 40) / 34, 1, 3) : 1, r ? 1.2 : 0.75, true);
+    }
+    function liqChange(prev, kind) {   // 내가 물/용암/늪에 들어가고 나올 때
+      if (!live()) return;
+      if (kind) splash(S.p.x, S.p.y, kind, 1.2, false); else if (prev) splash(S.p.x, S.p.y, prev, 0.9, true);
+    }
+    function monTick(m, near, swim, st, t, dt) {   // 포켓몬마다 매 프레임: 물에 들어감/나옴 · 코골이 · 발소리 · 가끔 울음
+      if (!ctx || mode < 1 || S.ride === m) return;
+      if (m.sw === undefined) m.sw = swim; else if (m.sw !== swim) { m.sw = swim; if (near < 300) splash(m.x, m.y, m.v.swim, 0.6, !swim); }
+      if (near > 300 || !live()) return;
+      var v = m.v;
+      if (st === 'sleep') { if (t > (m.snT || 0)) { m.snT = t + 3000 + Math.random() * 600; snore(m); } return; }
+      if (st === 'walk' && !swim) {
+        m.sT = (m.sT || 0) - dt;
+        if (m.sT <= 0 && Z.st < 3 && near < 170) {
+          m.sT = 0.27 + Math.random() * 0.1;
+          if (v.hover || v.fly || m.soar) { if (near < 130) { Z.st++; wing(m.x, m.y, 0.45, false); } }
+          else { Z.st++; stepAt(m.x, m.y, clamp(((m.el && m.el.offsetWidth) || 40) / 36, 0.5, 3), 1.1, false); }
+        }
+      }
+      if ((st === 'idle' || st === 'walk') && !m.go && t > Z.cryT && near < 230 && Math.random() < dt * 0.05) { Z.cryT = t + 3500 + Math.random() * 5000; cry(m, 'idle', 0.55); }
+    }
+    function zoneChange(d) { if (mus.on) mus.pend = modeFor(d); }
+    function guard(fn) { return function () { try { return fn.apply(null, arguments); } catch (e) { if (!Z.err) { Z.err = 1; try { console.warn('[sound]', e); } catch (e2) {} } } }; }
+    return {
+      enter: guard(enter), leave: guard(leave), unlock: guard(unlock), cycle: guard(cycle), sync: guard(sync), walk: guard(walk), liq: guard(liqChange), mon: guard(monTick), emote: guard(emote), react: guard(react),
+      social: guard(social), hit: guard(hit), toy: guard(toy), ui: guard(ui), splash: guard(splash), sparkle: guard(sparkle), zone: guard(zoneChange),
+      _t: { init: init, cry: cry, tone: tone, nz: nz, stepSnd: stepSnd, out: out, mus: mus, musStep: musStep, force: function (v) { force = v; }, mode: function (v) { mode = v; }, snore: snore, splash: splash, emote: emote, ui: ui, toy: toy, hit: hit, thunder: thunder, nature: nature, CRY: CRY, MODES: MODES, sfxB: function () { return sfxB; }, musB: function () { return musB; } }
+    };
+  })();
+
   // ===== 월드 상태 저장 (앱을 껐다 켜도 유지): 내 위치·도구·탄 포켓몬·구역 페이지·포켓몬 위치 =====
   function skey() { return 'ranchState_v1' + (S.uid ? '_' + S.uid : ''); }
   function saveState() {
@@ -33101,7 +33538,7 @@ function ccResolveMon(name, DEX, known) {
     S.keys = {}; S.hold = null; S.last = 0;
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.raf = requestAnimationFrame(tick);
+    S.raf = requestAnimationFrame(tick); SND.enter();
     return true;
   }
   function wantBack() { try { return localStorage.getItem('ranchBack') === '1'; } catch (e) { return !!S.back; } }
@@ -33115,7 +33552,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function suspend(after) {   // 월드를 지우지 않고 숨김 (위치·불러 둔 포켓몬·타고 있던 것 모두 유지)
     if (!S.open) { if (after) after(); return; }
-    saveState(); S.open = false; S.sus = true; setBack(!!after); pushCloud(); $('rcTp').style.display = $('rcWd').style.display = 'none';
+    SND.leave(); saveState(); S.open = false; S.sus = true; setBack(!!after); pushCloud(); $('rcTp').style.display = $('rcWd').style.display = 'none';
     if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
     cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; S.keys = {}; stick(null);
     removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
@@ -33148,12 +33585,13 @@ function ccResolveMon(name, DEX, known) {
         '#rcHint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 104px);transform:translateX(-50%);z-index:6;display:none;max-width:86%;text-align:center;pointer-events:none}';
       document.head.appendChild(css); }
     var root = document.createElement('div'); root.id = 'rcRoot';
-    root.innerHTML = '<div id="rcWorld"><div id="rcOuter"></div><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">🧰</button><button class="rc-b" id="rcTpB">🧭</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div><button class="rc-b" id="rcCall"></button><div id="rcWd" class="rc-b"></div><div id="rcHint" class="rc-b"></div>';
+    root.innerHTML = '<div id="rcWorld"><div id="rcOuter"></div><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">🧰</button><button class="rc-b" id="rcTpB">🧭</button><button class="rc-b" id="rcSnd">🔊</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div><button class="rc-b" id="rcCall"></button><div id="rcWd" class="rc-b"></div><div id="rcHint" class="rc-b"></div>';
     document.body.appendChild(root); S.root = root; S.world = $('rcWorld'); S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     $('rcOuter').style.cssText = 'left:-1600px;top:-1600px;width:' + (W + 3200) + 'px;height:' + (H + 3200) + 'px;z-index:-1;background:#143219 url(' + outerTile() + ') 0 0/64px 64px';
     drawMap(S.world.querySelector('canvas'));
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
+    S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } S.labs = null; S.scL = null;
     S.tool = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
@@ -33161,8 +33599,9 @@ function ccResolveMon(name, DEX, known) {
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
     $('rcWd').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.g) { toggleGear(b.dataset.g); return; }
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🔦 손전등 ON — 어두울 때 앞이 더 넓게 보여요' : '🔦 손전등 OFF'); return; }
-      if (b.dataset.t) { S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? (ti.id === 'stick' ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : ti.e + ' ' + ti.n + ' 선택! 오른쪽 아래 버튼(또는 스페이스바)으로 던져요') : '도구를 내려놓았어요'); return; }
+      if (b.dataset.t) { S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? (ti.id === 'flash' ? '🔦 손전등을 들었어요! 바라보는 쪽으로 빛이 뻗어요 (다시 누르면 내려놓기)' : ti.id === 'stick' ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : ti.e + ' ' + ti.n + ' 선택! 오른쪽 아래 버튼(또는 스페이스바)으로 던져요') : '도구를 내려놓았어요'); return; }
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
@@ -33181,33 +33620,34 @@ function ccResolveMon(name, DEX, known) {
     tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i]; S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none'; };
     $('rcTpB').onclick = function () { $('rcWd').style.display = 'none'; tp.style.display = tp.style.display === 'block' ? 'none' : 'block'; };
     $('rcX').onclick = function () { suspend(); };
+    $('rcSnd').onclick = SND.cycle; SND.sync();
     $('rcMore').onclick = function () { var d = S.zone; if (!d) return; d.page = (d.page + 1) % Math.ceil(d.list.length / MAXMON); fill(d); S.target = null; drawPrompt(null); zoneUI(); };
     $('rcPrompt').onclick = function (e) { var b = e.target.closest('button'); if (b && S.target) act(b.dataset.a, S.target); };
     if ('ontouchstart' in window || navigator.maxTouchPoints > 0) root.classList.add('touch');
     stick(null);
     var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
     var end = function (e) { if (S.hold && (!e || e.pointerId === S.hold.id)) { S.hold = null; stick(null); } };
-    root.onpointerdown = function (e) { if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
+    root.onpointerdown = function (e) { SND.unlock(); if (e.target.closest('button')) SND.ui('click'); if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
     root.onpointermove = function (e) { if (S.hold && S.hold.id === e.pointerId) aim(e); };
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = end;
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.onKey = function (e) { if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && e.key === ' ' && S.tool) { e.preventDefault(); throwToy(); return; } S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
+    S.onKey = function (e) { SND.unlock(); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && e.key === ' ' && S.tool) { e.preventDefault(); throwToy(); return; } S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     if (sd) restoreState(sd);
-    S.raf = requestAnimationFrame(tick);
+    S.raf = requestAnimationFrame(tick); SND.enter();
   }
   function burst(m, ch) { var s = document.createElement('div'); s.textContent = ch; s.style.cssText = 'left:' + (m.x - 8) + 'px;top:' + (m.y - 46) + 'px;z-index:9999;transition:all 1s'; S.world.appendChild(s); setTimeout(function () { s.style.top = m.y - 70 + 'px'; s.style.opacity = 0; }, 30); setTimeout(function () { s.remove(); }, 1100); }
   function act(a, m) {
     var id = m.r.id, f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
     if (a === 'ride') { if (S.ride === m) dismount(); else startRide(m); drawPrompt(m); return; }
-    if (a === 'battle') { suspend(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
+    if (a === 'battle') { SND.react(m, 'battle'); suspend(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
     var dayBonus = function () {   // 오늘 처음 만난 포켓몬은 보너스
       var d = new Date(), key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-      if (f.day === key) return; f.day = key; f.f += 6; burst(m, '🎁'); toast('🎁 오늘 처음 만났어요! 친밀도 +6');
+      if (f.day === key) return; f.day = key; f.f += 6; burst(m, '🎁'); SND.ui('gift'); toast('🎁 오늘 처음 만났어요! 친밀도 +6');
     };
-    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 2; burst(m, '💖'); dayBonus(); }
-    if (a === 'feed') { if (now - f.feed < 10000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += 5; burst(m, '🍎'); dayBonus(); }
+    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 2; burst(m, '💖'); SND.react(m, 'pet'); dayBonus(); }
+    if (a === 'feed') { if (now - f.feed < 10000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += 5; burst(m, '🍎'); SND.react(m, 'feed'); dayBonus(); }
     m.jump = 0.5; saveFriends(); drawPrompt(m);
   }
   function drawPrompt(m) {
@@ -33280,7 +33720,7 @@ function ccResolveMon(name, DEX, known) {
     m.fl = null; m.mode = mode; m.go = 1; m.gx = x; m.gy = y; m.path = null; m.pi = 0; m.pq = 0; m.gt = 0;
     m.st = 'idle'; m.dur = 0; m.jump = 0; m.soar = 0; m.gsp = (m.v.fly ? 95 : 72) + Math.random() * 30;
   }
-  function warp(m) { m.x = m.gx; m.y = m.gy; fx(m.x - 4, m.y - 14, '✨', 0, -14, 9, 700); }   // 길을 못 찾거나 너무 오래 걸리면 순간이동
+  function warp(m) { SND.sparkle(m.x, m.y); m.x = m.gx; m.y = m.gy; fx(m.x - 4, m.y - 14, '✨', 0, -14, 9, 700); }   // 길을 못 찾거나 너무 오래 걸리면 순간이동
   function arrive(m) {
     m.go = 0; m.path = null; m.st = 'idle'; m.vx = m.vy = 0; m.dur = 0; m.t = 0.4 + Math.random() * 1.6;
     if (m.mode === 'call') { m.mode = 'plaza'; S.gD++; }
@@ -33312,14 +33752,14 @@ function ccResolveMon(name, DEX, known) {
     var sp = plazaSpots(all.length);
     all.forEach(function (m, i) { m.hx = m.x; m.hy = m.y; sendTo(m, sp[i].x, sp[i].y, 'call'); });   // hx,hy = 원래 자리
     S.gs = 1; S.gN = all.length; S.gD = 0; S.pq = []; zoneUI(); S.cuk = '';
-    hint('📣 포켓몬들이 광장으로 모이는 중!');
+    SND.ui('call'); hint('📣 포켓몬들이 광장으로 모이는 중!');
   }
   function dismissAll() {
     if (S.gs !== 1 || S.gD < S.gN) return;
     var n = 0; S.pq = [];
     S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.mode === 'plaza') { sendTo(m, m.hx, m.hy, 'return'); n++; } }); });
     S.gN = n; S.gD = 0; S.gs = n ? 2 : 0; S.cuk = ''; zoneUI();
-    if (n) hint('🏠 각자 원래 자리로 돌아가요');
+    if (n) SND.ui('dismiss'); hint('🏠 각자 원래 자리로 돌아가요');
   }
   function callUI(inP) {   // 광장에 있으면 호출 버튼, 모이는 중엔 진행도, 다 모이면 해산 버튼
     var b = $('rcCall'); if (!b) return;
@@ -33335,11 +33775,11 @@ function ccResolveMon(name, DEX, known) {
     if (m.go || m.dead) { toast('지금은 이동 중이라 탈 수 없어요.'); return; }
     if (S.ride) dismount();
     if (m.ix) ixCancel(m); m.tj = null; m.fl = null; S.ride = m; m.fs = m.face; S.rmo = 0; m.x = S.p.x; m.y = S.p.y; m.st = 'idle'; m.dur = 0; m.jump = 0.5;
-    fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1000);
+    fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1000); SND.react(m, 'ride');
     hint('🏇 ' + (m.r.nick || m.r.name) + ' 위에 탔어요!' + (m.v.fly ? ' (하늘을 날아 장애물을 넘어요)' : m.v.swim ? ' (' + ({ water: '물', lava: '용암', poison: '독 늪' }[m.v.swim] || '액체') + ' 위도 건너요)' : ''));
   }
   function dismount(noFollow) {
-    var m = S.ride; if (!m) return; S.ride = null; S.rideH = 0;
+    var m = S.ride; if (!m) return; S.ride = null; S.rideH = 0; SND.react(m, 'down');
     m.st = 'idle'; m.dur = 0; m.vx = m.vy = 0; m.t = 1 + Math.random() * 2; m.jump = 0.5; m.face = -m.face;
     var b = ixBounds(m), i, x, y, r, a, nx, ny;
     var okAt = function (x1, y1) { var sv = solidAt(x1, y1); return !sv || (sv === 2 && m.v.swim && S.liq[(x1 / T | 0) + ',' + (y1 / T | 0)] === m.v.swim); };
@@ -33373,6 +33813,7 @@ function ccResolveMon(name, DEX, known) {
   // 막대 = 들고 있으면 인식 범위 안의 친구들이 나를 따라옴(구역 밖으로도 OK) / 원반 = 물어서 나한테 가져오기 / 공 = 드리블해서 굴려주기 / 털실 = 이리저리 굴리며 장난
   var TOYS = [
     { id: 'ball', e: '⚽', n: '공', d: '차고 굴리며 나한테 몰아줘요' },
+    { id: 'flash', e: '🔦', n: '손전등', d: '들고 있으면 어두운 곳에서 앞이 넓게 보여요' },
     { id: 'stick', e: '🪄', n: '막대', d: '들고 있으면 근처 친구들이 따라와요 (구역 밖으로도!)' },
     { id: 'disc', e: '🥏', n: '원반', d: '낚아채서 나한테 가져와요' },
     { id: 'yarn', e: '🧶', n: '털실', d: '이리저리 굴리며 장난쳐요' }
@@ -33388,23 +33829,24 @@ function ccResolveMon(name, DEX, known) {
   function toyInfo(id) { var r = null; TOYS.forEach(function (t) { if (t.id === id) r = t; }); return r; }
   function toyUI() {
     var b = $('rcThrow'); if (!b) return; var t = toyInfo(S.tool);
-    var th = t && t.id !== 'stick'; b.style.display = th ? 'block' : 'none'; if (th) b.innerHTML = t.e + '<small>던지기</small>';
+    var th = t && t.id !== 'stick' && t.id !== 'flash'; b.style.display = th ? 'block' : 'none'; if (th) b.innerHTML = t.e + '<small>던지기</small>';
   }
   function clearToy() { if (S.toy) { S.toy.dead = 1; if (S.toy.el) S.toy.el.remove(); S.toy = null; } }
   function throwToy() {
-    var t = toyInfo(S.tool); if (!S.open || !t || t.id === 'stick' || Date.now() - (S.thT || 0) < 500) return; S.thT = Date.now(); clearToy();
+    var t = toyInfo(S.tool); if (!S.open || !t || t.id === 'stick' || t.id === 'flash' || Date.now() - (S.thT || 0) < 500) return; S.thT = Date.now(); clearToy();
     var fd = TDIR[S.dir] || [0, 1], dist = 105, sx = S.p.x, sy = S.p.y, tx = sx + fd[0] * dist, ty = sy + fd[1] * dist;
     while (dist > 16 && solidAt(tx, ty)) { dist -= 10; tx = sx + fd[0] * dist; ty = sy + fd[1] * dist; }
     var el = document.createElement('div'); el.className = 'rc-toy'; el.textContent = t.e; S.world.appendChild(el);
-    S.toy = { kind: t.id, el: el, st: 'fly', p: 0, sx: sx, sy: sy - 6, tx: tx, ty: ty, x: sx, y: sy, vx: 0, vy: 0, age: 0, holder: null };
+    SND.toy('throw'); S.toy = { kind: t.id, el: el, st: 'fly', p: 0, sx: sx, sy: sy - 6, tx: tx, ty: ty, x: sx, y: sy, vx: 0, vy: 0, age: 0, holder: null };
   }
   function landToy(T0) {
+    SND.toy('land', T0);
     var zd = null, pool = [], n = 0;
     S.doms.forEach(function (d) { if (T0.x >= d.x && T0.x < d.x + C * T && T0.y >= d.y && T0.y < d.y + C * T) zd = d; });
     if (zd) pool = zd.mons; else S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.mode === 'plaza') pool.push(m); }); });
     pool = pool.filter(function (m) { return !m.go && !m.dead && !m.tj && !m.fl && S.ride !== m && m.st !== 'dig' && LIKE[T0.kind][m.d.type] && Math.hypot(m.x - T0.x, m.y - T0.y) < 320; })
       .sort(function (a, b) { return Math.hypot(a.x - T0.x, a.y - T0.y) - Math.hypot(b.x - T0.x, b.y - T0.y); }).slice(0, 2);
-    pool.forEach(function (m) { if (m.ix) ixCancel(m); m.tj = { toy: T0, ph: 'run', kn: 0 }; m.st = 'walk'; m.dur = 0; fx(m.x - 4, m.y - 34, '❗', 0, -10, 11, 700); n++; });
+    pool.forEach(function (m) { if (m.ix) ixCancel(m); m.tj = { toy: T0, ph: 'run', kn: 0 }; m.st = 'walk'; m.dur = 0; SND.react(m, 'alert'); fx(m.x - 4, m.y - 34, '❗', 0, -10, 11, 700); n++; });
     if (!n) hint('🙂 이 도구에 관심 있는 친구가 근처에 없어요 (다른 도구나 다른 구역을 시도해 보세요)');
   }
   function toyTick(dt, t) {
@@ -33433,7 +33875,7 @@ function ccResolveMon(name, DEX, known) {
   function tjEnd(m, happy) {
     m.tj = null; m.st = 'idle'; m.dur = 0; m.vx = m.vy = 0; m.t = 0.6 + Math.random() * 1.5; m.ixCd = 3;
     if (happy) {
-      fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1100); m.st = 'play'; m.dur = m.t = 1.2;
+      SND.react(m, 'happy'); fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1100); m.st = 'play'; m.dur = m.t = 1.2;
       var f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 });
       if (Date.now() - (m.toyT || 0) > 4000) { m.toyT = Date.now(); f.f += 3; saveFriends(); }
     }
@@ -33470,6 +33912,93 @@ function ccResolveMon(name, DEX, known) {
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
   // 신비한 막대 모델: 가는 파란 막대 + 색이 은은하게 흐르는 푸른 에너지 그라데이션 + 끝에서 일렁이는 푸른 불꽃 (번개 없음)
+  function flashEl() {   // 손전등 (옆모습: 왼쪽이 손잡이, 오른쪽이 불 나오는 쪽)
+    var c = document.createElement('canvas'); c.width = 18; c.height = 9; var g = c.getContext('2d');
+    var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    b('#5b6472', 2, 3, 8, 3); b('#8b95a5', 2, 3, 8, 1); b('#3a4150', 4, 5, 1, 1); b('#3a4150', 7, 5, 1, 1);   // 몸통 + 손잡이 줄무늬
+    b('#e2483d', 1, 3, 1, 3);                                                                              // 끝 버튼
+    b('#fcd34d', 10, 2, 4, 5); b('#fff1a8', 10, 2, 4, 1); b('#d99a1e', 10, 6, 4, 1);                       // 머리 부분
+    b('#fffbe0', 14, 3, 1, 3);                                                                             // 렌즈
+    var sil = document.createElement('canvas'); sil.width = 18; sil.height = 9; var q = sil.getContext('2d');
+    q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1d1a2b'; q.fillRect(0, 0, 18, 9);
+    var out = document.createElement('canvas'); out.width = 18; out.height = 9; var o = out.getContext('2d');
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
+    out.className = 'rc-toy'; out.style.transformOrigin = '17% 50%'; return out;
+  }
+  // ===== 🛠 실용 장비 (켜고 끄기, 여러 개 동시에 가능) =====
+  var GEAR = [
+    { id: 'map', e: '🗺️', n: '미니맵', d: '왼쪽 위에 구역 지도와 내 위치·친구들 위치를 보여줘요' },
+    { id: 'scan', e: '🔍', n: '포켓몬 스캐너', d: '가까운 친구의 이름·레벨·친밀도를 머리 위에 띄워요' },
+    { id: 'radar', e: '📡', n: '레이더', d: '화면 밖 친구들이 있는 방향과 거리를 화살표로 알려줘요' },
+    { id: 'scope', e: '🔭', n: '쌍안경', d: '화면을 한 단계 넓게 봐요 (멀리까지 보임)' },
+    { id: 'boots', e: '👟', n: '달리기 신발', d: '이동 속도가 1.5배 빨라져요' },
+    { id: 'wx', e: '🌤️', n: '기상 관측기', d: '현재 시각·날씨·기온·낮/밤을 보여줘요' }
+  ];
+  function toggleGear(id) {
+    var g = null; GEAR.forEach(function (o) { if (o.id === id) g = o; }); if (!g) return;
+    S.gear[id] = !S.gear[id]; try { localStorage.setItem('ranchGear', JSON.stringify(S.gear)); } catch (e) {}
+    wdRender(); if (id === 'wx') wxUI(); S.mapT = 0; S.radT = 0;
+    hint(g.e + ' ' + g.n + (S.gear[id] ? ' ON — ' + g.d : ' OFF'));
+  }
+  function hexc(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
+  function drawMini(c) {
+    var g = c.getContext('2d'), k = c.width / W, cs = C * T * k;
+    g.clearRect(0, 0, c.width, c.height);
+    S.doms.forEach(function (d) { g.fillStyle = hexc(TH[d.type].g); g.fillRect(d.x * k, d.y * k, cs, cs); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.strokeRect(d.x * k + 0.5, d.y * k + 0.5, cs - 1, cs - 1); });
+    g.fillStyle = '#b9b19d'; g.fillRect(PLZ.x * k, PLZ.y * k, PLZ.w * k, PLZ.h * k);
+    g.font = '10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    S.doms.forEach(function (d) { g.fillText(TH[d.type].e, d.x * k + cs / 2, d.y * k + cs / 2); }); g.fillText('🏡', (PLZ.x + PLZ.w / 2) * k, (PLZ.y + PLZ.h / 2) * k);
+    S.doms.forEach(function (d) { g.fillStyle = hexc(TH[d.type].a); d.mons.forEach(function (m) { if (!m.dead) g.fillRect(Math.round(m.x * k) - 1, Math.round(m.y * k) - 1, 2, 2); }); });
+    if (S.zone) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(S.zone.x * k + 1, S.zone.y * k + 1, cs - 2, cs - 2); }
+    g.fillStyle = '#ff3b3b'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(S.p.x * k, S.p.y * k, 3.2, 0, 6.283); g.fill(); g.stroke();
+  }
+  function gearTick(t, s, px, py, camx, camy) {
+    var G = S.gear || {}, W0 = vw(), H0 = vh(), i, mc = $('rcMap'), rc = $('rcRad');
+    if (G.wx && t - (S.wxU || 0) > 15000) { S.wxU = t; wxUI(); }
+    if (G.map) {   // 미니맵
+      if (!mc) { mc = document.createElement('canvas'); mc.id = 'rcMap'; mc.width = 96; mc.height = 120; mc.style.cssText = 'position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 100px);width:96px;height:120px;z-index:2;pointer-events:none;border:2px solid #fff;border-radius:4px;background:#0b1220;box-shadow:0 3px 0 #000'; S.root.appendChild(mc); }
+      if (t - (S.mapT || 0) > 160) { S.mapT = t; drawMini(mc); }
+    } else if (mc) mc.remove();
+    if (G.scan) {   // 포켓몬 스캐너: 가까운 5마리 머리 위에 이름표
+      if (!S.labs || (S.labs[0] && S.labs[0].el.parentNode !== S.world)) S.labs = [];
+      if (t - (S.scT || 0) > 150) {
+        S.scT = t; var arr = [];
+        S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.dead) return; var dd = Math.hypot(m.x - S.p.x, m.y - S.p.y); if (dd < 130) arr.push([dd, m]); }); });
+        arr.sort(function (a, b) { return a[0] - b[0]; }); S.scL = arr.slice(0, 5).map(function (a) { return a[1]; });
+      }
+      var L = S.scL || [];
+      for (i = 0; i < 5; i++) {
+        var lb = S.labs[i], m = L[i];
+        if (!lb) { lb = S.labs[i] = { el: document.createElement('div'), key: '' }; lb.el.style.cssText = 'position:absolute;color:#fff;background:rgba(30,41,59,.9);border:.6px solid #fff;padding:1px 2px;white-space:nowrap;text-align:center;pointer-events:none;transform:translate(-50%,-100%);z-index:99990;font-family:monospace;font-weight:700;line-height:1.25'; S.world.appendChild(lb.el); }
+        if (!m || m.dead) { lb.el.style.display = 'none'; continue; }
+        var f = (S.fr[m.r.id] || { f: 0 }).f, nm = String(m.r.nick || m.r.name || '').replace(/</g, '&lt;'), key = nm + '|' + m.r.level + '|' + f;
+        if (key !== lb.key) { lb.key = key; lb.el.innerHTML = nm + (m.r.shiny ? ' ✨' : '') + '<br><span style="opacity:.85">' + (m.r.level != null ? 'Lv' + m.r.level + ' ' : '') + hearts(f) + '</span>'; }
+        lb.el.style.display = ''; lb.el.style.fontSize = (13 / s).toFixed(2) + 'px';
+        lb.el.style.left = m.x.toFixed(1) + 'px'; lb.el.style.top = (m.y - ((m.el && m.el.offsetHeight) || 40) * ((m.foot || 98) / 100) - 5).toFixed(1) + 'px';
+      }
+    } else if (S.labs && S.labs.length) { S.labs.forEach(function (lb) { lb.el.remove(); }); S.labs = null; }
+    if (G.radar) {   // 레이더: 화면 밖 친구들 방향·거리
+      if (!rc) { rc = document.createElement('canvas'); rc.id = 'rcRad'; rc.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none'; S.root.appendChild(rc); }
+      if (rc.width !== W0 || rc.height !== H0) { rc.width = W0; rc.height = H0; S.radT = 0; }
+      if (t - (S.radT || 0) > 90) {
+        S.radT = t; var g = rc.getContext('2d'), list = [], top = 74, mg = 16, rcx = W0 / 2, rcy = (top + H0 - mg) / 2, hw = W0 / 2 - mg, hh = (H0 - mg - top) / 2;
+        g.clearRect(0, 0, W0, H0);
+        S.doms.forEach(function (d) { d.mons.forEach(function (m) {
+          if (m.dead || S.ride === m) return; var dd = Math.hypot(m.x - S.p.x, m.y - S.p.y); if (dd > 700) return;
+          var sx = (m.x - camx) * s, sy = (m.y - camy) * s, dx = sx - rcx, dy = sy - rcy, tt = Math.min(hw / (Math.abs(dx) || 1e-6), hh / (Math.abs(dy) || 1e-6));
+          if (tt >= 1) return; list.push([dd, m, rcx + dx * tt, rcy + dy * tt, Math.atan2(dy, dx)]);
+        }); });
+        list.sort(function (a, b) { return a[0] - b[0]; });
+        g.font = '700 11px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        list.slice(0, 10).forEach(function (q) {
+          var col = hexc(TH[q[1].d.type].a), ax = q[2], ay = q[3], an = q[4];
+          g.save(); g.translate(ax, ay); g.rotate(an); g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, -7); g.lineTo(-3, 0); g.lineTo(-6, 7); g.closePath(); g.stroke(); g.fill(); g.restore();
+          var tx = ax - Math.cos(an) * 20, ty = ay - Math.sin(an) * 20, tl = Math.round(q[0] / T) + '칸';
+          g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(tl, tx, ty); g.fillStyle = '#fff'; g.fillText(tl, tx, ty);
+        });
+      }
+    } else if (rc) rc.remove();
+  }
   function wandEl() {
     var rows = ['.', '.', '.', '.', 'W', 'L', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'D', '.', '.', '.'];
     var pal = { W: '#b8d4ff', L: '#5b9bff', M: '#1f66f0', D: '#1244b8' };
@@ -33594,7 +34123,7 @@ function ccResolveMon(name, DEX, known) {
   function ixCancel(m) { var o = m.ix && m.ix.with; ixRelease(m, 4); if (o && o.ix && o.ix.with === m) ixRelease(o, 4); }
   function ixEnd(m, loser) {
     var o = m.ix.with; ixRelease(m, 8); if (o && o.ix && o.ix.with === m) ixRelease(o, 8);
-    if (loser) { loser.st = 'shiver'; loser.dur = loser.t = 1; fx(loser.x - 4, loser.y - 30, '💫', 0, -12, 10, 900); }
+    if (loser) { SND.react(loser, 'lose'); loser.st = 'shiver'; loser.dur = loser.t = 1; fx(loser.x - 4, loser.y - 30, '💫', 0, -12, 10, 900); }
   }
   function canIx(m) {
     return !m.go && !m.ix && !m.tj && !m.fl && S.ride !== m && !m.dead && !(m.ixCd > 0) && (m.st === 'idle' || m.st === 'walk') && !S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)] && Math.hypot(S.p.x - m.x, S.p.y - m.y) > 50;
@@ -33609,7 +34138,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function ixAct(a, b) {
     var x = a.ix, y = b.ix, K = x.kind, D, st, mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - 34;
-    a.face = b.x > a.x ? -1 : 1; b.face = a.x > b.x ? -1 : 1;
+    a.face = b.x > a.x ? -1 : 1; b.face = a.x > b.x ? -1 : 1; SND.social(a, b, K);
     if (K === 'chase') { x.ph = y.ph = 'run'; x.rt = y.rt = 3; x.blk = y.blk = 0; a.st = b.st = 'walk'; a.dur = b.dur = 0; fx(mx - 4, my, '❗', 0, -10, 10, 700); return; }
     if (K === 'nap') { b.face = a.face; D = 4.5 + Math.random() * 2; st = 'sleep'; }
     else if (K === 'spar') { D = 2.4; st = 'train'; } else { D = 1.7; st = 'play'; }
@@ -33638,7 +34167,7 @@ function ccResolveMon(name, DEX, known) {
     }
     // act
     m.face = o.x > m.x ? -1 : 1; if (K === 'nap') m.face = x.role === 'a' ? m.face : o.face;
-    if (K === 'spar' && x.role === 'a' && t - (x.fe || 0) > 480) { x.fe = t; fx((m.x + o.x) / 2 - 4 + Math.random() * 6, Math.min(m.y, o.y) - 26, x.emo, Math.random() * 10 - 5, -14, 11, 700); }
+    if (K === 'spar' && x.role === 'a' && t - (x.fe || 0) > 480) { x.fe = t; SND.hit((m.x + o.x) / 2, Math.min(m.y, o.y), m); fx((m.x + o.x) / 2 - 4 + Math.random() * 6, Math.min(m.y, o.y) - 26, x.emo, Math.random() * 10 - 5, -14, 11, 700); }
     if (m.t <= 0) { if (K === 'spar') ixEnd(m, Math.random() < 0.5 ? m : o); else ixEnd(m); }
   }
   function social(dt) {
@@ -33669,11 +34198,11 @@ function ccResolveMon(name, DEX, known) {
     if (!near || near.dead || near.go || S.gs) { S.nearAcc = 0; S.nearM = null; return; }
     if (S.nearM !== near) { S.nearM = near; S.nearAcc = 0; return; }
     S.nearAcc = (S.nearAcc || 0) + dt;
-    if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 1; burst(near, '💗'); saveFriends(); drawPrompt(near); }
+    if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 1; burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
-    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = vw() < 700 ? 2 : 3; S.last = t;
+    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = (vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0); S.last = t;
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
     var power = 1, fcnt = 0; S.fq = 0;
     if (S.tool === 'stick') S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
@@ -33681,7 +34210,7 @@ function ccResolveMon(name, DEX, known) {
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
     if (l) {
-      var step = (swimKind(p.x, p.y) ? 105 : 150) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
+      var step = (swimKind(p.x, p.y) ? 105 : 150) * (S.gear && S.gear.boots ? 1.5 : 1) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
       if (stuck || !bkx) p.x = clamp(nx, 8, W - 8);
       bky = pBlock(p.x, ny); if (stuck || !bky) p.y = clamp(ny, 14, H - 6);
       if (!stuck && (bkx === 2 || bky === 2)) needSuit(bkx === 2 ? liqAt(nx, oy) : liqAt(p.x, ny));   // 수트가 안 맞는 액체 앞
@@ -33718,6 +34247,17 @@ function ccResolveMon(name, DEX, known) {
       S.stk._lx = S.stk._rm ? 0 : S.flx; S.stk._ly = S.stk._rm ? 0 : S.fly; S.stk._e = S.stk._rm ? 0 : S.fle;
       if (t - (S.stkT || 0) > 50) { S.stkT = t; S.stk._gr = (S.stk._gr || 0) + ((fcnt > 0 ? 1 : 0) - (S.stk._gr || 0)) * 0.18; wandFx(S.stk, t); }   // 따라오는 포켓몬이 있으면 불꽃이 부드럽게 커짐
     } else if (S.stk) S.stk.style.display = 'none';
+    if (S.tool === 'flash') {   // 손전등을 들고 있는 모습: 바라보는 쪽으로 향하고, 빛줄기가 살짝 뻗음
+      if (!S.fl || S.fl.parentNode !== S.world) { S.fl = flashEl(); S.world.appendChild(S.fl); S.flb = document.createElement('div'); S.flb.style.cssText = 'width:84px;height:48px;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(to right,rgba(255,240,170,.42),rgba(255,240,170,0));clip-path:polygon(0 40%,100% 0,100% 100%,0 60%);transform-origin:0 50%'; S.world.appendChild(S.flb); }
+      var fv = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
+      var fq = { down: [5, -3, 90], up: [-6, -9, -90], left: [-6, -5, 180], right: [6, -5, 0] }[fv] || [6, -5, 0];   // [가로, 세로, 각도]
+      var fhx = px + fq[0], fhy = py + fq[1] + bobP - S.rideH, fa = fq[2] * Math.PI / 180;
+      S.fl.style.display = S.flb.style.display = ''; S.fl.style.left = fhx.toFixed(1) + 'px'; S.fl.style.top = fhy.toFixed(1) + 'px';
+      S.fl.style.zIndex = (p.y | 0) + (fv === 'up' ? -1 : 3);
+      S.fl.style.transform = fv === 'left' ? 'translate(-17%,-50%) scale(-1,1)' : 'translate(-17%,-50%) rotate(' + fq[2] + 'deg)';
+      S.flb.style.left = (fhx + Math.cos(fa) * 13).toFixed(1) + 'px'; S.flb.style.top = (fhy + Math.sin(fa) * 13).toFixed(1) + 'px'; S.flb.style.zIndex = (p.y | 0) + 2;
+      S.flb.style.transform = 'translate(0,-50%) rotate(' + fq[2] + 'deg)'; S.flb.style.opacity = phase() === 'day' ? 0.35 : 1;
+    } else if (S.fl) { S.fl.style.display = 'none'; if (S.flb) S.flb.style.display = 'none'; }
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
@@ -33727,7 +34267,8 @@ function ccResolveMon(name, DEX, known) {
       S.prip.style.left = px.toFixed(1) + 'px'; S.prip.style.top = (py - 4).toFixed(1) + 'px'; S.prip.style.zIndex = (p.y | 0) + 1;
       if (l && t - (S.pfx || 0) > 450) { S.pfx = t; fx(px + Math.random() * 10 - 5, py - 6, swK === 'lava' ? '🔥' : '○', Math.random() * 8 - 4, -14, 7, 900); }
     } else if (S.pwv) { S.pwv.style.display = S.prip.style.display = 'none'; }
-    if (swK !== S.psw) { S.psw = swK; fx(px - 4, py - 14, swK === 'lava' ? '🔥' : swK === 'poison' ? '☠️' : swK === 'spirit' ? '✨' : '💦', 0, -12, 10, 800); }
+    if (swK !== S.psw) { SND.liq(S.psw, swK); S.psw = swK; fx(px - 4, py - 14, swK === 'lava' ? '🔥' : swK === 'poison' ? '☠️' : swK === 'spirit' ? '✨' : '💦', 0, -12, 10, 800); }
+    SND.walk(p, swK, l, t);
     S.world.style.transform = 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
     var zone = null, best = null, bd = 40;
     S.doms.forEach(function (d) {
@@ -33749,11 +34290,11 @@ function ccResolveMon(name, DEX, known) {
         else if (m.fl) followStep(m, dt);
         else if (near < 36 && m.st !== 'dig') { if (m.st !== 'idle') { m.st = 'idle'; m.soar = 0; } if (near < 60) m.face = p.x > m.x ? -1 : 1; }
         else if (m.t <= 0) {
-          if (m.st === 'dig') { m.st = 'idle'; m.jump = 0.5; m.t = 1 + Math.random() * 2; }
-          else if (v.dig && m.st !== 'sleep' && Math.random() < 0.3) { m.st = 'dig'; m.t = 1.3; m.dur = 0; }
+          if (m.st === 'dig') { m.st = 'idle'; m.jump = 0.5; SND.emote(m, 'pop', near); m.t = 1 + Math.random() * 2; }
+          else if (v.dig && m.st !== 'sleep' && Math.random() < 0.3) { m.st = 'dig'; m.t = 1.3; m.dur = 0; SND.emote(m, 'dig', near); }
           else if (m.st === 'idle') {
             xn = pickX(v, wet0);
-            if (xn) { dr = XD[xn]; m.st = xn; m.dur = m.t = dr[0] + Math.random() * (dr[1] - dr[0]); m.fxT = 0; m.sp1 = m.sp2 = 0; }
+            if (xn) { dr = XD[xn]; m.st = xn; m.dur = m.t = dr[0] + Math.random() * (dr[1] - dr[0]); m.fxT = 0; m.sp1 = m.sp2 = 0; SND.emote(m, xn, near); }
             else {
               m.st = 'walk'; m.dur = 0; m.soar = 0; m.land = Math.random() < 0.15;
               sp = (v.spd || 18) * (v.dash && Math.random() < 0.35 ? 2.6 : 1);
@@ -33777,6 +34318,7 @@ function ccResolveMon(name, DEX, known) {
         // ---- 그리기: 상태별 자세
         var lq = S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)], swim = !!v.swim && lq === v.swim && deepAt(m.x, m.y, v.swim), st = m.st, dig = st === 'dig';
         if ((st === 'dive' || st === 'leap') && !swim) { m.st = st = 'idle'; m.dur = 0; m.t = 0.5; }   // 물 밖이면 다이브/점프 중단
+        SND.mon(m, near, swim, st, t, dt);
         var pr = m.dur ? clamp(1 - m.t / m.dur, 0, 1) : 0, sx = 1, sy = 1, rot = 0, ox = 0, dir = -m.face, dv = 0, sg = 0, hh = 0, air = false;
         var hop = m.jump > 0 ? Math.sin(m.jump * 2 * Math.PI) * 10 : 0, lift = v.hover ? v.hover + Math.sin(t / 400 + m.ph) * v.hover * 0.4 : 0, clipP = swim ? (v.shallow ? 20 : 34) : 0;
         var bnc = st === 'walk' && !swim && !v.hover ? Math.abs(Math.sin(t / 110 + m.ph)) * 2 : 0, bob = swim ? (v.shallow ? 2 : 4) + Math.sin(t / 300 + m.ph) * 1.5 : dig ? 5 : 0;
@@ -33803,8 +34345,8 @@ function ccResolveMon(name, DEX, known) {
           case 'dive': dv = pr < 0.2 ? pr / 0.2 : pr > 0.8 ? (1 - pr) / 0.2 : 1; clipP = 34 + dv * 50; bob += dv * 6;
             if (dv > 0.5 && near < 280 && t - (m.fxT || 0) > 320) { m.fxT = t; fx(m.x + Math.random() * 10 - 5, m.y - 6, v.swim === 'lava' ? '🔥' : '○', 0, -14, 7, 900); } break;
           case 'leap': air = pr > 0.1 && pr < 0.9; hop = Math.sin(pr * Math.PI) * 22; rot = dir * (-38 + 76 * pr); clipP = air ? 0 : 34; bob = air ? 0 : bob;
-            if (!m.sp1 && pr > 0.1) { m.sp1 = 1; if (near < 280) fx(m.x - 4, m.y - 12, v.swim === 'lava' ? '🔥' : '💦', 0, -10, 9, 700); }
-            if (!m.sp2 && pr > 0.9) { m.sp2 = 1; if (near < 280) fx(m.x - 4, m.y - 12, v.swim === 'lava' ? '🔥' : '💦', 0, -10, 9, 700); }
+            if (!m.sp1 && pr > 0.1) { m.sp1 = 1; SND.splash(m.x, m.y, v.swim, 0.9); if (near < 280) fx(m.x - 4, m.y - 12, v.swim === 'lava' ? '🔥' : '💦', 0, -10, 9, 700); }
+            if (!m.sp2 && pr > 0.9) { m.sp2 = 1; SND.splash(m.x, m.y, v.swim, 0.7, true); if (near < 280) fx(m.x - 4, m.y - 12, v.swim === 'lava' ? '🔥' : '💦', 0, -10, 9, 700); }
             tx2 = m.x + dir * 16 * dt; if (S.liq[(tx2 / T | 0) + ',' + (m.y / T | 0)] === v.swim) m.x = tx2; break;
         }
         var fc = m.face;
@@ -33848,7 +34390,7 @@ function ccResolveMon(name, DEX, known) {
       if (d.mons.some(function (m) { return m.dead; })) d.mons = d.mons.filter(function (m) { return !m.dead; });
     });
     if (!best && S.ride) best = S.ride;   // 주변에 다른 포켓몬이 없으면 탈것의 상태창(내리기)
-    toyTick(dt, t); social(dt); bondTick(dt, best);
+    toyTick(dt, t); social(dt); bondTick(dt, best); gearTick(t, s, px, py, camx, camy);
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
@@ -33858,7 +34400,7 @@ function ccResolveMon(name, DEX, known) {
     var qn = 0, qm, pp;   // 호출/해산 길찾기는 프레임당 3마리씩만 계산
     while (S.pq.length && qn++ < 3) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
     callUI(!zone);
-    if (zone !== S.zone) { S.zone = zone; zoneUI(); }
+    if (zone !== S.zone) { S.zone = zone; zoneUI(); SND.zone(zone); }
     if (best !== S.target) { S.target = best; drawPrompt(best); }
   }
   addEventListener('pagehide', function () { if (S.open) { saveState(); pushCloud(); } });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
@@ -33870,7 +34412,7 @@ function ccResolveMon(name, DEX, known) {
     if (S.open && S.pushed) { e.stopImmediatePropagation(); S.pushed = false; suspend(); }
   }, true);
   function close(after) {
-    if (!S.open) { if (S.sus) drop(); return; } saveState(); S.open = false; pushCloud();
+    if (!S.open) { if (S.sus) drop(); return; } SND.leave(); saveState(); S.open = false; pushCloud();
     if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
     cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
     if (S.root) S.root.remove(); document.body.style.overflow = S.prevOv || ''; S.root = S.world = S.target = S.zone = null;
