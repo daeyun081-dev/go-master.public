@@ -33462,15 +33462,15 @@ function ccResolveMon(name, DEX, known) {
   // ================= 막대 들고 다니기 =================
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
-  // 신비한 막대 모델: 눈이 편하도록 채도를 낮춘 파스텔 톤(민트 보석 + 라벤더 자루 + 크림색 장식)의 작은 픽셀 지팡이
+  // 신비한 막대 모델: 눈이 편하도록 채도를 낮춘 톤. 어두운 강철빛 막대 + 은은히 빛나는 룬 줄 + 끝에 떠 있는 푸른 수정 조각
   function wandEl() {
-    var rows = ['...g...', '..gGd..', '.gGGGd.', '..GGd..', '...d...', '..BBb..', '..sSD..', '..sSD..', '..sSD..', '.bBBBb.', '..sSD..', '..sSD..', '..sSD..', '..BBb..', '...b...'];
-    var pal = { g: '#effcf8', G: '#a6e6d6', d: '#6fbfae', B: '#ece0b8', b: '#c4b588', s: '#ddd3f3', S: '#b9aadb', D: '#8e7db8' };
-    var w0 = 7, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
+    var rows = ['..l..', '.lmk.', '.lmk.', '..k..', '.....', '.BBB.', '.sSD.', '.sSD.', '.sRD.', '.sSD.', '.BBB.', '.sSD.', '.sRD.', '.sSD.', '.sSD.', '.BBB.', '..D..'];
+    var pal = { l: '#d6edf2', m: '#85bccf', k: '#52849c', B: '#b9a878', s: '#8e98bd', S: '#5b6388', D: '#3d4466', R: '#8fd6c8' };
+    var w0 = 5, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
     var g = c.getContext('2d'), x, y;
     for (y = 0; y < h0; y++) for (x = 0; x < w0; x++) { var col = pal[rows[y].charAt(x)]; if (col) { g.fillStyle = col; g.fillRect(x + 1, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
-    var q = sil.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#2a2036'; q.fillRect(0, 0, c.width, c.height);
+    var q = sil.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1d1a2b'; q.fillRect(0, 0, c.width, c.height);
     var out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
     var o = out.getContext('2d'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
     out.className = 'rc-toy rc-wand'; return out;
