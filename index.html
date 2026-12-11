@@ -32817,7 +32817,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function zoneUI() {
     var d = S.zone, th = d && TH[d.type], many = d && d.list.length > MAXMON && !S.gs;
-    $('rcZone').innerHTML = d ? '<span>' + th.e + ' ' + th.h + '</span> <span>(' + d.list.length + '마리)</span>' : '<span>🏡 월드 광장</span>';   // 줄이 모자라면 이름과 마릿수 사이에서만 줄바꿈 (글자 중간이 끊기지 않게)
+    $('rcZone').innerHTML = d ? '<span>' + th.e + ' ' + th.h + '</span>' : '<span>🏡 월드 광장</span>';   // 마릿수는 표시하지 않음
     var b = $('rcMore'); b.style.display = many ? 'block' : 'none';
     if (many) b.textContent = '🔁 다음 친구들 ' + (d.page + 1) + '/' + Math.ceil(d.list.length / MAXMON);
   }
