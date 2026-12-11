@@ -32107,23 +32107,23 @@ function ccResolveMon(name, DEX, known) {
   var ORDER = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
   // k 타입이름 · e 이모지 · h 서식지 이름 · g 바닥색 · s 하늘/안개색 · a 포인트색 · p 소품 종류 · n 소품 개수
   var TH = {
-    normal:   { k: '노말', e: '⚪', h: '초원', g: 0x9bc86d, s: 0xcfe8ff, a: 0x6fb04a, p: ['treeL', 'tree', 'bush', 'flowers', 'rock', 'log', 'tree', 'flowers', 'treeL'], dn: 0.1, cv: ['tuft', 'flowers', 'tuft', 'flowers'], cn: 0.26 },
-    fire:     { k: '불꽃', e: '🔥', h: '화산', g: 0x4a2a20, s: 0x6a2d18, a: 0xff5a1f, p: ['ember', 'spike', 'ember', 'rock', 'spike'], dn: 0.1, cv: ['cinder', 'cinder', 'pebble'], cn: 0.2 },
-    water:    { k: '물', e: '💧', h: '해변', g: 0xe0cf9f, s: 0x8fd3f0, a: 0x2f8fe0, p: ['palmL', 'palm', 'palmL', 'umbrella', 'rock', 'shell', 'shell', 'log'], dn: 0.09, cv: ['shell', 'starfish', 'shell', 'pebble'], cn: 0.2 },
+    normal:   { k: '노말', e: '⚪', h: '초원', g: 0x9bc86d, s: 0xcfe8ff, a: 0x6fb04a, p: ['treeL', 'tree', 'bush', 'flowers', 'rock', 'log', 'tree', 'flowers', 'treeL'], dn: 0.13, cv: ['tuft', 'flowers', 'tuft', 'flowers'], cn: 0.26 },
+    fire:     { k: '불꽃', e: '🔥', h: '화산', g: 0x4a2a20, s: 0x6a2d18, a: 0xff5a1f, p: ['ember', 'spike', 'ember', 'rock', 'spike'], dn: 0.13, cv: ['cinder', 'cinder', 'pebble'], cn: 0.22 },
+    water:    { k: '물', e: '💧', h: '해변', g: 0xe0cf9f, s: 0x8fd3f0, a: 0x2f8fe0, p: ['palmL', 'palm', 'palmL', 'umbrella', 'rock', 'shell', 'shell', 'log'], dn: 0.12, cv: ['shell', 'starfish', 'shell', 'pebble'], cn: 0.22 },
     electric: { k: '전기', e: '⚡', h: '폭풍 발전소', g: 0x7a7a52, s: 0x4a4a78, a: 0xffe033, p: ['pylon', 'tesla', 'transformer', 'wirepole', 'crystal', 'generator', 'battery', 'turbine', 'gear', 'pylon', 'rock', 'tesla', 'wirepole', 'battery'], dn: 0.18, cv: ['sparkle', 'cable', 'scorch', 'cable', 'pebble', 'sparkle', 'scorch'], cn: 0.34 },
     grass:    { k: '풀', e: '🌿', h: '정글', g: 0x2f7d32, s: 0x9fe0a8, a: 0x2e7d32, p: ['jgiant', 'jtree', 'jtree', 'jgiant', 'jtree', 'tree', 'bush', 'mush', 'log', 'jtree', 'fern'], dn: 0.36, cv: ['bigfern', 'fern', 'tuft', 'tuft', 'bigfern', 'flowers'], cn: 0.55 },
-    ice:      { k: '얼음', e: '❄️', h: '설원', g: 0xe8f6ff, s: 0xcfeeff, a: 0x9fe8ff, p: ['snowtreeL', 'snowtree', 'spike', 'rock', 'snowtree', 'snowtreeL'], dn: 0.13, cv: ['frost', 'frost', 'pebble'], cn: 0.16 },
-    fighting: { k: '격투', e: '🥊', h: '도장', g: 0xb08a60, s: 0xe0c9a0, a: 0xc22e28, p: ['dummy', 'banner', 'pillar', 'weights', 'bamboo', 'dummy', 'sandbag', 'lantern', 'rock', 'banner'], dn: 0.1, cv: ['mat', 'pebble', 'mat', 'chalk'], cn: 0.22 },
+    ice:      { k: '얼음', e: '❄️', h: '설원', g: 0xe8f6ff, s: 0xcfeeff, a: 0x9fe8ff, p: ['snowtreeL', 'snowtree', 'spike', 'rock', 'snowtree', 'snowtreeL'], dn: 0.16, cv: ['frost', 'frost', 'pebble'], cn: 0.2 },
+    fighting: { k: '격투', e: '🥊', h: '도장', g: 0xb08a60, s: 0xe0c9a0, a: 0xc22e28, p: ['dummy', 'banner', 'pillar', 'weights', 'bamboo', 'dummy', 'sandbag', 'lantern', 'rock', 'banner'], dn: 0.13, cv: ['mat', 'pebble', 'mat', 'chalk'], cn: 0.22 },
     poison:   { k: '독', e: '☠️', h: '독 늪', g: 0x5a3a6a, s: 0x6a4a80, a: 0xb04fd0, p: ['mush', 'deadtree', 'bigmush', 'mush', 'bigmush'], dn: 0.15, cv: ['spore', 'spore'], cn: 0.22 },
-    ground:   { k: '땅', e: '🏜️', h: '사막', g: 0xd2ad52, s: 0xf0d9a0, a: 0xb8863a, p: ['cactus', 'mesa', 'rock', 'cactus', 'palm'], dn: 0.07, cv: ['pebble', 'pebble'], cn: 0.16 },
-    flying:   { k: '비행', e: '🕊️', h: '하늘 정원', g: 0xc7d8ee, s: 0x9cc8ff, a: 0xffffff, p: ['cloud', 'pillar', 'cloud'], dn: 0.07, cv: ['sparkle'], cn: 0.08 },
-    psychic:  { k: '에스퍼', e: '🔮', h: '수정 숲', g: 0x7a4a8a, s: 0xc78ad0, a: 0xff6fb0, p: ['crystalL', 'crystal', 'rock', 'crystal', 'crystalL'], dn: 0.13, cv: ['sparkle', 'sparkle', 'pebble'], cn: 0.2 },
+    ground:   { k: '땅', e: '🏜️', h: '사막', g: 0xd2ad52, s: 0xf0d9a0, a: 0xb8863a, p: ['cactus', 'mesa', 'rock', 'cactus', 'palm', 'dunerock', 'totem', 'bones', 'cactus', 'dunerock'], dn: 0.17, cv: ['pebble', 'pebble', 'bones'], cn: 0.26 },
+    flying:   { k: '비행', e: '🕊️', h: '하늘 정원', g: 0xb8e0c8, s: 0x9cc8ff, a: 0x5a9bdb, p: ['floatisle', 'cloud', 'windmill', 'balloon', 'nest', 'cloud', 'floatisle', 'pillar'], dn: 0.2, cv: ['sparkle', 'sparkle'], cn: 0.22 },
+    psychic:  { k: '에스퍼', e: '🔮', h: '수정 숲', g: 0x7a4a8a, s: 0xc78ad0, a: 0xff6fb0, p: ['crystalL', 'crystal', 'rock', 'crystal', 'crystalL'], dn: 0.16, cv: ['sparkle', 'sparkle', 'pebble'], cn: 0.24 },
     bug:      { k: '벌레', e: '🐛', h: '곤충 숲', g: 0x6f9a34, s: 0xc8e88a, a: 0x8cc63f, p: ['bigmush', 'treeL', 'log', 'mush', 'treeL', 'bush', 'fern', 'treeL'], dn: 0.26, cv: ['tuft', 'fern', 'tuft'], cn: 0.34 },
-    rock:     { k: '바위', e: '🪨', h: '바위 협곡', g: 0x8a8478, s: 0xcfc8b8, a: 0x7d7466, p: ['rock', 'rock', 'mesa', 'rock'], dn: 0.13, cv: ['pebble', 'pebble'], cn: 0.24 },
-    ghost:    { k: '고스트', e: '👻', h: '묘지', g: 0x3a3050, s: 0x2a2040, a: 0x9a7ae0, p: ['tomb', 'deadtreeL', 'torch', 'tomb', 'deadtree', 'deadtreeL'], dn: 0.13, cv: ['spore'], cn: 0.14 },
-    dragon:   { k: '드래곤', e: '🐉', h: '용의 봉우리', g: 0x4a5a7a, s: 0x5a6a9a, a: 0x5a7cff, p: ['mesa', 'crystal', 'rock', 'crystalL'], dn: 0.08, cv: ['pebble', 'sparkle'], cn: 0.14 },
+    rock:     { k: '바위', e: '🪨', h: '바위 협곡', g: 0x8a8478, s: 0xcfc8b8, a: 0x7d7466, p: ['rock', 'rock', 'mesa', 'rock', 'mountain', 'mountain', 'crag', 'rock', 'mesa'], dn: 0.22, cv: ['pebble', 'pebble', 'pebble'], cn: 0.3 },
+    ghost:    { k: '고스트', e: '👻', h: '묘지', g: 0x3a3050, s: 0x2a2040, a: 0x9a7ae0, p: ['tomb', 'deadtreeL', 'torch', 'tomb', 'deadtree', 'deadtreeL'], dn: 0.16, cv: ['spore', 'spore'], cn: 0.18 },
+    dragon:   { k: '드래곤', e: '🐉', h: '용의 봉우리', g: 0x4a5a7a, s: 0x5a6a9a, a: 0x5a7cff, p: ['mesa', 'crystal', 'rock', 'crystalL', 'dragonbone', 'ruinpillar', 'shrine', 'dragonbone'], dn: 0.18, cv: ['pebble', 'sparkle', 'sparkle'], cn: 0.24 },
     dark:     { k: '악', e: '🌑', h: '어둠의 숲', g: 0x2a2a30, s: 0x1a1a26, a: 0x5a4a6a, p: ['deadtreeL', 'deadtree', 'thorn', 'deadtreeL', 'thorn', 'crystal', 'deadtreeL'], dn: 0.24, cv: ['spore', 'pebble'], cn: 0.14 },
-    steel:    { k: '강철', e: '⚙️', h: '강철 도시', g: 0x9aa4ad, s: 0xcdd6de, a: 0x8fa0b0, p: ['pillar', 'pylon', 'gear', 'rock', 'gear'], dn: 0.07, cv: ['pebble'], cn: 0.1 },
+    steel:    { k: '강철', e: '⚙️', h: '강철 도시', g: 0x9aa4ad, s: 0xcdd6de, a: 0x8fa0b0, p: ['pillar', 'pylon', 'gear', 'rock', 'gear', 'girder', 'tank', 'vent', 'pillar', 'girder'], dn: 0.17, cv: ['pebble', 'sparkle'], cn: 0.16 },
     fairy:    { k: '페어리', e: '🧚', h: '요정 정원', g: 0xf3b6d6, s: 0xffd9ef, a: 0xff8fc8, p: ['mush', 'crystal', 'flower', 'treeL', 'flower', 'bush', 'flowers', 'treeL'], dn: 0.15, cv: ['flowers', 'sparkle', 'tuft', 'flowers'], cn: 0.32 }
   };
   var S = { open: false };
@@ -32226,9 +32226,13 @@ function ccResolveMon(name, DEX, known) {
     jgiant: [56, 84], treeL: [44, 60], palmL: [40, 66], deadtreeL: [36, 58], snowtreeL: [32, 52], crystalL: [36, 56], umbrella: [36, 44],
     dummy: [24, 40], banner: [20, 52], weights: [28, 18], bamboo: [30, 56], sandbag: [20, 38], lantern: [18, 34], mat: [22, 14], chalk: [16, 8],
     tesla: [28, 56], transformer: [30, 36], wirepole: [28, 64], battery: [22, 30], turbine: [40, 70], generator: [34, 32], cable: [24, 8], scorch: [20, 10],
-    tuft: [14, 10], bigfern: [32, 22], starfish: [14, 10], cinder: [16, 10], frost: [14, 10], pebble: [14, 8], spore: [14, 12], sparkle: [12, 12] },
-    GC = { cable: 1, scorch: 1, mat: 1, chalk: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1 },   // 바닥에 그려지는 낮은 소품(그림자 없음)
-    NONSOLID = { cable: 1, scorch: 1, mat: 1, chalk: 1, cloud: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1 };
+    tuft: [14, 10], bigfern: [32, 22], starfish: [14, 10], cinder: [16, 10], frost: [14, 10], pebble: [14, 8], spore: [14, 12], sparkle: [12, 12],
+    mountain: [58, 72], crag: [34, 46], girder: [34, 56], tank: [26, 38], vent: [24, 44],
+    floatisle: [50, 30], windmill: [30, 60], balloon: [34, 46], nest: [26, 18],
+    dragonbone: [40, 60], ruinpillar: [20, 48], shrine: [26, 34],
+    dunerock: [34, 22], bones: [22, 14], totem: [20, 50] },
+    GC = { cable: 1, scorch: 1, mat: 1, chalk: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1, nest: 1, bones: 1 },   // 바닥에 그려지는 낮은 소품(그림자 없음)
+    NONSOLID = { cable: 1, scorch: 1, mat: 1, chalk: 1, cloud: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1, nest: 1, bones: 1 };
   function prop(k, a) { return propC(k, a).toDataURL(); }
   function propC(k, a) {
     var z = PSZ[k] || [24, 36];
@@ -32288,6 +32292,61 @@ function ccResolveMon(name, DEX, known) {
       else if (k === 'generator') { P.box('#d4a017', 3, 12, 28, 16); P.r('#6b7280', 5, 16, 10, 8); [17, 19, 21, 23].forEach(function (y) { P.r('#374151', 5, y - 2, 10, 1); }); P.r('#1f2937', 20, 16, 8, 4); P.r('#7dff9a', 22, 22, 3, 2); P.box('#6b7280', 24, 4, 4, 8); P.r('#111827', 6, 28, 5, 3); P.r('#111827', 24, 28, 5, 3); }
       else if (k === 'cable') { P.r('#111827', 0, 5, 8, 2); P.r('#111827', 8, 3, 8, 2); P.r('#111827', 16, 5, 8, 2); P.r('#ffe033', 2, 5, 2, 1); P.r('#ffe033', 10, 3, 2, 1); P.r('#ffe033', 18, 5, 2, 1); }
       else if (k === 'scorch') { P.ball('#2b2b2b', 10, 5, 5); P.r('#ffe033', 8, 2, 2, 1); P.r('#ffe033', 10, 3, 1, 3); P.r('#fff7a8', 11, 5, 2, 1); }
+      else if (k === 'mountain') {   // 큰 바위산: 겹쳐진 봉우리 여러 개 + 갈라진 바위틈
+        P.box(shade(a, -0.3), 4, 50, 50, 20);
+        P.cone(shade(a, -0.15), 16, 52, 28, 40, 5); P.cone(shade(a, 0.1), 38, 52, 24, 58, 5); P.cone(shade(a, -0.3), 50, 52, 14, 26, 3);
+        P.r(shade(a, -0.45), 10, 30, 2, 18); P.r(shade(a, -0.45), 33, 18, 2, 24); P.r(shade(a, -0.45), 45, 38, 2, 12);
+        P.r(shade(a, 0.35), 38, 6, 3, 10); P.r(shade(a, 0.2), 20, 18, 3, 12);
+      }
+      else if (k === 'crag') {   // 작은 바위 더미(산기슭)
+        P.box(shade(a, -0.2), 2, 20, 30, 24); P.box(shade(a, 0.08), 8, 8, 18, 18); P.r(shade(a, -0.4), 6, 10, 2, 12); P.r(shade(a, 0.25), 20, 6, 2, 8);
+      }
+      else if (k === 'girder') {   // 강철 골조 타워: X자 가새가 있는 철골
+        P.box('#4b5563', 6, 6, 4, 50); P.box('#4b5563', 24, 6, 4, 50);
+        [10, 24, 38].forEach(function (yy) { P.r('#6b7280', 6, yy, 22, 3); });
+        P.r('#9ca3af', 7, 8, 3, 15); P.r('#9ca3af', 24, 23, 3, 15); P.r('#9ca3af', 7, 38, 3, 15); P.r('#9ca3af', 24, 8, 3, 15);
+        P.ball('#ffd84d', 15, 4, 4);
+      }
+      else if (k === 'tank') {   // 강철 저장탱크(원통)
+        P.box('#8a929e', 2, 6, 22, 30); P.box('#b8bec8', 2, 6, 22, 4); P.box('#64748b', 2, 32, 22, 4);
+        P.r('#5f6b7a', 6, 14, 14, 3); P.r('#ffd84d', 4, 20, 18, 2); P.box('#4b5563', 10, 2, 4, 4);
+      }
+      else if (k === 'vent') {   // 증기 배출구 파이프
+        P.box('#6b7280', 8, 20, 8, 24); P.box('#9ca3af', 5, 14, 14, 7); P.r('#e5e7eb', 10, 4, 1, 12); P.r('#cbd5e1', 13, 2, 1, 14);
+      }
+      else if (k === 'floatisle') {   // 하늘섬: 잔디 윗면 + 떠 있는 흙 덩어리 아래
+        P.ball('#8a5a30', 25, 16, 19); P.ball('#6b4423', 25, 22, 14);
+        P.r('#3f8f3a', 4, 2, 42, 10); P.r('#4caf50', 8, 0, 34, 4); P.r('#2e7d32', 12, 9, 8, 3); P.r('#2e7d32', 28, 9, 8, 3);
+      }
+      else if (k === 'windmill') {   // 풍차: 기둥 + 십자 날개
+        P.box('#9ca3af', 10, 50, 10, 10); P.box('#c9ced8', 13, 10, 4, 42);
+        P.r('#fff', 14, 0, 2, 22); P.r('#fff', 4, 9, 22, 2); P.ball('#6b7280', 15, 10, 3);
+      }
+      else if (k === 'balloon') {   // 열기구
+        P.ball('#ff6fb0', 17, 15, 15); P.ball(tone('#ff6fb0', 0.25), 11, 10, 6); P.r('#ffd84d', 15, 2, 4, 26);
+        P.r('#5a3a1e', 13, 32, 1, 5); P.r('#5a3a1e', 21, 32, 1, 5); P.box('#7a4a26', 12, 36, 10, 8);
+      }
+      else if (k === 'nest') {   // 새 둥지 + 알
+        P.ball('#8a5a30', 13, 11, 11); P.ball('#6b4423', 13, 13, 7); P.ball('#fff3e0', 9, 7, 3); P.ball('#ffe8c2', 17, 8, 3);
+      }
+      else if (k === 'dragonbone') {   // 거대한 뿔/뼈 아치
+        P.cone('#e8e4c0', 9, 58, 10, 48, 2); P.cone('#e8e4c0', 31, 58, 10, 48, 2); P.r('#cfcab0', 7, 10, 26, 4); P.r('#b8b39a', 7, 8, 26, 2);
+      }
+      else if (k === 'ruinpillar') {   // 금 간 고대 석주
+        P.box('#6a6a86', 6, 10, 8, 38); P.box('#5a5a74', 3, 3, 13, 7); P.r('#4a4a66', 6, 20, 8, 2); P.r('#4a4a66', 7, 30, 6, 2);
+      }
+      else if (k === 'shrine') {   // 드래곤의 제단: 돌 받침 + 신비한 불꽃
+        P.box('#5a5a74', 3, 20, 20, 12); P.box('#7a7a96', 8, 8, 10, 14); P.ball('#5affd0', 13, 6, 5); P.r('#c8fff0', 12, 4, 2, 2);
+      }
+      else if (k === 'dunerock') {   // 모래 언덕
+        P.ball('#d2ad52', 17, 15, 17); P.r('#c49a44', 2, 18, 30, 3); P.r('#e8c877', 6, 4, 10, 3);
+      }
+      else if (k === 'bones') {   // 사막의 뼈
+        P.r('#f1e8d8', 2, 6, 18, 5); P.ball('#f1e8d8', 11, 4, 5); P.r('#3a2c2c', 9, 3, 1, 1); P.r('#3a2c2c', 13, 3, 1, 1);
+      }
+      else if (k === 'totem') {   // 사막 토템
+        P.box('#b8863a', 6, 4, 8, 44); P.r('#8a5a30', 6, 14, 8, 2); P.r('#8a5a30', 6, 28, 8, 2); P.ball('#6b4a1f', 10, 10, 3); P.r('#c22e28', 7, 2, 6, 3);
+      }
       else { P.ball('#8f8a80', 11, 27, 8); P.ball('#a8a399', 17, 30, 4); }
     }, !!GC[k]);
   }
@@ -32476,7 +32535,7 @@ function ccResolveMon(name, DEX, known) {
       var ox = (c0 % COLS) * C, oy = (c0 / COLS | 0) * C;
       RING = { id: fi, t0: ox + RC + 2, t1: ox + C - 2, u0: oy + RC + 2, u1: oy + C - 2, cx: (ox + C - 5) * T, cy: (oy + C - 5) * T };
     })();
-    var GLOW = { torch: { r: 46, c: '125,255,154', h: 0.7 }, lantern: { r: 42, c: '255,211,107', h: 0.6 }, pylon: { r: 46, c: '255,224,51', h: 0.75 }, tesla: { r: 60, c: '255,240,120', h: 0.8 }, generator: { r: 28, c: '125,255,154', h: 0.5 }, battery: { r: 22, c: '255,224,51', h: 0.5 }, transformer: { r: 26, c: '255,224,51', h: 0.55 }, turbine: { r: 18, c: '255,90,90', h: 0.96 }, ember: { r: 36, c: '255,120,40', h: 0.4 }, crystal: { r: 36, c: null, h: 0.6 }, crystalL: { r: 46, c: null, h: 0.6 }, bigmush: { r: 28, c: null, h: 0.5 } };
+    var GLOW = { torch: { r: 46, c: '125,255,154', h: 0.7 }, lantern: { r: 42, c: '255,211,107', h: 0.6 }, pylon: { r: 46, c: '255,224,51', h: 0.75 }, tesla: { r: 60, c: '255,240,120', h: 0.8 }, generator: { r: 28, c: '125,255,154', h: 0.5 }, battery: { r: 22, c: '255,224,51', h: 0.5 }, transformer: { r: 26, c: '255,224,51', h: 0.55 }, turbine: { r: 18, c: '255,90,90', h: 0.96 }, ember: { r: 36, c: '255,120,40', h: 0.4 }, crystal: { r: 36, c: null, h: 0.6 }, crystalL: { r: 46, c: null, h: 0.6 }, bigmush: { r: 28, c: null, h: 0.5 }, shrine: { r: 34, c: '90,255,208', h: 0.3 } };
     var late = [];   // 바닥 소품은 타일을 다 깐 뒤에 그려서 옆 타일에 잘리지 않게
     for (var ty = 0; ty < ROWS * C; ty++) for (var tx = 0; tx < COLS * C; tx++) {
       var jx = clamp(tx + Math.floor(r() * 5) - 2, 0, COLS * C - 1), jy = clamp(ty + Math.floor(r() * 5) - 2, 0, ROWS * C - 1);
