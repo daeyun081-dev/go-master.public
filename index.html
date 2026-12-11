@@ -33155,7 +33155,7 @@ function ccResolveMon(name, DEX, known) {
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
     S.tool = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
-    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{filter:drop-shadow(0 0 2px rgba(150,228,208,.38));animation:rcWandGlow 3.6s ease-in-out infinite alternate}@keyframes rcWandGlow{from{filter:drop-shadow(0 0 1.5px rgba(150,228,208,.28))}to{filter:drop-shadow(0 0 3.5px rgba(176,160,240,.45))}}@media (prefers-reduced-motion:reduce){.rc-wand{animation:none}}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
+    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{filter:drop-shadow(0 0 2px rgba(130,180,240,.34));animation:rcWandGlow 3.6s ease-in-out infinite alternate}@keyframes rcWandGlow{from{filter:drop-shadow(0 0 1.5px rgba(130,180,240,.24))}to{filter:drop-shadow(0 0 3.5px rgba(130,180,240,.5))}}@media (prefers-reduced-motion:reduce){.rc-wand{animation:none}}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
     S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
@@ -33469,11 +33469,11 @@ function ccResolveMon(name, DEX, known) {
   // ================= 막대 들고 다니기 =================
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
-  // 신비한 막대 모델: 눈이 편하도록 채도를 낮춘 톤. 막대 모양에 검 느낌만 살짝: 끝이 뾰족한 강철빛 윗부분 + 은은한 룬 줄 + 작은 금빛 가드 + 감긴 손잡이 + 푸른 끝(쥐는 곳 기준으로 회전)
+  // 신비한 막대 모델: 눈이 편한 차분한 파랑의 ㄱ자 막대 (위쪽이 한 번 꺾인 모양, 쥐는 곳 기준으로 회전)
   function wandEl() {
-    var rows = ['.l.', '.m.', '.R.', '.R.', '.R.', '.m.', 'bBb', '.S.', '.S.', '.D.', '.S.', '.D.', '.S.', '.B.', '.G.'];
-    var pal = { l: '#d3dcea', m: '#a3b3cb', R: '#8fd6c8', B: '#c2b283', b: '#8f8159', S: '#6a739b', D: '#474e73', G: '#85bccf' };
-    var w0 = 3, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
+    var rows = ['LLLLLL....', 'MMMMMD....', '....LD....', '....LD....', '....LD....', '....LD....', '....MK....', '....LD....', '....LD....', '....LD....', '....LD....', '....MK....', '....LD....', '....LD....', '....KK....'];
+    var pal = { L: '#a9cdf0', M: '#6aa3dc', D: '#4f7fba', K: '#3e6396' };
+    var w0 = 10, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
     var g = c.getContext('2d'), x, y;
     for (y = 0; y < h0; y++) for (x = 0; x < w0; x++) { var col = pal[rows[y].charAt(x)]; if (col) { g.fillStyle = col; g.fillRect(x + 1, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
@@ -33666,7 +33666,7 @@ function ccResolveMon(name, DEX, known) {
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
       var wq = vd === 'up' ? [-7, -6, -15, -1] : vd === 'down' ? [6, -6, 12, 3] : vd === 'left' ? [-5, -6, -25, 3] : [5, -6, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
-      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-62%) rotate(' + wq[2] + 'deg)';
+      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-62%) rotate(' + wq[2] + 'deg)' + (vd === 'right' || vd === 'down' ? ' scaleX(-1)' : '');   // ㄱ자 꺾인 쪽이 항상 바깥/앞쪽을 향하게
     } else if (S.stk) S.stk.style.display = 'none';
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
