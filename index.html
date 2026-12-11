@@ -33897,6 +33897,10 @@ function ccResolveMon(name, DEX, known) {
       if (T0.life !== undefined) { T0.life -= dt; if (T0.life <= 0) { clearToy(); return; } }
       else if (T0.age > 45) { clearToy(); return; }
     }
+    if (T0.st !== 'fly') {   // 너무 멀리 떨어지면 자동 회수: 손으로 돌아옴 (포켓몬이 물고 있으면 조금 더 멀어질 때)
+      var fdst = Math.hypot(S.p.x - T0.x, S.p.y - T0.y);
+      if (fdst > (T0.holder ? 420 : 300)) { clearToy(); SND.toy('land', T0); fx(S.p.x - 4, S.p.y - 26, '🤲', 0, -12, 10, 800); hint('🤲 너무 멀어져서 ' + ((toyInfo(T0.kind) || {}).e || '') + ' 을(를) 손으로 회수했어요'); return; }
+    }
     if (T0.st !== 'fly' && !T0.holder && T0.age > 0.6 && Math.hypot(S.p.x - T0.x, S.p.y - T0.y) < 18) { var pk = T0; clearToy(); SND.toy('land', pk); fx(S.p.x - 4, S.p.y - 26, '✋', 0, -12, 10, 700); return; }   // 내가 직접 주우면 손에 다시 생김
     var e = T0.el.style; e.left = T0.x.toFixed(1) + 'px'; e.top = (T0.y - z).toFixed(1) + 'px'; e.zIndex = (T0.y | 0) + 1;
     e.transform = 'translate(-50%,-90%) rotate(' + rot.toFixed(0) + 'deg)';
