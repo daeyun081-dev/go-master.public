@@ -33042,21 +33042,18 @@ function ccResolveMon(name, DEX, known) {
   function suitBody(b, side, up, l, r, su, f) {   // 수트 모습 (헬멧 + 바이저 + 산소통)
     var c = su.c;
     var wg = su.id === 'wing', wc = c.wing, wh = c.wingHi, wf = wg ? (S.wf | 0) : 0;
-    if (wg && !up) {   // 날개 (앞·옆모습은 몸 뒤쪽에): 접음 / 위로 펄럭 / 아래로 펄럭
-      if (!side) {
-        if (wf === 1) { b(wc, 1, 2, 2, 10); b(wh, 1, 2, 1, 6); b(wc, 17, 2, 2, 10); b(wh, 18, 2, 1, 6); b(wc, 2, 10, 2, 4); b(wc, 16, 10, 2, 4); }
-        else if (wf === 2) { b(wc, 1, 13, 2, 10); b(wh, 1, 13, 1, 6); b(wc, 17, 13, 2, 10); b(wh, 18, 13, 1, 6); b(wc, 2, 11, 2, 3); b(wc, 16, 11, 2, 3); }
-        else { b(wc, 2, 9, 2, 9); b(wh, 2, 9, 1, 4); b(wc, 16, 9, 2, 9); b(wh, 17, 9, 1, 4); }
-      } else {
-        if (wf === 1) { b(wc, 2, 1, 4, 12); b(wh, 2, 1, 2, 6); } else if (wf === 2) { b(wc, 2, 12, 4, 12); b(wh, 2, 12, 2, 6); } else { b(wc, 3, 9, 3, 10); b(wh, 3, 9, 1, 5); }
-      }
-    }
+    var big = wg && !S.ride;
+    var wing = function () {   // 🪽 활공용 큰 날개 (펼친 채 고정)
+      var put1 = function (col, x, y, w, h) { if (side) b(col, 20 - x - w, y, w, h); else { b(col, x, y, w, h); b(col, 20 - x - w, y, w, h); } };
+      [[14, 11, 6, 6], [18, 9, 5, 7], [22, 7, 5, 7], [26, 5, 4, 7], [29, 4, 4, 5], [32, 3, 2, 3]].forEach(function (q) { put1(wc, q[0], q[1], q[2], q[3]); put1(wh, q[0], q[1], q[2], 2); });
+      [[16, 17, 2, 4], [19, 16, 2, 4], [22, 14, 2, 4], [25, 12, 2, 3], [28, 9, 2, 3]].forEach(function (q) { put1(wc, q[0], q[1], q[2], q[3]); });
+    };
+    if (big && !up) wing();
     legs(b, side, f, l, r, c.pants, c.boot);
     b(c.top, 5, 13, 10, 6); b(c.trim, 5, 17, 10, 1);
     if (side) { b(c.top, 9, 14, 3, 4); b(c.glove, 9 + r - l, 18, 3, 2); } else { b(c.top, 3, 13, 2, 4); b(c.top, 15, 13, 2, 4); b(c.glove, 3, 17 - l, 2, 2); b(c.glove, 15, 17 - r, 2, 2); }
     if (wg) {   // 비행 수트는 산소통 대신 날개 (뒷모습은 등 뒤로 펼쳐짐)
-      if (up) { b(wc, 5, 12, 10, 8); b(wh, 6, 12, 3, 5); b(c.trim, 9, 13, 2, 1);
-        if (wf === 1) { b(wc, 1, 2, 3, 11); b(wh, 1, 2, 1, 6); b(wc, 16, 2, 3, 11); b(wh, 18, 2, 1, 6); } else if (wf === 2) { b(wc, 1, 13, 3, 10); b(wh, 1, 13, 1, 6); b(wc, 16, 13, 3, 10); b(wh, 18, 13, 1, 6); } }
+      if (up) { if (big) wing(); b(wc, 5, 12, 10, 8); b(wh, 6, 12, 3, 5); b(c.trim, 9, 13, 2, 1); }
     } else {
     if (up) { b(c.tank, 6, 12, 8, 8); b(c.tank2, 7, 13, 2, 6); b(c.trim, 6, 16, 8, 1); }
     if (side) { b(c.tank, 3, 12, 3, 8); b(c.tank2, 3, 13, 1, 5); }
@@ -33077,11 +33074,11 @@ function ccResolveMon(name, DEX, known) {
   function wdRender() {   // 🧰 도구 목록 순서: ① 들고 다니는 도구(랜턴·막대·공·원반·털실) → ② 옷(슈트) → ③ 실용 도구(켜고 끄기)
     var sep = 'border-top:1px solid rgba(255,255,255,.25);margin-top:4px;padding-top:6px';
     var hd = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎒 들고 다니는 도구 (한 번에 최대 2개 · 공·원반·털실은 던질 수 있어요)</div>';
-    var fo = toyInfo('flash'); hd += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '<small>' + fo.d + '</small></button>';
-    hd += ['stick', 'ball', 'disc', 'yarn'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '<small>' + o.d + '</small></button>'; }).join('');
-    var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '<small>' + u.d + '</small></button>'; }).join('');
+    var fo = toyInfo('flash'); hd += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '</button>';
+    hd += ['stick', 'ball', 'disc', 'yarn'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '</button>'; }).join('');
+    var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '</button>'; }).join('');
     var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구 (켜고 끄기)</div>';
-    GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '<small>' + g.d + '</small></button>'; });
+    GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '</button>'; });
     $('rcWd').innerHTML = hd + su + fl;
   }
   // 🐉 드래곤 수트: 입으면 날카로운 청룡(서양 드래곤 체형)으로 변신 (64×48 도트 · 뿔 · 박쥐 날개 · 긴 목과 꼬리)
@@ -33143,6 +33140,30 @@ function ccResolveMon(name, DEX, known) {
       r(BODY, 32, 31, 3, 9 - m); r(BODY, 32, 39 - m, 5, 2); poly(CLAW, [[36, 39 - m], [41, 41 - m], [36, 41 - m]]);
       wing(25, 24, -1, false);
     } else {
+      if (dir === 'down') {   // 🐉 날렵한 앞모습: 가는 허리·긴 목·뾰족한 머리
+        wing(23, 20, -1, false); wing(29, 20, 1, false);
+        // 뒤로 휘어 올라가는 가는 꼬리
+        poly(BODY, [[29, 33], [36, 38], [42, 36], [45, 30], [46, 36], [41, 41], [34, 41], [28, 37]]); poly(MEMHI, [[45, 31], [42, 24], [48, 27]]); line(BODY, 45, 30, 44, 37); line(BODY, 44, 31, 43, 37);
+        // 날씬한 뒷다리 + 발
+        poly(SH, [[22, 29], [18, 33], [19, 40 - l], [22, 40 - l], [22, 34], [25, 32]]); poly(SH, [[30, 29], [34, 33], [33, 40 - m], [30, 40 - m], [30, 34], [27, 32]]);
+        r(BODY, 17, 39 - l, 5, 2); r(BODY, 30, 39 - m, 5, 2); r(CLAW, 17, 41 - l, 1, 1); r(CLAW, 20, 41 - l, 1, 1); r(CLAW, 31, 41 - m, 1, 1); r(CLAW, 34, 41 - m, 1, 1);
+        // 역삼각형 가슴과 가는 허리 · 긴 목
+        poly(BODY, [[23, 14], [29, 14], [29, 19], [33, 23], [29, 31], [29, 35], [23, 35], [23, 31], [19, 23], [23, 19]]);
+        poly(BELLY, [[24, 15], [28, 15], [28, 22], [30, 24], [27, 35], [25, 35], [22, 24], [24, 22]]);
+        [18, 22, 26, 30].forEach(function (y) { r(BSH, 24, y, 4, 1); });
+        line(HI, 20, 23, 23, 19); line(HI, 32, 23, 29, 19);
+        // 앞발
+        line(BODY, 20, 24, 19, 30); line(BODY, 21, 24, 20, 30); line(BODY, 32, 24, 33, 30); line(BODY, 31, 24, 32, 30);
+        r(CLAW, 18, 31, 1, 2); r(CLAW, 21, 31, 1, 2); r(CLAW, 31, 31, 1, 2); r(CLAW, 34, 31, 1, 2);
+        // 위로 뻗는 뿔 · 날카로운 머리
+        poly(HORN, [[22, 6], [14, -5], [20, 9]]); poly(HORN, [[30, 6], [38, -5], [32, 9]]); poly(HORN, [[21, 10], [13, 7], [21, 13]]); poly(HORN, [[31, 10], [39, 7], [31, 13]]);
+        poly(BODY, [[23, 3], [29, 3], [33, 8], [30, 12], [28, 18], [24, 18], [22, 12], [19, 8]]);
+        poly(HORN, [[24, 5], [26, -3], [28, 5]]); line(HI, 24, 4, 27, 4);
+        r(EYE, 22, 8, 3, 2); r(EYE, 27, 8, 3, 2); r(INK, 24, 8, 1, 2); r(INK, 27, 8, 1, 2);
+        line(SH, 20, 6, 25, 8); line(SH, 32, 6, 27, 8);
+        r(HI, 24, 12, 4, 4); r(INK, 24, 14, 1, 1); r(INK, 27, 14, 1, 1); r(CLAW, 24, 18, 1, 2); r(CLAW, 27, 18, 1, 2);
+        return c;
+      }
       var up = dir === 'up';
       if (!up) { wing(21, 22, -1, false); wing(31, 22, 1, false); poly(BODY, [[31, 33], [42, 36], [46, 32], [48, 35], [43, 40], [31, 38]]); poly(HORN, [[43, 24], [49, 33], [45, 34]]); poly(MEMHI, [[47, 33], [53, 30], [48, 37]]); }
       // 뒷다리 + 발
@@ -33319,11 +33340,11 @@ function ccResolveMon(name, DEX, known) {
   }
   function drawMe(dir, f) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
     var key = dir + f + S.suit + (S.ride ? 'r' : '') + '|' + (S.wf | 0); if (key === S.meKey) return; S.meKey = key;
-    var dg = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'dragon', rb = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'steel', mw = dg ? DW : rb ? RW : gb() ? 34 : 20, mh = dg ? DH : rb ? RH : gb() ? 30 : 26;   // 드래곤 수트: 걸을 땐 드래곤으로 변신 (포켓몬을 탈 땐 사람 모습)
+    var dg = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'dragon', rb = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'steel', mw = dg ? DW : rb ? RW : gb() ? 34 : suitIs('wing') ? 48 : 20, mh = dg ? DH : rb ? RH : gb() ? 30 : 26;   // 드래곤 수트: 걸을 땐 드래곤으로 변신 (포켓몬을 탈 땐 사람 모습)
     var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d'), o = OUT[0], side = dir === 'left' || dir === 'right', up = dir === 'up';
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
     var l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0, su = SUITS[S.suit];
-    if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) suitBody(b, side, up, l, r, su, f); else {
+    if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
     legs(b, side, f, l, r, o[1], '#7a3e1d');   // 다리·장화
     b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
     if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
@@ -33945,7 +33966,7 @@ function ccResolveMon(name, DEX, known) {
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
-      setSuit(i); $('rcWd').style.display = 'none'; hint(SUITS[i].e + ' ' + SUITS[i].n + ' 착용! ' + SUITS[i].d);
+      setSuit(i); $('rcWd').style.display = 'none'; hint(SUITS[i].e + ' ' + SUITS[i].n + ' 착용!');
     };
     $('rcCall').onclick = function () { if (S.gs === 0) callAll(); else if (S.gs === 1) dismissAll(); };
     var DB = (typeof POKEMON_DB !== 'undefined') ? POKEMON_DB : {}, by = {};
@@ -34549,7 +34570,7 @@ function ccResolveMon(name, DEX, known) {
     S.nearAcc = (S.nearAcc || 0) + dt;
     if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 1; burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
-  var TRAIL_MS = 3000, TRAIL_COL = { dark: '22,10,40', fairy: '255,110,185' };   // 발자취가 사라지는 시간(3초) · 수트별 색(악=검보라, 페어리=핑크)
+  var TRAIL_MS = 5000, TRAIL_COL = { dark: '22,10,40', fairy: '255,110,185' };   // 발자취가 남는 시간(5초) · 수트별 색(악=검보라, 페어리=핑크)
   function trailStamp(x, y, col, t) { S.tr.list.push({ x: x, y: y - 2, t: t, c: col }); }
   function trailTick(t, p, on, col) {   // on = 지금 흔적을 남길 상태인지(수트 착용 · 육지 · 땅 위)
     var T0 = S.tr; if (!T0) return; var L = T0.list, g = T0.g, i, st, a, r, gr;
@@ -34564,7 +34585,7 @@ function ccResolveMon(name, DEX, known) {
     if (T0.box) g.clearRect(T0.box[0], T0.box[1], T0.box[2] - T0.box[0], T0.box[3] - T0.box[1]);   // 지난 프레임에 칠한 영역만 지움
     var k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (i = 0; i < L.length; i++) {
-      st = L[i]; a = 1 - (t - st.t) / TRAIL_MS; if (!(a > 0)) continue; L[k++] = st;
+      st = L[i]; a = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 5초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
       r = 9; gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r);
       gr.addColorStop(0, 'rgba(' + st.c + ',' + (0.5 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
       g.fillStyle = gr; g.fillRect(st.x - r, st.y - r, r * 2, r * 2);
@@ -34581,7 +34602,7 @@ function ccResolveMon(name, DEX, known) {
     if (S.ride && (S.ride.dead || S.ride.el.parentNode !== S.world)) S.ride = null;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), sk = $('rcSkill');
-      if (sk) { sk.style.display = isB || isP || isF ? 'block' : 'none'; var lab = isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } }
+      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF) ? 'block' : 'none'; var lab = isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } }
       if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
       if (webStep(dt)) { dx = 0; dy = 0; }
       tkStep(dt, t); }
@@ -34622,7 +34643,7 @@ function ccResolveMon(name, DEX, known) {
           }
         } else S.jh = 0;
       }
-      var jb2 = $('rcJump'); if (jb2) jb2.style.display = fOn ? 'block' : 'none';
+      var jb2 = $('rcJump'); if (jb2) jb2.style.display = fOn && $('rcPrompt').style.display !== 'block' ? 'block' : 'none';
     }
     {   // 🪽 비행 수트: 비행 타입 지역에서 하늘을 남 · 지역을 벗어나도 약 8초는 그대로 날다가 마지막 4초 동안 서서히 내려옴
       var su0 = SUITS[S.suit | 0], wingOn = !!su0 && su0.id === 'wing' && !S.ride, inFly = false, alt0 = S.alt || 0, fe0 = S.fe || 0, altT;
@@ -34632,7 +34653,7 @@ function ccResolveMon(name, DEX, known) {
       S.alt = alt0 + clamp(altT - alt0, -dt * (wingOn ? 0.5 : 1.8), dt * 1.4); if (S.alt < 0.001) S.alt = 0;
       if (wingOn && alt0 === 0) hint('🪽 하늘로 날아올라요!');
       else if (wingOn && !inFly && fe0 > 4 && S.fe <= 4) hint('🪽 날개 힘이 다해가요! 곧 서서히 내려가요');
-      S.wf = wingOn && S.alt > 0.1 ? 1 + ((t / 150 | 0) & 1) : su0 && su0.id === 'dragon' && !S.ride ? (t / 220 | 0) & 3 : 0;   // 드래곤은 항상 천천히 날갯짓
+      S.wf = su0 && su0.id === 'dragon' && !S.ride ? (t / 220 | 0) & 3 : 0;   // 드래곤은 항상 천천히 날갯짓
     }
     {   // 🌳⛰ 정글/바위 수트: 나무·산 밑동으로 걸어가면 올라가고, 위에서는 나무·산을 따라 걸어 다님 (벗어나면 내려옴)
       var su1 = SUITS[S.suit | 0], ck1 = su1 && su1.climb, tk1 = (p.x / T | 0) + ',' + (p.y / T | 0), tp1 = S.top && S.top[tk1], c1 = S.cl || 0, on1 = false;
