@@ -32316,6 +32316,8 @@ function ccResolveMon(name, DEX, known) {
     dragonbone: [40, 60], ruinpillar: [20, 48], shrine: [26, 34],
     dunerock: [34, 22], bones: [22, 14], totem: [20, 50] },
     GC = { cable: 1, scorch: 1, mat: 1, chalk: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1, nest: 1, bones: 1 },   // 바닥에 그려지는 낮은 소품(그림자 없음)
+    TREEK = { tree: 1, treeL: 1, jtree: 1, jgiant: 1, palm: 1, palmL: 1, snowtree: 1, snowtreeL: 1, deadtree: 1, deadtreeL: 1 },   // 🌳 정글 수트로 오를 수 있는 나무
+    MTNK = { mountain: 1, mesa: 1, crag: 1 },   // ⛰ 바위 수트로 오를 수 있는 산
     NONSOLID = { cable: 1, scorch: 1, mat: 1, chalk: 1, cloud: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1, nest: 1, bones: 1 };
   function prop(k, a) { return propC(k, a).toDataURL(); }
   function propC(k, a) {
@@ -32463,7 +32465,7 @@ function ccResolveMon(name, DEX, known) {
   function putS(src, x, y, z, w, h) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; if (w) { im.style.width = w + 'px'; im.style.height = h + 'px'; } S.world.appendChild(im); return im; }
   function drawMap(cv) {
     var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
-    S.solid = {}; S.liq = {}; S.road = {}; S.tall = []; S.lights = [];
+    S.objs = []; S.tkl = []; S.grab = null; S.web = null; S.solid = {}; S.liq = {}; S.road = {}; S.tall = []; S.lights = []; S.climb = {}; S.top = {};
     var RC = C / 2 - 1, VO = [], HO = [], ji, jj; for (ji = 0; ji < C; ji++) { jj = ji * 18 / C; VO[ji] = (jj >= 6 && jj < 9) || (jj >= 12 && jj < 15) ? 1 : 0; HO[ji] = jj >= 10 && jj < 13 ? 1 : jj >= 15 && jj < 17 ? -1 : 0; }   // 길이 살짝 굽이치게 (칸 경계에서는 항상 0 → 옆 구역 길과 이어짐)
     var RD = {   // 서식지별 길: k 종류 · b 바닥 · s 무늬 · e 가장자리
       normal:   { k: 'dirt',    b: '#c9a76a', s: '#a98650', e: '#8a6a3a' },
@@ -32645,8 +32647,14 @@ function ccResolveMon(name, DEX, known) {
       var k = th.p[r() * th.p.length | 0], a = oa, psz = PSZ[k] || [24, 36];
       if (NONSOLID[k]) { cc = cvc[k + a] || (cvc[k + a] = propC(k, a)); late.push([cc, x + 8 - psz[0] / 2 | 0, y + 16 - psz[1]]); continue; }
       S.solid[key] = 1;
+      var ctp = TREEK[k] ? 'tree' : MTNK[k] ? 'mtn' : null;
+      if (ctp) {   // 올라갈 수 있는 나무·산: 밑동 칸(climb) + 위에서 걸을 수 있는 칸(top)
+        S.climb[key] = ctp;
+        var chh = ctp === 'tree' ? clamp(psz[1] * 0.5, 16, 38) : clamp(psz[1] * 0.55, 18, 42), hw = ctp === 'tree' ? 1 : Math.max(1, Math.round(psz[0] / 2 / T)), up = ctp === 'tree' ? 1 : Math.max(1, Math.round(psz[1] * 0.4 / T)), ci, cj, ck2, dn = ctp === 'tree' ? 1 : 0;
+        for (ci = -hw; ci <= hw; ci++) for (cj = -up; cj <= dn; cj++) { ck2 = (tx + ci) + ',' + (ty + cj); (S.top[ck2] || (S.top[ck2] = {}))[ctp] = Math.max(chh, (S.top[ck2][ctp] || 0)); }
+      }
       var GL = GLOW[k]; if (GL && (k !== 'bigmush' || ORDER[own] === 'poison' || ORDER[own] === 'fairy')) S.lights.push({ x: x + 8, y: y + 16 - psz[1] * GL.h, r: GL.r, a: 0.8, c: GL.c || ((th.a >> 16) + ',' + (th.a >> 8 & 255) + ',' + (th.a & 255)) });
-      var im = putS(cache[k + a] || (cache[k + a] = prop(k, a)), x + 8 - psz[0] / 2, y + 16 - psz[1], y + 14, psz[0], psz[1]);
+      var im = putS(cache[k + a] || (cache[k + a] = prop(k, a)), x + 8 - psz[0] / 2, y + 16 - psz[1], y + 14, psz[0], psz[1]); S.objs.push({ el: im, key: key, l: x + 8 - psz[0] / 2, t: y + 16 - psz[1], w: psz[0], h: psz[1], z: y + 14 });
       if (psz[1] >= 40) S.tall.push({ el: im, l: x + 8 - psz[0] / 2, t: y + 16 - psz[1], w: psz[0], h: psz[1], z: y + 14, f: 0 });
     }
     late.forEach(function (o) { g.drawImage(o[0], o[1], o[2]); });
@@ -32944,33 +32952,76 @@ function ccResolveMon(name, DEX, known) {
   var OUT = [['#2f9e5b', '#2563a8']];   // 기본 옷 [셔츠, 멜빵바지]
   // 옷 갈아입기 = 수트 고르기. 일반 물은 어떤 옷이든 수영 가능 · 용암/독/유령 연못은 맞는 수트를 입어야 수영 가능
   var SUITS = [
-    { id: 'base', e: '👕', n: '기본 옷', d: '일반 물에서 수영할 수 있어요', liq: null },
-    { id: 'fire', e: '🔥', n: '내열 수트', d: '일반 물 + 용암에서 수영할 수 있어요', liq: 'lava',
+    { id: 'base', e: '👕', n: '기본 옷', d: '일반 물 + 유령 연못에서 수영할 수 있어요', liq: null },
+    { id: 'fire', e: '🔥', n: '내열 수트', d: '일반 물 + 용암에서 수영할 수 있어요 · 스페이스바 꾹(모바일은 두 손가락 터치)=🔥 불꽃 대쉬', liq: 'lava',
       c: { helm: '#c93a14', helmHi: '#ff8a4a', visor: '#ffcf5a', visorHi: '#fff3b0', top: '#e2501f', pants: '#8a2e18', trim: '#ffd84d', glove: '#3a2a26', boot: '#2a1a16', tank: '#6b7280', tank2: '#cbd5e1' } },
-    { id: 'toxic', e: '☠️', n: '방독 수트', d: '일반 물 + 독 늪에서 수영할 수 있어요', liq: 'poison',
+    { id: 'toxic', e: '☠️', n: '방독 수트', d: '독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
       c: { helm: '#d9c522', helmHi: '#fff27a', visor: '#8affc0', visorHi: '#eafff3', top: '#e8d12a', pants: '#b39e18', trim: '#2b2b2b', glove: '#3a3a3a', boot: '#2a2a2a', tank: '#4b5563', tank2: '#9ca3af' } },
-    { id: 'spirit', e: '👻', n: '영혼 수트', d: '일반 물 + 유령 연못에서 수영할 수 있어요', liq: 'spirit',
+    { id: 'spirit', e: '👻', n: '영혼 수트', d: '진짜 유령처럼 나무·바위·건물 같은 물체를 그대로 통과해요!', liq: null, ghost: 1,
       c: { helm: '#5a4aa8', helmHi: '#9a8ae8', visor: '#aaffea', visorHi: '#ffffff', top: '#4a3a8a', pants: '#2f2760', trim: '#7dffd0', glove: '#2a2150', boot: '#1f1a40', tank: '#3aa890', tank2: '#8fffe0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '비행 타입 지역에서 하늘을 날 수 있어요. 벗어나도 잠깐은 날다가 서서히 내려와요', liq: null,
-      c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } }
+      c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
+    { id: 'water', e: '💧', n: '아쿠아 수트', d: '물 지역에서 수영 속도가 훨씬 빨라져요!', liq: null,
+      c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
+    { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있어요', liq: null, climb: 'tree',
+      c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
+    { id: 'electric', e: '⚡', n: '전기 수트', d: '어디서나 이동 속도가 1.5배 빨라져요!', liq: null,
+      c: { helm: '#f2c200', helmHi: '#fff066', visor: '#fff9db', visorHi: '#ffffff', top: '#ffd43b', pants: '#b8860b', trim: '#fff3bf', glove: '#5c4a00', boot: '#3d3100', tank: '#ffe066', tank2: '#fff9db' } },
+    { id: 'ice', e: '❄️', n: '얼음 수트', d: '어디서나 얼음 위처럼 쭈우욱 미끄러져요! 멈추려 해도 한참 미끄러져요', liq: null,
+      c: { helm: '#4dd4e8', helmHi: '#c3f7ff', visor: '#e6fbff', visorHi: '#ffffff', top: '#66d9e8', pants: '#2b8fa3', trim: '#dffcff', glove: '#1d5e6e', boot: '#133f49', tank: '#99e9f2', tank2: '#ffffff' } },
+    { id: 'fighting', e: '🥊', n: '격투 수트', d: '스페이스바(모바일은 오른쪽 위 🦘 버튼)로 점프해서 작은 나무·바위 같은 지형지물을 넘을 수 있어요', liq: null,
+      c: { helm: '#b23a1f', helmHi: '#ff8a5c', visor: '#ffd8b0', visorHi: '#fff3e6', top: '#d9480f', pants: '#7a2810', trim: '#ffb380', glove: '#3d1507', boot: '#2a0f05', tank: '#868e96', tank2: '#ced4da' } },
+    { id: 'ground', e: '🏜️', n: '땅 수트', d: '수정뿔 대지신수(네발 환수)로 변신해요', liq: null,
+      c: { helm: '#b08242', helmHi: '#e0b57c', visor: '#f4e3c1', visorHi: '#fff8e6', top: '#c2904c', pants: '#7a5a28', trim: '#e8c48a', glove: '#4a3618', boot: '#332510', tank: '#9c7b4a', tank2: '#e8d5b0' } },
+    { id: 'psychic', e: '🔮', n: '에스퍼 수트', d: '🔮 버튼을 켜고 지형지물을 끌어 옮겨요 (5초 뒤 제자리로)', liq: null,
+      c: { helm: '#c2255c', helmHi: '#f783ac', visor: '#ffdeeb', visorHi: '#ffffff', top: '#d6336c', pants: '#8a1a46', trim: '#ffb8d9', glove: '#4a0f26', boot: '#330a1a', tank: '#e599c7', tank2: '#ffe3f0' } },
+    { id: 'bug', e: '🐛', n: '벌레 수트', d: '🕸️ 버튼(스페이스바)으로 거미줄을 쏘며 날아가요', liq: null,
+      c: { helm: '#74b816', helmHi: '#d8f5a2', visor: '#f4fce3', visorHi: '#ffffff', top: '#94d82d', pants: '#4a7a0e', trim: '#e0f49a', glove: '#2e4d09', boot: '#1f3306', tank: '#a9e34b', tank2: '#f4fce3' } },
+    { id: 'rock', e: '🪨', n: '바위 수트', d: '산에 올라가 산 위를 돌아다닐 수 있어요', liq: null, climb: 'mtn',
+      c: { helm: '#8c7853', helmHi: '#c9b896', visor: '#e8dfc8', visorHi: '#fff8e6', top: '#9c8761', pants: '#5c4d35', trim: '#d8c8a0', glove: '#3a3022', boot: '#262013', tank: '#a89878', tank2: '#e0d5c0' } },
+    { id: 'dragon', e: '🐉', n: '드래곤 수트', d: '입으면 날카로운 청룡의 모습으로 변신해요!', liq: null,
+      c: { helm: '#5a3fa8', helmHi: '#a98ee8', visor: '#d9c8ff', visorHi: '#ffffff', top: '#6b4ec2', pants: '#3a2a70', trim: '#c3aaff', glove: '#241a4a', boot: '#17112e', tank: '#8a6fd4', tank2: '#e6dbff' } },
+    { id: 'dark', e: '🌑', n: '악 수트', d: '악 타입 테마의 수트예요', liq: null,
+      c: { helm: '#2b2b38', helmHi: '#6b6b80', visor: '#9a9ab0', visorHi: '#dcdce6', top: '#36364a', pants: '#1a1a24', trim: '#55556b', glove: '#0f0f16', boot: '#08080c', tank: '#4a4a5e', tank2: '#808096' } },
+    { id: 'steel', e: '⚙️', n: '강철 수트', d: '입으면 번쩍이는 멋진 로봇으로 변신해요!', liq: null,
+      c: { helm: '#8c96a8', helmHi: '#dde3ea', visor: '#eef2f7', visorHi: '#ffffff', top: '#9aa5b8', pants: '#5c6478', trim: '#cdd5e0', glove: '#3a4050', boot: '#262a36', tank: '#b0b9c8', tank2: '#eef2f7' } },
+    { id: 'fairy', e: '🎀', n: '페어리 수트', d: '페어리 타입 테마의 수트예요', liq: null,
+      c: { helm: '#e066a0', helmHi: '#ffb3d9', visor: '#ffe3f0', visorHi: '#ffffff', top: '#f783ac', pants: '#c2437a', trim: '#ffc9e0', glove: '#7a2a50', boot: '#5c1f3c', tank: '#ffa8cc', tank2: '#ffe3f0' } }
   ];
-  var NEED = { lava: ['🔥', '용암', '내열 수트'], poison: ['☠️', '독 늪', '방독 수트'], spirit: ['👻', '유령 연못', '영혼 수트'] };
+  var NEED = { lava: ['🔥', '용암', '내열 수트'], poison: ['☠️', '독 늪', '방독 수트'] };
   function lavaRider() {   // 용암은 불·땅·바위 타입 포켓몬(복합 포함)만 타고 건널 수 있음
     var m = S.ride; if (!m) return false;
     try { var d = POKEMON_DB[m.r.speciesId], ts = d && d.types ? d.types : [m.d.type]; return ts.some(function (t) { t = String(t).toLowerCase(); return t === 'fire' || t === 'ground' || t === 'rock'; }); } catch (e) { return m.d.type === 'fire' || m.d.type === 'ground' || m.d.type === 'rock'; }
   }
-  function canSwim(k) { if (S.ride && k) return k !== 'lava' || lavaRider(); var su = SUITS[S.suit | 0]; return k === 'water' || (!!k && !!su && su.liq === k); }
+  function canSwim(k) { if (S.ride && k) return k !== 'lava' || lavaRider(); var su = SUITS[S.suit | 0]; return k === 'water' || k === 'spirit' || k === 'poison' || (!!k && !!su && su.liq === k); }   // 유령 연못은 누구나 수영 가능 · ☠️ 독 늪도 누구나 들어갈 수 있지만, 방독 수트가 없으면 중독돼서 느려져요
   function liqAt(x, y) { return S.liq[(x / T | 0) + ',' + (y / T | 0)]; }
-  function swimKind(x, y) { if (S.ride && S.ride.v.fly) return null; if (!S.ride && (S.alt || 0) > 0.35) return null; var k = liqAt(x, y); return k && k !== 'ice' && canSwim(k) ? k : null; }   // 지금 이 자리에서 수영 중인 액체 종류(아니면 null)
+  function hiUp() { return !S.ride && ((S.alt || 0) > 0.35 || (S.cl || 0) > 0.35); }   // 날거나 나무·산 위에 올라가 있는 중
+  function swimKind(x, y) { if (S.ride && S.ride.v.fly) return null; if (hiUp()) return null; var k = liqAt(x, y); return k && k !== 'ice' && canSwim(k) ? k : null; }   // 지금 이 자리에서 수영 중인 액체 종류(아니면 null)
+  // 💧 아쿠아 수트: 일반 물(water)에서 수영할 때만 빨라짐 (기본 수영 105 → 아쿠아 수트 200, 땅 걷기 150보다 빠름)
+  var AQUA_SWIM = 200;
+  function aquaOn(k) { var su = !S.ride && SUITS[S.suit | 0]; return k === 'water' && !!su && su.id === 'water'; }
+  function swimSpd(k) { return k ? (aquaOn(k) ? AQUA_SWIM : 105) : 150; }   // k = 지금 수영 중인 액체 종류(없으면 육지)
+  // ⚡ 전기 수트: 모든 지역(땅·물 등)에서 이동 속도 1.5배 (예전 '달리기 신발' 장비를 대체)
+  var POIS_MUL = 0.5;   // ☠️ 독 늪에 들어가 중독되면 이동 속도 절반 (방독 수트·탈것이면 중독 안 됨)
+  var ELEC_SPD = 1.5, DASH_MUL = 2.5;   // 🔥 내열 수트 대쉬 속도 배율
+  function elecMul() { var su = !S.ride && SUITS[S.suit | 0]; return su && su.id === 'electric' ? ELEC_SPD : 1; }
   var HIT = 4;
   function edgeFree(x, y) {
     if (x < 8 || y < 14 || x > W - 8 || y > H - 6) return false;
     var tx = x / T | 0, ty = y / T | 0, lx = x - tx * T, ly = y - ty * T, open = function (a, b) { return S.solid[a + ',' + b] !== 1; };
     return (lx < HIT && open(tx - 1, ty)) || (lx > T - HIT && open(tx + 1, ty)) || (ly < HIT && open(tx, ty - 1)) || (ly > T - HIT && open(tx, ty + 1));
   }
+  function smallObj(tx, ty) { var n = 0; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) if ((a || b) && S.solid[(tx + a) + ',' + (ty + b)] === 1) n++; return n <= 2; }
   function pBlock(x, y) { if (!S.ride && (S.alt || 0) > 0.35) return x < 8 || y < 14 || x > W - 8 || y > H - 6 ? 1 : 0;   // 🪽 날고 있으면 땅의 장애물·액체를 넘어감
+    var oob = x < 8 || y < 14 || x > W - 8 || y > H - 6, su = S.ride ? null : SUITS[S.suit | 0], ck = su && su.climb, tk = (x / T | 0) + ',' + (y / T | 0);
+    if (S.jair && !S.ride && !oob && S.solid[tk] === 1 && smallObj(x / T | 0, y / T | 0)) return 0;   // 🥊 점프 중이면 작은 지형지물(나무·바위 등 주변에 붙은 덩어리가 작은 것)은 넘어감
+    if (su && su.ghost && !oob && S.solid[tk] === 1) return 0;   // 👻 유령 수트: 물체(나무·바위·건물…)를 그대로 통과
+    if (ck && !oob) {   // 🌳⛰ 정글/바위 수트: 올라가 있으면 나무·산 위를 걸어 다니고, 나무·산 밑동은 걸어 들어가면 올라감
+      if ((S.cl || 0) > 0.35 && S.top && S.top[tk] && S.top[tk][ck]) return 0;
+      if (S.climb && S.climb[tk] === ck) return 0;
+    }
     var v = solidAt(x, y); if (v === 1 && edgeFree(x, y)) v = 0; if (S.ride && v) { var rv = S.ride.v; if (rv.fly) return x < 8 || y < 14 || x > W - 8 || y > H - 6 ? 1 : 0; if (v === 2 && rv.swim && liqAt(x, y) === rv.swim) return 0; } return v === 2 && canSwim(liqAt(x, y)) ? 0 : v; }   // 플레이어가 못 가는 곳 (맞는 수트면 액체도 통과)
-  function inLiquid() { var k = liqAt(S.p.x, S.p.y); return !!k && k !== 'ice' && !((S.alt || 0) > 0.35); }
+  function inLiquid() { var k = liqAt(S.p.x, S.p.y); return !!k && k !== 'ice' && !hiUp(); }
   function hint(msg) {
     var h = $('rcHint'); if (!h) return; h.textContent = msg; h.style.display = 'block'; clearTimeout(S.hintTm);
     S.hintTm = setTimeout(function () { var h2 = $('rcHint'); if (h2) h2.style.display = 'none'; }, 2800);
@@ -33019,7 +33070,10 @@ function ccResolveMon(name, DEX, known) {
     }
     b(c.trim, 9, 0, 2, 2);
   }
-  function setSuit(i) { SND.ui('suit'); S.suit = i; try { localStorage.setItem('ranchSuit', SUITS[i].id); } catch (e) {} S.meKey = ''; drawMe(S.dir, 0); }
+  function setSuit(i) { SND.ui('suit'); S.suit = i; try { localStorage.setItem('ranchSuit', SUITS[i].id); } catch (e) {} S.meKey = ''; drawMe(S.dir, 0);
+    if (SUITS[i].id === 'steel' && !S.ride && S.p) ['⚙️', '✨', '🔩', '🤖', '✨', '⚙️'].forEach(function (e, k) { var a = k * Math.PI / 3; fx(S.p.x, S.p.y - 18, e, Math.cos(a) * 26, Math.sin(a) * 20 - 6, 11, 900); });   // 로봇 변신 효과
+    if (SUITS[i].id === 'dragon' && !S.ride && S.p) ['✨', '🔥', '✨', '🐉', '✨', '🔥'].forEach(function (e, k) { var a = k * Math.PI / 3; fx(S.p.x, S.p.y - 18, e, Math.cos(a) * 26, Math.sin(a) * 20 - 6, 11, 900); });   // 변신 효과
+  }
   function wdRender() {   // 🧰 도구 목록 순서: ① 들고 다니는 도구(랜턴·막대·공·원반·털실) → ② 옷(슈트) → ③ 실용 도구(켜고 끄기)
     var sep = 'border-top:1px solid rgba(255,255,255,.25);margin-top:4px;padding-top:6px';
     var hd = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎒 들고 다니는 도구 (한 번에 최대 2개 · 공·원반·털실은 던질 수 있어요)</div>';
@@ -33030,12 +33084,233 @@ function ccResolveMon(name, DEX, known) {
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '<small>' + g.d + '</small></button>'; });
     $('rcWd').innerHTML = hd + su + fl;
   }
+  // 🐉 드래곤 수트: 입으면 날카로운 청룡(서양 드래곤 체형)으로 변신 (64×48 도트 · 뿔 · 박쥐 날개 · 긴 목과 꼬리)
+  var DW = 64, DH = 48;
+  function dragonArt(dir, f, wf) {   // dir: down/up/left/right(left 는 right 를 뒤집어 씀), f: 걷기 프레임, wf: 날갯짓 0~3
+    var c = document.createElement('canvas'); c.width = DW; c.height = DH; var g = c.getContext('2d');
+    var BODY = '#1668d6', HI = '#4fb4ff', SH = '#0b3c85', BELLY = '#c9f3ff', BSH = '#6cc4e0', MEM = '#12a5b8', MEMHI = '#7df0ee', HORN = '#f2fbff', CLAW = '#ffffff', EYE = '#ffd21f', INK = '#1c1030';
+    function r(col, x, y, w, h) { g.fillStyle = col; g.fillRect(x + 6, y + 6, w, h); }
+    function poly(col, p) {   // 계단 모양 도트가 또렷하게 남도록 한 줄씩 채움
+      g.fillStyle = col;
+      for (var y = 0; y < DH; y++) {
+        var xs = [], yy = y - 6 + 0.5;
+        for (var i = 0, j = p.length - 1; i < p.length; j = i++) { var a = p[i], b = p[j]; if ((a[1] > yy) !== (b[1] > yy)) xs.push(a[0] + (yy - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+        xs.sort(function (m, n) { return m - n; });
+        for (var k = 0; k + 1 < xs.length; k += 2) { var x0 = Math.round(xs[k]), x1 = Math.round(xs[k + 1]); if (x1 > x0) g.fillRect(x0 + 6, y, x1 - x0, 1); }
+      }
+    }
+    function line(col, x0, y0, x1, y1, t) { var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (var i = 0; i <= n; i++) r(col, Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), t || 1, t || 1); }
+    var flap = [0, -3, 0, 4][wf & 3], l = f === 1 || f === 3 ? 2 : 0, m = f === 2 || f === 4 ? 2 : 0;
+    function wing(sx, sy, d, far) {   // 어깨(sx,sy)에서 d 방향(-1 왼쪽 · 1 오른쪽)으로 펼친 박쥐 날개
+      var P = function (x, y, k) { return [sx + d * x, sy + y + flap * (k == null ? 1 : k)]; };
+      var el = P(8, -12, 0.6), tip = P(25, -17), p1 = P(21, 2), p2 = P(15, -7, 0.7), p3 = P(12, 8, 0.5), p4 = P(7, -2, 0.3), root = [sx, sy + 5];
+      poly(far ? '#0b6d82' : MEM, [[sx, sy], el, tip, p1, p2, p3, p4, root]);
+      var bone = far ? SH : BODY, hi = far ? BODY : HI;
+      line(bone, sx, sy, el[0], el[1], 2); line(hi, el[0], el[1], tip[0], tip[1], 1);
+      line(bone, el[0], el[1], p1[0], p1[1]); line(bone, el[0], el[1], p3[0], p3[1]);
+      if (!far) line(MEMHI, el[0] + d, el[1] + 2, p2[0], p2[1] - 1);
+      poly(HORN, [[el[0] - 1, el[1] + 1], [el[0] + d * 2, el[1] - 5], [el[0] + 2, el[1] + 1]]);
+    }
+    if (dir === 'left' || dir === 'right') {   // 옆모습 (오른쪽을 보는 그림)
+      wing(26, 22, -1, true);
+      // 꼬리 + 끝의 삼각 가시
+      poly(BODY, [[19, 26], [10, 31], [4, 30], [3, 33], [11, 36], [21, 33]]);
+      line(SH, 5, 33, 20, 33);
+      poly(HORN, [[-2, 22], [7, 30], [3, 31]]); poly(MEMHI, [[-2, 39], [5, 32], [8, 34]]); poly(MEM, [[0, 29], [7, 30], [5, 34]]);
+      // 먼 쪽 다리
+      r(SH, 20, 32, 4, 8 - m); r(SH, 31, 32, 3, 8 - l);
+      // 몸통·가슴
+      poly(BODY, [[17, 27], [21, 23], [30, 22], [36, 26], [36, 32], [31, 36], [21, 36], [17, 32]]);
+      line(HI, 21, 23, 29, 23);
+      poly(BELLY, [[23, 33], [32, 30], [36, 25], [36, 32], [31, 36], [23, 36]]);
+      // 긴 목
+      poly(BODY, [[29, 24], [34, 13], [38, 8], [43, 11], [40, 16], [38, 24], [36, 29]]);
+      poly(BELLY, [[41, 12], [40, 16], [38, 24], [36, 29], [35, 24], [37, 17]]);
+      [15, 19, 23, 27].forEach(function (y) { r(BSH, 36 + (y < 20 ? 2 : 0), y - 1, 3, 1); });
+      // 머리 · 주둥이 · 뿔
+      poly(BODY, [[35, 6], [39, 3], [45, 4], [47, 7], [54, 10], [51, 12], [43, 13], [37, 12]]);
+      line(HI, 39, 4, 43, 4); line(HI, 46, 8, 49, 9);
+      r(INK, 44, 11, 7, 1); r(CLAW, 45, 12, 1, 2); r(CLAW, 48, 12, 1, 3); r(CLAW, 51, 12, 1, 2);
+      poly(BSH, [[42, 12], [50, 12], [48, 14], [43, 14]]);
+      poly(HORN, [[40, 5], [24, 0], [36, 8]]); poly(HORN, [[43, 4], [33, -1], [40, 5]]); poly(HORN, [[37, 11], [29, 11], [37, 8]]); poly(HORN, [[50, 9], [52, 5], [53, 10]]);
+      r(INK, 41, 6, 4, 3); r(EYE, 42, 7, 3, 2); r(INK, 43, 7, 1, 2); poly(SH, [[39, 4], [46, 7], [46, 8], [40, 6]]);
+      r(INK, 49, 9, 1, 1);
+      // 등 가시
+      [[19, 23], [24, 20], [31, 19], [33, 15], [35, 11]].forEach(function (p) { poly(HORN, [[p[0], p[1] + 3], [p[0] - 3, p[1] - 4], [p[0] + 4, p[1] + 2]]); });
+      // 가까운 쪽 다리 + 발톱
+      poly(BODY, [[18, 28], [24, 27], [27, 33], [23, 36], [19, 34]]); line(HI, 20, 28, 23, 28);
+      r(BODY, 21, 34, 4, 6 - l); r(BODY, 22, 39 - l, 6, 2); poly(CLAW, [[27, 39 - l], [32, 41 - l], [27, 41 - l]]);
+      r(BODY, 32, 31, 3, 9 - m); r(BODY, 32, 39 - m, 5, 2); poly(CLAW, [[36, 39 - m], [41, 41 - m], [36, 41 - m]]);
+      wing(25, 24, -1, false);
+    } else {
+      var up = dir === 'up';
+      if (!up) { wing(21, 22, -1, false); wing(31, 22, 1, false); poly(BODY, [[31, 33], [42, 36], [46, 32], [48, 35], [43, 40], [31, 38]]); poly(HORN, [[43, 24], [49, 33], [45, 34]]); poly(MEMHI, [[47, 33], [53, 30], [48, 37]]); }
+      // 뒷다리 + 발
+      r(BODY, 16, 29, 6, 9 - l); r(BODY, 30, 29, 6, 9 - m); r(BODY, 14, 37 - l, 8, 3); r(BODY, 30, 37 - m, 8, 3);
+      [14, 17, 20].forEach(function (x) { r(CLAW, x, 40 - l, 1, 2); }); [31, 34, 37].forEach(function (x) { r(CLAW, x, 40 - m, 1, 2); });
+      // 몸통
+      poly(BODY, [[21, 18], [31, 18], [35, 24], [35, 32], [30, 37], [22, 37], [17, 32], [17, 24]]);
+      if (!up) {
+        poly(BELLY, [[23, 19], [29, 19], [31, 27], [30, 36], [22, 36], [21, 27]]);
+        [23, 27, 31, 34].forEach(function (y) { r(BSH, 22, y, 8, 1); });
+        r(BODY, 18, 27, 4, 6); r(BODY, 30, 27, 4, 6); r(CLAW, 18, 33, 1, 2); r(CLAW, 21, 33, 1, 2); r(CLAW, 30, 33, 1, 2); r(CLAW, 33, 33, 1, 2);
+      }
+      // 뿔 · 머리
+      poly(HORN, [[22, 8], [9, -1], [18, 12]]); poly(HORN, [[30, 8], [43, -1], [34, 12]]); poly(HORN, [[19, 13], [10, 12], [19, 17]]); poly(HORN, [[33, 13], [42, 12], [33, 17]]);
+      poly(BODY, [[21, 6], [31, 6], [36, 10], [33, 16], [29, 22], [23, 22], [19, 16], [16, 10]]);
+      line(HI, 22, 7, 29, 7);
+      if (!up) {
+        r(INK, 20, 10, 4, 4); r(INK, 28, 10, 4, 4); r(EYE, 21, 11, 3, 2); r(EYE, 28, 11, 3, 2); r(INK, 22, 11, 1, 2); r(INK, 29, 11, 1, 2);
+        poly(SH, [[18, 7], [25, 11], [25, 12], [19, 10]]); poly(SH, [[34, 7], [27, 11], [27, 12], [33, 10]]);
+        poly(HI, [[23, 14], [29, 14], [30, 18], [22, 18]]); r(INK, 23, 16, 2, 1); r(INK, 27, 16, 2, 1);
+        r(INK, 22, 19, 8, 1); r(CLAW, 23, 20, 1, 3); r(CLAW, 28, 20, 1, 3);
+        poly(HORN, [[24, 8], [26, 1], [28, 8]]);
+      } else {
+        wing(21, 22, -1, false); wing(31, 22, 1, false);
+        poly(BODY, [[22, 30], [30, 30], [28, 38], [27, 41], [25, 41], [24, 38]]);
+        poly(MEM, [[26, 35], [31, 41], [21, 41]]);
+        [8, 13, 18, 23, 28].forEach(function (y) { poly(HORN, [[24, y + 3], [26, y - 2], [28, y + 3]]); });
+      }
+    }
+    return c;
+  }
+  // 🤖 강철 수트: 입으면 멋진 로봇(32×40 도트 · 안테나 · 바이저 눈 · 코어 · 어깨 장갑 · 부스터)으로 변신
+  var RW = 32, RH = 40;
+  function robotArt(dir, f) {   // dir: down/up/left/right(left 는 right 를 뒤집어 씀), f: 걷기 프레임
+    var c = document.createElement('canvas'); c.width = RW; c.height = RH; var g = c.getContext('2d');
+    var ST = '#9aa5b8', HI = '#e3e9f1', SH = '#5c6478', DK = '#262a36', ED = '#3a4050', EYE = '#3ee6ff', EYH = '#eafcff', RED = '#ff5a4d', GOLD = '#f5c542';
+    function r(col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }
+    var l = f === 1 || f === 3 ? 2 : 0, m = f === 2 || f === 4 ? 2 : 0, bob = (f === 1 || f === 2) ? 0 : (f ? 1 : 0);
+    function arm(x, y, sw) {   // 어깨 장갑 + 팔 + 주먹 (정면/뒷면)
+      r(SH, x - 1, y, 7, 8); r(ST, x - 1, y, 7, 6); r(HI, x, y, 5, 1); r(GOLD, x + 1, y + 5, 3, 1);
+      r(DK, x + 1, y + 8 + sw, 3, 7); r(ED, x, y + 14 + sw, 5, 4); r(HI, x + 1, y + 14 + sw, 2, 1);
+    }
+    if (dir === 'left' || dir === 'right') {   // 옆모습 (오른쪽을 보는 그림)
+      // 등 부스터
+      r(DK, 4, 14 + bob, 6, 13); r(SH, 5, 15 + bob, 4, 11); r(RED, 5, 24 + bob, 4, 2); r(EYE, 6, 26 + bob, 2, 2);
+      // 먼 쪽 다리
+      r(DK, 14 + m, 29, 5, 7 - m); r(ED, 13 + m, 35 - m, 8, 4);
+      // 몸통
+      r(SH, 9, 13 + bob, 14, 16); r(ST, 9, 13 + bob, 13, 14); r(HI, 10, 13 + bob, 10, 1); r(HI, 10, 14 + bob, 1, 11);
+      r(DK, 9, 27 + bob, 14, 3); r(GOLD, 14, 28 + bob, 4, 1);
+      r(DK, 17, 17 + bob, 5, 5); r(EYE, 18, 18 + bob, 3, 3); r(EYH, 18, 18 + bob, 1, 1);   // 가슴 코어
+      // 머리
+      r(DK, 14, 8 + bob, 4, 5);   // 목
+      r(ST, 11, 3 + bob, 14, 10); r(HI, 12, 3 + bob, 11, 1); r(SH, 11, 12 + bob, 14, 1);
+      r(DK, 17, 6 + bob, 9, 4); r(EYE, 20, 7 + bob, 5, 2); r(EYH, 23, 7 + bob, 2, 1);   // 바이저
+      r(ED, 9, 5 + bob, 3, 5); r(GOLD, 10, 7 + bob, 1, 1);   // 귀 볼트
+      r(DK, 17, 0 + bob, 2, 4); r(RED, 16, 0 + bob, 4, 2);   // 안테나
+      // 가까운 쪽 다리 · 팔
+      r(DK, 10 + l, 29, 5, 7 - l); r(ST, 9 + l, 29, 6, 3); r(ED, 8 + l, 35 - l, 9, 4); r(HI, 9 + l, 35 - l, 4, 1);
+      var sw = (f === 1 || f === 3) ? -2 : (f ? 2 : 0);
+      r(SH, 13 + sw, 15 + bob, 7, 8); r(ST, 13 + sw, 15 + bob, 7, 6); r(HI, 14 + sw, 15 + bob, 5, 1); r(GOLD, 15 + sw, 20 + bob, 3, 1);
+      r(DK, 15 + sw, 23 + bob, 3, 6); r(ED, 14 + sw, 28 + bob, 5, 4); r(HI, 15 + sw, 28 + bob, 2, 1);
+    } else {
+      var up = dir === 'up', sl = (f === 1 || f === 3) ? 2 : 0, sr = (f === 2 || f === 4) ? 2 : 0;
+      // 다리
+      r(DK, 9, 29, 5, 7 - l); r(DK, 18, 29, 5, 7 - m);
+      r(ST, 8, 29, 6, 3); r(ST, 18, 29, 6, 3);
+      r(ED, 7, 35 - l, 8, 4); r(ED, 17, 35 - m, 8, 4); r(HI, 8, 35 - l, 3, 1); r(HI, 18, 35 - m, 3, 1);
+      // 허리 · 몸통
+      r(DK, 9, 26, 14, 4);
+      r(SH, 7, 14 + bob, 18, 13); r(ST, 7, 14 + bob, 18, 11); r(HI, 8, 14 + bob, 16, 1);
+      r(GOLD, 14, 27, 4, 1);
+      if (!up) {
+        r(SH, 10, 17 + bob, 12, 8); r(DK, 12, 18 + bob, 8, 6); r(EYE, 14, 19 + bob, 4, 4); r(EYH, 14, 19 + bob, 1, 1);   // 가슴 코어
+        r(DK, 9, 24 + bob, 4, 1); r(DK, 19, 24 + bob, 4, 1); r(RED, 9, 16 + bob, 2, 1); r(RED, 21, 16 + bob, 2, 1);
+      } else {
+        r(SH, 10, 15 + bob, 12, 10); r(DK, 12, 17 + bob, 3, 7); r(DK, 17, 17 + bob, 3, 7); r(RED, 12, 22 + bob, 3, 1); r(RED, 17, 22 + bob, 3, 1); r(EYE, 13, 24 + bob, 1, 2); r(EYE, 18, 24 + bob, 1, 2);   // 등 부스터
+      }
+      // 팔 + 어깨 장갑
+      arm(1, 14 + bob, sl); arm(25, 14 + bob, sr);
+      // 머리
+      r(DK, 14, 11 + bob, 4, 4);
+      r(ST, 9, 3 + bob, 14, 10); r(HI, 10, 3 + bob, 12, 1); r(SH, 9, 12 + bob, 14, 1);
+      r(ED, 6, 5 + bob, 3, 5); r(ED, 23, 5 + bob, 3, 5); r(GOLD, 7, 7 + bob, 1, 1); r(GOLD, 24, 7 + bob, 1, 1);
+      if (!up) { r(DK, 10, 6 + bob, 12, 4); r(EYE, 11, 7 + bob, 4, 2); r(EYE, 17, 7 + bob, 4, 2); r(EYH, 11, 7 + bob, 1, 1); r(EYH, 17, 7 + bob, 1, 1); r(DK, 13, 11 + bob, 6, 1); }
+      else { r(SH, 11, 5 + bob, 10, 5); r(DK, 15, 6 + bob, 2, 3); }
+      r(DK, 15, 0 + bob, 2, 4); r(RED, 14, 0 + bob, 4, 2);   // 안테나
+    }
+    return c;
+  }
+  function suitIs(id) { var u = !S.ride && SUITS[S.suit | 0]; return !!u && u.id === id; }
+  function gb() { return suitIs('ground'); }
+  function beastArt(dir, f) {   // 🏜️ 수정뿔 대지신수
+    var c = document.createElement('canvas'); c.width = 34; c.height = 30; var g = c.getContext('2d'), st = f === 1 ? 2 : 0, st2 = f === 2 ? 2 : 0;
+    var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, o = '#3b2414', m = '#c98a3d', hi = '#e8b866', mane = '#7a4a22', cr = '#5fe0c8', cr2 = '#d4fff4';
+    if (dir === 'left' || dir === 'right') {
+      if (dir === 'left') { g.translate(34, 0); g.scale(-1, 1); }
+      [[7, st], [11, st2], [20, st2], [24, st]].forEach(function (q) { b(o, q[0], 20, 4, 9 - q[1]); b(m, q[0] + 1, 20, 2, 6 - q[1]); b(cr, q[0] + 1, 27 - q[1], 2, 1); });
+      b(o, 5, 12, 23, 11); b(m, 6, 13, 21, 9); b(hi, 8, 19, 17, 3);
+      b(o, 1, 8, 5, 8); b(mane, 2, 9, 3, 6); b(cr, 1, 5, 3, 4);   // 꼬리
+      [9, 13, 17].forEach(function (x) { b(o, x, 9, 4, 4); b(cr, x + 1, 8, 2, 4); b(cr2, x + 1, 9, 1, 1); });   // 등 수정
+      b(o, 20, 7, 8, 12); b(mane, 21, 8, 6, 10);   // 갈기
+      b(o, 23, 6, 10, 10); b(m, 24, 7, 8, 8); b(hi, 29, 11, 4, 4); b('#fff', 28, 9, 2, 2); b(o, 29, 9, 1, 2);
+      b(cr, 26, 2, 2, 5); b(cr, 28, 0, 2, 3); b(cr2, 28, 0, 1, 1); b(mane, 23, 4, 3, 3);   // 뿔·귀
+    } else {
+      var up = dir === 'up';
+      [[8, st], [22, st2]].forEach(function (q) { b(o, q[0], 19, 5, 10 - q[1]); b(m, q[0] + 1, 19, 3, 7 - q[1]); b(cr, q[0] + 1, 27 - q[1], 3, 1); });
+      b(o, 7, 12, 20, 12); b(mane, 8, 13, 18, 10);
+      b(o, 10, 6, 14, 13); b(m, 11, 7, 12, 11);
+      b(cr, 9, 1, 2, 7); b(cr, 23, 1, 2, 7); b(cr, 7, 0, 2, 3); b(cr, 25, 0, 2, 3); b(cr2, 9, 2, 1, 2); b(cr2, 23, 2, 1, 2);
+      if (up) { b(mane, 13, 7, 8, 15); [9, 14, 19].forEach(function (y) { b(cr, 15, y, 4, 3); b(cr2, 15, y, 2, 1); }); b(cr, 16, 23, 2, 4); }
+      else { b('#fff', 12, 10, 3, 3); b('#fff', 19, 10, 3, 3); b(o, 13, 11, 2, 2); b(o, 19, 11, 2, 2); b(hi, 13, 14, 8, 5); b(o, 15, 15, 4, 2); b(cr, 16, 7, 2, 3); }
+    }
+    return c;
+  }
+  function webShoot(dx, dy) {   // 🕸️ 진행 방향의 가장 먼 지형지물에 거미줄을 걸고 날아감
+    if (S.web || !suitIs('bug')) return;
+    var p = S.p, d = S.dir, l = Math.hypot(dx, dy), ux = l ? dx / l : d === 'left' ? -1 : d === 'right' ? 1 : 0, uy = l ? dy / l : d === 'up' ? -1 : d === 'down' ? 1 : 0, best = 0, ax = p.x + ux * 130, ay = p.y + uy * 130, hx = ax, hy = ay - 40;
+    (S.objs || []).forEach(function (o) { var vx = o.l + o.w / 2 - p.x, vy = o.t + o.h - p.y, n = Math.hypot(vx, vy); if (n > 40 && n < 210 && n > best && (vx * ux + vy * uy) / n > 0.88) { best = n; ax = p.x + vx; ay = p.y + vy; hx = ax; hy = o.t + 6; } });
+    var tx = p.x, ty = p.y, i, x, y;
+    for (i = 20; i >= 1; i--) { x = p.x + (ax - p.x) * i / 20; y = p.y + (ay - p.y) * i / 20; if (!pBlock(x, y)) { tx = x; ty = y; break; } }
+    var el = document.createElement('div'); el.style.cssText = 'position:absolute;height:1px;background:#fff;box-shadow:0 0 2px #9cf;transform-origin:0 50%;pointer-events:none;z-index:6000'; S.world.appendChild(el);
+    S.web = { x0: p.x, y0: p.y, x1: tx, y1: ty, hx: hx, hy: hy, t: 0, T: Math.max(0.3, Math.hypot(tx - p.x, ty - p.y) / 270), el: el };
+    S.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up'); SND.ui('click');
+  }
+  function webStep(dt) {
+    var w = S.web; S.wh = 0; if (!w) return false;
+    if (!suitIs('bug')) { w.el.remove(); S.web = null; return false; }
+    w.t += dt; var shot = 0.1, u = clamp((w.t - shot) / w.T, 0, 1), e = u * u * (3 - 2 * u), p = S.p;
+    p.x = w.x0 + (w.x1 - w.x0) * e; p.y = w.y0 + (w.y1 - w.y0) * e; S.wh = Math.sin(u * Math.PI) * 26;
+    var sx = p.x, sy = p.y - 12 - S.wh, k = Math.min(1, w.t / shot), vx = w.hx - sx, vy = w.hy - sy;
+    w.el.style.left = sx + 'px'; w.el.style.top = sy + 'px'; w.el.style.width = Math.hypot(vx, vy) * k + 'px'; w.el.style.transform = 'rotate(' + Math.atan2(vy, vx) + 'rad)';
+    if (u >= 1) { w.el.remove(); S.web = null; S.wh = 0; }
+    return true;
+  }
+  function tkPoint(e) { var me = $('rcMe'), r = me.getBoundingClientRect(), k = r.width / me.width; return { x: parseFloat(me.style.left) + (e.clientX - r.left) / k, y: parseFloat(me.style.top) + (e.clientY - r.top) / k }; }
+  function tkGrab(e) {
+    if (!S.tkOn || S.grab || !suitIs('psychic') || e.target.closest('button,.rc-b')) return false;
+    var q = tkPoint(e), hit = null;
+    (S.objs || []).forEach(function (o) { var l = o.cx === undefined ? o.l : o.cx, t = o.cy === undefined ? o.t : o.cy; if (q.x >= l && q.x <= l + o.w && q.y >= t && q.y <= t + o.h && (!hit || o.z > hit.o.z)) hit = { o: o, ox: q.x - l, oy: q.y - t }; });
+    if (!hit) return false;
+    var o = hit.o; if (S.tkl.indexOf(o) < 0) { S.tkl.push(o); o.cx = o.l; o.cy = o.t; o.cl = S.climb[o.key]; delete S.solid[o.key]; delete S.climb[o.key]; }
+    o.wait = 5; o.back = null; o.el.style.filter = 'drop-shadow(0 0 4px #e55cff) drop-shadow(0 0 9px #a45cff)'; o.el.style.zIndex = 5500;
+    S.grab = { id: e.pointerId, o: o, ox: hit.ox, oy: hit.oy }; return true;
+  }
+  function tkMove(e) { var g = S.grab; if (!g || g.id !== e.pointerId) return; var q = tkPoint(e); g.o.cx = q.x - g.ox; g.o.cy = q.y - g.oy; }
+  function tkStep(dt, t) {   // 놓은 지 5초 뒤 염력으로 떠올라 제자리로
+    S.tkl = (S.tkl || []).filter(function (o) {
+      var held = S.grab && S.grab.o === o, x = o.cx, y = o.cy, lift = 6 + Math.sin(t / 160) * 2;
+      if (!held) {
+        o.wait -= dt;
+        if (o.wait <= 0) {
+          if (!o.back) { o.back = { x: o.cx, y: o.cy, u: 0 }; o.el.style.filter = 'drop-shadow(0 0 4px #e55cff) drop-shadow(0 0 9px #a45cff)'; }
+          var b = o.back; b.u = Math.min(1, b.u + dt / 1.2); var e = b.u * b.u * (3 - 2 * b.u);
+          x = o.cx = b.x + (o.l - b.x) * e; y = o.cy = b.y + (o.t - b.y) * e; lift = Math.sin(b.u * Math.PI) * 28;
+          if (b.u >= 1) { o.el.style.left = o.l + 'px'; o.el.style.top = o.t + 'px'; o.el.style.filter = ''; o.el.style.zIndex = o.z; S.solid[o.key] = 1; if (o.cl) S.climb[o.key] = o.cl; fx(o.l + o.w / 2, o.t + o.h - 6, '✨', 0, -8, 10, 600); delete o.cx; delete o.cy; return false; }
+        } else lift = 0;
+      }
+      o.el.style.left = x + 'px'; o.el.style.top = (y - lift) + 'px'; return true;
+    });
+  }
   function drawMe(dir, f) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
     var key = dir + f + S.suit + (S.ride ? 'r' : '') + '|' + (S.wf | 0); if (key === S.meKey) return; S.meKey = key;
+    var dg = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'dragon', rb = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'steel', mw = dg ? DW : rb ? RW : gb() ? 34 : 20, mh = dg ? DH : rb ? RH : gb() ? 30 : 26;   // 드래곤 수트: 걸을 땐 드래곤으로 변신 (포켓몬을 탈 땐 사람 모습)
     var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d'), o = OUT[0], side = dir === 'left' || dir === 'right', up = dir === 'up';
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
     var l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0, su = SUITS[S.suit];
-    if (su && su.c) suitBody(b, side, up, l, r, su, f); else {
+    if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) suitBody(b, side, up, l, r, su, f); else {
     legs(b, side, f, l, r, o[1], '#7a3e1d');   // 다리·장화
     b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
     if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
@@ -33050,9 +33325,10 @@ function ccResolveMon(name, DEX, known) {
       b('#e2483d', 6, 12, 8, 2); b('#e2483d', side ? 6 : 11, 14, 2, 2); }   // 스카프
     b('#f0cf6a', 5, 1, 10, 4); b('#3f8f3a', 5, 4, 10, 1); b('#f0cf6a', 2, 5, 16, 2); b('#fbe7a1', 7, 2, 4, 1); b('#6cc04a', 13, 2, 3, 2);   // 밀짚모자 + 나뭇잎
     }
-    var out = $('rcMe').getContext('2d'), sil = document.createElement('canvas'); sil.width = 20; sil.height = 26; var q = sil.getContext('2d');
-    q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#241a2e'; q.fillRect(0, 0, 20, 26);
-    out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, 20, 26); if (dir === 'left') out.setTransform(-1, 0, 0, 1, 20, 0);
+    var me = $('rcMe'); if (me.width !== mw || me.height !== mh) { me.width = mw; me.height = mh; }
+    var out = me.getContext('2d'), sil = document.createElement('canvas'); sil.width = mw; sil.height = mh; var q = sil.getContext('2d');
+    q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#241a2e'; q.fillRect(0, 0, mw, mh);
+    out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, mw, mh); if (dir === 'left') out.setTransform(-1, 0, 0, 1, mw, 0);
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { out.drawImage(sil, d[0], d[1]); }); out.drawImage(c, 0, 0);
   }
   function sigOf(list) { return JSON.stringify(list, function (k, v) { return k === 'ranchBond' ? undefined : v; }); }   // 포켓몬 정보가 바뀌면 월드를 새로 만듦
@@ -33632,13 +33908,18 @@ function ccResolveMon(name, DEX, known) {
     document.body.appendChild(root); S.root = root; S.world = $('rcWorld'); S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     $('rcOuter').style.cssText = 'left:-1600px;top:-1600px;width:' + (W + 3200) + 'px;height:' + (H + 3200) + 'px;z-index:-1;background:#143219 url(' + outerTile() + ') 0 0/64px 64px';
     drawMap(S.world.querySelector('canvas'));
+    {   // 🌑🎀 악·페어리 수트 발자취 레이어: 지면 위, 캐릭터·포켓몬 아래 (지나간 자리가 물들었다가 3초에 걸쳐 서서히 돌아옴)
+      var trc = document.createElement('canvas'); trc.id = 'rcTrail'; trc.width = W; trc.height = H; trc.style.cssText = 'left:0;top:0;z-index:0;pointer-events:none';
+      S.world.insertBefore(trc, $('rcMe')); S.tr = { cv: trc, g: trc.getContext('2d'), list: [], box: null, lx: null, ly: null };
+    }
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
     S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } S.labs = null; S.scL = null;
-    S.alt = 0; S.fe = 0; S.wf = 0; S.fsh = null; S.tool = null; S.stickOn = false; S.hold = null; S.htoy = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
+    S.pois = 0; S.alt = 0; S.cl = 0; S.clh = 0; S.fe = 0; S.wf = 0; S.fsh = null; S.tool = null; S.stickOn = false; S.hold = null; S.htoy = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
-    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
+    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
+    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('bug')) S.wreq = 1; else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; }; root.appendChild(jbn);
     S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
     $('rcWd').onclick = function (e) {
@@ -33647,7 +33928,7 @@ function ccResolveMon(name, DEX, known) {
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
       if (b.dataset.t === 'flash') { if (!S.torch && handsFull()) return; S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구는 왼손에 들어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
       if (b.dataset.t === 'stick') { if (!S.stickOn && handsFull()) return; S.stickOn = !S.stickOn; toyUI(); $('rcWd').style.display = 'none'; hint(S.stickOn ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : '🪄 막대를 내려놓았어요'); return; }
-      if (b.dataset.t) { if (!S.tool && handsFull()) return; S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 스페이스바)으로 던져요 (다시 누르면 내려놓기)' : '도구를 내려놓았어요'); return; }
+      if (b.dataset.t) { if (!S.tool && handsFull()) return; S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 Q 키)으로 던져요 (다시 누르면 내려놓기)' : '도구를 내려놓았어요'); return; }
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
@@ -33673,12 +33954,12 @@ function ccResolveMon(name, DEX, known) {
     stick(null);
     var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
     var end = function (e) { if (S.hold && (!e || e.pointerId === S.hold.id)) { S.hold = null; stick(null); } };
-    root.onpointerdown = function (e) { SND.unlock(); if (e.target.closest('button')) SND.ui('click'); if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
-    root.onpointermove = function (e) { if (S.hold && S.hold.id === e.pointerId) aim(e); };
-    root.onpointerup = root.onpointercancel = root.onlostpointercapture = end;
+    root.onpointerdown = function (e) { SND.unlock(); if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
+    root.onpointermove = function (e) { tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
+    root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) { if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.onKey = function (e) { SND.unlock(); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && e.key === ' ' && S.tool) { e.preventDefault(); throwToy(); return; } S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
+    S.onKey = function (e) { SND.unlock(); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fighting') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fire') e.preventDefault(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     if (sd) restoreState(sd);
     S.raf = requestAnimationFrame(tick); SND.enter();
@@ -33987,7 +34268,6 @@ function ccResolveMon(name, DEX, known) {
     { id: 'scan', e: '🔍', n: '포켓몬 스캐너', d: '가까운 친구의 이름·레벨·친밀도를 머리 위에 띄워요' },
     { id: 'radar', e: '📡', n: '레이더', d: '화면 밖 친구들이 있는 방향과 거리를 화살표로 알려줘요' },
     { id: 'scope', e: '🔭', n: '쌍안경', d: '화면을 한 단계 넓게 봐요 (멀리까지 보임)' },
-    { id: 'boots', e: '👟', n: '달리기 신발', d: '이동 속도가 1.5배 빨라져요' },
     { id: 'wx', e: '🌤️', n: '기상 관측기', d: '현재 시각·날씨·기온·낮/밤을 보여줘요' }
   ];
   function toggleGear(id) {
@@ -34256,6 +34536,29 @@ function ccResolveMon(name, DEX, known) {
     S.nearAcc = (S.nearAcc || 0) + dt;
     if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 1; burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
+  var TRAIL_MS = 3000, TRAIL_COL = { dark: '22,10,40', fairy: '255,110,185' };   // 발자취가 사라지는 시간(3초) · 수트별 색(악=검보라, 페어리=핑크)
+  function trailStamp(x, y, col, t) { S.tr.list.push({ x: x, y: y - 2, t: t, c: col }); }
+  function trailTick(t, p, on, col) {   // on = 지금 흔적을 남길 상태인지(수트 착용 · 육지 · 땅 위)
+    var T0 = S.tr; if (!T0) return; var L = T0.list, g = T0.g, i, st, a, r, gr;
+    if (on) {
+      if (T0.lx == null || Math.hypot(p.x - T0.lx, p.y - T0.ly) > 60) { trailStamp(p.x, p.y, col, t); T0.lx = p.x; T0.ly = p.y; }
+      else {
+        var d = Math.hypot(p.x - T0.lx, p.y - T0.ly);
+        if (d >= 4) { var n = Math.floor(d / 4); for (i = 1; i <= n; i++) trailStamp(T0.lx + (p.x - T0.lx) * i / n, T0.ly + (p.y - T0.ly) * i / n, col, t); T0.lx = p.x; T0.ly = p.y; }
+      }
+    } else { T0.lx = null; T0.ly = null; }
+    if (!L.length && !T0.box) return;
+    if (T0.box) g.clearRect(T0.box[0], T0.box[1], T0.box[2] - T0.box[0], T0.box[3] - T0.box[1]);   // 지난 프레임에 칠한 영역만 지움
+    var k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (i = 0; i < L.length; i++) {
+      st = L[i]; a = 1 - (t - st.t) / TRAIL_MS; if (!(a > 0)) continue; L[k++] = st;
+      r = 9; gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r);
+      gr.addColorStop(0, 'rgba(' + st.c + ',' + (0.5 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
+      g.fillStyle = gr; g.fillRect(st.x - r, st.y - r, r * 2, r * 2);
+      if (st.x - r < x0) x0 = st.x - r; if (st.y - r < y0) y0 = st.y - r; if (st.x + r > x1) x1 = st.x + r; if (st.y + r > y1) y1 = st.y + r;
+    }
+    L.length = k; T0.box = k ? [Math.max(0, Math.floor(x0) - 1), Math.max(0, Math.floor(y0) - 1), Math.ceil(x1) + 1, Math.ceil(y1) + 1] : null;
+  }
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = (vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0); S.last = t;
@@ -34264,7 +34567,43 @@ function ccResolveMon(name, DEX, known) {
     if (S.stickOn) S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
     if (S.ride && (S.ride.dead || S.ride.el.parentNode !== S.world)) S.ride = null;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
+    { var isB = suitIs('bug'), isP = suitIs('psychic'), sk = $('rcSkill');
+      if (sk) { sk.style.display = isB || isP ? 'block' : 'none'; var lab = isB ? '🕸️<small>거미줄</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } }
+      if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
+      if (webStep(dt)) { dx = 0; dy = 0; }
+      tkStep(dt, t); }
+    {   // 🔥 내열 수트 대쉬: 스페이스바 꾹 / 모바일 두 손가락 터치 → 바라보는 방향(스틱을 잡고 있으면 그 방향)으로 빠르게 돌진 + 불꽃 이펙트
+      var dsu = SUITS[S.suit | 0], dKey = !!K[' '], dTouch = S.ptr ? Object.keys(S.ptr).length >= 2 : false;
+      S.dash = !!dsu && dsu.id === 'fire' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && (dKey || dTouch);
+      if (S.dash) {
+        if (!(dx || dy)) { var fd = S.dir || 'down'; dx = fd === 'right' ? 1 : fd === 'left' ? -1 : 0; dy = fd === 'down' ? 1 : fd === 'up' ? -1 : 0; }
+        power = 1;
+        if (t - (S.dfx || 0) > 45) { S.dfx = t; var dl = Math.hypot(dx, dy) || 1, bx = p.x - dx / dl * 8 + (Math.random() - 0.5) * 8, by = p.y - 6 + (Math.random() - 0.5) * 8; fx(bx, by, Math.random() < 0.7 ? '🔥' : '✨', -dx / dl * 10, -12 - Math.random() * 8, 9 + Math.random() * 6, 520); }
+      }
+    }
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
+    {   // ☠️ 독 늪: 방독 수트 없이 들어가면 중독 → 늪을 나온 뒤에도 3초간 느려짐 (방독 수트 · 탈것은 면역)
+      var psu = SUITS[S.suit | 0], pImm = !!S.ride || (!!psu && psu.id === 'toxic'), inP = !pImm && swimKind(p.x, p.y) === 'poison';
+      if (inP) { if (!(S.pois > 0)) hint('☠️ 독 늪에 빠져 중독됐어요! 몸이 무거워져요 (방독 수트를 입으면 괜찮아요)'); S.pois = 3; }
+      else if (S.pois > 0) { S.pois = pImm ? 0 : Math.max(0, S.pois - dt); if (S.pois === 0) hint('✅ 중독이 풀렸어요'); }
+      if (S.pois > 0 && t - (S.pfx || 0) > 550) { S.pfx = t; fx(p.x + Math.random() * 10 - 5, p.y - 18, Math.random() < 0.5 ? '☠️' : '🟣', Math.random() * 8 - 4, -12, 9, 800); }
+    }
+    {   // 🥊 격투 수트: 스페이스바(모바일은 🦘 버튼)로 점프 → 공중에 있는 동안 작은 지형지물을 넘음. 큰 건물·물·용암은 못 넘음
+      var fsu = SUITS[S.suit | 0], fOn = !!fsu && fsu.id === 'fighting' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, JD = 0.55, JH = 18;
+      if (!fOn) { S.jair = false; S.jt = 0; S.jh = 0; S.jreq = 0; }
+      else {
+        if (S.jreq && !S.jair) { S.jair = true; S.jt = 0; fx(p.x, p.y - 4, '💨', 0, -6, 9, 450); }
+        S.jreq = 0;
+        if (S.jair) {
+          S.jt += dt; var ju = Math.min(1, S.jt / JD); S.jh = 4 * JH * ju * (1 - ju);
+          if (S.jt >= JD) {   // 착지: 장애물 한복판이면 빠져나올 때까지 조금 더 떠 있음(최대 0.5초)
+            var jb = S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1;
+            if (!jb || S.jt > JD + 0.5) { S.jair = false; S.jt = 0; S.jh = 0; fx(p.x, p.y - 2, '💨', 0, -4, 8, 350); } else S.jh = 2;
+          }
+        } else S.jh = 0;
+      }
+      var jb2 = $('rcJump'); if (jb2) jb2.style.display = fOn ? 'block' : 'none';
+    }
     {   // 🪽 비행 수트: 비행 타입 지역에서 하늘을 남 · 지역을 벗어나도 약 8초는 그대로 날다가 마지막 4초 동안 서서히 내려옴
       var su0 = SUITS[S.suit | 0], wingOn = !!su0 && su0.id === 'wing' && !S.ride, inFly = false, alt0 = S.alt || 0, fe0 = S.fe || 0, altT;
       if (wingOn) S.doms.forEach(function (d1) { if (d1.type === 'flying' && p.x >= d1.x && p.x < d1.x + C * T && p.y >= d1.y && p.y < d1.y + C * T) inFly = true; });
@@ -34273,13 +34612,29 @@ function ccResolveMon(name, DEX, known) {
       S.alt = alt0 + clamp(altT - alt0, -dt * (wingOn ? 0.5 : 1.8), dt * 1.4); if (S.alt < 0.001) S.alt = 0;
       if (wingOn && inFly && alt0 === 0) hint('🪽 비행 타입 지역이에요! 하늘을 날 수 있어요');
       else if (wingOn && !inFly && fe0 > 4 && S.fe <= 4) hint('🪽 날개 힘이 다해가요! 곧 서서히 내려가요');
-      S.wf = wingOn && S.alt > 0.1 ? 1 + ((t / 150 | 0) & 1) : 0;
+      S.wf = wingOn && S.alt > 0.1 ? 1 + ((t / 150 | 0) & 1) : su0 && su0.id === 'dragon' && !S.ride ? (t / 220 | 0) & 3 : 0;   // 드래곤은 항상 천천히 날갯짓
     }
-    if (l) {
-      var step = (swimKind(p.x, p.y) ? 105 : 150) * (S.gear && S.gear.boots ? 1.5 : 1) * (!S.ride && S.alt > 0.35 ? 1.2 : 1) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), nx = p.x + dx / l * step, ny = p.y + dy / l * step, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
-      if (stuck || !bkx) p.x = clamp(nx, 8, W - 8);
-      bky = pBlock(p.x, ny); if (stuck || !bky) p.y = clamp(ny, 14, H - 6);
-      if (!stuck && (bkx === 2 || bky === 2)) needSuit(bkx === 2 ? liqAt(nx, oy) : liqAt(p.x, ny));   // 수트가 안 맞는 액체 앞
+    {   // 🌳⛰ 정글/바위 수트: 나무·산 밑동으로 걸어가면 올라가고, 위에서는 나무·산을 따라 걸어 다님 (벗어나면 내려옴)
+      var su1 = SUITS[S.suit | 0], ck1 = su1 && su1.climb, tk1 = (p.x / T | 0) + ',' + (p.y / T | 0), tp1 = S.top && S.top[tk1], c1 = S.cl || 0, on1 = false;
+      if (ck1 && !S.ride && (S.alt || 0) < 0.05 && tp1 && tp1[ck1] && (c1 > 0.05 || (S.climb && S.climb[tk1] === ck1))) on1 = true;
+      if (on1) S.clh = (S.clh || 0) + clamp(tp1[ck1] - (S.clh || 0), -dt * 70, dt * 70);
+      S.cl = clamp(c1 + (on1 ? dt * 4 : -dt * 3), 0, 1);
+      if (on1 && c1 < 0.05 && S.cl >= 0.05) { hint(ck1 === 'tree' ? '🌳 나무 위에 올라갔어요! 나무 위를 걸어 다녀 보세요' : '⛰️ 산 위에 올라갔어요! 산 위를 걸어 다녀 보세요'); fx(p.x, p.y - 10, ck1 === 'tree' ? '🍃' : '🪨', 0, -14, 10, 800); }
+    }
+    var icy = !S.ride && !!SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'ice';   // ❄️ 얼음 수트: 모든 지역에서 얼음 위처럼 미끄러짐 (천천히 가속 · 손을 떼도 한참 미끄러짐)
+    if (!icy) { S.ivx = 0; S.ivy = 0; }
+    if (l || (icy && (S.ivx || S.ivy))) {
+      var step = swimSpd(swimKind(p.x, p.y)) * elecMul() * (S.pois > 0 ? POIS_MUL : 1) * (S.dash ? DASH_MUL : 1) * (!S.ride && S.alt > 0.35 ? 1.2 : 1) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), mx = l ? dx / l * step : 0, my = l ? dy / l * step : 0;
+      if (icy) {
+        var ivx = S.ivx || 0, ivy = S.ivy || 0, isp = step / dt;   // isp: 목표 속도(px/초)
+        if (l) { var ac = Math.min(1, dt * 1.6); ivx += (dx / l * isp - ivx) * ac; ivy += (dy / l * isp - ivy) * ac; }   // 방향을 틀어도 관성 때문에 천천히 꺾임
+        else { var fr = Math.exp(-dt * 0.9); ivx *= fr; ivy *= fr; if (Math.hypot(ivx, ivy) < 6) ivx = ivy = 0; }   // 손을 떼면 서서히 감속
+        S.ivx = ivx; S.ivy = ivy; mx = ivx * dt; my = ivy * dt;
+      }
+      var nx = p.x + mx, ny = p.y + my, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
+      if (stuck || !bkx) p.x = clamp(nx, 8, W - 8); else if (icy) S.ivx = -S.ivx * 0.2;   // 벽에 부딪히면 살짝 튕김
+      bky = pBlock(p.x, ny); if (stuck || !bky) p.y = clamp(ny, 14, H - 6); else if (icy) S.ivy = -S.ivy * 0.2;
+      if (l && !stuck && (bkx === 2 || bky === 2)) needSuit(bkx === 2 ? liqAt(nx, oy) : liqAt(p.x, ny));   // 수트가 안 맞는 액체 앞
     }
     if (l) S.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     {   // 타고 있을 때 움직임을 부드럽게: 속도·기울기를 천천히 따라가게 하고, 걸음 박자(rph)를 속도에 맞춰 돌림
@@ -34294,8 +34649,15 @@ function ccResolveMon(name, DEX, known) {
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
     var camx = Math.round((px - vw() / s / 2) * s) / s, camy = Math.round((py - 10 - vh() / s / 2) * s) / s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
-    var me = $('rcMe').style; me.left = (px - 10) + 'px'; S.rideH = (S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0));   // 날 땐 높이만큼 떠오름 var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
-    me.top = Math.round((py - 25 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt) * s) / s + 'px'; var zf = S.alt > 0.35 && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
+    var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
+    var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
+    me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
+    { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 🌑 악 수트=검게, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
+      trailTick(t, p, !!tcol && !swK && !hiUp(), tcol); }
+    { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
+      if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
+      var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
+      if (gIn && l && t - (S.gfx || 0) > 420) { S.gfx = t; fx(px + Math.random() * 8 - 4, py - 12, '👻', Math.random() * 8 - 4, -12, 9, 800); } }
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
     if (S.stickOn) {   // 막대를 들고 있는 모습
@@ -34344,9 +34706,10 @@ function ccResolveMon(name, DEX, known) {
       S.prip.style.left = px.toFixed(1) + 'px'; S.prip.style.top = (py - 4).toFixed(1) + 'px'; S.prip.style.zIndex = (p.y | 0) + 1;
       if (l && t - (S.pfx || 0) > 450) { S.pfx = t; fx(px + Math.random() * 10 - 5, py - 6, swK === 'lava' ? '🔥' : '○', Math.random() * 8 - 4, -14, 7, 900); }
     } else if (S.pwv) { S.pwv.style.display = S.prip.style.display = 'none'; }
-    if (S.alt > 0.05 && !S.ride) {   // 날고 있을 땐 땅에 그림자
+    var hAl = Math.max(S.alt || 0, (S.cl || 0) * 0.7);
+    if (hAl > 0.05 && !S.ride) {   // 날거나 나무·산 위에 있을 땐 땅에 그림자
       if (!S.fsh || S.fsh.parentNode !== S.world) { S.fsh = document.createElement('div'); S.fsh.style.cssText = 'width:14px;height:5px;border-radius:50%;background:#000;pointer-events:none'; S.world.appendChild(S.fsh); }
-      S.fsh.style.display = ''; S.fsh.style.left = px.toFixed(1) + 'px'; S.fsh.style.top = (py - 2).toFixed(1) + 'px'; S.fsh.style.zIndex = (p.y | 0) - 1; S.fsh.style.opacity = (0.34 * (1 - S.alt * 0.35)).toFixed(2); S.fsh.style.transform = 'translate(-50%,-50%) scale(' + (1 - S.alt * 0.3).toFixed(2) + ')';
+      S.fsh.style.display = ''; S.fsh.style.left = px.toFixed(1) + 'px'; S.fsh.style.top = (py - 2).toFixed(1) + 'px'; S.fsh.style.zIndex = (p.y | 0) - 1; S.fsh.style.opacity = (0.34 * (1 - hAl * 0.35)).toFixed(2); S.fsh.style.transform = 'translate(-50%,-50%) scale(' + (1 - hAl * 0.3).toFixed(2) + ')';
     } else if (S.fsh) S.fsh.style.display = 'none';
     if (swK !== S.psw) { SND.liq(S.psw, swK); S.psw = swK; fx(px - 4, py - 14, swK === 'lava' ? '🔥' : swK === 'poison' ? '☠️' : swK === 'spirit' ? '✨' : '💦', 0, -12, 10, 800); }
     SND.walk(p, swK, S.alt > 0.35 && !S.ride ? 0 : l, t);
