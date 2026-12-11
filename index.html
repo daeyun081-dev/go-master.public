@@ -26902,7 +26902,7 @@ welcome();
             + '<div class="mb-2">이 파일에는 아직 Firebase 설정값이 비어 있어요. 한 번만 아래처럼 만들고, 값을 파일 안 <b class="text-white">FB_CONFIG</b>에 붙여넣으면 돼요.</div>'
             + '<ol class="list-decimal pl-4 space-y-1 mb-3">'
             + '<li>console.firebase.google.com 에서 프로젝트 만들기</li>'
-            + '<li>Authentication → 로그인 방법 → <b class="text-white">Google</b> 사용 설정</li>'
+            + '<li>Authentication → 로그인 방법 → <b class="text-white">Google</b>, <b class="text-white">이메일/비밀번호</b> 둘 다 사용 설정 (이메일/비밀번호는 "아이디로 로그인" 기능에 필요해요)</li>'
             + '<li>Authentication → 설정 → 승인된 도메인에 <b class="text-white">이 사이트가 열리는 주소</b>(예: 내아이디.github.io) 추가</li>'
             + '<li>Firestore Database 만들기 → 규칙 탭에 아래 규칙 붙여넣고 게시</li>'
             + '<li>프로젝트 설정 → 내 앱 → 웹 앱(&lt;/&gt;) 추가 → 나오는 <b class="text-white">firebaseConfig</b> 값을 FB_CONFIG에 붙여넣기</li></ol>'
@@ -26930,6 +26930,71 @@ welcome();
             toast('로그인에 실패했어요: ' + ((e && (e.code || e.message)) || e));
         });
     }
+    // 로그인 버튼을 누르면 '아이디로 로그인' / 'Google로 로그인' 둘 중 고르는 창을 먼저 띄운다
+    function openLoginChoice() {
+        if (!configured()) { showSetup(); return; }
+        if ($('loginChoiceWrap')) return;
+        var w = document.createElement('div'); w.id = 'loginChoiceWrap';
+        w.style.cssText = 'position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--overlay);';
+        w.innerHTML = '<div style="width:100%;max-width:320px;background:var(--card);border:1px solid var(--bd-poke);border-radius:1rem;padding:20px 18px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);color:var(--hw);text-align:center;">'
+            + '<div style="font-size:15px;font-weight:800;margin-bottom:16px;">로그인 방법 선택</div>'
+            + '<div style="display:flex;flex-direction:column;gap:8px;">'
+            + '<button type="button" id="loginChoiceId" style="padding:11px 0;border:0;border-radius:.6rem;background:var(--g700);filter:brightness(0.88);color:var(--hw);font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fa-solid fa-id-card"></i> 아이디로 로그인</button>'
+            + '<button type="button" id="loginChoiceGoogle" style="padding:11px 0;border:0;border-radius:.6rem;background:#fff;color:#111;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fa-brands fa-google"></i> Google로 로그인</button>'
+            + '<button type="button" id="loginChoiceCancel" style="padding:9px 0;border:0;border-radius:.6rem;background:transparent;color:#9ca3af;font-size:12px;cursor:pointer;">취소</button>'
+            + '</div></div>';
+        function done() { if (w.parentNode) w.parentNode.removeChild(w); }
+        w.addEventListener('click', function (e) { if (e.target === w) done(); });
+        document.body.appendChild(w);
+        $('loginChoiceCancel').addEventListener('click', done);
+        $('loginChoiceGoogle').addEventListener('click', function () { done(); login(); });
+        $('loginChoiceId').addEventListener('click', function () { done(); openIdLogin(); });
+    }
+    // 아이디/비밀번호 로그인 (Firebase 이메일/비밀번호 인증을 '아이디@idlogin.local' 가짜 이메일로 이용)
+    // 처음 쓰는 아이디면 그 자리에서 계정이 만들어지고, 있던 아이디면 그대로 로그인됨 (게스트 ID/PW 느낌)
+    function openIdLogin() {
+        if ($('idLoginWrap')) return;
+        var w = document.createElement('div'); w.id = 'idLoginWrap';
+        w.style.cssText = 'position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--overlay);';
+        w.innerHTML = '<div style="width:100%;max-width:320px;background:var(--card);border:1px solid var(--bd-poke);border-radius:1rem;padding:20px 18px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);color:var(--hw);">'
+            + '<div style="font-size:15px;font-weight:800;margin-bottom:14px;text-align:center;">아이디로 로그인</div>'
+            + '<input id="idLoginUser" type="text" placeholder="아이디 (영문/숫자, 3자 이상)" autocomplete="username" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border-radius:.6rem;border:1px solid var(--bd-poke);background:var(--g700);color:var(--hw);font-size:13px;">'
+            + '<input id="idLoginPass" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:6px;border-radius:.6rem;border:1px solid var(--bd-poke);background:var(--g700);color:var(--hw);font-size:13px;">'
+            + '<div id="idLoginErr" style="min-height:16px;color:#f87171;font-size:11px;margin-bottom:8px;"></div>'
+            + '<div style="font-size:10px;color:#9ca3af;margin-bottom:12px;">처음 쓰는 아이디면 자동으로 계정이 만들어지고, 이미 있는 아이디면 그대로 로그인돼요.</div>'
+            + '<div style="display:flex;gap:8px;">'
+            + '<button type="button" id="idLoginCancel" style="flex:1;padding:10px 0;border:0;border-radius:.6rem;background:var(--g700);color:var(--hw);font-size:13px;font-weight:800;cursor:pointer;">취소</button>'
+            + '<button type="button" id="idLoginGo" style="flex:1;padding:10px 0;border:0;border-radius:.6rem;background:#0891b2;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">로그인</button>'
+            + '</div></div>';
+        function done() { if (w.parentNode) w.parentNode.removeChild(w); }
+        w.addEventListener('click', function (e) { if (e.target === w) done(); });
+        document.body.appendChild(w);
+        $('idLoginCancel').addEventListener('click', done);
+        function go() {
+            var idv = ($('idLoginUser').value || '').trim(), pw = $('idLoginPass').value || '', err = $('idLoginErr');
+            err.textContent = '';
+            if (idv.length < 3 || !/^[a-zA-Z0-9_.-]+$/.test(idv)) { err.textContent = '아이디는 영문/숫자 3자 이상으로 입력해 주세요.'; return; }
+            if (pw.length < 6) { err.textContent = '비밀번호는 6자 이상이어야 해요.'; return; }
+            var email = idv.toLowerCase() + '@idlogin.local';
+            var goBtn = $('idLoginGo'); if (goBtn) { goBtn.disabled = true; goBtn.textContent = '로그인 중…'; }
+            initFirebase().then(function () {
+                return auth.signInWithEmailAndPassword(email, pw).catch(function (e) {
+                    if (e && e.code === 'auth/user-not-found') return auth.createUserWithEmailAndPassword(email, pw);
+                    throw e;
+                });
+            }).then(function () { done(); }).catch(function (e) {
+                if (goBtn) { goBtn.disabled = false; goBtn.textContent = '로그인'; }
+                var code = e && e.code;
+                err.textContent = code === 'auth/wrong-password' ? '비밀번호가 틀렸어요.'
+                    : code === 'auth/email-already-in-use' ? '이미 다른 비밀번호로 쓰이는 아이디예요.'
+                    : code === 'auth/weak-password' ? '비밀번호는 6자 이상이어야 해요.'
+                    : code === 'auth/operation-not-allowed' ? '아이디 로그인이 아직 설정되지 않았어요. (Firebase 콘솔 → Authentication → 이메일/비밀번호 사용 설정 필요)'
+                    : '로그인에 실패했어요: ' + (code || (e && e.message) || e);
+            });
+        }
+        $('idLoginGo').addEventListener('click', go);
+        $('idLoginPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    }
     // 로그아웃은 바로 하지 않고, 확인 창(로그아웃 / 취소)을 먼저 띄운다
     function logout() {
         if (!auth || $('logoutConfirmWrap')) return;
@@ -26955,8 +27020,8 @@ welcome();
         var dv = document.createElement('div'); dv.className = 'border-t border-gray-800 my-1';
         var b = document.createElement('button'); b.id = 'gAuthBtn'; b.type = 'button';
         b.className = 'w-full px-4 py-2.5 rounded-lg text-sm font-bold transition text-gray-300 hover:text-white hover:bg-gray-800 flex items-center gap-2';
-        b.innerHTML = '<i id="gAuthIcon" class="fa-brands fa-google w-4 text-center"></i> <span id="gAuthLabel" class="tab-label">구글 로그인</span>';
-        b.onclick = function (e) { e.stopPropagation(); pop.classList.add('hidden'); if (user) logout(); else login(); };
+        b.innerHTML = '<i id="gAuthIcon" class="fa-solid fa-right-to-bracket w-4 text-center"></i> <span id="gAuthLabel" class="tab-label">로그인</span>';
+        b.onclick = function (e) { e.stopPropagation(); pop.classList.add('hidden'); if (user) logout(); else openLoginChoice(); };
         pop.appendChild(dv); pop.appendChild(b);
     }
     function openTab() { if (typeof switchTab === 'function') switchTab(6); }
@@ -26964,8 +27029,8 @@ welcome();
     function onUser(u) {
         user = u; window.__myPokeOn = !!u;
         var ico = $('gAuthIcon'), lab = $('gAuthLabel'), btn = $('gAuthBtn'), b6 = $('tabBtn6');
-        if (ico) ico.className = u ? 'fa-solid fa-right-from-bracket w-4 text-center' : 'fa-brands fa-google w-4 text-center';
-        if (lab) lab.textContent = u ? '로그아웃' : '구글 로그인';
+        if (ico) ico.className = u ? 'fa-solid fa-right-from-bracket w-4 text-center' : 'fa-solid fa-right-to-bracket w-4 text-center';
+        if (lab) lab.textContent = u ? '로그아웃' : '로그인';
         if (btn) btn.title = u ? ((u.displayName || '') + ' ' + (u.email || '')).trim() : '';
         if (b6) b6.classList.toggle('hidden', !u);
         if (unsub) { unsub(); unsub = null; }
