@@ -33655,9 +33655,9 @@ function ccResolveMon(name, DEX, known) {
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
     if (S.tool === 'stick') {   // 막대를 들고 있는 모습
       if (!S.stk || S.stk.parentNode !== S.world) { S.stk = wandEl(); S.world.appendChild(S.stk); }
-      // 캐릭터가 지금 보이는 방향(타고 있으면 탈것 방향)에 따라 막대 위치·기울기가 바뀜: 앞모습=앞손에 쥠 · 옆모습=앞쪽으로 내밈 · 뒷모습=몸 뒤로 숨음
+      // 항상 캐릭터의 왼손에 쥠(방향이 바뀌어도 같은 손): 앞모습=화면 오른쪽 · 뒷모습=화면 왼쪽(몸 뒤) · 왼쪽을 볼 땐 가까운 손이라 앞 · 오른쪽을 볼 땐 먼 손이라 몸 뒤
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
-      var wq = vd === 'up' ? [7, -6, 15, -1] : vd === 'down' ? [6, -6, 12, 3] : vd === 'left' ? [-5, -6, -25, 3] : [5, -6, 25, 3];   // [가로, 세로, 기울기, 겹침 순서]
+      var wq = vd === 'up' ? [-7, -6, -15, -1] : vd === 'down' ? [6, -6, 12, 3] : vd === 'left' ? [-5, -6, -25, 3] : [5, -6, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
       S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-90%) rotate(' + wq[2] + 'deg)';
     } else if (S.stk) S.stk.style.display = 'none';
