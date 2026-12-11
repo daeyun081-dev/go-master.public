@@ -33469,41 +33469,45 @@ function ccResolveMon(name, DEX, known) {
   // ================= 막대 들고 다니기 =================
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
-  // 신비한 막대 모델: 가는 파란 막대 + 그 둘레를 감싸는 푸른 에너지(굵어 보이게). 번쩍이지 않고 천천히 일렁이는 은은한 기운
+  // 신비한 막대 모델: 가는 파란 막대 + 둘레에 날카롭게 뻗은 푸른 가시 모양 에너지. 번쩍이지 않고 아주 천천히 길이만 일렁임
   function wandEl() {
-    var rows = ['.', '.', 'W', 'L', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'D', '.', '.'];
+    var rows = ['.', '.', '.', '.', 'W', 'L', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'D', '.', '.', '.'];
     var pal = { W: '#dcedfb', L: '#b4d3f2', M: '#86b5e6', D: '#5f8fc6' };
     var cx = 5, h0 = rows.length, c = document.createElement('canvas'); c.width = 11; c.height = h0 + 2;
     var g = c.getContext('2d'), y;
     for (y = 0; y < h0; y++) { var col = pal[rows[y]]; if (col) { g.fillStyle = col; g.fillRect(cx, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
     var q = sil.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1d1a2b'; q.fillRect(0, 0, c.width, c.height);
-    var base = document.createElement('canvas'); base.width = c.width; base.height = c.height;   // 막대 본체(윤곽 포함) — 에너지는 이 뒤에 매 프레임 새로 그림
+    var base = document.createElement('canvas'); base.width = c.width; base.height = c.height;   // 막대 본체(윤곽 포함) — 에너지는 이 뒤/앞에 매 프레임 새로 그림
     var o = base.getContext('2d'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
     var out = document.createElement('canvas'); out.width = base.width; out.height = base.height; out._base = base;
     try { out._rm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { out._rm = false; }
-    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 64%'; wandFx(out, 0); return out;
+    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 65%'; wandFx(out, 0); return out;
   }
-  // 막대 둘레를 감싸는 푸른 에너지: 막대는 가늘게 두고, 그 주변에 겹겹의 반투명 푸른 기운을 둘러서 굵어 보이게 함.
-  // 번쩍이지 않고 천천히 숨 쉬듯 일렁이며, 기운 알갱이가 느리게 위로 흘러감
+  // 막대 둘레의 푸른 에너지: 둥근 빛 대신 날카롭게 뻗은 가시(결정 조각) 모양. 양옆에서 위쪽으로 비스듬히 뻗고, 끝은 뾰족하게 밝아짐.
+  // 번쩍이지 않고 가시 길이만 아주 천천히 늘었다 줄었다 함
+  var WSPK = [[18, -1, 3], [16, 1, 4], [13, -1, 4], [11, 1, 3], [9, -1, 3], [7, 1, 4]];   // [막대 위 세로 위치, 방향(-1 왼 · 1 오른), 기본 길이]
   function wandFx(cv, t) {
-    var g = cv.getContext('2d'), H = cv.height, cx = 5, b, y, j, ph, px, py, fl, rm = cv._rm, T0 = rm ? 0 : t;
-    var band = function (x0, x1, y0, y1, a) { g.globalAlpha = a; g.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1); };
-    g.clearRect(0, 0, cv.width, H);
-    b = 0.88 + 0.12 * Math.sin(T0 / 900);   // 아주 느린 숨쉬기
-    g.fillStyle = '#4f8fee'; band(cx - 3, cx + 3, 3, H - 4, 0.10 * b); band(cx - 2, cx + 2, 2, H - 3, 0.16 * b);   // 바깥 기운
-    g.fillStyle = '#74a9f7'; band(cx - 1, cx + 1, 1, H - 2, 0.30 * b);   // 안쪽 기운(막대를 바로 감쌈)
-    for (y = 3; y < H - 3; y++) {   // 가장자리가 천천히 위로 흐르듯 일렁임
-      fl = Math.sin(y * 0.7 - T0 / 420);
-      g.fillStyle = '#4f8fee'; if (fl > 0.1) { band(cx - 4, cx - 4, y, y, 0.10 * b); } if (Math.sin(y * 0.7 - T0 / 420 + 2.4) > 0.1) { band(cx + 4, cx + 4, y, y, 0.10 * b); }
-      g.fillStyle = '#74a9f7'; if (fl > -0.3) band(cx - 3, cx - 3, y, y, 0.16 * b); if (Math.sin(y * 0.7 - T0 / 420 + 2.4) > -0.3) band(cx + 3, cx + 3, y, y, 0.16 * b);
-    }
+    var g = cv.getContext('2d'), cx = 5, rm = cv._rm, T0 = rm ? 0 : t, k, i, n, sp, ln, x, y, f, j, ph, px, py;
+    var dot = function (a, b, col, al) { g.globalAlpha = al; g.fillStyle = col; g.fillRect(a, b, 1, 1); };
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#4f8fee'; g.globalAlpha = 0.12; g.fillRect(cx - 2, 5, 5, 15);   // 바탕에 옅게 깔린 기운 (굵어 보이게)
+    g.fillStyle = '#74a9f7'; g.globalAlpha = 0.22; g.fillRect(cx - 1, 4, 3, 17);
     g.globalAlpha = 1; g.drawImage(cv._base, 0, 0);
-    if (!rm) {   // 위로 천천히 올라가는 기운 알갱이
-      g.fillStyle = '#c7e0ff';
-      for (j = 0; j < 4; j++) {
-        ph = ((T0 / 2600 + j / 4) % 1); py = Math.round(H - 3 - ph * (H - 6)); px = cx + Math.round(Math.sin(ph * 6.283 * 1.3 + j * 1.9) * 3);
-        g.globalAlpha = Math.sin(ph * Math.PI) * 0.6; g.fillRect(px, py, 1, 1);
+    for (k = 0; k < WSPK.length; k++) {   // 가시: 뿌리는 두 칸, 끝으로 갈수록 한 칸으로 가늘어지며 위로 휘어 뻗음
+      sp = WSPK[k]; ln = sp[2] + Math.round(Math.sin(T0 / 900 + k * 1.7)); if (ln < 2) ln = 2;
+      for (i = 0; i < ln; i++) {
+        x = cx + sp[1] * (2 + i); y = sp[0] - Math.floor(i * 0.75); f = i / (ln - 1);
+        dot(x, y, f > 0.66 ? '#e2f0ff' : f > 0.33 ? '#9cc6ff' : '#6aa3f5', 0.5 + 0.4 * f);
+        if (i < ln - 1 - (ln > 3 ? 1 : 0)) dot(x, y + 1, '#4f8fee', 0.42 - 0.2 * f);
+      }
+    }
+    dot(cx, 4 - 0, '#e2f0ff', 0.9); dot(cx, 3, '#bcdcff', 0.8); dot(cx, 2, '#8fbcf7', 0.6); dot(cx, 1, '#6aa3f5', 0.35);   // 끝에서 위로 길게 뻗는 뾰족한 가시
+    dot(cx, 20, '#8fbcf7', 0.5); dot(cx, 21, '#6aa3f5', 0.3);   // 아래쪽 끝가시
+    if (!rm) {   // 가시 조각이 위로 천천히 떠오름
+      for (j = 0; j < 3; j++) {
+        ph = ((T0 / 2800 + j / 3) % 1); py = Math.round(21 - ph * 16); px = cx + (j % 2 ? 1 : -1) * (2 + (j >> 1));
+        dot(px, py, '#cfe6ff', Math.sin(ph * Math.PI) * 0.65); dot(px, py - 1, '#9cc6ff', Math.sin(ph * Math.PI) * 0.4);
       }
     }
     g.globalAlpha = 1;
@@ -33690,9 +33694,9 @@ function ccResolveMon(name, DEX, known) {
       if (!S.stk || S.stk.parentNode !== S.world) { S.stk = wandEl(); S.world.appendChild(S.stk); }
       // 항상 캐릭터의 왼손에 쥠(방향이 바뀌어도 같은 손): 앞모습=화면 오른쪽 · 뒷모습=화면 왼쪽(몸 뒤) · 왼쪽을 볼 땐 가까운 손이라 앞 · 오른쪽을 볼 땐 먼 손이라 몸 뒤
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
-      var wq = vd === 'up' ? [-7, -8, -15, -1] : vd === 'down' ? [6, -8, 12, 3] : vd === 'left' ? [-5, -8, -25, 3] : [5, -8, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
+      var wq = vd === 'up' ? [-7, -7, -15, -1] : vd === 'down' ? [6, -7, 12, 3] : vd === 'left' ? [-5, -7, -25, 3] : [5, -7, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
-      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-64%) rotate(' + wq[2] + 'deg)';
+      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-65%) rotate(' + wq[2] + 'deg)';
       if (t - (S.stkT || 0) > 70) { S.stkT = t; wandFx(S.stk, t); }
     } else if (S.stk) S.stk.style.display = 'none';
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
