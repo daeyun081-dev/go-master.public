@@ -32959,7 +32959,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#d9c522', helmHi: '#fff27a', visor: '#8affc0', visorHi: '#eafff3', top: '#e8d12a', pants: '#b39e18', trim: '#2b2b2b', glove: '#3a3a3a', boot: '#2a2a2a', tank: '#4b5563', tank2: '#9ca3af' } },
     { id: 'spirit', e: '👻', n: '영혼 수트', d: '진짜 유령처럼 나무·바위·건물 같은 물체를 그대로 통과해요!', liq: null, ghost: 1,
       c: { helm: '#5a4aa8', helmHi: '#9a8ae8', visor: '#aaffea', visorHi: '#ffffff', top: '#4a3a8a', pants: '#2f2760', trim: '#7dffd0', glove: '#2a2150', boot: '#1f1a40', tank: '#3aa890', tank2: '#8fffe0' } },
-    { id: 'wing', e: '🪽', n: '비행 수트', d: '비행 타입 지역에서 하늘을 날 수 있어요. 벗어나도 잠깐은 날다가 서서히 내려와요', liq: null,
+    { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
     { id: 'water', e: '💧', n: '아쿠아 수트', d: '물 지역에서 수영 속도가 훨씬 빨라져요!', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
@@ -34627,10 +34627,10 @@ function ccResolveMon(name, DEX, known) {
     {   // 🪽 비행 수트: 비행 타입 지역에서 하늘을 남 · 지역을 벗어나도 약 8초는 그대로 날다가 마지막 4초 동안 서서히 내려옴
       var su0 = SUITS[S.suit | 0], wingOn = !!su0 && su0.id === 'wing' && !S.ride, inFly = false, alt0 = S.alt || 0, fe0 = S.fe || 0, altT;
       if (wingOn) S.doms.forEach(function (d1) { if (d1.type === 'flying' && p.x >= d1.x && p.x < d1.x + C * T && p.y >= d1.y && p.y < d1.y + C * T) inFly = true; });
-      S.fe = !wingOn ? 0 : inFly ? 12 : Math.max(0, fe0 - dt);
+      S.fe = wingOn ? 12 : 0;   // 비행 수트는 어디서나 계속 날 수 있음
       altT = !wingOn ? 0 : clamp(S.fe / 4, 0, 1);   // 힘이 4초 이하로 남으면 목표 높이가 점점 낮아짐
       S.alt = alt0 + clamp(altT - alt0, -dt * (wingOn ? 0.5 : 1.8), dt * 1.4); if (S.alt < 0.001) S.alt = 0;
-      if (wingOn && inFly && alt0 === 0) hint('🪽 비행 타입 지역이에요! 하늘을 날 수 있어요');
+      if (wingOn && alt0 === 0) hint('🪽 하늘로 날아올라요!');
       else if (wingOn && !inFly && fe0 > 4 && S.fe <= 4) hint('🪽 날개 힘이 다해가요! 곧 서서히 내려가요');
       S.wf = wingOn && S.alt > 0.1 ? 1 + ((t / 150 | 0) & 1) : su0 && su0.id === 'dragon' && !S.ride ? (t / 220 | 0) & 3 : 0;   // 드래곤은 항상 천천히 날갯짓
     }
