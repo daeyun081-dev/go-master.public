@@ -33507,12 +33507,13 @@ function ccResolveMon(name, DEX, known) {
     // 불꽃: 가운데 세로줄 없이 둥근 물방울 모양. 밝은 속불은 아래쪽에만 둥글게, 바깥으로 갈수록 부드럽게 옅어짐
     var mix = function (a2, b2, f2) { return [0, 1, 2].map(function (i) { return Math.round(a2[i] + (b2[i] - a2[i]) * f2); }); };
     var midc = [96, 172, 255], core = [206, 236, 255], outer;
-    var fh = 5 + 5.5 * gr, fw = 1.7 + 1.8 * gr, x, u, wu, mx, d, heat;
+    var fh = (5 + 5.5 * gr) * (1 + 0.22 * (cv._ly || 0)), fw = 1.7 + 1.8 * gr, x, u, wu, mx, d, heat;
     sw = (Math.sin(T0 / 330) + Math.sin(T0 / 510 + 1.3)) / 2;
     for (y = 3; y > 3 - Math.ceil(fh); y--) {
       u = (3.5 - y) / fh; if (u >= 1) break;
       wu = fw * (u < 0.3 ? 0.75 + u * 0.83 : Math.pow((1 - u) / 0.7, 0.8));
-      mx = cx + sw * u * u * (1 + gr);
+      mx = cx + sw * u * u * (1 + gr) * (1 - 0.75 * (cv._e || 0)) + (cv._lx || 0) * Math.pow(u, 1.5) * (3 + gr) + Math.sin(T0 / 90 - u * 6) * (cv._e || 0) * u * 0.9;   // 움직이면 반대쪽으로 휘날리고 일렁임이 커짐
+      mx = Math.max(2, Math.min(12, mx));
       for (x = 0; x < cv.width; x++) {
         d = Math.abs(x - mx) / (wu + 0.35); if (d >= 0.82) continue;
         heat = Math.max(0, 1 - Math.hypot((x - mx) / (fw * 1.1), (u - 0.22) / 0.55));
@@ -33709,7 +33710,13 @@ function ccResolveMon(name, DEX, known) {
       var wq = vd === 'up' ? [-7, -7, -15, -1] : vd === 'down' ? [6, -7, 12, 3] : vd === 'left' ? [-5, -7, -25, 3] : [5, -7, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
       S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-78%) rotate(' + wq[2] + 'deg)';
-      if (t - (S.stkT || 0) > 70) { S.stkT = t; S.stk._gr = (S.stk._gr || 0) + ((fcnt > 0 ? 1 : 0) - (S.stk._gr || 0)) * 0.25; wandFx(S.stk, t); }   // 따라오는 포켓몬이 있으면 불꽃이 부드럽게 커짐
+      // 불꽃 관성: 이동 반대쪽으로 밀리고, 멈추거나 방향을 바꾸면 한 번 출렁인 뒤 가라앉음 (크게 움직일수록 크게)
+      var mv = l ? power : 0;
+      S.flv = ((S.flv || 0) + (-(l ? dx / l : 0) * mv - (S.flx || 0)) * 60 * dt) * Math.exp(-7 * dt); S.flx = (S.flx || 0) + S.flv * dt;
+      S.fly = (S.fly || 0) + ((l ? dy / l : 0) * mv - (S.fly || 0)) * Math.min(1, dt * 7);   // 아래로 가면 위로 길게, 위로 가면 납작하게
+      S.fle = (S.fle || 0) + (mv - (S.fle || 0)) * Math.min(1, dt * (mv > (S.fle || 0) ? 9 : 2.5));
+      S.stk._lx = S.stk._rm ? 0 : S.flx; S.stk._ly = S.stk._rm ? 0 : S.fly; S.stk._e = S.stk._rm ? 0 : S.fle;
+      if (t - (S.stkT || 0) > 50) { S.stkT = t; S.stk._gr = (S.stk._gr || 0) + ((fcnt > 0 ? 1 : 0) - (S.stk._gr || 0)) * 0.18; wandFx(S.stk, t); }   // 따라오는 포켓몬이 있으면 불꽃이 부드럽게 커짐
     } else if (S.stk) S.stk.style.display = 'none';
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
