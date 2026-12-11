@@ -33462,18 +33462,18 @@ function ccResolveMon(name, DEX, known) {
   // ================= 막대 들고 다니기 =================
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
-  // 신비한 막대 모델: 눈이 편하도록 채도를 낮춘 톤. 어두운 강철빛 막대 + 은은히 빛나는 룬 줄 + 끝에 떠 있는 푸른 수정 조각
+  // 신비한 막대 모델: 눈이 편하도록 채도를 낮춘 톤. 검 모양 막대: 차분한 강철빛 날 + 은은히 빛나는 룬 줄 + 금빛 가드 + 푸른 수정 손잡이 끝(쥐는 곳 기준으로 회전)
   function wandEl() {
-    var rows = ['..l..', '.lmk.', '.lmk.', '..k..', '.....', '.BBB.', '.sSD.', '.sSD.', '.sRD.', '.sSD.', '.BBB.', '.sSD.', '.sRD.', '.sSD.', '.sSD.', '.BBB.', '..D..'];
-    var pal = { l: '#d6edf2', m: '#85bccf', k: '#52849c', B: '#b9a878', s: '#8e98bd', S: '#5b6388', D: '#3d4466', R: '#8fd6c8' };
-    var w0 = 5, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
+    var rows = ['...l...', '..lmk..', '..lRk..', '..lRk..', '..lRk..', '..lRk..', '..lRk..', '..lRk..', '..lRk..', '..lRk..', '..lRk..', '..lmk..', 'bBBBBBb', '.bbSbb.', '...S...', '...D...', '...S...', '..bGb..', '...b...'];
+    var pal = { l: '#d3dcea', m: '#a3b3cb', k: '#6f819f', R: '#8fd6c8', B: '#c2b283', b: '#8f8159', S: '#51466a', D: '#383049', G: '#85bccf' };
+    var w0 = 7, h0 = rows.length, c = document.createElement('canvas'); c.width = w0 + 2; c.height = h0 + 2;
     var g = c.getContext('2d'), x, y;
     for (y = 0; y < h0; y++) for (x = 0; x < w0; x++) { var col = pal[rows[y].charAt(x)]; if (col) { g.fillStyle = col; g.fillRect(x + 1, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
     var q = sil.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1d1a2b'; q.fillRect(0, 0, c.width, c.height);
     var out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
     var o = out.getContext('2d'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
-    out.className = 'rc-toy rc-wand'; return out;
+    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 75%'; return out;
   }
   var F_RANGE = 110, F_LOSE = 300, F_MAX = 1;   // 인식 범위 · 놓치는 거리 · 동시에 따라오는 최대 마리 수
   function canFollow(m) { return !m.go && !m.dead && !m.tj && !m.fl && S.ride !== m && m.st !== 'dig' && m.mode !== 'plaza' && !S.gs; }
@@ -33659,7 +33659,7 @@ function ccResolveMon(name, DEX, known) {
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
       var wq = vd === 'up' ? [-7, -6, -15, -1] : vd === 'down' ? [6, -6, 12, 3] : vd === 'left' ? [-5, -6, -25, 3] : [5, -6, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
-      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-90%) rotate(' + wq[2] + 'deg)';
+      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-75%) rotate(' + wq[2] + 'deg)';
     } else if (S.stk) S.stk.style.display = 'none';
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
