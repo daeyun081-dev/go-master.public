@@ -33003,7 +33003,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function setSuit(i) { SND.ui('suit'); S.suit = i; try { localStorage.setItem('ranchSuit', SUITS[i].id); } catch (e) {} S.meKey = ''; drawMe(S.dir, 0); }
   function wdRender() {
-    var tl2 = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎾 놀이 도구 (막대는 들고 다니기 · 나머지는 던지기)</div>' + TOYS.filter(function (o) { return o.id !== 'flash'; }).map(function (o) { return '<button data-t="' + o.id + '"' + (S.tool === o.id ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (S.tool === o.id ? ' ✔' : '') + '<small>' + o.d + '</small></button>'; }).join('') + '<div style="font-size:10px;opacity:.7;padding:6px 6px 2px;border-top:1px solid rgba(255,255,255,.25);margin-top:4px">👕 옷</div>';
+    var tl2 = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎾 놀이 도구 (손에 들고 다니다 던질 수 있어요 · 막대는 같이 들 수 있어요)</div>' + TOYS.filter(function (o) { return o.id !== 'flash'; }).map(function (o) { return '<button data-t="' + o.id + '"' + ((o.id === 'stick' ? S.stickOn : S.tool === o.id) ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + ((o.id === 'stick' ? S.stickOn : S.tool === o.id) ? ' ✔' : '') + '<small>' + o.d + '</small></button>'; }).join('') + '<div style="font-size:10px;opacity:.7;padding:6px 6px 2px;border-top:1px solid rgba(255,255,255,.25);margin-top:4px">👕 옷</div>';
     var fl = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🛠 실용 도구 (랜턴은 들고 다니기 · 나머지는 켜고 끄기)</div>';
     var fo = toyInfo('flash'); fl += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '<small>' + fo.d + '</small></button>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '<small>' + g.d + '</small></button>'; });
@@ -33512,13 +33512,13 @@ function ccResolveMon(name, DEX, known) {
           if (S.gs === 1 && m.mode) gath[m.r.id] = m.mode === 'plaza' ? [Math.round(m.x), Math.round(m.y), m.hx, m.hy] : [m.gx, m.gy, m.hx, m.hy];
         });
       });
-      localStorage.setItem(skey(), JSON.stringify({ x: S.p.x, y: S.p.y, dir: S.dir, tool: S.tool, torch: S.torch ? 1 : 0, ride: S.ride ? S.ride.r.id : null, pages: pages, mons: mons, gs: S.gs === 1 ? 1 : 0, gath: gath }));
+      localStorage.setItem(skey(), JSON.stringify({ x: S.p.x, y: S.p.y, dir: S.dir, tool: S.tool, stick: S.stickOn ? 1 : 0, torch: S.torch ? 1 : 0, ride: S.ride ? S.ride.r.id : null, pages: pages, mons: mons, gs: S.gs === 1 ? 1 : 0, gath: gath }));
     } catch (e) {}
   }
   function restoreState(v) {
     if (v.x >= 0 && v.x <= W && v.y >= 0 && v.y <= H) S.p = { x: v.x, y: v.y };
     if (v.dir) { S.dir = v.dir; S.meKey = ''; drawMe(v.dir, 0); }
-    S.tool = v.tool && v.tool !== 'flash' ? v.tool : null; if (v.tool === 'flash' || v.torch) S.torch = true; toyUI();   // 예전 저장본에서 랜턴을 들고 있었다면 그대로 이어서
+    S.tool = v.tool && v.tool !== 'flash' && v.tool !== 'stick' ? v.tool : null; S.stickOn = !!v.stick || v.tool === 'stick'; if (v.tool === 'flash' || v.torch) S.torch = true; toyUI();   // 예전 저장본에서 랜턴을 들고 있었다면 그대로 이어서
     if (v.gs && v.gath) {   // 불러모았던 친구들을 광장에 그대로
       S.doms.forEach(function (d) { if (!d.built) { d.built = true; fill(d); } addExtras(d); });
       var n = 0;
@@ -33608,7 +33608,7 @@ function ccResolveMon(name, DEX, known) {
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
     S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } S.labs = null; S.scL = null;
-    S.tool = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
+    S.tool = null; S.stickOn = false; S.hold = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
@@ -33618,8 +33618,9 @@ function ccResolveMon(name, DEX, known) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.g) { toggleGear(b.dataset.g); return; }
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
-      if (b.dataset.t === 'flash') { S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구와 함께 들 수 있어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
-      if (b.dataset.t) { S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? (ti.id === 'flash' ? '🏮 랜턴을 들었어요! 내 주변이 환해져요 (다시 누르면 내려놓기)' : ti.id === 'stick' ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : ti.e + ' ' + ti.n + ' 선택! 오른쪽 아래 버튼(또는 스페이스바)으로 던져요') : '도구를 내려놓았어요'); return; }
+      if (b.dataset.t === 'flash') { S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구는 왼손에 들어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
+      if (b.dataset.t === 'stick') { S.stickOn = !S.stickOn; toyUI(); $('rcWd').style.display = 'none'; hint(S.stickOn ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : '🪄 막대를 내려놓았어요'); return; }
+      if (b.dataset.t) { S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 스페이스바)으로 던져요 (다시 누르면 내려놓기)' : '도구를 내려놓았어요'); return; }
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
@@ -33808,7 +33809,7 @@ function ccResolveMon(name, DEX, known) {
         if (okAt(nx, ny)) { m.x = nx; m.y = ny; bad = false; fx(nx - 4, ny - 14, '💦', 0, -12, 9, 700); }
       }
     }
-    if (!noFollow && !bad && S.tool === 'stick' && canFollow(m)) {   // 막대를 들고 있으면 내려도 원래 자리로 안 돌아가고 막대에 끌려 계속 따라옴
+    if (!noFollow && !bad && S.stickOn && canFollow(m)) {   // 막대를 들고 있으면 내려도 원래 자리로 안 돌아가고 막대에 끌려 계속 따라옴
       S.doms.forEach(function (d0) { d0.mons.forEach(function (o) { if (o !== m && o.fl) stopFollow(o); }); });   // 동시에 따라오는 수(F_MAX)는 그대로: 먼저 따라오던 친구는 집으로
       startFollow(m);
       var dv = TDIR[S.dir] || [0, 1], gx = m.x - dv[0] * m.fl.gap, gy = m.y - dv[1] * m.fl.gap;   // 내린 자리에서 살짝 뒤로 물러나 나와 겹치지 않게
@@ -33831,7 +33832,7 @@ function ccResolveMon(name, DEX, known) {
   // 막대 = 들고 있으면 인식 범위 안의 친구들이 나를 따라옴(구역 밖으로도 OK) / 원반 = 물어서 나한테 가져오기 / 공 = 드리블해서 굴려주기 / 털실 = 이리저리 굴리며 장난
   var TOYS = [
     { id: 'ball', e: '⚽', n: '공', d: '차고 굴리며 나한테 몰아줘요' },
-    { id: 'flash', e: '🏮', n: '랜턴', d: '오른손에 들어요 · 주변이 환해져요 · 다른 도구와 함께 들 수 있어요' },
+    { id: 'flash', e: '🏮', n: '랜턴', d: '제일 먼저 오른손에 들어요 · 주변이 환해져요 · 다른 도구는 왼손에 들어요' },
     { id: 'stick', e: '🪄', n: '막대', d: '들고 있으면 근처 친구들이 따라와요 (구역 밖으로도!)' },
     { id: 'disc', e: '🥏', n: '원반', d: '낚아채서 나한테 가져와요' },
     { id: 'yarn', e: '🧶', n: '털실', d: '이리저리 굴리며 장난쳐요' }
@@ -34104,7 +34105,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function followStep(m, dt) {
     var f = m.fl, v = m.v, d = Math.hypot(S.p.x - m.x, S.p.y - m.y), sp, wp, dd, pth, lp;
-    if (S.tool !== 'stick') { stopFollow(m); return; }
+    if (!S.stickOn) { stopFollow(m); return; }
     if (d > F_LOSE) { stopFollow(m, 1); return; }
     m.t = 9; m.dur = 0; m.soar = 0; m.jump = 0;
     if (d <= f.gap) { m.st = 'idle'; m.vx = m.vy = 0; f.blk = 0; f.path = null; m.face = S.p.x > m.x ? -1 : 1; return; }
@@ -34224,7 +34225,7 @@ function ccResolveMon(name, DEX, known) {
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = (vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0); S.last = t;
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
     var power = 1, fcnt = 0; S.fq = 0;
-    if (S.tool === 'stick') S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
+    if (S.stickOn) S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
     if (S.ride && (S.ride.dead || S.ride.el.parentNode !== S.world)) S.ride = null;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
@@ -34251,7 +34252,7 @@ function ccResolveMon(name, DEX, known) {
     me.top = Math.round((py - 25 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt) * s) / s + 'px'; me.zIndex = (p.y | 0) + (S.ride ? 2 : 0);
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
-    if (S.tool === 'stick') {   // 막대를 들고 있는 모습
+    if (S.stickOn) {   // 막대를 들고 있는 모습
       if (!S.stk || S.stk.parentNode !== S.world) { S.stk = wandEl(); S.world.appendChild(S.stk); }
       // 항상 캐릭터의 왼손에 쥠(방향이 바뀌어도 같은 손): 앞모습=화면 오른쪽 · 뒷모습=화면 왼쪽(몸 뒤) · 왼쪽을 볼 땐 가까운 손이라 앞 · 오른쪽을 볼 땐 먼 손이라 몸 뒤
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
@@ -34278,6 +34279,16 @@ function ccResolveMon(name, DEX, known) {
       S.fl.style.zIndex = (p.y | 0) + (fq[3] < 0 && S.ride ? 1 : fq[3]);
       S.fl.style.transform = 'translate(-50%,-12%) rotate(' + lang.toFixed(1) + 'deg)';
     } else if (S.fl) { S.fl.style.display = 'none'; }
+    {   // 공·원반·털실: 던지기 전엔 손에 들고 있어요. 손 배정: 랜턴이 오른손을 제일 먼저 차지 → 그다음 막대가 왼손 → 이 도구는 남는 손 (랜턴 없으면 오른손 / 랜턴만 있으면 왼손 / 셋 다 있으면 손이 모자라 안 보여요)
+      var ht = S.tool && toyInfo(S.tool), hh = !ht ? 0 : S.torch ? (S.stickOn ? 0 : 'L') : 'R';
+      if (ht && hh && !(S.toy && S.toy.st === 'fly')) {
+        if (!S.hold || S.hold.parentNode !== S.world || S.hold._k !== S.tool) { if (S.hold) S.hold.remove(); S.hold = document.createElement('div'); S.hold.className = 'rc-toy'; S.hold.textContent = ht.e; S.hold._k = S.tool; S.hold.style.fontSize = '10px'; S.world.appendChild(S.hold); }
+        var hv = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
+        var hq = hh === 'L' ? (hv === 'up' ? [-7, -1] : hv === 'down' ? [6, 3] : hv === 'left' ? [-5, 3] : [5, -1]) : (hv === 'up' ? [7, -1] : hv === 'down' ? [-6, 3] : hv === 'left' ? [-5, -1] : [5, 3]);   // 왼손(막대와 같은 자리) / 오른손(랜턴과 같은 자리) · [가로, 겹침 순서]
+        S.hold.style.display = ''; S.hold.style.left = (px + hq[0]).toFixed(1) + 'px'; S.hold.style.top = (py - 5 + bobP - S.rideH - (l ? Math.abs(Math.sin(t / 140)) * 0.8 : 0)).toFixed(1) + 'px';
+        S.hold.style.zIndex = (p.y | 0) + (hq[1] < 0 && S.ride ? 1 : hq[1]); S.hold.style.transform = 'translate(-50%,-50%)';
+      } else if (S.hold) S.hold.style.display = 'none';
+    }
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
@@ -34301,7 +34312,7 @@ function ccResolveMon(name, DEX, known) {
         m.t -= dt; if (m.jump > 0) m.jump -= dt;
         if (m.tj && m.go) m.tj = null;
         if (m.fl && m.go) m.fl = null;
-        if (S.tool === 'stick' && fcnt < F_MAX && near < F_RANGE && canFollow(m)) { startFollow(m); fcnt++; }   // 막대를 들고 있으면 인식 범위 안의 친구가 따라옴
+        if (S.stickOn && fcnt < F_MAX && near < F_RANGE && canFollow(m)) { startFollow(m); fcnt++; }   // 막대를 들고 있으면 인식 범위 안의 친구가 따라옴
         if (m.ix && (m.go || near < 40)) ixCancel(m);
         if (m.go) { march(m, dt); if (m.dead) return; }
         else if (m.tj) toyStep(m, dt);
