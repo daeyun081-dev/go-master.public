@@ -33155,7 +33155,7 @@ function ccResolveMon(name, DEX, known) {
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
     S.tool = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
-    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{filter:drop-shadow(0 0 2px rgba(60,130,255,.6)) drop-shadow(0 0 6px rgba(40,110,250,.4))}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
+    if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
     S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
@@ -33472,8 +33472,8 @@ function ccResolveMon(name, DEX, known) {
   // 신비한 막대 모델: 가는 파란 막대 + 색이 은은하게 흐르는 푸른 에너지 그라데이션 + 끝에서 일렁이는 푸른 불꽃 (번개 없음)
   function wandEl() {
     var rows = ['.', '.', '.', '.', 'W', 'L', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'D', '.', '.', '.'];
-    var pal = { W: '#cfe6ff', L: '#8fc2ff', M: '#5a9cf2', D: '#3d78d0' };
-    var cx = 7, h0 = rows.length, c = document.createElement('canvas'); c.width = 15; c.height = h0 + 9;   // 위쪽 7칸은 불꽃이 길어질 때 쓰는 여유 공간
+    var pal = { W: '#b8d4ff', L: '#5b9bff', M: '#1f66f0', D: '#1244b8' };
+    var cx = 7, h0 = rows.length, c = document.createElement('canvas'); c.width = 15; c.height = h0 + 16;   // 위쪽 14칸은 불꽃이 길어질 때 쓰는 여유 공간
     var g = c.getContext('2d'), y;
     for (y = 0; y < h0; y++) { var col = pal[rows[y]]; if (col) { g.fillStyle = col; g.fillRect(cx, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
@@ -33482,40 +33482,47 @@ function ccResolveMon(name, DEX, known) {
     var o = base.getContext('2d'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
     var out = document.createElement('canvas'); out.width = base.width; out.height = base.height; out._base = base;
     try { out._rm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { out._rm = false; }
-    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 73%'; out._gr = 0; wandFx(out, 0); return out;
+    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 78%'; out._gr = 0; wandFx(out, 0); return out;
   }
   // 막대의 푸른 에너지: 번개 없이, 막대 색 자체가 진한 파랑 ↔ 하늘색으로 은은하게 번지며 아래에서 위로 천천히 흐름.
   // 막대 옆에도 같은 흐름을 따라 옅은 푸른 기운이 숨 쉬듯 일렁임. 번쩍이지 않음 (한 바퀴에 약 4초)
-  var WG = [[47, 108, 214], [74, 155, 255], [120, 200, 255], [190, 226, 255]];   // 그라데이션 색: 진한 파랑 → 파랑 → 하늘색 → 연한 하늘색
-  function wandGrad(v) { var p = Math.max(0, Math.min(0.999, v)) * (WG.length - 1), i = Math.floor(p), f = p - i, a = WG[i], b = WG[i + 1]; return [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f), Math.round(a[2] + (b[2] - a[2]) * f)]; }
+  var WG = [[14, 55, 196], [28, 92, 255], [58, 138, 255], [132, 186, 255]];   // 푸른 쪽: 진한 파랑 → 연한 파랑
+  var WR = [[142, 28, 46], [188, 40, 56], [222, 66, 74], [240, 128, 120]];   // 붉은 쪽: 진한 빨강 → 연한 빨강
+  function wandMix(v, m) { var a = wandGrad(v, WG), b = wandGrad(v, WR); return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * m); }); }
+  function wandRed(t) { var v = (1 - Math.cos(6.283 * t / 14000)) / 2; v = Math.max(0, Math.min(1, (v - 0.5) * 1.7 + 0.5)); return v * v * (3 - 2 * v); }   // 0=파란 분위기 · 1=붉은 분위기. 막대 전체가 함께 천천히 바뀜 (한 바퀴 14초)
+  function wandGrad(v, WG) { var p = Math.max(0, Math.min(0.999, v)) * (WG.length - 1), i = Math.floor(p), f = p - i, a = WG[i], b = WG[i + 1]; return [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f), Math.round(a[2] + (b[2] - a[2]) * f)]; }
   function wandFx(cv, t) {
     var g = cv.getContext('2d'), cx = 7, rm = cv._rm, T0 = rm ? 0 : t, y, v, c, a, fl, sw, tall, gr = cv._gr || 0, H, yy, tipY, f;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, 0, 7);   // 위쪽 7칸 여유를 두고 그림
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, 0, 14);   // 위쪽 14칸 여유를 두고 그림
     for (y = 4; y <= 20; y++) {   // 막대 옆의 옅은 푸른 기운 (흐름 따라 짙어졌다 옅어짐)
-      v = (Math.sin(T0 / 4000 * 6.283 - y * 0.42) + 1) / 2; c = wandGrad(0.25 + v * 0.6); a = 0.07 + 0.13 * v;
+      v = (Math.sin(T0 / 4000 * 6.283 - y * 0.42) + 1) / 2; c = wandMix(0.25 + v * 0.6, wandRed(t)); a = 0.03 + 0.05 * v;
       g.fillStyle = 'rgb(' + c.join(',') + ')'; g.globalAlpha = a; g.fillRect(cx - 3, y, 7, 1);
       g.globalAlpha = a * 0.9; g.fillRect(cx - 2, y, 5, 1);
     }
     g.globalAlpha = 1; g.drawImage(cv._base, 0, 0);
     for (y = 5; y <= 19; y++) {   // 막대 본체 색을 그라데이션으로 다시 칠함 (윤곽은 그대로)
-      v = (Math.sin(T0 / 4000 * 6.283 - y * 0.42) + 1) / 2; c = wandGrad(0.15 + v * 0.85);
+      v = (Math.sin(T0 / 4000 * 6.283 - y * 0.42) + 1) / 2; c = wandMix(0.1 + v * 0.65, wandRed(t));
       g.fillStyle = 'rgb(' + c.join(',') + ')'; g.fillRect(cx, y, 1, 1);
     }
-    var dot = function (a2, b2, c2, al) { g.globalAlpha = al; g.fillStyle = c2; g.fillRect(a2, b2, 1, 1); };
-    // 막대 끝에서 일렁이는 작은 푸른 불꽃: 밑동은 넓고 위로 갈수록 좁아지며, 끝이 살짝 좌우로 흔들림
-    fl = Math.sin(T0 / 330) + Math.sin(T0 / 510 + 1.3); sw = fl > 0.7 ? 1 : fl < -0.7 ? -1 : 0; tall = fl > -0.2;
-    dot(cx - 1, 3, '#3d8bff', 0.5); dot(cx, 3, '#9fd0ff', 0.9); dot(cx + 1, 3, '#3d8bff', 0.5);
-    dot(cx - 1, 2, '#3d8bff', 0.55); dot(cx, 2, '#e6f3ff', 0.95); dot(cx + 1, 2, '#3d8bff', 0.55);
-    H = Math.round(gr * 3); tipY = (tall ? 0 : 1) - H;   // 따라오는 포켓몬이 있으면(gr→1) 불꽃이 위로 3칸 길어짐 (가로는 조금만 넓어짐)
-    dot(cx, 1, '#9fd0ff', 0.9); dot(cx + sw, 1, '#5aa8ff', sw ? 0.75 : 0);
-    for (yy = 0; yy > tipY; yy--) {   // 불꽃 몸통: 아래는 밝은 하늘색 → 위로 갈수록 파랑, 위쪽 끝만 좌우로 흔들림
-      f = (yy - tipY) / (1 - tipY);
-      dot(cx + (sw && yy < tipY * 0.5 ? sw : 0), yy, f > 0.7 ? '#cfe6ff' : f > 0.4 ? '#8cc8ff' : '#5aa8ff', 0.9);
-      if (gr > 0.15 && f > 0.3 && f < 0.9) { dot(cx - 1, yy, '#3d8bff', 0.5 * gr * (1.1 - f)); dot(cx + 1, yy, '#3d8bff', 0.5 * gr * (1.1 - f)); }   // 아래쪽 몸통만 한 겹 두껍게
+    c = wandMix(0.4, wandRed(t)).join(',');   // 막대 주변 빛도 같은 색으로
+    cv.style.filter = 'drop-shadow(0 0 2px rgba(' + c + ',.35))';
+    // 불꽃: 가운데 세로줄 없이 둥근 물방울 모양. 밝은 속불은 아래쪽에만 둥글게, 바깥으로 갈수록 부드럽게 옅어짐
+    var m = wandRed(t), mix = function (a2, b2, f2) { return [0, 1, 2].map(function (i) { return Math.round(a2[i] + (b2[i] - a2[i]) * f2); }); };
+    var outer = mix([38, 112, 245], [184, 52, 62], m), midc = mix([108, 180, 255], [226, 96, 88], m), core = mix([208, 234, 255], [248, 176, 148], m);
+    var fh = 5 + 5.5 * gr, fw = 1.7 + 1.8 * gr, x, u, wu, mx, d, heat;
+    sw = (Math.sin(T0 / 330) + Math.sin(T0 / 510 + 1.3)) / 2;
+    for (y = 3; y > 3 - Math.ceil(fh); y--) {
+      u = (3.5 - y) / fh; if (u >= 1) break;
+      wu = fw * (u < 0.3 ? 0.75 + u * 0.83 : Math.pow((1 - u) / 0.7, 0.8));
+      mx = cx + sw * u * u * (1 + gr);
+      for (x = 0; x < cv.width; x++) {
+        d = Math.abs(x - mx) / (wu + 0.35); if (d >= 0.82) continue;
+        heat = Math.max(0, 1 - Math.hypot((x - mx) / (fw * 1.1), (u - 0.22) / 0.55));
+        c = heat > 0.6 ? core : heat > 0.28 ? midc : outer;
+        g.globalAlpha = 1; g.fillStyle = 'rgb(' + c.join(',') + ')'; g.fillRect(x, y, 1, 1);
+      }
     }
-    dot(cx + sw, tipY, '#8cc8ff', 0.85); if (tall) dot(cx + sw * 2, tipY, '#3d8bff', sw ? 0.45 : 0);
-    if (gr > 0.15) { dot(cx - 2, 3, '#3d8bff', 0.4 * gr); dot(cx + 2, 3, '#3d8bff', 0.4 * gr); dot(cx - 1, 1, '#4a9bff', 0.65 * gr); dot(cx + 1, 1, '#4a9bff', 0.65 * gr); dot(cx, 2, '#ffffff', 0.5 * gr); dot(cx, 1, '#e6f3ff', 0.55 * gr); }
-    dot(cx, 20, '#8cc8ff', 0.55); dot(cx, 21, '#3d8bff', 0.25);   // 아래쪽 끝은 짧게 사그라드는 빛
+    var tail = 'rgb(' + wandMix(0.7, wandRed(t)).join(',') + ')'; g.fillStyle = tail; g.globalAlpha = 0.55; g.fillRect(cx, 20, 1, 1); g.globalAlpha = 0.25; g.fillRect(cx, 21, 1, 1);   // 아래쪽 끝은 짧게 사그라드는 빛
     g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
   }
   var F_RANGE = 110, F_LOSE = 300, F_MAX = 1;   // 인식 범위 · 놓치는 거리 · 동시에 따라오는 최대 마리 수
@@ -33702,7 +33709,7 @@ function ccResolveMon(name, DEX, known) {
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
       var wq = vd === 'up' ? [-7, -7, -15, -1] : vd === 'down' ? [6, -7, 12, 3] : vd === 'left' ? [-5, -7, -25, 3] : [5, -7, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
-      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-73%) rotate(' + wq[2] + 'deg)';
+      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-78%) rotate(' + wq[2] + 'deg)';
       if (t - (S.stkT || 0) > 70) { S.stkT = t; S.stk._gr = (S.stk._gr || 0) + ((fcnt > 0 ? 1 : 0) - (S.stk._gr || 0)) * 0.25; wandFx(S.stk, t); }   // 따라오는 포켓몬이 있으면 불꽃이 부드럽게 커짐
     } else if (S.stk) S.stk.style.display = 'none';
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
