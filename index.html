@@ -32953,7 +32953,7 @@ function ccResolveMon(name, DEX, known) {
   // 옷 갈아입기 = 수트 고르기. 일반 물은 어떤 옷이든 수영 가능 · 용암/독/유령 연못은 맞는 수트를 입어야 수영 가능
   var SUITS = [
     { id: 'base', e: '👕', n: '기본 옷', d: '일반 물 + 유령 연못에서 수영할 수 있어요', liq: null },
-    { id: 'fire', e: '🔥', n: '내열 수트', d: '일반 물 + 용암에서 수영할 수 있어요 · 스페이스바 꾹(모바일은 두 손가락 터치)·🔥 버튼 꾹=불꽃 대쉬 (최대 1.5초, 게이지 충전식)', liq: 'lava',
+    { id: 'fire', e: '🔥', n: '불꽃 수트', d: '일반 물 + 용암에서 수영할 수 있어요 · 스페이스바 꾹(모바일은 두 손가락 터치)·🔥 버튼 꾹=불꽃 대쉬 (최대 1.5초, 게이지 충전식)', liq: 'lava',
       c: { helm: '#c93a14', helmHi: '#ff8a4a', visor: '#ffcf5a', visorHi: '#fff3b0', top: '#e2501f', pants: '#8a2e18', trim: '#ffd84d', glove: '#3a2a26', boot: '#2a1a16', tank: '#6b7280', tank2: '#cbd5e1' } },
     { id: 'toxic', e: '☠️', n: '방독 수트', d: '독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
       c: { helm: '#d9c522', helmHi: '#fff27a', visor: '#8affc0', visorHi: '#eafff3', top: '#e8d12a', pants: '#b39e18', trim: '#2b2b2b', glove: '#3a3a3a', boot: '#2a2a2a', tank: '#4b5563', tank2: '#9ca3af' } },
@@ -32988,7 +32988,7 @@ function ccResolveMon(name, DEX, known) {
     { id: 'fairy', e: '🎀', n: '페어리 수트', d: '페어리 타입 테마의 수트예요', liq: null,
       c: { helm: '#e066a0', helmHi: '#ffb3d9', visor: '#ffe3f0', visorHi: '#ffffff', top: '#f783ac', pants: '#c2437a', trim: '#ffc9e0', glove: '#7a2a50', boot: '#5c1f3c', tank: '#ffa8cc', tank2: '#ffe3f0' } }
   ];
-  var NEED = { lava: ['🔥', '용암', '내열 수트'], poison: ['☠️', '독 늪', '방독 수트'] };
+  var NEED = { lava: ['🔥', '용암', '불꽃 수트'], poison: ['☠️', '독 늪', '방독 수트'] };
   function lavaRider() {   // 용암은 불·땅·바위 타입 포켓몬(복합 포함)만 타고 건널 수 있음
     var m = S.ride; if (!m) return false;
     try { var d = POKEMON_DB[m.r.speciesId], ts = d && d.types ? d.types : [m.d.type]; return ts.some(function (t) { t = String(t).toLowerCase(); return t === 'fire' || t === 'ground' || t === 'rock'; }); } catch (e) { return m.d.type === 'fire' || m.d.type === 'ground' || m.d.type === 'rock'; }
@@ -33003,7 +33003,7 @@ function ccResolveMon(name, DEX, known) {
   function swimSpd(k) { return k ? (aquaOn(k) ? AQUA_SWIM : 105) : 150; }   // k = 지금 수영 중인 액체 종류(없으면 육지)
   // ⚡ 전기 수트: 모든 지역(땅·물 등)에서 이동 속도 1.5배 (예전 '달리기 신발' 장비를 대체)
   var POIS_MUL = 0.5;   // ☠️ 독 늪에 들어가 중독되면 이동 속도 절반 (방독 수트·탈것이면 중독 안 됨)
-  var ELEC_SPD = 2, DASH_MUL = 2.5;   // 🔥 내열 수트 대쉬 속도 배율
+  var ELEC_SPD = 2, DASH_MUL = 2.5;   // 🔥 불꽃 수트 대쉬 속도 배율
   function elecMul() { var su = !S.ride && SUITS[S.suit | 0]; return su && su.id === 'electric' ? ELEC_SPD : 1; }
   var HIT = 4;
   function edgeFree(x, y) {
@@ -33810,8 +33810,7 @@ function ccResolveMon(name, DEX, known) {
     }
     function suitStep(id) {   // 수트별 발소리. 맞는 게 없으면 false → 원래 바닥 소리
       var o = out(0.4, 0, 0.1), t0 = now0(), j = 0.9 + Math.random() * 0.2;
-      if (id === 'fire') { nz(o, t0, 0.22, 0.45, 'lowpass', 900 * j, 300, 0.8, 0.04); nz(o, t0 + 0.03, 0.04, 0.25, 'highpass', 3000 * j, 3000, 1); }
-      else if (id === 'electric') { nz(o, t0, 0.05, 0.3, 'highpass', 4000 * j, 6000, 2); tone(o, 'square', 1500 * j, 300, t0, 0.07, 0.08); }
+      if (id === 'electric') { nz(o, t0, 0.05, 0.3, 'highpass', 4000 * j, 6000, 2); tone(o, 'square', 1500 * j, 300, t0, 0.07, 0.08); }
       else if (id === 'bug') { [0, 0.05, 0.1].forEach(function (d) { nz(o, t0 + d, 0.02, 0.3, 'bandpass', 3200 * j, 2600, 6); }); }
       else if (id === 'ground') { tone(o, 'sine', 110 * j, 50, t0, 0.14, 0.5); nz(o, t0, 0.1, 0.25, 'lowpass', 500, 200, 1); }
       else if (id === 'dragon') { tone(o, 'sine', 80 * j, 40, t0, 0.2, 0.55); nz(o, t0 + 0.05, 0.25, 0.2, 'bandpass', 500, 200, 0.7, 0.08); }
@@ -33830,7 +33829,20 @@ function ccResolveMon(name, DEX, known) {
       if (!!S.jair !== !!Z.jair) { Z.jair = !!S.jair; ui(S.jair ? 'jump' : 'land'); Z.sdist = 0; }
       if (S.jair || S.web) { Z.sdist = 0; return; }   // 공중에 있는 동안은 발소리 없음
       if (suitIs('wing') && S.alt > 0.35) { Z.glide = (Z.glide || 0) + d; if (Z.glide > 70) { Z.glide = 0; nz(out(0.3, 0, 0.1), now0(), 0.6, 0.2, 'bandpass', 500, 900, 0.8, 0.25); } return; }
+      if (!S.dash) Z.fdash = 0;
       if (!moving) return;
+      if (S.dash && suitIs('fire')) {   // 🔥 불꽃 부스터: 점화 '푸우웅' + 계속 이어지는 로켓 분사음 + 타닥이는 불꽃 소리
+        var fo = out(0.5, 0, 0.12), f0 = now0();
+        if (!Z.fdash) { Z.fdash = 1; nz(fo, f0, 0.4, 0.9, 'lowpass', 300, 2600, 0.8, 0.03); tone(fo, 'sawtooth', 90, 300, f0, 0.35, 0.18, 0.03); nz(fo, f0, 0.12, 0.5, 'highpass', 3500, 5000, 1); }
+        if (t - (Z.ft || 0) > 70) {
+          Z.ft = t;
+          nz(fo, f0, 0.2, 0.55, 'lowpass', 1500 + Math.random() * 300, 600, 0.7, 0.03);          // 분사되는 바람 소리
+          tone(fo, 'sawtooth', 70 + Math.random() * 12, 62, f0, 0.2, 0.14, 0.02);                  // 로켓 엔진 웅웅거림
+          if (Math.random() < 0.7) nz(fo, f0 + Math.random() * 0.05, 0.03, 0.4, 'highpass', 4500 + Math.random() * 2500, 6000, 3);   // 불꽃 타닥
+        }
+        Z.sdist = 0; return;
+      }
+      if (!S.dash) Z.fdash = 0;
       if (S.dash) { if (t - (Z.ft || 0) > 90) { Z.ft = t; nz(out(0.45, 0, 0.1), now0(), 0.2, 0.55, 'bandpass', 700 + Math.random() * 500, 250, 0.6, 0.03); } Z.sdist = 0; return; }
       Z.sdist += d; var r = S.ride;
       if (swK) { if (Z.sdist >= 28) { Z.sdist = 0; stroke(swK); } return; }
@@ -33996,8 +34008,14 @@ function ccResolveMon(name, DEX, known) {
       if (b.dataset.g) { toggleGear(b.dataset.g); return; }
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
       if (b.dataset.t === 'flash') { if (!S.torch && handsFull()) return; S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구는 왼손에 들어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
-      if (b.dataset.t === 'stick') { if (!S.stickOn && handsFull()) return; S.stickOn = !S.stickOn; toyUI(); $('rcWd').style.display = 'none'; hint(S.stickOn ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : '🪄 막대를 내려놓았어요'); return; }
-      if (b.dataset.t) { if (!S.tool && handsFull()) return; S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 Q 키)으로 던져요 (다시 누르면 내려놓기)' : '도구를 내려놓았어요'); return; }
+      if (b.dataset.t === 'stick') { if (!S.stickOn && heldN() >= 2 && S.torch && S.tool) { var ot = toyInfo(S.tool); S.tool = null; S.stickOn = true; toyUI(); $('rcWd').style.display = 'none'; hint('🪄 ' + (ot ? ot.e : '') + ' 이(가) 막대로 바뀌었어요! (🏮 랜턴은 그대로 들고 있어요)'); return; }   // 랜턴이 1순위: 손이 가득 차면 랜턴은 두고 다른 도구끼리 교체
+        if (!S.stickOn && handsFull()) return; S.stickOn = !S.stickOn; toyUI(); $('rcWd').style.display = 'none'; hint(S.stickOn ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : '🪄 막대를 내려놓았어요'); return; }
+      if (b.dataset.t) {
+        if (!S.tool && S.torch && S.stickOn) {   // 랜턴+막대를 들고 있을 때 다른 도구(털실·공·원반)를 고르면 막대가 그 도구로 변해요 (랜턴은 1순위라 그대로)
+          S.stickOn = false; S.tool = b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var si = toyInfo(S.tool);
+          hint('🪄 막대가 ' + si.e + ' ' + si.n + '(으)로 바뀌었어요! (🏮 랜턴은 그대로 들고 있어요) · 오른쪽 아래 버튼(또는 Q 키)으로 던져요'); return;
+        }
+        if (!S.tool && handsFull()) return; S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 Q 키)으로 던져요 (다시 누르면 내려놓기)' : '도구를 내려놓았어요'); return; }
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
@@ -34194,10 +34212,8 @@ function ccResolveMon(name, DEX, known) {
       m.face = S.p.x > m.x ? -1 : 1;
       return;
     }
-    if (bad || m.x < b[0] + 10 || m.x > b[2] - 10 || m.y < b[1] + 20 || m.y > b[3] - 4) {   // 자기 구역 밖이면 집으로 돌려보냄
-      for (i = 0; i < 30; i++) { x = m.d.x + 30 + Math.random() * (C * T - 60); y = m.d.y + 50 + Math.random() * (C * T - 80); if (!solidAt(x, y)) break; }
-      m.hx = x; m.hy = y; sendTo(m, x, y, 'return');
-    }
+    if (bad) { if (!(S.gear && S.gear.free)) goHome(m); }   // 설 수 없는 자리에서 못 벗어나면 바로 집으로
+    else schedRet(m);   // 자기 구역 밖이면 내린 뒤 3초 뒤에 집으로 (그 사이 같이 놀면 계속 기다려요)
   }
   function rideAnim(m) {
     m.t = 9; m.dur = 0; m.st = S.rmv ? 'walk' : 'idle'; m.vx = (S.rdx || 0) * 30; m.vy = 0;
@@ -34337,11 +34353,28 @@ function ccResolveMon(name, DEX, known) {
     { id: 'scan', e: '🔍', n: '포켓몬 스캐너', d: '가까운 친구의 이름·레벨·친밀도를 머리 위에 띄워요' },
     { id: 'radar', e: '📡', n: '레이더', d: '화면 밖 친구들이 있는 방향과 거리를 화살표로 알려줘요' },
     { id: 'scope', e: '🔭', n: '쌍안경', d: '화면을 한 단계 넓게 봐요 (멀리까지 보임)' },
-    { id: 'wx', e: '🌤️', n: '기상 관측기', d: '현재 시각·날씨·기온·낮/밤을 보여줘요' }
+    { id: 'wx', e: '🌤️', n: '기상 관측기', d: '현재 시각·날씨·기온·낮/밤을 보여줘요' },
+    { id: 'free', e: '🕊️', n: '프리', d: '서식지에 국한되지 않고 포켓몬들이 월드 어디든 마음껏 돌아다녀요 (끄면 3초 뒤 각자 서식지로 돌아가요)' }
   ];
+  // ⏳ 서식지 복귀 지연: 막대를 넣거나 · 타고 내리면 바로 돌아가지 않고 3초 뒤에 복귀해요. 그 사이 나와 놀고 있으면(대화창·장난감·가까이 있기) 복귀하지 않고 계속 기다려요
+  var RET_DELAY = 3;
+  function inOwnZone(m) { return m.x >= m.d.x + 10 && m.x <= m.d.x + C * T - 10 && m.y >= m.d.y + 20 && m.y <= m.d.y + C * T - 4; }
+  function schedRet(m) { m.rt = (S.gear && S.gear.free) || m.mode === 'plaza' || inOwnZone(m) ? 0 : RET_DELAY; }
+  function goHome(m) {
+    var i, x, y; m.rt = 0;
+    for (i = 0; i < 30; i++) { x = m.d.x + 30 + Math.random() * (C * T - 60); y = m.d.y + 50 + Math.random() * (C * T - 80); if (!solidAt(x, y) && !S.liq[(x / T | 0) + ',' + (y / T | 0)]) break; }
+    m.hx = x; m.hy = y; sendTo(m, x, y, 'return');
+  }
+  function retTick(m, dt, near) {   // 매 프레임: 복귀 대기 중인 친구의 3초 타이머
+    if (!(m.rt > 0)) return;
+    if (m.go || m.dead || m.mode === 'plaza' || (S.gear && S.gear.free) || inOwnZone(m)) { m.rt = 0; return; }
+    if (S.ride === m || m.tj || S.target === m || near < 40 || m.fl) { m.rt = RET_DELAY; return; }   // 나와 놀고 있는 중이면 타이머를 다시 3초로
+    m.rt -= dt; if (m.rt <= 0) goHome(m);
+  }
   function toggleGear(id) {
     var g = null; GEAR.forEach(function (o) { if (o.id === id) g = o; }); if (!g) return;
     S.gear[id] = !S.gear[id]; try { localStorage.setItem('ranchGear', JSON.stringify(S.gear)); } catch (e) {}
+    if (id === 'free' && !S.gear.free) S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (!m.dead) schedRet(m); }); });   // 프리를 끄면 밖에 나가 있던 친구들은 3초 뒤 서식지로
     wdRender(); if (id === 'wx') wxUI(); S.mapT = 0; S.radT = 0;
     hint(g.e + ' ' + g.n + (S.gear[id] ? ' ON — ' + g.d : ' OFF'));
   }
@@ -34468,13 +34501,9 @@ function ccResolveMon(name, DEX, known) {
     fx(m.x - 4, m.y - 34, '❗', 0, -10, 11, 700);
   }
   function stopFollow(m, lost) {
-    var b = [m.d.x, m.d.y, m.d.x + C * T, m.d.y + C * T], i, x, y;
     m.fl = null; m.st = 'idle'; m.dur = 0; m.vx = m.vy = 0; m.soar = 0; m.t = 0.8 + Math.random() * 1.5;
     if (lost) fx(m.x - 4, m.y - 34, '❓', 0, -10, 11, 700);
-    if (m.x < b[0] + 10 || m.x > b[2] - 10 || m.y < b[1] + 20 || m.y > b[3] - 4) {   // 자기 구역 밖이면 집으로 돌려보냄
-      for (i = 0; i < 30; i++) { x = m.d.x + 30 + Math.random() * (C * T - 60); y = m.d.y + 50 + Math.random() * (C * T - 80); if (!solidAt(x, y) && !S.liq[(x / T | 0) + ',' + (y / T | 0)]) break; }
-      m.hx = x; m.hy = y; sendTo(m, x, y, 'return');
-    }
+    schedRet(m);   // 자기 구역 밖이면 3초 뒤에 집으로 (그 사이 나와 놀고 있으면 계속 기다려요)
   }
   function fmove(m, tx, ty, sp, dt) {   // 구역 경계는 무시하고, 벽·액체만 피해서 이동
     var dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, v = m.v, nx, ny;
@@ -34514,7 +34543,7 @@ function ccResolveMon(name, DEX, known) {
   // 같은 구역(또는 광장)에서 마주치면: 인사 💬 · 술래잡기 ✨ · 대련 💥(상성 이모지) · 같이 낮잠 💤
   var CLASH = { 'fire|water': '💦', 'fire|grass': '🔥', 'electric|water': '⚡', 'grass|ice': '❄️', 'fire|ice': '💨', 'bug|fire': '🔥', 'electric|ground': '💥', 'dark|fairy': '💢', 'fighting|normal': '💥', 'fighting|rock': '💥', 'ghost|psychic': '👁️', 'dragon|fairy': '💢', 'flying|rock': '💨', 'poison|psychic': '☠️' };
   var FAST = { electric: 1, flying: 1, bug: 1, fairy: 1, dark: 1, normal: 1, fire: 1, ice: 1 };
-  function ixBounds(m) { return m.mode === 'plaza' ? [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h] : [m.d.x, m.d.y, m.d.x + C * T, m.d.y + C * T]; }
+  function ixBounds(m) { return m.mode === 'plaza' ? [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h] : S.gear && S.gear.free ? [0, 0, W, H] : [m.d.x, m.d.y, m.d.x + C * T, m.d.y + C * T]; }
   function ixMove(m, tx, ty, sp, dt, away) {
     var dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, b = ixBounds(m), v = m.v, nx, ny;
     if (away) { dx = -dx; dy = -dy; }
@@ -34641,7 +34670,7 @@ function ccResolveMon(name, DEX, known) {
       if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
       if (webStep(dt)) { dx = 0; dy = 0; }
       tkStep(dt, t); }
-    {   // 🔥 내열 수트 대쉬: 스페이스바 꾹 / 모바일 두 손가락 터치 → 바라보는 방향(스틱을 잡고 있으면 그 방향)으로 빠르게 돌진 + 불꽃 이펙트
+    {   // 🔥 불꽃 수트 대쉬: 스페이스바 꾹 / 모바일 두 손가락 터치 → 바라보는 방향(스틱을 잡고 있으면 그 방향)으로 빠르게 돌진 + 불꽃 이펙트
       var dsu = SUITS[S.suit | 0], dKey = !!K[' '], dTouch = S.ptr ? Object.keys(S.ptr).length >= 2 : false;
       var dOk = !!dsu && dsu.id === 'fire' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35;
       if (S.dg === undefined) S.dg = 1;
@@ -34797,7 +34826,8 @@ function ccResolveMon(name, DEX, known) {
       d.mons.forEach(function (m) {
         var near = Math.hypot(p.x - m.x, p.y - m.y), v = m.v, e = m.el.style, a, sp, i2, an, tx2, ty2, xn, dr;
         var lq0 = S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)], wet0 = !!v.swim && lq0 === v.swim && deepAt(m.x, m.y, v.swim);
-        var pz = m.mode === 'plaza', bx0 = pz ? PLZ.x : d.x, by0 = pz ? PLZ.y : d.y, bx1 = pz ? PLZ.x + PLZ.w : d.x + C * T, by1 = pz ? PLZ.y + PLZ.h : d.y + C * T;
+        var pz = m.mode === 'plaza', fr0 = !pz && S.gear && S.gear.free, bx0 = pz ? PLZ.x : fr0 ? 0 : d.x, by0 = pz ? PLZ.y : fr0 ? 0 : d.y, bx1 = pz ? PLZ.x + PLZ.w : fr0 ? W : d.x + C * T, by1 = pz ? PLZ.y + PLZ.h : fr0 ? H : d.y + C * T;
+        if (m.rt > 0) retTick(m, dt, near);
         m.t -= dt; if (m.jump > 0) m.jump -= dt;
         if (m.tj && m.go) m.tj = null;
         if (m.fl && m.go) m.fl = null;
