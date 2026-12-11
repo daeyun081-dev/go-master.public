@@ -33473,7 +33473,7 @@ function ccResolveMon(name, DEX, known) {
   function wandEl() {
     var rows = ['.', '.', '.', '.', 'W', 'L', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'M', 'D', '.', '.', '.'];
     var pal = { W: '#cfe6ff', L: '#8fc2ff', M: '#5a9cf2', D: '#3d78d0' };
-    var cx = 7, h0 = rows.length, c = document.createElement('canvas'); c.width = 15; c.height = h0 + 2;
+    var cx = 7, h0 = rows.length, c = document.createElement('canvas'); c.width = 15; c.height = h0 + 5;   // 위쪽 3칸은 불꽃이 커질 때 쓰는 여유 공간
     var g = c.getContext('2d'), y;
     for (y = 0; y < h0; y++) { var col = pal[rows[y]]; if (col) { g.fillStyle = col; g.fillRect(cx, y + 1, 1, 1); } }
     var sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
@@ -33482,15 +33482,15 @@ function ccResolveMon(name, DEX, known) {
     var o = base.getContext('2d'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
     var out = document.createElement('canvas'); out.width = base.width; out.height = base.height; out._base = base;
     try { out._rm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { out._rm = false; }
-    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 65%'; wandFx(out, 0); return out;
+    out.className = 'rc-toy rc-wand'; out.style.transformOrigin = '50% 69%'; out._gr = 0; wandFx(out, 0); return out;
   }
   // 막대의 푸른 에너지: 번개 없이, 막대 색 자체가 진한 파랑 ↔ 하늘색으로 은은하게 번지며 아래에서 위로 천천히 흐름.
   // 막대 옆에도 같은 흐름을 따라 옅은 푸른 기운이 숨 쉬듯 일렁임. 번쩍이지 않음 (한 바퀴에 약 4초)
   var WG = [[47, 108, 214], [74, 155, 255], [120, 200, 255], [190, 226, 255]];   // 그라데이션 색: 진한 파랑 → 파랑 → 하늘색 → 연한 하늘색
   function wandGrad(v) { var p = Math.max(0, Math.min(0.999, v)) * (WG.length - 1), i = Math.floor(p), f = p - i, a = WG[i], b = WG[i + 1]; return [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f), Math.round(a[2] + (b[2] - a[2]) * f)]; }
   function wandFx(cv, t) {
-    var g = cv.getContext('2d'), cx = 7, rm = cv._rm, T0 = rm ? 0 : t, y, v, c, a, fl, sw, tall, j, ph, px, py;
-    g.clearRect(0, 0, cv.width, cv.height);
+    var g = cv.getContext('2d'), cx = 7, rm = cv._rm, T0 = rm ? 0 : t, y, v, c, a, fl, sw, tall, gr = cv._gr || 0, H, yy, tipY;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, 0, 3);   // 위쪽 3칸 여유를 두고 그림
     for (y = 4; y <= 20; y++) {   // 막대 옆의 옅은 푸른 기운 (흐름 따라 짙어졌다 옅어짐)
       v = (Math.sin(T0 / 4000 * 6.283 - y * 0.42) + 1) / 2; c = wandGrad(0.25 + v * 0.6); a = 0.07 + 0.13 * v;
       g.fillStyle = 'rgb(' + c.join(',') + ')'; g.globalAlpha = a; g.fillRect(cx - 3, y, 7, 1);
@@ -33506,15 +33506,17 @@ function ccResolveMon(name, DEX, known) {
     fl = Math.sin(T0 / 330) + Math.sin(T0 / 510 + 1.3); sw = fl > 0.7 ? 1 : fl < -0.7 ? -1 : 0; tall = fl > -0.2;
     dot(cx - 1, 3, '#3d8bff', 0.5); dot(cx, 3, '#9fd0ff', 0.9); dot(cx + 1, 3, '#3d8bff', 0.5);
     dot(cx - 1, 2, '#3d8bff', 0.55); dot(cx, 2, '#e6f3ff', 0.95); dot(cx + 1, 2, '#3d8bff', 0.55);
-    dot(cx, 1, '#9fd0ff', 0.9); dot(cx + sw, 1, '#5aa8ff', sw ? 0.75 : 0); dot(cx + sw, tall ? 0 : 1, '#8cc8ff', tall ? 0.8 : 0.9); if (tall) dot(cx + sw * 2, 0, '#3d8bff', sw ? 0.45 : 0);
-    dot(cx, 20, '#8cc8ff', 0.55); dot(cx, 21, '#3d8bff', 0.25);   // 아래쪽 끝은 짧게 사그라드는 빛
-    if (!rm) {   // 불씨: 막대 양옆에서 작은 푸른 불꽃 조각이 흔들리며 위로 올라가다 사라짐
-      for (j = 0; j < 4; j++) {
-        ph = ((T0 / 2600 + j / 4) % 1); py = Math.round(20 - ph * 17); px = cx + (j % 2 ? 1 : -1) * (2 + (j >> 1)) + Math.round(Math.sin(T0 / 420 + j * 2) * 0.6);
-        dot(px, py, ph > 0.55 ? '#9fd0ff' : '#e6f3ff', Math.sin(ph * Math.PI) * 0.8); dot(px, py + 1, '#3d8bff', Math.sin(ph * Math.PI) * 0.4);
-      }
+    H = Math.round(gr * 3); tipY = (tall ? 0 : 1) - H;   // 따라오는 포켓몬이 있으면(gr→1) 불꽃이 위로 3칸 길어지고 밑동도 눈에 띄게 넓어짐
+    dot(cx, 1, '#9fd0ff', 0.9); dot(cx + sw, 1, '#5aa8ff', sw ? 0.75 : 0);
+    for (yy = 0; yy > tipY; yy--) dot(cx + (sw && yy < tipY + 2 ? sw : 0), yy, yy > tipY + 1 ? '#8cc8ff' : '#5aa8ff', 0.85);
+    dot(cx + sw, tipY, '#8cc8ff', 0.85); if (tall) dot(cx + sw * 2, tipY, '#3d8bff', sw ? 0.45 : 0);
+    if (gr > 0.15) {
+      dot(cx - 2, 3, '#3d8bff', 0.55 * gr); dot(cx + 2, 3, '#3d8bff', 0.55 * gr); dot(cx - 2, 2, '#3d8bff', 0.4 * gr); dot(cx + 2, 2, '#3d8bff', 0.4 * gr);
+      dot(cx - 1, 1, '#4a9bff', 0.7 * gr); dot(cx + 1, 1, '#4a9bff', 0.7 * gr); dot(cx - 1, 0, '#3d8bff', 0.5 * gr); dot(cx + 1, 0, '#3d8bff', 0.5 * gr);
+      dot(cx, 2, '#ffffff', 0.5 * gr); dot(cx, 1, '#e6f3ff', 0.55 * gr);   // 불꽃 한가운데가 더 하얗게 밝아져서 눈에 띔
     }
-    g.globalAlpha = 1;
+    dot(cx, 20, '#8cc8ff', 0.55); dot(cx, 21, '#3d8bff', 0.25);   // 아래쪽 끝은 짧게 사그라드는 빛
+    g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
   }
   var F_RANGE = 110, F_LOSE = 300, F_MAX = 1;   // 인식 범위 · 놓치는 거리 · 동시에 따라오는 최대 마리 수
   function canFollow(m) { return !m.go && !m.dead && !m.tj && !m.fl && S.ride !== m && m.st !== 'dig' && m.mode !== 'plaza' && !S.gs; }
@@ -33700,8 +33702,8 @@ function ccResolveMon(name, DEX, known) {
       var vd = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
       var wq = vd === 'up' ? [-7, -7, -15, -1] : vd === 'down' ? [6, -7, 12, 3] : vd === 'left' ? [-5, -7, -25, 3] : [5, -7, 25, -1];   // [가로, 세로, 기울기, 겹침 순서]
       S.stk.style.display = ''; S.stk.style.left = (px + wq[0]).toFixed(1) + 'px'; S.stk.style.top = (py + wq[1] + bobP - S.rideH).toFixed(1) + 'px';
-      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-65%) rotate(' + wq[2] + 'deg)';
-      if (t - (S.stkT || 0) > 70) { S.stkT = t; wandFx(S.stk, t); }
+      S.stk.style.zIndex = (p.y | 0) + (wq[3] < 0 && S.ride ? 1 : wq[3]); S.stk.style.transform = 'translate(-50%,-69%) rotate(' + wq[2] + 'deg)';
+      if (t - (S.stkT || 0) > 70) { S.stkT = t; S.stk._gr = (S.stk._gr || 0) + ((fcnt > 0 ? 1 : 0) - (S.stk._gr || 0)) * 0.25; wandFx(S.stk, t); }   // 따라오는 포켓몬이 있으면 불꽃이 부드럽게 커짐
     } else if (S.stk) S.stk.style.display = 'none';
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
