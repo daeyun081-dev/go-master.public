@@ -32898,9 +32898,8 @@ function ccResolveMon(name, DEX, known) {
     g.fillStyle = 'rgba(' + col + ',' + (0.7 * k).toFixed(3) + ')'; g.fillRect(0, 0, W2, H2);
     g.globalCompositeOperation = 'destination-out';
     hole(px, py, 56 * s, 0.5);   // 내 작은 랜턴
-    if (S.torch) {   // 손전등: 넓은 주변광 + 바라보는 방향으로 길게 뻗는 빛
-      var fd = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[S.dir] || [0, 1];
-      hole(px, py, 120 * s, 0.9); hole(px + fd[0] * 55 * s, py + fd[1] * 55 * s, 125 * s, 0.9); hole(px + fd[0] * 105 * s, py + fd[1] * 105 * s, 85 * s, 0.7);
+    if (S.torch) {   // 랜턴: 내 주변이 동그랗게 부드럽게 밝아져요 (방향 없이 사방으로)
+      hole(px, py, 125 * s, 0.9); hole(px, py, 80 * s, 0.55);
     }
     for (i = 0; i < L.length; i++) {
       o = L[i]; r = o.r * s * (1 + Math.sin(t / 230 + i * 1.7) * 0.04); sx = (o.x - cx) * s; sy = (o.y - cy) * s;
@@ -32998,7 +32997,7 @@ function ccResolveMon(name, DEX, known) {
   function setSuit(i) { SND.ui('suit'); S.suit = i; try { localStorage.setItem('ranchSuit', SUITS[i].id); } catch (e) {} S.meKey = ''; drawMe(S.dir, 0); }
   function wdRender() {
     var tl2 = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎾 놀이 도구 (막대는 들고 다니기 · 나머지는 던지기)</div>' + TOYS.filter(function (o) { return o.id !== 'flash'; }).map(function (o) { return '<button data-t="' + o.id + '"' + (S.tool === o.id ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (S.tool === o.id ? ' ✔' : '') + '<small>' + o.d + '</small></button>'; }).join('') + '<div style="font-size:10px;opacity:.7;padding:6px 6px 2px;border-top:1px solid rgba(255,255,255,.25);margin-top:4px">👕 옷</div>';
-    var fl = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🛠 실용 도구 (손전등은 들고 다니기 · 나머지는 켜고 끄기)</div>';
+    var fl = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🛠 실용 도구 (랜턴은 들고 다니기 · 나머지는 켜고 끄기)</div>';
     var fo = toyInfo('flash'); fl += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '<small>' + fo.d + '</small></button>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '<small>' + g.d + '</small></button>'; });
     fl += '<div style="border-top:1px solid rgba(255,255,255,.25);margin-top:4px"></div>';
@@ -33512,7 +33511,7 @@ function ccResolveMon(name, DEX, known) {
   function restoreState(v) {
     if (v.x >= 0 && v.x <= W && v.y >= 0 && v.y <= H) S.p = { x: v.x, y: v.y };
     if (v.dir) { S.dir = v.dir; S.meKey = ''; drawMe(v.dir, 0); }
-    S.tool = v.tool && v.tool !== 'flash' ? v.tool : null; if (v.tool === 'flash' || v.torch) S.torch = true; toyUI();   // 예전 저장본에서 손전등을 들고 있었다면 그대로 이어서
+    S.tool = v.tool && v.tool !== 'flash' ? v.tool : null; if (v.tool === 'flash' || v.torch) S.torch = true; toyUI();   // 예전 저장본에서 랜턴을 들고 있었다면 그대로 이어서
     if (v.gs && v.gath) {   // 불러모았던 친구들을 광장에 그대로
       S.doms.forEach(function (d) { if (!d.built) { d.built = true; fill(d); } addExtras(d); });
       var n = 0;
@@ -33611,9 +33610,9 @@ function ccResolveMon(name, DEX, known) {
     $('rcWd').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.g) { toggleGear(b.dataset.g); return; }
-      if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🔦 손전등 ON — 어두울 때 앞이 더 넓게 보여요' : '🔦 손전등 OFF'); return; }
-      if (b.dataset.t === 'flash') { S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🔦 손전등을 오른손에 들었어요! 다른 도구와 함께 들 수 있어요 (다시 누르면 내려놓기)' : '🔦 손전등을 내려놓았어요'); return; }
-      if (b.dataset.t) { S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? (ti.id === 'flash' ? '🔦 손전등을 들었어요! 바라보는 쪽으로 빛이 뻗어요 (다시 누르면 내려놓기)' : ti.id === 'stick' ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : ti.e + ' ' + ti.n + ' 선택! 오른쪽 아래 버튼(또는 스페이스바)으로 던져요') : '도구를 내려놓았어요'); return; }
+      if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
+      if (b.dataset.t === 'flash') { S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구와 함께 들 수 있어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
+      if (b.dataset.t) { S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? (ti.id === 'flash' ? '🏮 랜턴을 들었어요! 내 주변이 환해져요 (다시 누르면 내려놓기)' : ti.id === 'stick' ? '🪄 막대를 들었어요! 가까이 있는 친구들이 따라와요 (구역 밖으로도 나가요)' : ti.e + ' ' + ti.n + ' 선택! 오른쪽 아래 버튼(또는 스페이스바)으로 던져요') : '도구를 내려놓았어요'); return; }
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
@@ -33825,7 +33824,7 @@ function ccResolveMon(name, DEX, known) {
   // 막대 = 들고 있으면 인식 범위 안의 친구들이 나를 따라옴(구역 밖으로도 OK) / 원반 = 물어서 나한테 가져오기 / 공 = 드리블해서 굴려주기 / 털실 = 이리저리 굴리며 장난
   var TOYS = [
     { id: 'ball', e: '⚽', n: '공', d: '차고 굴리며 나한테 몰아줘요' },
-    { id: 'flash', e: '🔦', n: '손전등', d: '오른손에 들어요 · 다른 도구와 함께 들 수 있어요' },
+    { id: 'flash', e: '🏮', n: '랜턴', d: '오른손에 들어요 · 주변이 환해져요 · 다른 도구와 함께 들 수 있어요' },
     { id: 'stick', e: '🪄', n: '막대', d: '들고 있으면 근처 친구들이 따라와요 (구역 밖으로도!)' },
     { id: 'disc', e: '🥏', n: '원반', d: '낚아채서 나한테 가져와요' },
     { id: 'yarn', e: '🧶', n: '털실', d: '이리저리 굴리며 장난쳐요' }
@@ -33924,18 +33923,19 @@ function ccResolveMon(name, DEX, known) {
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
   // 신비한 막대 모델: 가는 파란 막대 + 색이 은은하게 흐르는 푸른 에너지 그라데이션 + 끝에서 일렁이는 푸른 불꽃 (번개 없음)
-  function flashEl() {   // 손전등 (옆모습: 왼쪽이 손잡이, 오른쪽이 불 나오는 쪽)
-    var c = document.createElement('canvas'); c.width = 18; c.height = 9; var g = c.getContext('2d');
+  function flashEl() {   // 랜턴 (정면: 위에 고리 손잡이, 가운데 따뜻하게 빛나는 유리통)
+    var c = document.createElement('canvas'); c.width = 10; c.height = 14; var g = c.getContext('2d');
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
-    b('#5b6472', 2, 3, 8, 3); b('#8b95a5', 2, 3, 8, 1); b('#3a4150', 4, 5, 1, 1); b('#3a4150', 7, 5, 1, 1);   // 몸통 + 손잡이 줄무늬
-    b('#e2483d', 1, 3, 1, 3);                                                                              // 끝 버튼
-    b('#fcd34d', 10, 2, 4, 5); b('#fff1a8', 10, 2, 4, 1); b('#d99a1e', 10, 6, 4, 1);                       // 머리 부분
-    b('#fffbe0', 14, 3, 1, 3);                                                                             // 렌즈
-    var sil = document.createElement('canvas'); sil.width = 18; sil.height = 9; var q = sil.getContext('2d');
-    q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1d1a2b'; q.fillRect(0, 0, 18, 9);
-    var out = document.createElement('canvas'); out.width = 18; out.height = 9; var o = out.getContext('2d');
+    b('#8b95a5', 3, 0, 4, 1); b('#8b95a5', 3, 1, 1, 2); b('#8b95a5', 6, 1, 1, 2);                        // 고리 손잡이
+    b('#4b5563', 2, 3, 6, 2); b('#6b7280', 2, 3, 6, 1);                                                  // 윗뚜껑
+    b('#d99a1e', 2, 5, 1, 6); b('#d99a1e', 7, 5, 1, 6);                                                  // 양옆 틀
+    b('#ffd36b', 3, 5, 4, 6); b('#fff3b0', 4, 6, 2, 4); b('#ffffff', 4, 7, 2, 2);                       // 빛나는 유리통 + 불꽃
+    b('#4b5563', 2, 11, 6, 2); b('#374151', 2, 12, 6, 1);                                                // 바닥판
+    var sil = document.createElement('canvas'); sil.width = 10; sil.height = 14; var q = sil.getContext('2d');
+    q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1d1a2b'; q.fillRect(0, 0, 10, 14);
+    var out = document.createElement('canvas'); out.width = 10; out.height = 14; var o = out.getContext('2d');
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { o.drawImage(sil, d[0], d[1]); }); o.drawImage(c, 0, 0);
-    out.className = 'rc-toy'; out.style.transformOrigin = '17% 50%'; return out;
+    out.className = 'rc-toy'; out.style.transformOrigin = '50% 0%'; out.style.filter = 'drop-shadow(0 0 4px rgba(255,200,90,.9))'; return out;
   }
   // ===== 🛠 실용 장비 (켜고 끄기, 여러 개 동시에 가능) =====
   var GEAR = [
@@ -34259,17 +34259,15 @@ function ccResolveMon(name, DEX, known) {
       S.stk._lx = S.stk._rm ? 0 : S.flx; S.stk._ly = S.stk._rm ? 0 : S.fly; S.stk._e = S.stk._rm ? 0 : S.fle;
       if (t - (S.stkT || 0) > 50) { S.stkT = t; S.stk._gr = (S.stk._gr || 0) + ((fcnt > 0 ? 1 : 0) - (S.stk._gr || 0)) * 0.18; wandFx(S.stk, t); }   // 따라오는 포켓몬이 있으면 불꽃이 부드럽게 커짐
     } else if (S.stk) S.stk.style.display = 'none';
-    if (S.torch) {   // 손전등을 들고 있는 모습 (항상 캐릭터의 오른손 · 막대는 왼손이라 같이 들어도 겹치지 않음): 바라보는 쪽으로 향하고, 빛줄기가 살짝 뻗음
-      if (!S.fl || S.fl.parentNode !== S.world) { S.fl = flashEl(); S.world.appendChild(S.fl); S.flb = document.createElement('div'); S.flb.style.cssText = 'width:84px;height:48px;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(to right,rgba(255,240,170,.42),rgba(255,240,170,0));clip-path:polygon(0 40%,100% 0,100% 100%,0 60%);transform-origin:0 50%'; S.world.appendChild(S.flb); }
+    if (S.torch) {   // 랜턴을 들고 있는 모습 (항상 캐릭터의 오른손 · 막대는 왼손이라 같이 들어도 겹치지 않음): 손에서 아래로 늘어뜨려 은은하게 흔들림
+      if (!S.fl || S.fl.parentNode !== S.world) { S.fl = flashEl(); S.world.appendChild(S.fl); }
       var fv = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
-      var fq = { down: [-6, -3, 90], up: [6, -9, -90], left: [-3, -5, 180], right: [6, -5, 0] }[fv] || [6, -5, 0];   // [가로, 세로, 각도] — 앞모습=화면 왼쪽 · 뒷모습=화면 오른쪽(몸 뒤) · 왼쪽을 볼 땐 먼 손이라 몸 뒤 · 오른쪽을 볼 땐 가까운 손이라 앞
-      var fhx = px + fq[0], fhy = py + fq[1] + bobP - S.rideH, fa = fq[2] * Math.PI / 180;
-      S.fl.style.display = S.flb.style.display = ''; S.fl.style.left = fhx.toFixed(1) + 'px'; S.fl.style.top = fhy.toFixed(1) + 'px';
-      var fz = (p.y | 0) + (fv === 'up' || fv === 'left' ? -1 : 3); S.fl.style.zIndex = fz;
-      S.fl.style.transform = fv === 'left' ? 'translate(-17%,-50%) scale(-1,1)' : 'translate(-17%,-50%) rotate(' + fq[2] + 'deg)';
-      S.flb.style.left = (fhx + Math.cos(fa) * 13).toFixed(1) + 'px'; S.flb.style.top = (fhy + Math.sin(fa) * 13).toFixed(1) + 'px'; S.flb.style.zIndex = fz;
-      S.flb.style.transform = 'translate(0,-50%) rotate(' + fq[2] + 'deg)'; S.flb.style.opacity = phase() === 'day' ? 0.35 : 1;
-    } else if (S.fl) { S.fl.style.display = 'none'; if (S.flb) S.flb.style.display = 'none'; }
+      var fq = { down: [-6, -3], up: [6, -3], left: [-3, -3], right: [6, -3] }[fv] || [6, -3];   // [가로, 세로] — 앞모습=화면 왼쪽 · 뒷모습=화면 오른쪽 · 왼쪽을 볼 땐 몸 뒤 · 오른쪽을 볼 땐 앞
+      var fhx = px + fq[0], fhy = py + fq[1] + bobP - S.rideH;
+      S.fl.style.display = ''; S.fl.style.left = fhx.toFixed(1) + 'px'; S.fl.style.top = fhy.toFixed(1) + 'px';
+      S.fl.style.zIndex = (p.y | 0) + (fv === 'up' || fv === 'left' ? -1 : 3);
+      S.fl.style.transform = 'translate(-50%,0) rotate(' + (Math.sin(t / 380) * 4).toFixed(1) + 'deg)';
+    } else if (S.fl) { S.fl.style.display = 'none'; }
     var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
