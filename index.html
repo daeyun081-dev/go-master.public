@@ -32469,7 +32469,7 @@ function ccResolveMon(name, DEX, known) {
   function putS(src, x, y, z, w, h) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; if (w) { im.style.width = w + 'px'; im.style.height = h + 'px'; } S.world.appendChild(im); return im; }
   function drawMap(cv) {
     var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
-    (S.rk || []).forEach(function (m0) { if (m0.el) m0.el.remove(); }); S.rk = []; S.rkM = {}; S.rkN = {}; S.rkNat = {};
+    (S.rk || []).forEach(function (m0) { if (m0.el) m0.el.remove(); }); S.rk = []; S.rkM = {}; S.rkN = {}; S.rkNat = {}; S.rkCc = {}; S.rkOwn = {};
     S.objs = []; S.tkl = []; S.grab = null; S.web = null; S.solid = {}; S.liq = {}; S.road = {}; S.tall = []; S.lights = []; S.climb = {}; S.top = {};
     var RC = C / 2 - 1, VO = [], HO = [], ji, jj; for (ji = 0; ji < C; ji++) { jj = ji * 18 / C; VO[ji] = (jj >= 6 && jj < 9) || (jj >= 12 && jj < 15) ? 1 : 0; HO[ji] = jj >= 10 && jj < 13 ? 1 : jj >= 15 && jj < 17 ? -1 : 0; }   // 길이 살짝 굽이치게 (칸 경계에서는 항상 0 → 옆 구역 길과 이어짐)
     var RD = {   // 서식지별 길: k 종류 · b 바닥 · s 무늬 · e 가장자리
@@ -33018,7 +33018,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#c2255c', helmHi: '#f783ac', visor: '#ffdeeb', visorHi: '#ffffff', top: '#d6336c', pants: '#8a1a46', trim: '#ffb8d9', glove: '#4a0f26', boot: '#330a1a', tank: '#e599c7', tank2: '#ffe3f0' } },
     { id: 'bug', e: '🐛', n: '벌레 수트', d: '🕸️ 버튼(스페이스바)으로 거미줄을 쏘며 날아가요', liq: null,
       c: { helm: '#74b816', helmHi: '#d8f5a2', visor: '#f4fce3', visorHi: '#ffffff', top: '#94d82d', pants: '#4a7a0e', trim: '#e0f49a', glove: '#2e4d09', boot: '#1f3306', tank: '#a9e34b', tank2: '#f4fce3' } },
-    { id: 'rock', e: '🪨', n: '바위 수트', d: '🪨 스킬 버튼(스페이스바)을 누르면 발밑에 울퉁불퉁한 작은 바위산이 솟아올라요! 올라타 걸을 수 있고, 3초 뒤 무너지며 사라져요 (원래 있던 산에도 올라갈 수 있어요)', liq: null, climb: 'mtn',
+    { id: 'rock', e: '🪨', n: '바위 수트', d: '🪨 스킬 버튼(스페이스바)을 누르면 바라보는 방향 앞에 울퉁불퉁한 작은 바위산이 솟아올라요! 같은 자리에 계속 누르면 더 큰 바위산(최대 3단계)으로 뭉쳐지고, 올라타 걸을 수 있어요. 마지막으로 쌓고 3초 뒤 무너지며 사라져요', liq: null, climb: 'mtn',
       c: { helm: '#8c7853', helmHi: '#c9b896', visor: '#e8dfc8', visorHi: '#fff8e6', top: '#9c8761', pants: '#5c4d35', trim: '#d8c8a0', glove: '#3a3022', boot: '#262013', tank: '#a89878', tank2: '#e0d5c0' } },
     { id: 'dragon', e: '🐉', n: '드래곤 수트', d: '입으면 날카로운 청룡의 모습으로 변신해요!', liq: null,
       c: { helm: '#5a3fa8', helmHi: '#a98ee8', visor: '#d9c8ff', visorHi: '#ffffff', top: '#6b4ec2', pants: '#3a2a70', trim: '#c3aaff', glove: '#241a4a', boot: '#17112e', tank: '#8a6fd4', tank2: '#e6dbff' } },
@@ -33754,6 +33754,15 @@ function ccResolveMon(name, DEX, known) {
         tone(o, 'sine', 34, 80, t0, 1.1, 0.5, 0.3); tone(o, 'sawtooth', 46, 104, t0, 1.0, 0.12, 0.3); tone(o, 'sawtooth', 65, 147, t0, 0.95, 0.08, 0.3);
         tone(o, 'sine', 415, 830, t0 + 0.2, 0.8, 0.06, 0.2);
         nz(o, t0, 1.0, 0.24, 'bandpass', 700, 2600, 1.4, 0.35); nz(o, t0 + 0.1, 0.8, 0.3, 'lowpass', 140, 700, 0.8, 0.3);
+      }
+      else if (k === 'rkup') {   // 🪨 바위산이 솟아오를 때: 땅 울림 + 돌 갈리는 소리 (클수록 낮고 오래)
+        var lv = m || 1; tone(o, 'sine', 96 - lv * 14, 44, t0, 0.3 + 0.1 * lv, 0.55, 0.01); nz(o, t0, 0.28 + 0.1 * lv, 0.5, 'lowpass', 520 + lv * 80, 140, 1, 0.01);
+        for (i = 0; i < 2 + lv; i++) { nz(o, t0 + 0.05 + i * 0.07, 0.06, 0.45, 'bandpass', 900 + Math.random() * 800, 500, 1.2, 0.002); tone(o, 'triangle', 190 + Math.random() * 90, 90, t0 + 0.05 + i * 0.07, 0.05, 0.22, 0.002); }
+        tone(o, 'sine', 140 - lv * 10, 60, t0 + 0.12 + 0.05 * lv, 0.12, 0.35, 0.003);
+      }
+      else if (k === 'rkdn') {   // 🪨 무너질 때: 와르르 쏟아지는 돌 소리
+        var lw = m || 1, nn = 6 + lw * 3; tone(o, 'sine', 80, 32, t0, 0.5 + 0.1 * lw, 0.5, 0.01); nz(o, t0, 0.45 + 0.1 * lw, 0.5, 'lowpass', 750, 110, 1, 0.01);
+        for (i = 0; i < nn; i++) { nz(o, t0 + i * 0.05 + Math.random() * 0.03, 0.07, 0.4, 'bandpass', 500 + Math.random() * 1400, 300, 1.3, 0.002); if (i % 3 === 0) tone(o, 'triangle', 150 + Math.random() * 120, 70, t0 + i * 0.05, 0.05, 0.2, 0.002); }
       }
       else if (k === 'suit') { nz(o, t0, 0.3, 0.5, 'bandpass', 1800, 900, 0.7, 0.05); nz(o, t0 + 0.12, 0.2, 0.3, 'bandpass', 2400, 1200, 0.7, 0.03); }
       else if (k === 'gift') { [784, 988, 1175, 1568].forEach(function (f, j) { tone(o, 'sine', f, f, t0 + j * 0.08, 0.35, 0.14, 0.004); }); }
@@ -34904,69 +34913,101 @@ function ccResolveMon(name, DEX, known) {
     shLayers(S.shG, t, o);
   }
   // ================= 🪨 바위 수트: 걸으면 발밑에 작은 바위산 =================
-  var RK_LIFE = 3000, RK_H = 17, RK_MAX = 14, rkImg = {};
-  function rkSprite(v) {   // 울퉁불퉁한 미니 바위산 (v = 0~2: 모양 3가지)
-    if (rkImg[v]) return rkImg[v];
-    var c = document.createElement('canvas'); c.width = 36; c.height = 30; var g = c.getContext('2d'), sd = (v + 1) * 7919 + 1013, x, u, env, n = 0, h, top, d, y, col, i, hs = [], bx, by, bw;
+  var RK_LIFE = 3000, RK_MAX = 14, RK_HT = [17, 25, 34], RK_WD = [36, 54, 72], RK_HG = [30, 45, 60], rkImg = {};
+  function rkSprite(v, lv) {   // 울퉁불퉁한 미니 바위산 (v = 0~2 모양 · lv = 1~3 크기: 쌓을수록 커짐)
+    var ck = v + '_' + lv; if (rkImg[ck]) return rkImg[ck];
+    var Wd = RK_WD[lv - 1], Hg = RK_HG[lv - 1], f = Wd / 36, base = Hg - 4, mid = Wd / 2 - 0.5;
+    var c = document.createElement('canvas'); c.width = Wd; c.height = Hg; var g = c.getContext('2d'), sd = (v + 1) * 7919 + lv * 131 + 1013, x, u, env, n = 0, h, top, d, y, col, i, hs = [], bx, by, bw;
     function rn() { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; }
-    function b(col2, x2, y2, w2, h2) { g.fillStyle = col2; g.fillRect(x2, y2, w2, h2); }
-    for (x = 1; x < 35; x++) { u = (x - 17.5) / 17.5; env = Math.max(0, 1 - Math.pow(Math.abs(u), 1.5)); n += (rn() - 0.5) * 6; n = Math.max(-5, Math.min(5, n)); hs[x] = env > 0 ? Math.max(1, Math.round(env * 19 + n * env)) : 0; }
-    for (x = 1; x < 35; x++) {
-      h = hs[x]; if (h <= 0) continue; top = 26 - h; u = (x - 17.5) / 17.5;
+    function b(col2, x2, y2, w2, h2) { g.fillStyle = col2; g.fillRect(Math.round(x2), Math.round(y2), Math.max(1, Math.round(w2)), Math.max(1, Math.round(h2))); }
+    for (x = 1; x < Wd - 1; x++) { u = (x - mid) / mid; env = Math.max(0, 1 - Math.pow(Math.abs(u), 1.5)); n += (rn() - 0.5) * 6 * f; n = Math.max(-5 * f, Math.min(5 * f, n)); hs[x] = env > 0 ? Math.max(1, Math.round(env * Hg * 0.63 + n * env)) : 0; }
+    for (x = 1; x < Wd - 1; x++) {
+      h = hs[x]; if (h <= 0) continue; top = base - h; u = (x - mid) / mid;
       for (d = 0; d < h; d++) {
         y = top + d;
-        col = d < 1 ? (u < 0 ? '#dcdae6' : '#c0bece') : d < 3 ? (u < 0 ? '#b6b4c3' : '#9a98a7') : d < 8 ? (u < 0 ? '#95929f' : '#787683') : '#5f5d6b';
-        if (u > 0.5 && d >= 3) col = '#5f5d6b';
+        col = d < 1 ? (u < 0 ? '#dcdae6' : '#c0bece') : d < 3 * f ? (u < 0 ? '#b6b4c3' : '#9a98a7') : d < 8 * f ? (u < 0 ? '#95929f' : '#787683') : '#5f5d6b';
+        if (u > 0.5 && d >= 3 * f) col = '#5f5d6b';
         b(col, x, y, 1, 1);
       }
     }
-    for (i = 0; i < 6; i++) {   // 울퉁불퉁한 바위 덩이
-      bx = 5 + Math.floor(rn() * 24); if (!hs[bx]) continue; by = 26 - Math.floor(hs[bx] * (0.25 + rn() * 0.5)); bw = 3 + Math.floor(rn() * 3);
-      b('#aeacbb', bx, by - 2, bw, 2); b('#e2e0ec', bx, by - 2, Math.max(1, bw - 2), 1); b('#4a4856', bx + 1, by, bw, 1);
+    for (i = 0; i < 6 * lv; i++) {   // 울퉁불퉁한 바위 덩이
+      bx = 4 + Math.floor(rn() * (Wd - 12)); if (!hs[bx]) continue; by = base - Math.floor(hs[bx] * (0.25 + rn() * 0.5)); bw = (3 + Math.floor(rn() * 3)) * (f > 1.4 ? 1.5 : 1);
+      b('#aeacbb', bx, by - 2 * f, bw, 2 * f); b('#e2e0ec', bx, by - 2 * f, Math.max(1, bw - 2), 1); b('#4a4856', bx + 1, by, bw, 1);
     }
-    for (i = 0; i < 7; i++) { bx = 4 + Math.floor(rn() * 27); if (!hs[bx]) continue; by = 26 - hs[bx] + 2 + Math.floor(rn() * Math.max(1, hs[bx] - 4)); b('#3f3e49', bx, by, 1, 2); }   // 갈라진 금
-    b('#8a8895', 1, 23, 3, 3); b('#c3c1cf', 1, 23, 2, 1); b('#8a8895', 32, 24, 3, 2); b('#6a6874', 29, 25, 2, 1);   // 옆에 굴러다니는 돌멩이
-    b('#3a3944', 2, 26, 32, 1); b('#4a4956', 4, 27, 28, 1);   // 바닥 그림자
-    return (rkImg[v] = c.toDataURL());
+    for (i = 0; i < 7 * lv; i++) { bx = 3 + Math.floor(rn() * (Wd - 9)); if (!hs[bx]) continue; by = base - hs[bx] + 2 + Math.floor(rn() * Math.max(1, hs[bx] - 4)); b('#3f3e49', bx, by, 1, 2 * f); }   // 갈라진 금
+    b('#8a8895', 1, base - 3, 3, 3); b('#c3c1cf', 1, base - 3, 2, 1); b('#8a8895', Wd - 4, base - 2, 3, 2); b('#6a6874', Wd - 7, base - 1, 2, 1);   // 옆에 굴러다니는 돌멩이
+    b('#3a3944', 2, base, Wd - 4, 1); b('#4a4956', 4, base + 1, Wd - 8, 1);   // 바닥 그림자
+    return (rkImg[ck] = c.toDataURL());
   }
   function rkRefresh(key) {   // 이 칸에서 걸을 수 있는 높이: 원래 있던 산 높이와 내 바위산 중 높은 쪽
-    var arr = S.rkN[key] || [];
+    var arr = S.rkN[key] || [], v, i;
     if (!(key in S.rkNat)) S.rkNat[key] = (S.top[key] && S.top[key].mtn) || 0;
-    var v = Math.max(S.rkNat[key], arr.length ? RK_H : 0);
+    v = S.rkNat[key]; for (i = 0; i < arr.length; i++) if (arr[i].h > v) v = arr[i].h;
     if (v > 0) (S.top[key] || (S.top[key] = {})).mtn = v; else if (S.top[key]) delete S.top[key].mtn;
   }
-  function rkAdd(tx, ty) {
-    var key = tx + ',' + ty, m = { tx: tx, ty: ty, key: key, t0: S.rkT, keys: [], el: null, setC: false }, ci, cj, k2, im, cx = tx * T + T / 2, cy = ty * T + T / 2 + 4;
-    for (ci = -1; ci <= 1; ci++) for (cj = -1; cj <= 1; cj++) { k2 = (tx + ci) + ',' + (ty + cj); m.keys.push(k2); (S.rkN[k2] || (S.rkN[k2] = [])).push(m); rkRefresh(k2); }
-    if (S.climb[key] === undefined) { S.climb[key] = 'mtn'; m.setC = true; }
-    im = document.createElement('img'); im.src = rkSprite((tx + ty * 7) % 3); im.alt = '';
-    im.style.cssText = 'position:absolute;pointer-events:none;image-rendering:pixelated;width:36px;height:30px;left:' + (cx - 18) + 'px;top:' + (cy - 27) + 'px;z-index:' + ((cy | 0) - 4) + ';transform-origin:50% 100%;transform:scale(.3);opacity:0;transition:transform .22s ease-out,opacity .22s ease-out';
-    S.world.appendChild(im); m.el = im; S.rkM[key] = m; S.rk.push(m);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { im.style.transform = 'scale(1)'; im.style.opacity = 1; }); });
-    fx(cx, cy - 8, '🪨', (Math.random() - 0.5) * 10, -8, 7, 500);
-  }
-  function rkCollapse(m) {
+  function rkCoverOff(m) {   // 이 바위산이 덮고 있던 칸 정리
     var i, k2, arr, j;
     for (i = 0; i < m.keys.length; i++) { k2 = m.keys[i]; arr = S.rkN[k2] || []; j = arr.indexOf(m); if (j >= 0) arr.splice(j, 1); if (!arr.length) delete S.rkN[k2]; rkRefresh(k2); }
-    if (m.setC && S.climb[m.key] === 'mtn') delete S.climb[m.key];
-    delete S.rkM[m.key];
-    var el = m.el, cx = m.tx * T + T / 2, cy = m.ty * T + T / 2 + 4;
+    for (i = 0; i < m.cKeys.length; i++) { k2 = m.cKeys[i]; S.rkCc[k2] = (S.rkCc[k2] || 1) - 1; if (S.rkCc[k2] <= 0) { delete S.rkCc[k2]; if (S.rkOwn[k2]) { if (S.climb[k2] === 'mtn') delete S.climb[k2]; delete S.rkOwn[k2]; } } }
+    m.keys = []; m.cKeys = [];
+  }
+  function rkCoverOn(m) {   // 크기(lv)에 맞게 걸을 수 있는 칸 만들기: 작은 산 3×3 · 가장 큰 산 5×5
+    var r = m.lv >= 3 ? 2 : 1, ci, cj, k2;
+    m.h = RK_HT[m.lv - 1];
+    for (ci = -r; ci <= r; ci++) for (cj = -r; cj <= r; cj++) {
+      k2 = (m.tx + ci) + ',' + (m.ty + cj); m.keys.push(k2); (S.rkN[k2] || (S.rkN[k2] = [])).push(m); rkRefresh(k2);
+      if (S.solid[k2] !== 1 && !S.liq[k2]) {
+        if (S.rkCc[k2] === undefined) { S.rkCc[k2] = 0; if (S.climb[k2] === undefined) { S.climb[k2] = 'mtn'; S.rkOwn[k2] = 1; } }
+        S.rkCc[k2]++; m.cKeys.push(k2);
+      }
+    }
+  }
+  function rkPlace(m) {   // 크기에 맞게 그림 위치·크기 맞추기
+    var Wd = RK_WD[m.lv - 1], Hg = RK_HG[m.lv - 1], cx = m.tx * T + T / 2, cy = m.ty * T + T / 2 + 4, im = m.el;
+    im.src = rkSprite((m.tx + m.ty * 7) % 3, m.lv);
+    im.style.width = Wd + 'px'; im.style.height = Hg + 'px'; im.style.left = (cx - Wd / 2) + 'px'; im.style.top = (cy + 3 - Hg) + 'px'; im.style.zIndex = (cy | 0) - 4;
+  }
+  function rkAdd(tx, ty) {
+    var key = tx + ',' + ty, m = { tx: tx, ty: ty, key: key, lv: 1, h: RK_HT[0], t0: S.rkT, keys: [], cKeys: [], el: null }, im, cx = tx * T + T / 2, cy = ty * T + T / 2 + 4;
+    im = document.createElement('img'); im.alt = ''; m.el = im;
+    im.style.cssText = 'position:absolute;pointer-events:none;image-rendering:pixelated;transform-origin:50% 100%;transform:scale(.3);opacity:0;transition:transform .22s ease-out,opacity .22s ease-out';
+    rkPlace(m); S.world.appendChild(im); rkCoverOn(m); S.rkM[key] = m; S.rk.push(m);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { im.style.transform = 'scale(1)'; im.style.opacity = 1; }); });
+    fx(cx, cy - 8, '🪨', (Math.random() - 0.5) * 10, -8, 7, 500); SND.ui('rkup', 1);
+  }
+  function rkGrow(m, t) {   // 같은 자리에 또 쌓으면 더 큰 바위산으로 뭉쳐짐 (최대 3단계) · 쌓을 때마다 무너지는 시간도 다시 시작
+    var cx = m.tx * T + T / 2, cy = m.ty * T + T / 2 + 4, im = m.el;
+    m.t0 = t;
+    if (m.lv < 3) {
+      rkCoverOff(m); m.lv++; rkCoverOn(m); rkPlace(m);
+      im.style.transform = 'scale(1.14)'; setTimeout(function () { if (im.parentNode) im.style.transform = 'scale(1)'; }, 140);
+      var k; for (k = 0; k < m.lv + 1; k++) fx(cx + (Math.random() - 0.5) * 22, cy - 10 - Math.random() * 8, k % 2 ? '🪨' : '💨', (Math.random() - 0.5) * 22, -10 - Math.random() * 6, 8, 600);
+    } else { im.style.transform = 'scale(1.06)'; setTimeout(function () { if (im.parentNode) im.style.transform = 'scale(1)'; }, 120); }
+    SND.ui('rkup', m.lv);
+  }
+  function rkCollapse(m) {
+    rkCoverOff(m); delete S.rkM[m.key];
+    var el = m.el, cx = m.tx * T + T / 2, cy = m.ty * T + T / 2 + 4, k;
     if (el) { el.style.transition = 'transform .45s ease-in,opacity .45s ease-in'; el.style.transform = 'scale(1.15,.15)'; el.style.opacity = 0; setTimeout(function () { el.remove(); }, 500); }
-    fx(cx - 4, cy - 6, '🪨', -10, 8, 7, 600); fx(cx + 4, cy - 6, '🪨', 10, 8, 7, 600); fx(cx, cy - 4, '💨', 0, -6, 9, 600);
+    for (k = 0; k < 2 + m.lv; k++) fx(cx + (Math.random() - 0.5) * 18 * m.lv, cy - 6, '🪨', (Math.random() - 0.5) * 24, 8, 7, 600);
+    fx(cx, cy - 4, '💨', 0, -6, 9 + m.lv * 2, 600); SND.ui('rkdn', m.lv);
   }
   function rkTick(t, dt, p, l, K) {
     if (!S.rk) { S.rk = []; S.rkM = {}; S.rkN = {}; S.rkNat = {}; }
+    if (!S.rkCc) { S.rkCc = {}; S.rkOwn = {}; }
     S.rkT = t; var i, m, age, jit;
-    var want = S.rkReq || (K && K[' ']); S.rkReq = 0;   // 🪨 스킬 버튼(스페이스바)을 눌렀을 때만 발밑에 바위산이 솟음
-    if (want && t - (S.rkCd || 0) > 600 && suitIs('rock') && (S.alt || 0) < 0.05 && !S.jair && S.rk.length < RK_MAX) {
-      var tx = p.x / T | 0, ty = p.y / T | 0, key = tx + ',' + ty;
-      if (!S.rkM[key] && S.solid[key] !== 1 && !liqAt(p.x, p.y) && S.climb[key] === undefined) { S.rkCd = t; rkAdd(tx, ty); }
+    var want = S.rkReq || (K && K[' ']); S.rkReq = 0;   // 🪨 스킬 버튼(스페이스바)을 눌렀을 때만, 바라보는 방향 앞쪽에 바위산이 솟음
+    if (want && t - (S.rkCd || 0) > 600 && suitIs('rock') && (S.alt || 0) < 0.05 && !S.jair) {
+      var dr = S.dir || 'down', dvx = dr === 'left' ? -1 : dr === 'right' ? 1 : 0, dvy = dr === 'up' ? -1 : dr === 'down' ? 1 : 0;
+      var tx = (p.x + dvx * T) / T | 0, ty = (p.y + dvy * T) / T | 0, key = tx + ',' + ty, ex = S.rkM[key];
+      if (ex) { S.rkCd = t; rkGrow(ex, t); }
+      else if (S.rk.length < RK_MAX && tx > 1 && ty > 1 && tx < W / T - 2 && ty < H / T - 2 && S.solid[key] !== 1 && !S.liq[key] && S.climb[key] === undefined) { S.rkCd = t; rkAdd(tx, ty); }
     }
     for (i = S.rk.length - 1; i >= 0; i--) {
       m = S.rk[i]; age = t - m.t0;
-      if (!m.el || m.el.parentNode !== S.world) { S.rk.splice(i, 1); continue; }
+      if (!m.el || m.el.parentNode !== S.world) { rkCoverOff(m); delete S.rkM[m.key]; S.rk.splice(i, 1); continue; }
       if (age >= RK_LIFE) { S.rk.splice(i, 1); rkCollapse(m); continue; }
-      if (age > RK_LIFE - 600) { jit = Math.sin(age / 28) * 1.4; m.el.style.transform = 'translateX(' + jit.toFixed(2) + 'px) scale(1)'; }   // 무너지기 직전 덜덜
+      if (age > RK_LIFE - 600) { jit = Math.sin(age / 28) * 1.4 * m.lv; m.el.style.transform = 'translateX(' + jit.toFixed(2) + 'px) scale(1)'; }   // 무너지기 직전 덜덜
     }
   }
   function tick(t) {
@@ -35043,7 +35084,7 @@ function ccResolveMon(name, DEX, known) {
       if (ck1 && !S.ride && (S.alt || 0) < 0.05 && tp1 && tp1[ck1] && (c1 > 0.05 || (S.climb && S.climb[tk1] === ck1))) on1 = true;
       if (on1) S.clh = (S.clh || 0) + clamp(tp1[ck1] - (S.clh || 0), -dt * 70, dt * 70);
       S.cl = clamp(c1 + (on1 ? dt * 4 : -dt * 3), 0, 1);
-      if (on1 && c1 < 0.05 && S.cl >= 0.05) { if (!(S.rkM && S.rkM[tk1])) hint(ck1 === 'tree' ? '🌳 나무 위에 올라갔어요! 나무 위를 걸어 다녀 보세요' : '⛰️ 산 위에 올라갔어요! 산 위를 걸어 다녀 보세요'); fx(p.x, p.y - 10, ck1 === 'tree' ? '🍃' : '🪨', 0, -14, 10, 800); }
+      if (on1 && c1 < 0.05 && S.cl >= 0.05) { if (!(S.rkN && S.rkN[tk1] && S.rkN[tk1].length)) hint(ck1 === 'tree' ? '🌳 나무 위에 올라갔어요! 나무 위를 걸어 다녀 보세요' : '⛰️ 산 위에 올라갔어요! 산 위를 걸어 다녀 보세요'); fx(p.x, p.y - 10, ck1 === 'tree' ? '🍃' : '🪨', 0, -14, 10, 800); }
     }
     var icy = !S.ride && !!SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'ice';   // ❄️ 얼음 수트: 모든 지역에서 얼음 위처럼 미끄러짐 (천천히 가속 · 손을 떼도 한참 미끄러짐)
     if (!icy) { S.ivx = 0; S.ivy = 0; }
