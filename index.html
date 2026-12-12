@@ -33892,13 +33892,20 @@ function ccResolveMon(name, DEX, known) {
         nz(fo, f0 + dt, 0.009 + rr() * 0.02, 0.14 + rr() * 0.24, 'bandpass', 1300 + rr() * 4000, null, 2.5, 0.001);
       }
     }
-    function ghostSnd(big) {   // 👻 유령 수트 벽 통과: 물체에 '들어갈 때' 딱 한 번, 묵직하고 낮은 바람 소리 (나올 때·통과해 걷는 동안엔 소리 없음)
+    function ghostSnd(kind) {   // 👻 유령 수트 소리: true=물체에 '들어갈 때' 묵직한 바람이 몸을 감쌈 / 'out'=물체에서 '나갈 때' 바람이 몸에서 빠져나가듯 풀림 (들어갈 때와 약간 다른 소리) / 통과해 걷는 동안엔 소리 없음
       if (!live() || vox > 30) return;
       var o = out(0.5, 0, 0.22), t = now0();
-      tone(o, 'sine', 78, 38, t, 0.55, 0.5, 0.012);                        // 둥— 배 속을 울리는 묵직한 저음
-      nz(o, t, 0.7, 0.8, 'bandpass', 180, 620, 0.9, 0.05);                 // 우우웅~ 낮고 두꺼운 바람이 몸을 훑고 지나감
-      nz(o, t + 0.04, 0.55, 0.4, 'lowpass', 900, 260, 0.7, 0.06);          // 바람 몸통의 두터운 질감
-      nz(o, t + 0.05, 0.45, 0.1, 'bandpass', 1500, 700, 1.1, 0.08);        // 위쪽 살짝 스치는 바람결 (너무 날카롭지 않게)
+      if (kind === 'out') {
+        tone(o, 'sine', 46, 92, t, 0.42, 0.34, 0.01);                       // 웅— 낮은 저음이 살짝 올라가며 풀림
+        nz(o, t, 0.55, 0.62, 'bandpass', 640, 190, 0.9, 0.012);             // 후우웅~ 바람이 몸에서 빠져나감 (들어갈 때와 반대로 내려감)
+        nz(o, t, 0.45, 0.3, 'lowpass', 300, 1000, 0.7, 0.02);               // 바람 몸통이 퍼지며 열림
+        nz(o, t, 0.3, 0.08, 'bandpass', 1300, 600, 1.1, 0.02);              // 위쪽으로 스치는 바람결
+        return;
+      }
+      tone(o, 'sine', 78, 38, t, 0.55, 0.5, 0.012);                         // 둥— 배 속을 울리는 묵직한 저음
+      nz(o, t, 0.7, 0.8, 'bandpass', 180, 620, 0.9, 0.05);                  // 우우웅~ 낮고 두꺼운 바람이 몸을 훑고 지나감
+      nz(o, t + 0.04, 0.55, 0.4, 'lowpass', 900, 260, 0.7, 0.06);           // 바람 몸통의 두터운 질감
+      nz(o, t + 0.05, 0.45, 0.1, 'bandpass', 1500, 700, 1.1, 0.08);         // 위쪽 살짝 스치는 바람결
     }
     function walk(p, swK, moving, t) {   // 매 프레임: 내 발소리·헤엄 소리·날씨
       Z.st = 0;
@@ -34105,7 +34112,10 @@ function ccResolveMon(name, DEX, known) {
     S.saved = Object.assign({}, sd && sd.mons);
     if (sd && sd.pages) S.doms.forEach(function (d) { var n = sd.pages[d.type] | 0; d.page = n * MAXMON < d.list.length ? n : 0; });
     var tp = $('rcTp'); tp.innerHTML = '<button data-i="-1">🏡 광장</button>' + S.doms.map(function (d) { return '<button data-i="' + d.i + '">' + TH[d.type].e + ' ' + TH[d.type].h + (d.list.length ? ' · ' + d.list.length : '') + '</button>'; }).join('');
-    tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i]; S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none'; };
+    tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i], gsu = !S.ride && SUITS[S.suit | 0], gtp = !!(gsu && gsu.ghost);
+      if (gtp) { try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash($('rcMe').style.left, $('rcMe').style.top); SND.ghost(true); } catch (e1) {} }   // 👻 고스트 수트 지역 순간이동: 떠나는 자리에서 연기 + 잔상 + 들어갈 때 소리
+      S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none';
+      if (gtp) { S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} setTimeout(function () { try { SND.ghost('out'); } catch (e3) {} }, 800); } };   // 도착한 자리에서 연기 + 잔상, 나갈 때 소리는 들어갈 때 소리가 끝난 뒤(0.8초 후)에 — 겹치지 않게
     $('rcTpB').onclick = function () { $('rcWd').style.display = 'none'; tp.style.display = tp.style.display === 'block' ? 'none' : 'block'; };
     $('rcX').onclick = function () { suspend(); };
     $('rcSnd').onclick = SND.cycle; SND.sync();
@@ -34836,7 +34846,7 @@ function ccResolveMon(name, DEX, known) {
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
-      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); if (gIn) SND.ghost(true); }   // 물체에 들어갈 때·나올 때(순간이동) 조건 없이 항상: 기운이 확 퍼짐 + 보랏빛 잔상 + '쉭' 소리 한 번
+      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); if (gIn) { S.gEnT = t; SND.ghost(true); } else if (t - (S.gEnT || -1e9) > 800) SND.ghost('out'); }   // 들어갈 때 소리가 끝난 뒤(0.8초 넘게 머문 경우)에만 나갈 때 소리 — 짧게 지나가면 들어갈 때 소리만   // 물체에 들어갈 때·나올 때(순간이동) 조건 없이 항상: 기운이 확 퍼짐 + 보랏빛 잔상 + '쉭' 소리 한 번
       else if (gIn && l && t - (S.gfx || 0) > 520) { S.gfx = t; auraFx(px, py - 10, false); } }   // 통과해 걷는 동안엔 가볍게 번짐만 (소리 없음)
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
