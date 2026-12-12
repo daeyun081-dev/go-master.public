@@ -33514,7 +33514,7 @@ function ccResolveMon(name, DEX, known) {
   // 파일 없이 전부 Web Audio로 합성: 포켓몬 울음(종마다 다른 목소리) · 코골이/하품 · 동작·상호작용 소리 · 바닥별 발소리 · 물소리 ·
   // 날씨/새/귀뚜라미 · 구역마다 분위기가 바뀌는 잔잔한 배경음. 우측 위 🔊(전체) → 🔔(효과음만) → 🔇(끔) 순서로 바뀌고 선택은 기억해요.
   var SND = (function () {
-    var ctx = null, master, comp, sfxB, musB, musIn, musSend, musDly, rev, noiseBuf, amb = null;
+    var ctx = null, master, comp, sfxB, musB, musFlt, musWobD, musIn, musSend, musDly, rev, noiseBuf, amb = null;
     var mode = 2, vox = 0, force = false, Z = { ambT: 0, brdT: 0, thT: 0, cryT: 0, sdist: 0, sx: null, sy: null, st: 0, spk: 0 };
     try { var sv0 = localStorage.getItem('ranchSound'); if (sv0 === '0' || sv0 === '1' || sv0 === '2') mode = +sv0; } catch (e) {}
 
@@ -33532,7 +33532,10 @@ function ccResolveMon(name, DEX, known) {
       comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.22;
       master = ctx.createGain(); master.gain.value = 0.85; master.connect(comp); comp.connect(ctx.destination);
       sfxB = ctx.createGain(); sfxB.gain.value = 1; sfxB.connect(master);
-      musB = ctx.createGain(); musB.gain.value = 0; musB.connect(master);
+      musB = ctx.createGain(); musB.gain.value = 0;
+      musFlt = ctx.createBiquadFilter(); musFlt.type = 'lowpass'; musFlt.frequency.value = 20000; musFlt.Q.value = 0.3;   // 👻 잔상 상태에서만 배경음 고음이 살짝 먹먹해짐 (평소엔 20kHz라 그대로)
+      var mwb = ctx.createDelay(0.05), mwl = ctx.createOscillator(); mwb.delayTime.value = 0.012; mwl.type = 'sine'; mwl.frequency.value = 0.23; musWobD = ctx.createGain(); musWobD.gain.value = 0; mwl.connect(musWobD); musWobD.connect(mwb.delayTime); mwl.start();   // 음이 아주 천천히 일렁이는 느낌 (평소엔 깊이 0)
+      musB.connect(musFlt); musFlt.connect(mwb); mwb.connect(master);
       n = ctx.sampleRate * 2.6 | 0; var ir = ctx.createBuffer(2, n, ctx.sampleRate);   // 잔향(공기감)
       for (c = 0; c < 2; c++) { d = ir.getChannelData(c); for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); }
       rev = ctx.createConvolver(); rev.buffer = ir; var rg = ctx.createGain(); rg.gain.value = 0.7; rev.connect(rg); rg.connect(master);
@@ -33542,6 +33545,13 @@ function ccResolveMon(name, DEX, known) {
       var fb = ctx.createGain(), dl = ctx.createBiquadFilter(); fb.gain.value = 0.32; dl.type = 'lowpass'; dl.frequency.value = 2400;
       musDly.connect(dl); dl.connect(fb); fb.connect(musDly); dl.connect(musIn);
       return ctx;
+    }
+    function space(on) {   // 👻 형체 없이 잔상 상태: 배경음이 '거의' 그대로인 채 살짝 공간을 넘어선 느낌 — 고음이 조금 먹먹해지고, 울림이 넓어지고, 음이 아주 천천히 일렁임 (천천히 스며들고 천천히 돌아옴)
+      if (!ctx || !musFlt) return; on = !!on; if (on === !!Z.spc) return; Z.spc = on;
+      var t = ctx.currentTime, k = on ? 2.2 : 1.6;
+      musFlt.frequency.cancelScheduledValues(t); musFlt.frequency.setTargetAtTime(on ? 5200 : 20000, t, k);
+      musWobD.gain.cancelScheduledValues(t); musWobD.gain.setTargetAtTime(on ? 0.0022 : 0, t, k);
+      musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(on ? 0.9 : 0.55, t, k);
     }
     function live() { return !!ctx && mode > 0 && (force || (ctx.state === 'running' && S.open)); }
     function track(nd) { vox++; nd.onended = function () { vox--; }; }
@@ -33678,12 +33688,6 @@ function ccResolveMon(name, DEX, known) {
       var o = out(vol * pl.v, pl.p, 0.04), lp = ctx.createBiquadFilter();
       lp.type = 'lowpass'; lp.frequency.value = 4800; lp.Q.value = 0.5; lp.connect(o);   // 칙칙 거리는 고음을 깎아서 벌레 소리처럼 들리지 않게
       stepSnd(surfAt(x, y), lp, now0(), w);
-    }
-    function faintStep(x, y) {   // 👻 형체 없는 상태의 발소리: 작게가 아니라 '희미하게' — 고음·타격감을 깎아 먹먹하게 하고, 울림 속에서 멀리 번지듯 한 번 더 메아리침
-      if (vox > 32) return;
-      var o = out(0.6, 0, 0.75), t = now0(), sf = surfAt(x, y), lp = ctx.createBiquadFilter(), lp2 = ctx.createBiquadFilter(), dg = ctx.createGain();
-      lp.type = 'lowpass'; lp.frequency.value = 780; lp.Q.value = 0.4; lp.connect(o); stepSnd(sf, lp, t, 1);
-      lp2.type = 'lowpass'; lp2.frequency.value = 480; lp2.Q.value = 0.4; dg.gain.value = 0.45; lp2.connect(dg); dg.connect(o); stepSnd(sf, lp2, t + 0.12, 1);
     }
     function wing(x, y, vol, self) {   // 날갯짓 팔랑
       var pl = self ? { v: 1, p: 0 } : place(x, y, 170, 1); if (!pl || vox > 32) return;
@@ -34026,11 +34030,7 @@ function ccResolveMon(name, DEX, known) {
       ambTick(t);
       if (!live()) return;
       if (!!S.jair !== !!Z.jair) { Z.jair = !!S.jair; ui(S.jair ? 'jump' : 'land'); Z.sdist = 0; }
-      if (S.sh && S.sh.st === 3 && suitIs('spirit')) { Z.gcx = null; Z.gcy = null; Z.gdist = 0; return; }   // 👻 형체 없이 화면(카메라)만 옮길 땐 발소리 없음
-      if (S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && suitIs('spirit')) {   // 👻 나타날 자리에 잔상을 그리는 동안(걸어 다니기): 희미한 발소리가 이어짐
-        Z.gdist = (Z.gdist || 0) + d; if (Z.gdist >= 33) { Z.gdist -= 33; faintStep(p.x, p.y); }
-        return;
-      }
+      if (S.sh && S.sh.st >= 3 && S.sh.st !== 5 && suitIs('spirit')) { Z.gcx = null; Z.gcy = null; Z.gdist = 0; return; }   // 👻 형체 없이 잔상 상태(화면 옮기기·나타날 자리 잔상 그리기)에는 발소리 없음
       Z.gcx = null; Z.gcy = null; Z.gdist = 0;
       if (S.jair || S.web) { Z.sdist = 0; return; }   // 공중에 있는 동안은 발소리 없음
       if (suitIs('wing') && S.alt > 0.35) { Z.glide = (Z.glide || 0) + d; if (Z.glide > 70) { Z.glide = 0; nz(out(0.3, 0, 0.1), now0(), 0.6, 0.2, 'bandpass', 500, 900, 0.8, 0.25); } return; }
@@ -34076,7 +34076,7 @@ function ccResolveMon(name, DEX, known) {
     function guard(fn) { return function () { try { return fn.apply(null, arguments); } catch (e) { if (!Z.err) { Z.err = 1; try { console.warn('[sound]', e); } catch (e2) {} } } }; }
     return {
       enter: guard(enter), leave: guard(leave), hush: guard(hush), wake: guard(wake), unlock: guard(unlock), cycle: guard(cycle), sync: guard(sync), walk: guard(walk), ghost: guard(ghostSnd), liq: guard(liqChange), mon: guard(monTick), emote: guard(emote), react: guard(react),
-      social: guard(social), hit: guard(hit), toy: guard(toy), ui: guard(ui), brush: guard(brush), splash: guard(splash), sparkle: guard(sparkle), zone: guard(zoneChange),
+      social: guard(social), hit: guard(hit), toy: guard(toy), ui: guard(ui), brush: guard(brush), space: guard(space), splash: guard(splash), sparkle: guard(sparkle), zone: guard(zoneChange),
       _t: { init: init, cry: cry, tone: tone, nz: nz, stepSnd: stepSnd, out: out, mus: mus, musStep: musStep, force: function (v) { force = v; }, mode: function (v) { mode = v; }, snore: snore, splash: splash, emote: emote, ui: ui, toy: toy, hit: hit, thunder: thunder, nature: nature, CRY: CRY, MODES: MODES, sfxB: function () { return sfxB; }, musB: function () { return musB; } }
     };
   })();
@@ -35573,6 +35573,7 @@ function ccResolveMon(name, DEX, known) {
       S.fsh.style.display = ''; S.fsh.style.left = px.toFixed(1) + 'px'; S.fsh.style.top = (py - 2).toFixed(1) + 'px'; S.fsh.style.zIndex = (p.y | 0) - 1; S.fsh.style.opacity = (0.34 * (1 - hAl * 0.35)).toFixed(2); S.fsh.style.transform = 'translate(-50%,-50%) scale(' + (1 - hAl * 0.3).toFixed(2) + ')';
     } else if (S.fsh) S.fsh.style.display = 'none';
     if (swK !== S.psw) { SND.liq(S.psw, swK); S.psw = swK; fx(px - 4, py - 14, swK === 'lava' ? '🔥' : swK === 'poison' ? '☠️' : swK === 'spirit' ? '✨' : '💦', 0, -12, 10, 800); }
+    SND.space(!!S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 6) && suitIs('spirit'));   // 👻 잔상 상태에서는 배경음이 살짝 공간을 넘어선 느낌으로
     SND.walk(p, swK, S.alt > 0.35 && !S.ride ? 0 : l, t);
     S.world.style.transform = 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
     var zone = null, best = null, bd = 40;
