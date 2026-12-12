@@ -34796,7 +34796,7 @@ function ccResolveMon(name, DEX, known) {
   // ================= 🌑 악 수트: 그림자 이동 =================
   // 가만히 2초 서 있으면 → 검은 잔상이 겹겹이 몸을 완전히 감싸고 → 그림자처럼 스르륵 사라짐(카메라가 잡을 게 없어짐)
   // 사라진 동안: 화면을 끌어서 카메라를 옮기고, 나타나고 싶은 곳을 누르면 → 거기서 같은 검은 잔상이 모였다가 서서히 걷히며 다시 나타남
-  var SH_IDLE = 2.0, SH_CLOAK = 1.0, SH_VAN = 450, SH_RISE = 1300;
+  var SH_IDLE = 2.0, SH_CLOAK = 1.0, SH_VAN = 1100, SH_RISE = 1300;
   function shEase(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
   var SH_N = 40;   // 몸 둘레에 겹쳐 그려야 하는 잔상 조각 수 (조이스틱으로 제자리에서 빙글빙글 3바퀴쯤)
   function shCover(p) {   // 지금 내 몸 주변(반경 12)에 내가 그려 둔 잔상이 얼마나 쌓였는지 0~1
@@ -34821,7 +34821,7 @@ function ccResolveMon(name, DEX, known) {
       if (l > 0 || S.dash) { Q.st = 0; Q.W = 0; }
       else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 2; Q.t0 = t; SND.ui('shvan'); } }
     } else if (Q.st === 2) {
-      if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; if (S.tr) S.tr.list.length = 0; hint('🌑 그림자가 되어 사라졌어요! 화면을 끌어 카메라를 옮기고, 나타나고 싶은 곳을 더블탭한 뒤, 조이스틱을 제자리에서 빙글빙글 움직여 잔상을 그려 보세요'); }
+      if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; if (S.tr) S.tr.list.forEach(function (s0) { s0.c = '4,1,11'; }); }
     } else if (Q.st === 3) {   // 🌑 나타나고 싶은 곳을 꾹 눌러 직접 잔상을 그림 (2초 — 손을 떼거나 끌면 취소)
       var sq = S.shp;
       if (sq && sq.hold && !sq.mv) {
@@ -34885,8 +34885,8 @@ function ccResolveMon(name, DEX, known) {
     var Q = S.sh; if (!Q) return;
     var o = null, vis = '', op = '', u;
     // 검은 형체(잔상 덩어리)는 그리지 않음 — 내가 그린 검은 흔적 위에서 몸만 서서히 옅어졌다가 사라지고, 다시 그릴 땐 보이지 않는 몸이 흔적만 남기며 그리다가 다 덮이면 서서히 드러남
-    if (Q.st === 1) { u = shEase((t - Q.t1) / 250); o = { k: 1, a: u, fx: 1, fy: 1, dy: 0 }; op = (1 - u).toFixed(3); if (u >= 1) vis = 'hidden'; }   // 완성된 잔상이 몸을 다 가림
-    else if (Q.st === 2) { u = shEase((t - Q.t0) / SH_VAN); o = { k: 1, a: 1 - u, fx: 1, fy: 1, dy: 0 }; vis = 'hidden'; }   // 그 속에서 그냥 사라짐
+    if (Q.st === 1) { /* 몸은 그대로 — 검은 덩어리 없음 */ }
+    else if (Q.st === 2) { u = shEase((t - Q.t0) / SH_VAN); op = (1 - u).toFixed(3); if (u >= 1) vis = 'hidden'; }   // 검은 그림자 없이 몸만 서서히 옅어지며 사라짐
     else if (Q.st === 3 || Q.st === 4) vis = 'hidden';   // 다시 그릴 땐 보이지 않는 몸이 검은 흔적만 남김
     else if (Q.st === 6) { u = shEase((t - Q.t1) / 250); o = { k: 1, a: u, fx: 1, fy: 1, dy: 0 }; vis = 'hidden'; }
     else if (Q.st === 5) { u = shEase((t - Q.t0) / SH_RISE); o = { k: 1, a: 1 - u, fx: 1, fy: 1, dy: 0 }; op = u.toFixed(3); }
