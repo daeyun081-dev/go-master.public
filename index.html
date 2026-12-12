@@ -33017,7 +33017,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#8c7853', helmHi: '#c9b896', visor: '#e8dfc8', visorHi: '#fff8e6', top: '#9c8761', pants: '#5c4d35', trim: '#d8c8a0', glove: '#3a3022', boot: '#262013', tank: '#a89878', tank2: '#e0d5c0' } },
     { id: 'dragon', e: '🐉', n: '드래곤 수트', d: '입으면 날카로운 청룡의 모습으로 변신해요!', liq: null,
       c: { helm: '#5a3fa8', helmHi: '#a98ee8', visor: '#d9c8ff', visorHi: '#ffffff', top: '#6b4ec2', pants: '#3a2a70', trim: '#c3aaff', glove: '#241a4a', boot: '#17112e', tank: '#8a6fd4', tank2: '#e6dbff' } },
-    { id: 'dark', e: '🌑', n: '악 수트', d: '2초 가만히 있으면 검은 잔상에 싸여 그림자처럼 사라져요! 화면을 끌어 카메라를 옮기고 나타날 곳을 누른 뒤, 거기서 2초 가만히 있으면 잔상이 모였다 걷히며 다시 나타나요', liq: null,
+    { id: 'dark', e: '🌑', n: '악 수트', d: '2초 가만히 있으면 검은 잔상에 싸여 그림자처럼 사라져요! 화면을 끌어 카메라를 옮기고 나타날 곳을 2초 꾹 눌러 직접 잔상을 그리면 그 자리에서 다시 나타나요', liq: null,
       c: { helm: '#2b2b38', helmHi: '#6b6b80', visor: '#9a9ab0', visorHi: '#dcdce6', top: '#36364a', pants: '#1a1a24', trim: '#55556b', glove: '#0f0f16', boot: '#08080c', tank: '#4a4a5e', tank2: '#808096' } },
     { id: 'steel', e: '⚙️', n: '강철 수트', d: '입으면 번쩍이는 멋진 로봇으로 변신해요!', liq: null,
       c: { helm: '#8c96a8', helmHi: '#dde3ea', visor: '#eef2f7', visorHi: '#ffffff', top: '#9aa5b8', pants: '#5c6478', trim: '#cdd5e0', glove: '#3a4050', boot: '#262a36', tank: '#b0b9c8', tank2: '#eef2f7' } },
@@ -34173,9 +34173,9 @@ function ccResolveMon(name, DEX, known) {
     stick(null);
     var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
     var end = function (e) { if (S.hold && (!e || e.pointerId === S.hold.id)) { S.hold = null; stick(null); } };
-    root.onpointerdown = function (e) { SND.unlock(); if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
-    root.onpointermove = function (e) { if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) sq.mv = true; if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
-    root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) { if (S.shp && e && S.shp.id === e.pointerId) { var sq2 = S.shp; S.shp = null; if (e.type === 'pointerup' && !sq2.mv && shGone()) { var rr = root.getBoundingClientRect(); shPlace(S.camx + (e.clientX - rr.left) / (S.sc || 2), S.camy + (e.clientY - rr.top) / (S.sc || 2)); } return; } if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
+    root.onpointerdown = function (e) { SND.unlock(); if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} shHoldStart(e, root); return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
+    root.onpointermove = function (e) { if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
+    root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) { if (S.shp && e && S.shp.id === e.pointerId) { var sq2 = S.shp; S.shp = null; if (e.type === 'pointerup' && !sq2.mv && sq2.hold && shGone() && S.sh.gI > 0.15) hint('🌑 잔상을 다 그리려면 2초 동안 꾹 누르고 있어야 해요'); return; } if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
     S.onKey = function (e) { SND.unlock(); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fighting') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fire') e.preventDefault(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
@@ -34766,7 +34766,7 @@ function ccResolveMon(name, DEX, known) {
     S.nearAcc = (S.nearAcc || 0) + dt;
     if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 1; burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
-  var TRAIL_MS = 5000, TRAIL_COL = { dark: '4,1,10', fairy: '255,110,185' };   // 발자취가 남는 시간(5초) · 수트별 색(악=검보라, 페어리=핑크)
+  var TRAIL_MS = 5000, TRAIL_COL = { dark: '22,10,40', fairy: '255,110,185' };   // 발자취가 남는 시간(5초) · 수트별 색(악=검보라, 페어리=핑크)
   function trailStamp(x, y, col, t) { S.tr.list.push({ x: x, y: y - 2, t: t, c: col }); }
   function trailTick(t, p, on, col) {   // on = 지금 흔적을 남길 상태인지(수트 착용 · 육지 · 땅 위)
     var T0 = S.tr; if (!T0) return; var L = T0.list, g = T0.g, i, st, a, r, gr;
@@ -34782,8 +34782,8 @@ function ccResolveMon(name, DEX, known) {
     var k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (i = 0; i < L.length; i++) {
       st = L[i]; a = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 5초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
-      r = 11; gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r); var ta = st.c === TRAIL_COL.dark ? 0.95 : 0.5;   // 악 수트 흔적은 겹겹이 쌓여 새까맣게
-      gr.addColorStop(0, 'rgba(' + st.c + ',' + (ta * a).toFixed(3) + ')'); gr.addColorStop(st.c === TRAIL_COL.dark ? 0.6 : 0, 'rgba(' + st.c + ',' + (ta * a * (st.c === TRAIL_COL.dark ? 0.9 : 1)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
+      r = 9; gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r);
+      gr.addColorStop(0, 'rgba(' + st.c + ',' + (0.5 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
       g.fillStyle = gr; g.fillRect(st.x - r, st.y - r, r * 2, r * 2);
       if (st.x - r < x0) x0 = st.x - r; if (st.y - r < y0) y0 = st.y - r; if (st.x + r > x1) x1 = st.x + r; if (st.y + r > y1) y1 = st.y + r;
     }
@@ -34792,7 +34792,7 @@ function ccResolveMon(name, DEX, known) {
   // ================= 🌑 악 수트: 그림자 이동 =================
   // 가만히 2초 서 있으면 → 검은 잔상이 겹겹이 몸을 완전히 감싸고 → 그림자처럼 스르륵 사라짐(카메라가 잡을 게 없어짐)
   // 사라진 동안: 화면을 끌어서 카메라를 옮기고, 나타나고 싶은 곳을 누르면 → 거기서 같은 검은 잔상이 모였다가 서서히 걷히며 다시 나타남
-  var SH_IDLE = 2.0, SH_CLOAK = 0.7, SH_VAN = 700, SH_RISE = 1300;
+  var SH_IDLE = 2.0, SH_CLOAK = 0.45, SH_VAN = 700, SH_RISE = 1300;
   function shEase(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
   function shOk(p) { return !S.ride && suitIs('dark') && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && !S.jair && !swimKind(p.x, p.y); }
   function shGone() { return !!S.sh && S.sh.st === 3; }
@@ -34805,22 +34805,35 @@ function ccResolveMon(name, DEX, known) {
     var Q = S.sh || (S.sh = { st: 0, I: 0, k: 0, vis: '', op: '' });
     if (!shOk(p)) { if (Q.st) hintClear(); Q.st = 0; Q.I = 0; Q.k = 0; shRestore($('rcMe').style); return; }
     if (Q.st === 0) {
-      Q.k = 1;   // 악 수트는 늘 새까만 잔상이 겹겹이 몸 전체를 감싸고 있음 (움직일 때도 가만히 있을 때도)
-      if (l > 0 || S.dash) Q.I = 0; else Q.I += dt;
+      if (l > 0 || S.dash) { Q.I = 0; Q.k = Math.max(0, Q.k - dt * 4); }
+      else { Q.I += dt; Q.k = Math.min(1, Math.max(0, (Q.I - (SH_IDLE - SH_CLOAK)) / SH_CLOAK)); }
       if (Q.I >= SH_IDLE) { Q.st = 2; Q.t0 = t; Q.k = 1; SND.ui('shvan'); }
     } else if (Q.st === 2) {
-      if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; S.shp = null; hint('🌑 그림자가 되어 사라졌어요! 화면을 끌어 카메라를 옮기고, 나타나고 싶은 곳을 눌러 보세요'); }
-    } else if (Q.st === 4) {   // 눌러 둔 자리에서 잔상 모으기 (가만히 2초 — 움직이면 처음부터)
+      if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; hint('🌑 그림자가 되어 사라졌어요! 화면을 끌어 카메라를 옮기고, 나타나고 싶은 곳을 꾹 눌러 2초 동안 잔상을 그려 보세요'); }
+    } else if (Q.st === 3) {   // 🌑 나타나고 싶은 곳을 꾹 눌러 직접 잔상을 그림 (2초 — 손을 떼거나 끌면 취소)
+      var sq = S.shp;
+      if (sq && sq.hold && !sq.mv) {
+        Q.gI = (Q.gI || 0) + dt; Q.k = Math.min(1, Math.max(0, (Q.gI - (SH_IDLE - SH_CLOAK)) / SH_CLOAK));
+        if (Q.gI >= SH_IDLE) { Q.st = 5; Q.t0 = t; Q.k = 1; Q.gI = 0; S.shp = null; SND.ui('shapp'); }
+      } else { Q.gI = 0; Q.k = Math.max(0, Q.k - dt * 4); }
+    } else if (Q.st === 4) {   // (예전 방식) (가만히 2초 — 움직이면 처음부터)
       var k4 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k4; Q.cy += (p.y - 10 - Q.cy) * k4;
       if (S.shIn) { Q.I = 0; Q.k = Math.max(0, Q.k - dt * 3.5); }
       else { Q.I += dt; Q.k = Math.min(1, Math.max(0, (Q.I - (SH_IDLE - SH_CLOAK)) / SH_CLOAK)); }
       if (Q.I >= SH_IDLE) { Q.st = 0; Q.I = 0; Q.k = 1; SND.ui('shapp'); }   // 잔상이 다 모이면 그 자리에서 다시 나타남
     } else if (Q.st === 5) {
+      var k5 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k5; Q.cy += (p.y - 10 - Q.cy) * k5;   // 카메라가 나타나는 자리로 부드럽게 옮겨 옴
       if ((t - Q.t0) >= SH_RISE) { Q.st = 0; Q.I = 0; Q.k = 0; }
     }
   }
   function hintClear() { S.shp = null; }
   function shPan(dx, dy, dt) { var Q = S.sh; if (!Q || Q.st !== 3) return; if (dx || dy) { Q.cx = clamp(Q.cx + dx * 260 * dt, 0, W); Q.cy = clamp(Q.cy + dy * 260 * dt, 0, H); } }
+  function shHoldStart(e, root) {   // 손가락을 댄 자리에 잔상을 그리기 시작 (움직이지 않고 2초 누르고 있으면 완성)
+    var Q = S.sh; if (!Q || Q.st !== 3 || !S.shp) return;
+    var rr = root.getBoundingClientRect(), wx = clamp(S.camx + (e.clientX - rr.left) / (S.sc || 2), 8, W - 8), wy = clamp(S.camy + (e.clientY - rr.top) / (S.sc || 2), 14, H - 6);
+    if (pBlock(wx, wy) || liqAt(wx, wy)) { hint('🌑 거기엔 나타날 수 없어요. 다른 곳을 눌러 주세요'); return; }
+    S.p.x = wx; S.p.y = wy; Q.gI = 0; Q.k = 0; S.shp.hold = true; if (S.tr) { S.tr.lx = null; S.tr.ly = null; }
+  }
   function shPlace(wx, wy) {
     var Q = S.sh; if (!Q || Q.st !== 3) return;
     wx = clamp(wx, 8, W - 8); wy = clamp(wy, 14, H - 6);
@@ -34852,9 +34865,9 @@ function ccResolveMon(name, DEX, known) {
   function shRender(t, px, py, me, pz) {   // 매 프레임: 검은 잔상 그리기 + 몸 숨기기/드러내기
     var Q = S.sh; if (!Q) return;
     var o = null, vis = '', op = '', u;
-    if (Q.st === 0 && Q.k > 0.001) { o = { k: Q.k, a: 1, fx: 1, fy: 1, dy: 0 }; vis = 'hidden'; }
+    if (Q.st === 0 && Q.k > 0.001) { o = { k: Q.k, a: 1, fx: 1, fy: 1, dy: 0 }; if (Q.k > 0.85) vis = 'hidden'; }
     else if (Q.st === 2) { u = shEase((t - Q.t0) / SH_VAN); o = { k: 1, a: 1 - u, fx: 1, fy: 1, dy: 0 }; vis = 'hidden'; }   // 모양은 그대로 두고 스르륵 옅어지며 사라짐 (접히거나 찌그러지지 않음)
-    else if (Q.st === 3) vis = 'hidden';
+    else if (Q.st === 3) { vis = 'hidden'; if (Q.k > 0.001) o = { k: Q.k, a: 1, fx: 1, fy: 1, dy: 0 }; }
     else if (Q.st === 4) { vis = 'hidden'; if (Q.k > 0.001) o = { k: Q.k, a: 1, fx: 1, fy: 1, dy: 0 }; }
     else if (Q.st === 5) { u = shEase((t - Q.t0) / SH_RISE); o = { k: 1, a: 1 - u, fx: 1, fy: 1, dy: 0 }; op = u.toFixed(3); }
     if (vis !== Q.vis) { Q.vis = vis; me.visibility = vis; } if (op !== Q.op) { Q.op = op; me.opacity = op; }
@@ -34963,7 +34976,7 @@ function ccResolveMon(name, DEX, known) {
     shUpdate(t, dt, l, p);
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
-    var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4), camx = Math.round(((shF ? S.sh.cx : px) - vw() / s / 2) * s) / s, camy = Math.round(((shF ? S.sh.cy : py - 10) - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
+    var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5), camx = Math.round(((shF ? S.sh.cx : px) - vw() / s / 2) * s) / s, camy = Math.round(((shF ? S.sh.cy : py - 10) - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
     var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
     var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
