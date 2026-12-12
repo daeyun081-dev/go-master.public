@@ -33017,7 +33017,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#8c7853', helmHi: '#c9b896', visor: '#e8dfc8', visorHi: '#fff8e6', top: '#9c8761', pants: '#5c4d35', trim: '#d8c8a0', glove: '#3a3022', boot: '#262013', tank: '#a89878', tank2: '#e0d5c0' } },
     { id: 'dragon', e: '🐉', n: '드래곤 수트', d: '입으면 날카로운 청룡의 모습으로 변신해요!', liq: null,
       c: { helm: '#5a3fa8', helmHi: '#a98ee8', visor: '#d9c8ff', visorHi: '#ffffff', top: '#6b4ec2', pants: '#3a2a70', trim: '#c3aaff', glove: '#241a4a', boot: '#17112e', tank: '#8a6fd4', tank2: '#e6dbff' } },
-    { id: 'dark', e: '🌑', n: '악 수트', d: '2초 가만히 있으면 검은 잔상에 싸여 그림자처럼 사라져요! 화면을 끌어 카메라를 옮기고 나타날 곳을 2초 꾹 눌러 직접 잔상을 그리면 그 자리에서 다시 나타나요', liq: null,
+    { id: 'dark', e: '🌑', n: '악 수트', d: '2초 가만히 있으면 검은 잔상에 싸여 그림자처럼 사라져요! 화면을 끌어 카메라를 옮기고 나타날 곳을 더블탭하고 조이스틱으로 자리를 그린 뒤 멈추면 다시 나타나요', liq: null,
       c: { helm: '#2b2b38', helmHi: '#6b6b80', visor: '#9a9ab0', visorHi: '#dcdce6', top: '#36364a', pants: '#1a1a24', trim: '#55556b', glove: '#0f0f16', boot: '#08080c', tank: '#4a4a5e', tank2: '#808096' } },
     { id: 'steel', e: '⚙️', n: '강철 수트', d: '입으면 번쩍이는 멋진 로봇으로 변신해요!', liq: null,
       c: { helm: '#8c96a8', helmHi: '#dde3ea', visor: '#eef2f7', visorHi: '#ffffff', top: '#9aa5b8', pants: '#5c6478', trim: '#cdd5e0', glove: '#3a4050', boot: '#262a36', tank: '#b0b9c8', tank2: '#eef2f7' } },
@@ -34173,9 +34173,13 @@ function ccResolveMon(name, DEX, known) {
     stick(null);
     var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
     var end = function (e) { if (S.hold && (!e || e.pointerId === S.hold.id)) { S.hold = null; stick(null); } };
-    root.onpointerdown = function (e) { SND.unlock(); if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} shHoldStart(e, root); return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
+    root.onpointerdown = function (e) { SND.unlock(); if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
     root.onpointermove = function (e) { if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
-    root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) { if (S.shp && e && S.shp.id === e.pointerId) { var sq2 = S.shp; S.shp = null; if (e.type === 'pointerup' && !sq2.mv && sq2.hold && shGone() && S.sh.gI > 0.15) hint('🌑 잔상을 다 그리려면 2초 동안 꾹 누르고 있어야 해요'); return; } if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
+    root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) { if (S.shp && e && S.shp.id === e.pointerId) { var sq2 = S.shp; S.shp = null; if (e.type === 'pointerup' && !sq2.mv && shGone()) {   // 더블탭 = 그 자리에서 나타날 자리 그리기 시작
+        var tn = performance.now(), lt = S.shTap, rr = root.getBoundingClientRect();
+        if (lt && tn - lt.t < 400 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 40) { S.shTap = null; shStartDraw(clamp(S.camx + (e.clientX - rr.left) / (S.sc || 2), 8, W - 8), clamp(S.camy + (e.clientY - rr.top) / (S.sc || 2), 14, H - 6)); }
+        else { S.shTap = { t: tn, x: e.clientX, y: e.clientY }; hint('🌑 한 번 더 탭하면 그 자리에서 잔상을 그릴 수 있어요'); }
+      } return; } if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
     S.onKey = function (e) { SND.unlock(); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fighting') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fire') e.preventDefault(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
@@ -34792,7 +34796,7 @@ function ccResolveMon(name, DEX, known) {
   // ================= 🌑 악 수트: 그림자 이동 =================
   // 가만히 2초 서 있으면 → 검은 잔상이 겹겹이 몸을 완전히 감싸고 → 그림자처럼 스르륵 사라짐(카메라가 잡을 게 없어짐)
   // 사라진 동안: 화면을 끌어서 카메라를 옮기고, 나타나고 싶은 곳을 누르면 → 거기서 같은 검은 잔상이 모였다가 서서히 걷히며 다시 나타남
-  var SH_IDLE = 2.0, SH_CLOAK = 0.45, SH_VAN = 700, SH_RISE = 1300;
+  var SH_IDLE = 2.0, SH_CLOAK = 1.0, SH_VAN = 900, SH_RISE = 1300;
   function shEase(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
   function shOk(p) { return !S.ride && suitIs('dark') && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && !S.jair && !swimKind(p.x, p.y); }
   function shGone() { return !!S.sh && S.sh.st === 3; }
@@ -34803,24 +34807,23 @@ function ccResolveMon(name, DEX, known) {
   }
   function shUpdate(t, dt, l, p) {
     var Q = S.sh || (S.sh = { st: 0, I: 0, k: 0, vis: '', op: '' });
-    if (!shOk(p)) { if (Q.st) hintClear(); Q.st = 0; Q.I = 0; Q.k = 0; shRestore($('rcMe').style); return; }
+    if (!(Q.st >= 3 ? (!S.ride && suitIs('dark') && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35) : shOk(p))) { if (Q.st) hintClear(); Q.st = 0; Q.I = 0; Q.k = 0; shRestore($('rcMe').style); return; }
     if (Q.st === 0) {
       if (l > 0 || S.dash) { Q.I = 0; Q.k = Math.max(0, Q.k - dt * 4); }
       else { Q.I += dt; Q.k = Math.min(1, Math.max(0, (Q.I - (SH_IDLE - SH_CLOAK)) / SH_CLOAK)); }
       if (Q.I >= SH_IDLE) { Q.st = 2; Q.t0 = t; Q.k = 1; SND.ui('shvan'); }
     } else if (Q.st === 2) {
-      if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; hint('🌑 그림자가 되어 사라졌어요! 화면을 끌어 카메라를 옮기고, 나타나고 싶은 곳을 꾹 눌러 2초 동안 잔상을 그려 보세요'); }
+      if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; hint('🌑 그림자가 되어 사라졌어요! 화면을 끌어 카메라를 옮기고, 나타나고 싶은 곳을 더블탭한 뒤, 조이스틱으로 움직이며 나타날 자리를 그려 보세요'); }
     } else if (Q.st === 3) {   // 🌑 나타나고 싶은 곳을 꾹 눌러 직접 잔상을 그림 (2초 — 손을 떼거나 끌면 취소)
       var sq = S.shp;
       if (sq && sq.hold && !sq.mv) {
-        Q.gI = (Q.gI || 0) + dt; Q.k = Math.min(1, Math.max(0, (Q.gI - (SH_IDLE - SH_CLOAK)) / SH_CLOAK));
-        if (Q.gI >= SH_IDLE) { Q.st = 5; Q.t0 = t; Q.k = 1; Q.gI = 0; S.shp = null; SND.ui('shapp'); }
+        Q.gI = (Q.gI || 0) + dt; Q.k = Math.min(1, Q.gI / 1.0);
+        if (Q.gI >= 1.0) { Q.st = 4; Q.I = 0; Q.dr = 0; Q.k = 1; Q.gI = 0; S.shp = null; S.shIn = false; SND.ui('shapp'); hint('🌑 조이스틱을 움직여 나타날 자리를 그려요! 멈춘 채 1초 가만히 있으면 그 자리에서 나타나요'); }
       } else { Q.gI = 0; Q.k = Math.max(0, Q.k - dt * 4); }
-    } else if (Q.st === 4) {   // (예전 방식) (가만히 2초 — 움직이면 처음부터)
-      var k4 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k4; Q.cy += (p.y - 10 - Q.cy) * k4;
-      if (S.shIn) { Q.I = 0; Q.k = Math.max(0, Q.k - dt * 3.5); }
-      else { Q.I += dt; Q.k = Math.min(1, Math.max(0, (Q.I - (SH_IDLE - SH_CLOAK)) / SH_CLOAK)); }
-      if (Q.I >= SH_IDLE) { Q.st = 0; Q.I = 0; Q.k = 1; SND.ui('shapp'); }   // 잔상이 다 모이면 그 자리에서 다시 나타남
+    } else if (Q.st === 4) {   // ✍ 그리기 모드: 조이스틱으로 움직이며 검은 잔상을 그림 → 멈추고 1초 가만히 있으면 그 자리에서 나타남 (아직 안 그렸으면 3초 기다림)
+      var k4 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k4; Q.cy += (p.y - 10 - Q.cy) * k4;
+      Q.k = 1; if (S.shIn) Q.I = 0; else Q.I += dt;
+      if (Q.I >= ((Q.dr || 0) > 20 ? 1.0 : 3.0)) { Q.st = 5; Q.t0 = t; Q.I = 0; SND.ui('shapp'); }
     } else if (Q.st === 5) {
       var k5 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k5; Q.cy += (p.y - 10 - Q.cy) * k5;   // 카메라가 나타나는 자리로 부드럽게 옮겨 옴
       if ((t - Q.t0) >= SH_RISE) { Q.st = 0; Q.I = 0; Q.k = 0; }
@@ -34828,10 +34831,14 @@ function ccResolveMon(name, DEX, known) {
   }
   function hintClear() { S.shp = null; }
   function shPan(dx, dy, dt) { var Q = S.sh; if (!Q || Q.st !== 3) return; if (dx || dy) { Q.cx = clamp(Q.cx + dx * 260 * dt, 0, W); Q.cy = clamp(Q.cy + dy * 260 * dt, 0, H); } }
+  function shStartDraw(wx, wy) {   // 더블탭한 자리에서 그리기 모드 시작
+    var Q = S.sh; if (!Q || Q.st !== 3) return;
+    S.p.x = wx; S.p.y = wy; Q.st = 4; Q.I = 0; Q.dr = 0; Q.k = 1; Q.gI = 0; S.shp = null; S.shIn = false; if (S.tr) { S.tr.lx = null; S.tr.ly = null; }
+    SND.ui('shapp'); hint('🌑 조이스틱을 움직여 나타날 자리를 그려요! 멈춘 채 1초 가만히 있으면 그 자리에서 나타나요');
+  }
   function shHoldStart(e, root) {   // 손가락을 댄 자리에 잔상을 그리기 시작 (움직이지 않고 2초 누르고 있으면 완성)
     var Q = S.sh; if (!Q || Q.st !== 3 || !S.shp) return;
     var rr = root.getBoundingClientRect(), wx = clamp(S.camx + (e.clientX - rr.left) / (S.sc || 2), 8, W - 8), wy = clamp(S.camy + (e.clientY - rr.top) / (S.sc || 2), 14, H - 6);
-    if (pBlock(wx, wy) || liqAt(wx, wy)) { hint('🌑 거기엔 나타날 수 없어요. 다른 곳을 눌러 주세요'); return; }
     S.p.x = wx; S.p.y = wy; Q.gI = 0; Q.k = 0; S.shp.hold = true; if (S.tr) { S.tr.lx = null; S.tr.ly = null; }
   }
   function shPlace(wx, wy) {
@@ -34846,7 +34853,7 @@ function ccResolveMon(name, DEX, known) {
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, CW, CH);
     var cy = CH / 2 + o.dy;
     for (i = 5; i >= 0; i--) {
-      a = [1, 1, 1, 0.72, 0.48, 0.26][i] * o.a * Math.min(1, o.k * (i < 3 ? 1.6 : 1.2));   // 잔상이 점점 짙어지며 몸을 감쌈
+      a = [1, 1, 1, 0.72, 0.48, 0.26][i] * o.a * Math.min(1, o.k * (i < 3 ? 1.15 : 1));   // 잔상이 점점 짙어지며 몸을 감쌈
       if (a <= 0.003) continue;
       ox = Math.sin(t / 230 + i * 1.7) * 1.7 * o.k; oy = Math.cos(t / 270 + i * 2.3) * 1.5 * o.k;
       rx = (17 + i * 2) * (0.72 + 0.28 * o.k) * o.fx; ry = (21 + i * 2.6) * (0.72 + 0.28 * o.k) * o.fy;
@@ -34865,10 +34872,10 @@ function ccResolveMon(name, DEX, known) {
   function shRender(t, px, py, me, pz) {   // 매 프레임: 검은 잔상 그리기 + 몸 숨기기/드러내기
     var Q = S.sh; if (!Q) return;
     var o = null, vis = '', op = '', u;
-    if (Q.st === 0 && Q.k > 0.001) { o = { k: Q.k, a: 1, fx: 1, fy: 1, dy: 0 }; if (Q.k > 0.85) vis = 'hidden'; }
+    if (Q.st === 0 && Q.k > 0.001) { o = { k: Q.k, a: 1, fx: 1, fy: 1, dy: 0 }; op = (1 - Q.k).toFixed(3); if (Q.k >= 1) vis = 'hidden'; }   // 짙어지는 그림자 속에서 몸이 서서히 옅어짐
     else if (Q.st === 2) { u = shEase((t - Q.t0) / SH_VAN); o = { k: 1, a: 1 - u, fx: 1, fy: 1, dy: 0 }; vis = 'hidden'; }   // 모양은 그대로 두고 스르륵 옅어지며 사라짐 (접히거나 찌그러지지 않음)
     else if (Q.st === 3) { vis = 'hidden'; if (Q.k > 0.001) o = { k: Q.k, a: 1, fx: 1, fy: 1, dy: 0 }; }
-    else if (Q.st === 4) { vis = 'hidden'; if (Q.k > 0.001) o = { k: Q.k, a: 1, fx: 1, fy: 1, dy: 0 }; }
+    else if (Q.st === 4) { vis = 'hidden'; o = { k: 1, a: 1, fx: 1, fy: 1, dy: 0 }; }
     else if (Q.st === 5) { u = shEase((t - Q.t0) / SH_RISE); o = { k: 1, a: 1 - u, fx: 1, fy: 1, dy: 0 }; op = u.toFixed(3); }
     if (vis !== Q.vis) { Q.vis = vis; me.visibility = vis; } if (op !== Q.op) { Q.op = op; me.opacity = op; }
     Q.mod = vis || op ? 1 : Q.mod;
@@ -34907,7 +34914,12 @@ function ccResolveMon(name, DEX, known) {
       S.dbar.style.display = dOk && S.dg < 1 ? 'block' : 'none'; S.dbar.style.left = (p.x - 11) + 'px'; S.dbar.style.top = (p.y + 3) + 'px';
       S.dbar.firstChild.style.cssText = 'height:100%;width:' + (S.dg * 100) + '%;background:' + (S.dlock ? '#8a6a5a' : 'linear-gradient(90deg,#ff3d00,#ffd000)');
     }
-    if (S.sh && (S.sh.st === 3 || S.sh.st === 4)) { S.shIn = !!(dx || dy); if (S.sh.st === 3) shPan(dx, dy, dt); dx = 0; dy = 0; }   // 🌑 그림자 상태: 조이스틱·키보드는 카메라 이동
+    if (S.sh && (S.sh.st === 3 || S.sh.st === 4)) {
+      S.shIn = !!(dx || dy);
+      if (S.sh.st === 3) shPan(dx, dy, dt);
+      else if (dx || dy) { var sml = Math.hypot(dx, dy), ssp = 130 * Math.min(1, power) * dt; p.x = clamp(p.x + dx / sml * ssp, 8, W - 8); p.y = clamp(p.y + dy / sml * ssp, 14, H - 6); S.sh.dr = (S.sh.dr || 0) + ssp; }   // 어느 곳이든(벽·물 포함) 그려 나감
+      dx = 0; dy = 0;
+    }   // 🌑 그림자 상태: 조이스틱·키보드는 카메라 이동
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
     {   // ☠️ 독 늪: 방독 수트 없이 들어가면 중독 → 늪을 나온 뒤에도 3초간 느려짐 (방독 수트 · 탈것은 면역)
       var psu = SUITS[S.suit | 0], pImm = !!S.ride || (!!psu && psu.id === 'toxic'), inP = !pImm && (swimKind(p.x, p.y) === 'poison' || ORDER[CELLS[(p.y / T / C | 0) * COLS + (p.x / T / C | 0)]] === 'poison');   // 늪뿐 아니라 독 지역(독 타입 구역)에 들어가기만 해도 중독
@@ -34983,7 +34995,7 @@ function ccResolveMon(name, DEX, known) {
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
     { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 🌑 악 수트=검게, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
-      trailTick(t, p, !!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2), tcol); }
+      var sdw = S.sh && S.sh.st === 4; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2)), sdw ? '4,1,10' : tcol); }
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
