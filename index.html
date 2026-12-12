@@ -33056,7 +33056,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#2b2b38', helmHi: '#6b6b80', visor: '#9a9ab0', visorHi: '#dcdce6', top: '#36364a', pants: '#1a1a24', trim: '#55556b', glove: '#0f0f16', boot: '#08080c', tank: '#4a4a5e', tank2: '#808096' } },
     { id: 'steel', e: '⚙️', n: '강철 수트', d: '입으면 번쩍이는 멋진 로봇으로 변신해요!', liq: null,
       c: { helm: '#8c96a8', helmHi: '#dde3ea', visor: '#eef2f7', visorHi: '#ffffff', top: '#9aa5b8', pants: '#5c6478', trim: '#cdd5e0', glove: '#3a4050', boot: '#262a36', tank: '#b0b9c8', tank2: '#eef2f7' } },
-    { id: 'fairy', e: '🎀', n: '페어리 수트', d: '페어리 타입 테마의 수트예요', liq: null,
+    { id: 'fairy', e: '🎀', n: '페어리 수트', d: '걸을 때마다 요정 같은 반짝반짝 소리가 나요! 분홍빛 발자취로 하트(♥) 모양을 그리면 하트가 사방으로 퍼져 나가요', liq: null,
       c: { helm: '#e066a0', helmHi: '#ffb3d9', visor: '#ffe3f0', visorHi: '#ffffff', top: '#f783ac', pants: '#c2437a', trim: '#ffc9e0', glove: '#7a2a50', boot: '#5c1f3c', tank: '#ffa8cc', tank2: '#ffe3f0' } }
   ];
   var NEED = { lava: ['🔥', '용암', '불꽃 수트'], poison: ['☠️', '독 늪', '방독 수트'] };
@@ -33796,6 +33796,15 @@ function ccResolveMon(name, DEX, known) {
         tone(o, 'sine', 66, 24, t0, 0.55 + 0.12 * lw, 0.85, 0.006); nz(o, t0, 0.6 + 0.15 * lw, 0.75, 'lowpass', 480, 60, 0.8, 0.01);
         for (i = 0; i < nn; i++) { tt = t0 + 0.04 + i * 0.055 + Math.random() * 0.03; nz(o, tt, 0.1, 0.6, 'lowpass', 240 + Math.random() * 360, 90, 0.9, 0.002); if (i % 2 === 0) tone(o, 'sine', 62 + Math.random() * 50, 38, tt, 0.12, 0.4, 0.002); }
       }
+      else if (k === 'fstep') {   // 🎀 페어리 수트 발걸음: 작은 종소리처럼 '띠링' + 반짝이는 가루 소리 (음은 매번 조금씩 다르게)
+        var ff = [1319, 1568, 1760, 2093, 2349, 2637], fq = ff[Math.random() * ff.length | 0];
+        tone(o, 'sine', fq, fq, t0, 0.34, 0.15, 0.003); tone(o, 'triangle', fq * 2, fq * 2, t0 + 0.04, 0.24, 0.05, 0.003); tone(o, 'sine', fq * 1.5, fq * 1.5, t0 + 0.09, 0.2, 0.05, 0.003);
+        nz(o, t0, 0.1, 0.07, 'highpass', 7000, 9500, 0.7, 0.002);
+      }
+      else if (k === 'fheart') {   // 💖 하트가 퍼질 때: 위로 올라가는 반짝 아르페지오 + 반짝 가루
+        [1047, 1319, 1568, 2093, 2637].forEach(function (f, j) { tone(o, 'sine', f, f, t0 + j * 0.07, 0.5, 0.17, 0.004); tone(o, 'triangle', f * 2, f * 2, t0 + j * 0.07 + 0.03, 0.3, 0.05, 0.004); });
+        nz(o, t0, 0.5, 0.1, 'highpass', 6000, 10000, 0.7, 0.02);
+      }
       else if (k === 'suit') { nz(o, t0, 0.3, 0.5, 'bandpass', 1800, 900, 0.7, 0.05); nz(o, t0 + 0.12, 0.2, 0.3, 'bandpass', 2400, 1200, 0.7, 0.03); }
       else if (k === 'gift') { [784, 988, 1175, 1568].forEach(function (f, j) { tone(o, 'sine', f, f, t0 + j * 0.08, 0.35, 0.14, 0.004); }); }
       else if (k === 'heart') { tone(o, 'sine', 1175, 1175, t0, 0.3, 0.1, 0.004); tone(o, 'sine', 1568, 1568, t0 + 0.09, 0.4, 0.09, 0.004); }
@@ -34025,7 +34034,7 @@ function ccResolveMon(name, DEX, known) {
       if (Z.sdist < stride) return; Z.sdist -= stride;
       if (r && (r.v.fly || r.v.hover)) wing(p.x, p.y, 0.7, true);
       else if (suitIs('spirit') && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1) { /* 👻 물체를 통과해 걷는 동안엔 소리 없음 (들어갈 때·나올 때 '쉭' 한 번만) */ }
-      else stepAt(p.x, p.y, r ? clamp(((r.el && r.el.offsetWidth) || 40) / 34, 1, 3) : 1, r ? 1.2 : 0.75, true);
+      else { stepAt(p.x, p.y, r ? clamp(((r.el && r.el.offsetWidth) || 40) / 34, 1, 3) : 1, r ? 1.2 : (suitIs('fairy') ? 0.3 : 0.75), true); if (!r && suitIs('fairy')) ui('fstep'); }   // 🎀 페어리 수트는 발소리를 줄이고 요정 종소리를 얹음
     }
     function liqChange(prev, kind) {   // 내가 물/용암/늪에 들어가고 나올 때
       if (!live()) return;
@@ -34851,6 +34860,56 @@ function ccResolveMon(name, DEX, known) {
     }
     L.length = k; T0.box = k ? [Math.max(0, Math.floor(x0) - 1), Math.max(0, Math.floor(y0) - 1), Math.ceil(x1) + 1, Math.ceil(y1) + 1] : null;
   }
+  // ================= 🎀 페어리 수트: 하트 그리기 =================
+  // 분홍 발자취로 하트(♥) 모양을 한 바퀴 그려 닫으면 → 하트가 사방으로 퍼져 나가며 반짝 소리 (위쪽이 두 봉우리 + 가운데 움푹 + 아래가 뾰족해야 함)
+  var FH_MS = 5000;
+  function fhHeart(P) {   // P = 닫힌 경로(점들). 하트 모양이면 {x,y} 중심을, 아니면 null
+    var D = [], i, a, b, n, k, seg, area = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (i = 0; i < P.length; i++) {
+      a = P[i]; b = P[(i + 1) % P.length]; seg = Math.hypot(b.x - a.x, b.y - a.y); n = Math.max(1, Math.ceil(seg / 2));
+      for (k = 0; k < n; k++) D.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
+      area += a.x * b.y - b.x * a.y;
+    }
+    area = Math.abs(area) / 2;
+    for (i = 0; i < D.length; i++) { if (D[i].x < x0) x0 = D[i].x; if (D[i].x > x1) x1 = D[i].x; if (D[i].y < y0) y0 = D[i].y; if (D[i].y > y1) y1 = D[i].y; }
+    var w = x1 - x0, h = y1 - y0; if (w < 30 || h < 28 || w > 140 || h > 140) return null;
+    var r = w / h; if (r < 0.75 || r > 1.5) return null;
+    var fill = area / (w * h); if (fill < 0.42 || fill > 0.86) return null;
+    var vmin = function (ua, ub) { var m = 9, j, u, v; for (j = 0; j < D.length; j++) { u = (D[j].x - x0) / w; if (u >= ua && u <= ub) { v = (D[j].y - y0) / h; if (v < m) m = v; } } return m; };
+    var hw = Math.max(0.04, 2.5 / w), vc = vmin(0.5 - hw, 0.5 + hw), vl = vmin(0.08, 0.4), vr = vmin(0.6, 0.92);   // 가운데 움푹한 곳은 정중앙 좁은 폭에서만 잼
+    if (vc > 1 || vl > 1 || vr > 1) return null;
+    if (vc - vl < 0.06 || vc - vr < 0.06 || vc > 0.6 || Math.max(vl, vr) > 0.3) return null;   // 가운데가 양쪽 봉우리보다 움푹 들어가야 함
+    var tip = D[0]; for (i = 1; i < D.length; i++) if (D[i].y > tip.y) tip = D[i];
+    var ut = (tip.x - x0) / w; if (ut < 0.25 || ut > 0.75) return null;   // 아래 뾰족한 끝이 가운데 근처
+    var bx0 = 1e9, bx1 = -1e9, tx0 = 1e9, tx1 = -1e9, v;
+    for (i = 0; i < D.length; i++) { v = (D[i].y - y0) / h; if (v >= 0.78) { if (D[i].x < bx0) bx0 = D[i].x; if (D[i].x > bx1) bx1 = D[i].x; } if (v >= 0.1 && v <= 0.55) { if (D[i].x < tx0) tx0 = D[i].x; if (D[i].x > tx1) tx1 = D[i].x; } }
+    if (bx1 - bx0 > 0.5 * w || tx1 - tx0 < 0.78 * w) return null;   // 아래로 갈수록 좁아지고 위쪽이 가장 넓어야 함
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+  }
+  function fhBurst(x, y) {   // 하트가 사방으로 퍼져 나감
+    var HS = ['💖', '💗', '💕', '💓', '💘', '🩷'], i, a, d, N = 14;
+    for (i = 0; i < N; i++) { a = i / N * 6.2832 + Math.random() * 0.3; d = 26 + Math.random() * 34; fx(x - 5, y - 8, HS[i % HS.length], Math.cos(a) * d * 1.3, Math.sin(a) * d - 18, 10 + (Math.random() * 6 | 0), 900 + Math.random() * 500); }
+    setTimeout(function () { if (!S.open) return; var j, b; for (j = 0; j < 8; j++) { b = Math.random() * 6.2832; fx(x - 5, y - 8, HS[j % HS.length], Math.cos(b) * 18, -26 - Math.random() * 30, 8 + (Math.random() * 5 | 0), 1100); } }, 260);
+    try { SND.ui('fheart'); } catch (e) {}
+  }
+  function fhTick(t, p, on) {   // 페어리 수트로 걷는 동안 내 경로를 기록하고, 하트를 닫았는지 검사
+    var F = S.fh || (S.fh = { pts: [], ck: 0, cd: 0 });
+    if (!on) { if (F.pts.length) F.pts.length = 0; return; }
+    var P = F.pts, n = P.length, la = n ? P[n - 1] : null;
+    if (!la || Math.hypot(p.x - la.x, p.y - la.y) >= 3) { if (la && Math.hypot(p.x - la.x, p.y - la.y) > 60) P.length = 0; P.push({ x: p.x, y: p.y, t: t }); }
+    while (P.length && t - P[0].t > FH_MS) P.shift();
+    if (P.length > 400) P.splice(0, P.length - 400);
+    if (t < F.cd || t - F.ck < 120 || P.length < 15) return; F.ck = t;
+    var e = P[P.length - 1], j, per = 0, x0 = e.x, x1 = e.x, y0 = e.y, y1 = e.y, hit = null, tol;
+    for (j = P.length - 2; j >= 0 && !hit; j--) {
+      per += Math.hypot(P[j].x - P[j + 1].x, P[j].y - P[j + 1].y); if (per > 480) break;
+      if (P[j].x < x0) x0 = P[j].x; if (P[j].x > x1) x1 = P[j].x; if (P[j].y < y0) y0 = P[j].y; if (P[j].y > y1) y1 = P[j].y;
+      if (per < 70 || P.length - j < 15) continue;
+      tol = Math.max(12, 0.28 * Math.max(x1 - x0, y1 - y0));
+      if (Math.hypot(e.x - P[j].x, e.y - P[j].y) <= tol) hit = fhHeart(P.slice(j));   // 끝이 시작점 근처로 돌아와 닫힌 경로인지
+    }
+    if (hit) { F.cd = t + 1800; P.length = 0; fhBurst(hit.x, hit.y); }
+  }
   // ================= 🌑 악 수트: 그림자 이동 =================
   // 가만히 2초 서 있으면 → 검은 잔상이 겹겹이 몸을 완전히 감싸고 → 그림자처럼 스르륵 사라짐(카메라가 잡을 게 없어짐)
   // 사라진 동안: 화면을 끌어서 카메라를 옮기고, 나타나고 싶은 곳을 누르면 → 거기서 같은 검은 잔상이 모였다가 서서히 걷히며 다시 나타남
@@ -35189,7 +35248,7 @@ function ccResolveMon(name, DEX, known) {
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
     { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 🌑 악 수트=검게, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
-      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2)), sdw ? '4,1,10' : tcol); }   // 악 수트의 흔적은 새까만 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임
+      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2)), sdw ? '4,1,10' : tcol); fhTick(t, p, tid === 'fairy' && !S.ride && !swK && !hiUp()); }   // 악 수트의 흔적은 새까만 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
