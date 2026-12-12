@@ -33825,38 +33825,29 @@ function ccResolveMon(name, DEX, known) {
       l.frequency.value = 0.13; lg.gain.value = 0.012; l.connect(lg); lg.connect(g2.gain); l.start();
       amb = { rain: g1, wind: g2 };
     }
-    // ================= 👻 고스트 타입 음 (그림자를 그리며 움직이는 동안 고스트 구역 배경음악과 같은 음계·코드로 잔잔한 음이 하나씩 올라가고, 멈추면 울림만 남아 사라짐) =================
-    // 고스트 곡(MODES.ghost)과 같은 으뜸음(시)·단조 코드 진행(m → M → m → M)·사인파 소리 → 새 소리가 아니라 고스트 타입의 목소리 그대로. 잡음·숨결 없음
-    var brs = null, GCH = [[0, [0, 3, 7]], [8, [0, 4, 7]], [5, [0, 3, 7]], [7, [0, 4, 7]]], GARP = [0, 2, 1, 3, 2, 4, 3, 1];
+    // ================= 👻 고스트 타입 음 (그림자를 그리며 움직이는 동안 어둠 속을 스산한 바람이 훅 스쳐 지나가는 소리 — 속삭임·사각거림 없이 텅 빈 휘파람 같은 바람. 빠를수록 커지고 높아지며, 멈추면 바람이 멀어지듯 잦아듦) =================
+    var brs = null;
     function brushInit() {
-      if (brs || !ctx) return; var g = ctx.createGain(); g.gain.value = 1; g.connect(out(0.9, 0, 0.6)); brs = { g: g, nx: 0, i: 0 };
+      if (brs || !ctx) return;
+      var n = ctx.sampleRate * 2 | 0, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0), i, p = 0, w;
+      for (i = 0; i < n; i++) { w = Math.random() * 2 - 1; p = p * 0.55 + w * 0.45; d[i] = p * 1.6; }   // 바람결 잡음
+      var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      var g = ctx.createGain(); g.gain.value = 0; g.connect(out(0.9, 0, 0.6));
+      var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 3.2;   // 텅 빈 휘파람 같은 스산한 바람 (Q가 높아 속삭임이 아니라 '우우' 하는 바람)
+      var lo = ctx.createBiquadFilter(); lo.type = 'bandpass'; lo.frequency.value = 190; lo.Q.value = 1.6;   // 낮게 깔리는 묵직한 바람 몸통
+      var sw = ctx.createGain(); sw.gain.value = 0.7;   // 느리게 부풀었다 가라앉는 바람 세기(빠른 떨림 없음)
+      var lg = ctx.createGain(); lg.gain.value = 0.22; var lf = ctx.createOscillator(); lf.type = 'sine'; lf.frequency.value = 1.2; lf.connect(lg); lg.connect(sw.gain);
+      var wg = ctx.createGain(); wg.gain.value = 160; var wf = ctx.createOscillator(); wf.type = 'sine'; wf.frequency.value = 0.37; wf.connect(wg); wg.connect(bp.frequency);   // 바람 높이가 천천히 일렁이며 으스스하게
+      var og = ctx.createGain(); og.gain.value = 0.7;
+      src.connect(bp); bp.connect(sw); sw.connect(g); src.connect(lo); lo.connect(og); og.connect(g);
+      src.start(); lf.start(); wf.start();
+      brs = { g: g, bp: bp, lf: lf, wf: wf, src: src, off: 0 };
     }
-    function brushTone(f, t, v, dec, hi) {   // 사인 한 음: 부드럽게 열리고 길게 잦아듦 (hi=true 면 맑은 배음을 살짝 얹음)
-      var os = ctx.createOscillator(), og = ctx.createGain(), lp = ctx.createBiquadFilter(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null, os2, g2;
-      os.type = 'sine'; os.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(600, t + 0.5);
-      og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(v, t + 0.015); og.gain.exponentialRampToValueAtTime(0.0001, t + dec);
-      os.connect(lp); lp.connect(og);
-      if (hi) { os2 = ctx.createOscillator(); g2 = ctx.createGain(); os2.type = 'sine'; os2.frequency.value = f * 2.01; g2.gain.setValueAtTime(0.18, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.7); os2.connect(g2); g2.connect(lp); os2.start(t); os2.stop(t + 0.8); }
-      if (pn) { pn.pan.value = (Math.random() * 2 - 1) * 0.3; og.connect(pn); pn.connect(brs.g); } else og.connect(brs.g);
-      os.start(t); os.stop(t + dec + 0.05);
-    }
-    function brushPad(t, base, ct) {   // 코드가 바뀔 때 깔리는 잔잔한 사인 패드 (고스트 곡의 패드와 같은 소리)
-      var j, d, os, og, lp, root = ctx.createOscillator(), rg = ctx.createGain();
-      ct.forEach(function (o) { [-7, 7].forEach(function (dt) {
-        os = ctx.createOscillator(); og = ctx.createGain(); lp = ctx.createBiquadFilter(); os.type = 'sine'; os.frequency.value = mhz(base + o); os.detune.value = dt; lp.type = 'lowpass'; lp.frequency.value = 1000;
-        og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.035, t + 1.2); og.gain.setValueAtTime(0.035, t + 5.9); og.gain.linearRampToValueAtTime(0.0001, t + 7.4);
-        os.connect(lp); lp.connect(og); og.connect(brs.g); os.start(t); os.stop(t + 7.5);
-      }); });
-      root.type = 'sine'; root.frequency.value = mhz(base - 12); rg.gain.setValueAtTime(0.0001, t); rg.gain.linearRampToValueAtTime(0.07, t + 1.2); rg.gain.setValueAtTime(0.07, t + 5.9); rg.gain.linearRampToValueAtTime(0.0001, t + 7.4); root.connect(rg); rg.connect(brs.g); root.start(t); root.stop(t + 7.5);
-    }
-    function brush(on, sp) {   // on = 지금 그림자를 그리는 중(움직이는 중) · sp = 움직이는 빠르기 0~1 (빠를수록 음이 촘촘하고 조금 커짐)
-      var a = !!on && live(); if (!ctx || (!brs && !a)) return; if (a) brushInit(); if (!brs || !a) return;
-      var tn = ctx.currentTime, i, c, ct, base, idx, nn, v; sp = sp || 0; brs.g.gain.setTargetAtTime(1, tn, 0.03);
-      if (tn < brs.nx) return;
-      brs.nx = tn + 0.7 - 0.3 * sp; i = brs.i++; c = GCH[(i >> 3) & 3]; ct = c[1]; base = 59 + c[0]; idx = GARP[i % 8] % (ct.length + 3); nn = base + (idx < ct.length ? ct[idx] : ct[idx - ct.length] + 12); v = 0.3 * (0.8 + 0.3 * sp);
-      if (i % 8 === 0) brushPad(tn + 0.02, base, ct);
-      brushTone(mhz(nn), tn + 0.02, v, 1.5, true);
-      if (i % 4 === 3) brushTone(mhz(nn + 12), tn + 0.02, v * 0.35, 2.2, false);   // 가끔 한 옥타브 위에서 맑게 울리는 음
+    function brush(on, sp) {   // on = 지금 그림자를 그리는 중(움직이는 중) · sp = 움직이는 빠르기 0~1 (빠를수록 바람이 크고 높고 세짐)
+      var a = !!on && live(); if (!ctx || (!brs && !a)) return; if (a) brushInit(); if (!brs) return;
+      var tn = ctx.currentTime; sp = sp || 0;
+      if (a) { brs.off = 0; brs.g.gain.setTargetAtTime(0.16 + 0.5 * sp, tn, 0.12); brs.bp.frequency.setTargetAtTime(520 + 900 * sp, tn, 0.2); brs.lf.frequency.setTargetAtTime(1 + 1.2 * sp, tn, 0.3); }
+      else { brs.g.gain.setTargetAtTime(0, tn, 0.28); if (!brs.off) brs.off = tn; else if (tn - brs.off > 2.0) { try { brs.src.stop(); brs.lf.stop(); brs.wf.stop(); brs.g.disconnect(); } catch (e) {} brs = null; } }   // 멈추면 바람이 멀어지듯 잦아들고, 잠잠해지면 소리 장치를 걷음
     }
     function thunder() {
       var o = out(0.7, 0, 0.35), t0 = now0(); nz(o, t0, 2.6, 1, 'lowpass', 520, 70, 0.8, 0.03); nz(o, t0, 0.3, 0.5, 'highpass', 2200, 900, 0.7, 0.001); tone(o, 'sine', 58, 34, t0, 2.2, 0.6, 0.05);
@@ -35490,7 +35481,7 @@ function ccResolveMon(name, DEX, known) {
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
     { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
-      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2)), sdw ? '25,10,38' : tcol); fhTick(t, p, tid === 'fairy' && !S.ride && !swK && !hiUp()); }   // 고스트 수트의 흔적은 그림자 같은 검은 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임
+      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2 && S.sh.st !== 5)), sdw ? '25,10,38' : tcol); fhTick(t, p, tid === 'fairy' && !S.ride && !swK && !hiUp()); }   // 고스트 수트의 흔적은 그림자 같은 검은 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임 (나타나는 중(st 5)에도 잔상이 끊기지 않고 따라옴)
     clTick(t, dt, S.clReq || K[' ']); S.clReq = 0; partyTick(t);
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
