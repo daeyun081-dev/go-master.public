@@ -33514,7 +33514,7 @@ function ccResolveMon(name, DEX, known) {
   // 파일 없이 전부 Web Audio로 합성: 포켓몬 울음(종마다 다른 목소리) · 코골이/하품 · 동작·상호작용 소리 · 바닥별 발소리 · 물소리 ·
   // 날씨/새/귀뚜라미 · 구역마다 분위기가 바뀌는 잔잔한 배경음. 우측 위 🔊(전체) → 🔔(효과음만) → 🔇(끔) 순서로 바뀌고 선택은 기억해요.
   var SND = (function () {
-    var ctx = null, master, comp, sfxB, musB, musFlt, musWobD, musIn, musSend, musDly, rev, noiseBuf, amb = null;
+    var ctx = null, master, comp, sfxB, musB, musFlt, musWobD, musFb, musIn, musSend, musDly, rev, noiseBuf, amb = null;
     var mode = 2, vox = 0, force = false, Z = { ambT: 0, brdT: 0, thT: 0, cryT: 0, sdist: 0, sx: null, sy: null, st: 0, spk: 0 };
     try { var sv0 = localStorage.getItem('ranchSound'); if (sv0 === '0' || sv0 === '1' || sv0 === '2') mode = +sv0; } catch (e) {}
 
@@ -33534,7 +33534,7 @@ function ccResolveMon(name, DEX, known) {
       sfxB = ctx.createGain(); sfxB.gain.value = 1; sfxB.connect(master);
       musB = ctx.createGain(); musB.gain.value = 0;
       musFlt = ctx.createBiquadFilter(); musFlt.type = 'lowpass'; musFlt.frequency.value = 20000; musFlt.Q.value = 0.3;   // 👻 잔상 상태에서만 배경음 고음이 살짝 먹먹해짐 (평소엔 20kHz라 그대로)
-      var mwb = ctx.createDelay(0.05), mwl = ctx.createOscillator(); mwb.delayTime.value = 0.012; mwl.type = 'sine'; mwl.frequency.value = 0.23; musWobD = ctx.createGain(); musWobD.gain.value = 0; mwl.connect(musWobD); musWobD.connect(mwb.delayTime); mwl.start();   // 음이 아주 천천히 일렁이는 느낌 (평소엔 깊이 0)
+      var mwb = ctx.createDelay(0.05), mwl = ctx.createOscillator(); mwb.delayTime.value = 0.012; mwl.type = 'sine'; mwl.frequency.value = 0.3; musWobD = ctx.createGain(); musWobD.gain.value = 0; mwl.connect(musWobD); musWobD.connect(mwb.delayTime); mwl.start();   // 음이 아주 천천히 일렁이는 느낌 (평소엔 깊이 0)
       musB.connect(musFlt); musFlt.connect(mwb); mwb.connect(master);
       n = ctx.sampleRate * 2.6 | 0; var ir = ctx.createBuffer(2, n, ctx.sampleRate);   // 잔향(공기감)
       for (c = 0; c < 2; c++) { d = ir.getChannelData(c); for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); }
@@ -33542,16 +33542,17 @@ function ccResolveMon(name, DEX, known) {
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3 | 0, ctx.sampleRate); d = noiseBuf.getChannelData(0); for (i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       musIn = ctx.createGain(); musIn.connect(musB); musSend = ctx.createGain(); musSend.gain.value = 0.55; musIn.connect(musSend); musSend.connect(rev);
       musDly = ctx.createDelay(1.5); musDly.delayTime.value = 0.42;   // 음악용 메아리
-      var fb = ctx.createGain(), dl = ctx.createBiquadFilter(); fb.gain.value = 0.32; dl.type = 'lowpass'; dl.frequency.value = 2400;
+      var fb = ctx.createGain(), dl = ctx.createBiquadFilter(); musFb = fb; fb.gain.value = 0.32; dl.type = 'lowpass'; dl.frequency.value = 2400;
       musDly.connect(dl); dl.connect(fb); fb.connect(musDly); dl.connect(musIn);
       return ctx;
     }
-    function space(on) {   // 👻 형체 없이 잔상 상태: 배경음이 '거의' 그대로인 채 살짝 공간을 넘어선 느낌 — 고음이 조금 먹먹해지고, 울림이 넓어지고, 음이 아주 천천히 일렁임 (천천히 스며들고 천천히 돌아옴)
-      if (!ctx || !musFlt) return; on = !!on; if (on === !!Z.spc) return; Z.spc = on;
-      var t = ctx.currentTime, k = on ? 2.2 : 1.6;
-      musFlt.frequency.cancelScheduledValues(t); musFlt.frequency.setTargetAtTime(on ? 5200 : 20000, t, k);
-      musWobD.gain.cancelScheduledValues(t); musWobD.gain.setTargetAtTime(on ? 0.0022 : 0, t, k);
-      musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(on ? 0.9 : 0.55, t, k);
+    function space(on, now) {   // 👻 형체 없이 잔상 상태: 배경음이 '다른 공간에서 울리는 듯' 살짝 초월한 느낌 — 고음이 먹먹해지고(약 3kHz 아래 위주), 울림이 훨씬 넓고 길어지고, 메아리가 더 오래 남고, 음이 천천히 일렁임 (스며들듯 서서히 켜지고 서서히 돌아옴 · now=true 면 즉시 원래대로)
+      if (!ctx || !musFlt) return; on = !!on; if (!now && on === !!Z.spc) return; Z.spc = on;
+      var t = ctx.currentTime, k = now ? 0.02 : on ? 2.0 : 1.6;
+      musFlt.frequency.cancelScheduledValues(t); musFlt.frequency.setTargetAtTime(on ? 3200 : 20000, t, k);
+      musWobD.gain.cancelScheduledValues(t); musWobD.gain.setTargetAtTime(on ? 0.0042 : 0, t, k);
+      musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(on ? 1.35 : 0.55, t, k);
+      musFb.gain.cancelScheduledValues(t); musFb.gain.setTargetAtTime(on ? 0.5 : 0.32, t, k);
     }
     function live() { return !!ctx && mode > 0 && (force || (ctx.state === 'running' && S.open)); }
     function track(nd) { vox++; nd.onended = function () { vox--; }; }
@@ -33951,14 +33952,14 @@ function ccResolveMon(name, DEX, known) {
     function enter() { if (mode > 0) { init(); lvl(0.85); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } } apply(); }
     function hush() {   // 앱을 끄거나 다른 앱·탭으로 나가면 소리를 즉시 멈춤 (월드는 열린 상태 그대로)
       if (!ctx) return; musStop(); lvl(0);
-      try { if (amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } if (brs) brs.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } catch (e) {}
+      try { if (amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } } catch (e) {} space(false, true);   // 나가거나 앱을 끄면 잔상 상태 배경음 효과도 즉시 원래대로
       setTimeout(function () { if (ctx && (document.hidden || !S.open) && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } }, 120);
     }
     function wake() { if (S.open && mode > 0 && !document.hidden) { init(); lvl(0.85); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } apply(); } }   // 앱으로 돌아오면 다시 켬
     function leave() {
       musStop(); if (!ctx) return;
       if (amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.3); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.3); }
-      if (brs) brs.g.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+      space(false, true);   // 월드를 나가면 잔상 상태 배경음 효과도 즉시 원래대로
       lvl(0); setTimeout(function () { if (!S.open && ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } }, 300);
     }
     function cycle() {
