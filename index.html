@@ -35132,7 +35132,7 @@ function ccResolveMon(name, DEX, known) {
     } else if (Q.st === 1) {   // 잔상 완성 → 그 속에서 움직이지 않고 2초 있으면 사라짐 (움직이면 다시 그리기로)
       Q.k = shCover(p, t);
       if (l > 0 || S.dash || Q.k < 1) { Q.st = 0; Q.W = 0; }   // 몸이 한 픽셀이라도 잔상 밖으로 비치면 사라지기(워프) 취소 → 다시 그리기
-      else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 2; Q.t0 = t; SND.ui('shvan'); } }
+      else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 2; Q.t0 = t; Q.px = p.x; Q.py = p.y; SND.ui('shvan'); } }
     } else if (Q.st === 2) {
       if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; if (S.tr) S.tr.list.forEach(function (s0) { s0.c = '25,10,39'; }); }
     } else if (Q.st === 3) {   // 🌑 나타나고 싶은 곳을 꾹 눌러 직접 잔상을 그림 (2초 — 손을 떼거나 끌면 취소)
@@ -35149,7 +35149,7 @@ function ccResolveMon(name, DEX, known) {
       var k6 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k6; Q.cy += (p.y - 10 - Q.cy) * k6;
       Q.k = shCover(p, t, true);   // 나타날 때만 인식범위를 아주 약간 완화
       if (S.shIn || S.dash || !shOk(p) || Q.k < 1) { Q.st = 4; Q.W = 0; }   // 사라질 때와 동일: 움직이거나 대쉬하거나 수영·점프 중이거나 몸이 한 픽셀이라도 비치면 나타나기(워프) 취소 → 다시 그리기
-      else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 5; Q.t0 = t; SND.ui('shapp'); } }
+      else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 5; Q.t0 = t; Q.px = p.x; Q.py = p.y; SND.ui('shapp'); } }
     } else if (Q.st === 5) {
       var k5 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k5; Q.cy += (p.y - 10 - Q.cy) * k5;   // 카메라가 나타나는 자리로 부드럽게 옮겨 옴
       if ((t - Q.t0) >= SH_RISE) { Q.st = 0; Q.I = 0; Q.k = 0; }
@@ -35196,13 +35196,13 @@ function ccResolveMon(name, DEX, known) {
   }
   function shRender(t, px, py, me, pz) {   // 매 프레임: 검은 잔상 그리기 + 몸 숨기기/드러내기
     var Q = S.sh; if (!Q) return;
-    var o = null, vis = '', op = '', u;
+    var o = null, vis = '', op = '', u, k;
     // 검은 형체(잔상 덩어리)는 그리지 않음 — 내가 그린 검은 흔적 위에서 몸만 서서히 옅어졌다가 사라지고, 다시 그릴 땐 보이지 않는 몸이 흔적만 남기며 그리다가 다 덮이면 서서히 드러남
     if (Q.st === 1) { /* 몸은 그대로 — 검은 덩어리 없음 */ }
-    else if (Q.st === 2) { u = shEase((t - Q.t0) / SH_VAN); op = (1 - u).toFixed(3); if (u >= 1) vis = 'hidden'; }   // 검은 그림자 없이 몸만 서서히 옅어지며 사라짐
+    else if (Q.st === 2) { u = shEase((t - Q.t0) / SH_VAN); k = Math.min(1 - u, shCover({ x: Q.px, y: Q.py }, t)); op = k.toFixed(3); if (u >= 1) vis = 'hidden'; }   // 몸은 잔상이 남아 있는 만큼보다 절대 더 진하게 보이지 않음 → 잔상이 먼저 걷히는 일 없이 내가 먼저(또는 같이) 사라짐 (시간값은 그대로)   // 검은 그림자 없이 몸만 서서히 옅어지며 사라짐
     else if (Q.st === 3 || Q.st === 4) vis = 'hidden';   // 다시 그릴 땐 보이지 않는 몸이 검은 흔적만 남김
     else if (Q.st === 6) vis = 'hidden';
-    else if (Q.st === 5) { u = shEase((t - Q.t0) / SH_RISE); op = u.toFixed(3); }
+    else if (Q.st === 5) { u = shEase((t - Q.t0) / SH_RISE); k = Math.max(u, 1 - shCover({ x: Q.px, y: Q.py }, t, true)); op = k.toFixed(3); }   // 잔상이 걷힌 만큼은 몸이 이미 드러나 있음 → 내가 잔상보다 늦게 나오는 일 없음 (시간값은 그대로)
     if (vis !== Q.vis) { Q.vis = vis; me.visibility = vis; } if (op !== Q.op) { Q.op = op; me.opacity = op; }
     Q.mod = vis || op ? 1 : Q.mod;
     var el = S.shEl;
