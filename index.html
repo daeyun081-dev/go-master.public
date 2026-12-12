@@ -34848,8 +34848,11 @@ function ccResolveMon(name, DEX, known) {
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
-      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); if (gIn) { S.gSnT = Date.now(); SND.ghost(true); }   // 들어갈 때: 연기 한 번 + 소리 한 번
-      else if (Date.now() - (S.gSnT || 0) > 300) SND.ghost('out'); }   // 0.3초 넘게 있다 나가면 연기가 따로 한 번 더 터지는 게 보이므로 소리도 바로 한 번 더 (들어갈 때 소리는 빠르게 잦아듦) / 0.3초 안이면 연기가 한 번처럼 보이므로 소리도 한 번
+      if (gh && !!gIn !== !!S.gInP) {
+        S.gInP = !!gIn; S.gfx = t;
+        var gLong = gIn || Date.now() - (S.gSnT || 0) > 300;   // 들어가고 0.3초 안에 나가면 연기 한 번 + 소리 한 번만 / 넘으면 연기 두 번 + 소리 두 번
+        if (gLong) { auraFx(px, py - 10, true); ghostFlash(me.left, me.top); }   // 연기와 소리는 항상 짝: 소리가 나는 순간에만 연기가 터짐
+        if (gIn) { S.gSnT = Date.now(); SND.ghost(true); } else if (gLong) SND.ghost('out'); }
     }   // 물체 안에서 걷는 동안엔 연기·소리 없음 (들어갈 때·나갈 때만)
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
