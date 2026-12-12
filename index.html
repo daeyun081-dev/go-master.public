@@ -32825,6 +32825,7 @@ function ccResolveMon(name, DEX, known) {
       setTimeout(function () { img.remove(); S.fxN = Math.max(0, (S.fxN || 1) - 1); }, 440);
     } catch (e) {}
   }
+  function ghostBurst(x, y, l, t, kind) { auraFx(x, y - 10, true); ghostFlash(l + 'px', t + 'px'); SND.ghost(kind); }   // 👻 연기 + 잔상 + 소리를 한 묶음으로 (연기와 소리는 항상 짝)
   function el_h(m) { return m.el.offsetHeight || 40; }
   function isFlyer(r) {   // 비행 타입(복합 포함) 여부
     try { var e = POKEMON_DB[r.speciesId]; return !!(e && e.types && e.types.some(function (t) { return String(t).toLowerCase() === 'flying'; })); } catch (e2) { return false; }
@@ -34117,7 +34118,7 @@ function ccResolveMon(name, DEX, known) {
     tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i], gsu = !S.ride && SUITS[S.suit | 0], gtp = !!(gsu && gsu.ghost);
       if (gtp) { try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash($('rcMe').style.left, $('rcMe').style.top); SND.ghost(true); } catch (e1) {} }   // 👻 고스트 수트 지역 순간이동: 떠나는 자리에서 연기 + 잔상 + 들어갈 때 소리
       S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none';
-      if (gtp) { S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} setTimeout(function () { try { SND.ghost('out'); } catch (e3) {} }, 300); } };   // 도착한 자리에서 연기 + 잔상, 나가는 소리는 0.3초 뒤 (들어갈 때 소리는 그때 잦아듦)
+      if (gtp) { S.gM = null; S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} setTimeout(function () { try { SND.ghost('out'); } catch (e3) {} }, 300); } };   // 도착한 자리에서 연기 + 잔상, 나가는 소리는 0.3초 뒤 (들어갈 때 소리는 그때 잦아듦)
     $('rcTpB').onclick = function () { $('rcWd').style.display = 'none'; tp.style.display = tp.style.display === 'block' ? 'none' : 'block'; };
     $('rcX').onclick = function () { suspend(); };
     $('rcSnd').onclick = SND.cycle; SND.sync();
@@ -34848,13 +34849,26 @@ function ccResolveMon(name, DEX, known) {
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
+      var gml = parseFloat(me.left), gmt = parseFloat(me.top), gM = S.gM;
       if (gh && !!gIn !== !!S.gInP) {
         S.gInP = !!gIn; S.gfx = t; clearTimeout(S.gTm1);
-        if (gIn) {   // 들어갈 때: 바로 연기 + 소리 (진행 방향으로 살짝 앞 = 들어간 자리와 나올 자리 '사이' 느낌)
-          var gdx = S.dir === 'right' ? 16 : S.dir === 'left' ? -16 : 0, gdy = S.dir === 'down' ? 12 : S.dir === 'up' ? -12 : 0;
-          S.gSnT = Date.now(); auraFx(px + gdx, py + gdy - 10, true); ghostFlash((parseFloat(me.left) + gdx) + 'px', (parseFloat(me.top) + gdy) + 'px'); SND.ghost(true);
-        } else if (Date.now() - (S.gSnT || 0) > 300) { auraFx(px, py - 10, true); ghostFlash(me.left, me.top); SND.ghost('out'); }   // 0.3초 넘게 있다 나감: 나가는 자리에서 연기 + 나가는 소리 (연기 두 번 + 소리 두 번) / 0.3초 안에 나가면 아무것도 안 함 (연기 한 번 + 소리 한 번)
+        if (gIn) {   // 들어감: 진행 방향 벽 두께 ÷ 내 속도 = 지나가는 데 걸릴 시간을 미리 계산
+          var gux = S.dir === 'right' ? 1 : S.dir === 'left' ? -1 : 0, guy = S.dir === 'down' ? 1 : S.dir === 'up' ? -1 : 0, gD = 0;
+          while (gD < 240 && S.solid[((p.x + gux * gD) / T | 0) + ',' + ((p.y + guy * gD) / T | 0)] === 1) gD += 2;
+          var gdt = (t - (S.gPt || t)) / 1000, gv = gdt > 0 ? Math.hypot(p.x - (S.gPx == null ? p.x : S.gPx), p.y - (S.gPy == null ? p.y : S.gPy)) / gdt : 0; if (!(gv > 20)) gv = 80;
+          var gtp = gD / gv;
+          S.gM = gM = { mode: gtp <= 0.4 ? 'pass' : 'stay', x: px, y: py, l: gml, t: gmt, tm: t + gtp * 500, fired: false };   // 0.4초 이하로 쓱 지나갈 벽 = 'pass'(연기 한 번, 정확히 지나가는 중간 지점) / 그보다 오래 걸리는 벽 = 'stay'(들어갈 때·나갈 때 각각 한 번씩)
+          if (gM.mode === 'stay') { gM.fired = true; ghostBurst(px, py, gml, gmt, true); }   // 들어가는 바로 그 자리에서 즉시
+        } else if (gM) {   // 나감
+          if (gM.mode === 'stay') ghostBurst(px, py, gml, gmt, 'out');   // 나가는 바로 그 자리에서
+          else if (!gM.fired) ghostBurst((gM.x + px) / 2, (gM.y + py) / 2, (gM.l + gml) / 2, (gM.t + gmt) / 2, true);   // 중간 지점에 닿기 전에 나옴 → 들어간 자리와 나온 자리의 정가운데에서 한 번
+          S.gM = null;
+        }
+      } else if (gh && gIn && gM && gM.mode === 'pass' && !gM.fired) {   // 쓱 지나가는 중: 정확히 가운데에 닿는 순간 한 번 (가다가 멈추면 머무는 걸로 보고 들어간 자리에서)
+        if (!l) { gM.mode = 'stay'; gM.fired = true; ghostBurst(gM.x, gM.y, gM.l, gM.t, true); }
+        else if (t >= gM.tm) { gM.fired = true; ghostBurst(px, py, gml, gmt, true); }
       }
+      S.gPx = p.x; S.gPy = p.y; S.gPt = t;
     }   // 물체 안에서 걷는 동안엔 연기·소리 없음 (들어갈 때·나갈 때만)
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
