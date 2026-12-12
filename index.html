@@ -33546,13 +33546,13 @@ function ccResolveMon(name, DEX, known) {
       musDly.connect(dl); dl.connect(fb); fb.connect(musDly); dl.connect(musIn);
       return ctx;
     }
-    function space(on, now) {   // 👻 형체 없이 잔상 상태: 배경음이 '다른 공간에서 울리는 듯' 살짝 초월한 느낌 — 고음이 먹먹해지고(약 3kHz 아래 위주), 울림이 훨씬 넓고 길어지고, 메아리가 더 오래 남고, 음이 천천히 일렁임 (스며들듯 서서히 켜지고 서서히 돌아옴 · now=true 면 즉시 원래대로)
+    function space(on, now) {   // 👻 형체 없이 잔상 상태: 배경음이 '다른 공간에서 울리는 듯' 살짝 초월한 느낌 — 고음이 먹먹해지고(약 1.7kHz 아래 위주), 울림이 훨씬 넓고 길어지고, 메아리가 더 오래 남고, 음이 천천히 일렁임 (스며들듯 서서히 켜지고 서서히 돌아옴 · now=true 면 즉시 원래대로)
       if (!ctx || !musFlt) return; on = !!on; if (!now && on === !!Z.spc) return; Z.spc = on;
       var t = ctx.currentTime, k = now ? 0.02 : on ? 2.0 : 1.6;
-      musFlt.frequency.cancelScheduledValues(t); musFlt.frequency.setTargetAtTime(on ? 3200 : 20000, t, k);
-      musWobD.gain.cancelScheduledValues(t); musWobD.gain.setTargetAtTime(on ? 0.0042 : 0, t, k);
-      musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(on ? 1.35 : 0.55, t, k);
-      musFb.gain.cancelScheduledValues(t); musFb.gain.setTargetAtTime(on ? 0.5 : 0.32, t, k);
+      musFlt.frequency.cancelScheduledValues(t); musFlt.frequency.setTargetAtTime(on ? 1700 : 20000, t, k); musFlt.Q.setTargetAtTime(on ? 1.1 : 0.3, t, k);
+      musWobD.gain.cancelScheduledValues(t); musWobD.gain.setTargetAtTime(on ? 0.0068 : 0, t, k);
+      musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(on ? 2.0 : 0.55, t, k);
+      musFb.gain.cancelScheduledValues(t); musFb.gain.setTargetAtTime(on ? 0.58 : 0.32, t, k);
     }
     function live() { return !!ctx && mode > 0 && (force || (ctx.state === 'running' && S.open)); }
     function track(nd) { vox++; nd.onended = function () { vox--; }; }
@@ -35394,6 +35394,7 @@ function ccResolveMon(name, DEX, known) {
       else if (dx || dy) { var sml = Math.hypot(dx, dy), ssp = 130 * Math.min(1, power) * dt; p.x = clamp(p.x + dx / sml * ssp, 8, W - 8); p.y = clamp(p.y + dy / sml * ssp, 14, H - 6); S.sh.dr = (S.sh.dr || 0) + ssp; }   // 어느 곳이든(벽·물 포함) 그려 나감
       dx = 0; dy = 0;
     }   // 🌑 그림자 상태: 조이스틱·키보드는 카메라 이동
+    if (S.sh && S.sh.st === 2) { dx = 0; dy = 0; }   // 👻 사라지는 중(1.1초)에는 조이스틱을 움직여도 몸이 움직이거나 걷는 것처럼 보이지 않음 (제자리에서 그대로 사라짐)
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
     {   // ☠️ 독 늪: 독 수트 없이 들어가면 중독 → 늪을 나온 뒤에도 3초간 느려짐 (독 수트 · 탈것은 면역)
       var psu = SUITS[S.suit | 0], pImm = !!S.ride || (!!psu && psu.id === 'toxic'), inP = !pImm && (swimKind(p.x, p.y) === 'poison' || ORDER[CELLS[(p.y / T / C | 0) * COLS + (p.x / T / C | 0)]] === 'poison');   // 늪뿐 아니라 독 지역(독 타입 구역)에 들어가기만 해도 중독
