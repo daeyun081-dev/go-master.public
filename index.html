@@ -33028,8 +33028,8 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#c93a14', helmHi: '#ff8a4a', visor: '#ffcf5a', visorHi: '#fff3b0', top: '#e2501f', pants: '#8a2e18', trim: '#ffd84d', glove: '#3a2a26', boot: '#2a1a16', tank: '#6b7280', tank2: '#cbd5e1' } },
     { id: 'toxic', e: '☠️', n: '독 수트', d: '독 지역·독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
       c: { helm: '#d9c522', helmHi: '#fff27a', visor: '#8affc0', visorHi: '#eafff3', top: '#e8d12a', pants: '#b39e18', trim: '#2b2b2b', glove: '#3a3a3a', boot: '#2a2a2a', tank: '#4b5563', tank2: '#9ca3af' } },
-    { id: 'spirit', e: '👻', n: '고스트 수트', d: '조이스틱을 제자리에서 빙글빙글 움직여 진보라빛 잔상을 겹겹이 그려 몸을 다 덮고, 그 속에서 2초 가만히 있으면 사라져요! 화면을 끌어 카메라를 옮기고, 나타날 곳을 더블탭해 같은 방식으로 잔상을 그리면 다시 나타나요', liq: null,
-      c: { helm: '#2a1650', helmHi: '#5b3a94', visor: '#c9a8ff', visorHi: '#f0e6ff', top: '#241245', pants: '#160a2e', trim: '#8a5cd6', glove: '#120824', boot: '#0c0519', tank: '#3d2070', tank2: '#7a52c0' } },
+    { id: 'spirit', e: '👻', n: '고스트 수트', d: '조이스틱을 제자리에서 빙글빙글 움직여 검은 그림자 잔상을 겹겹이 그려 몸을 다 덮고, 그 속에서 2초 가만히 있으면 사라져요! 화면을 끌어 카메라를 옮기고, 나타날 곳을 더블탭해 같은 방식으로 잔상을 그리면 다시 나타나요', liq: null,
+      c: { helm: '#0d0f22', helmHi: '#24244a', visor: '#584ab0', visorHi: '#c9c2ff', top: '#0f0f28', pants: '#0a0b1d', trim: '#2a2462', glove: '#1c1844', boot: '#05061a', tank: '#141333', tank2: '#2a2462' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
     { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 돌고래로 변신해 아주 빠르게 헤엄쳐요! 돌고래 색은 들어간 물 색을 따라가요', liq: null,
@@ -33134,9 +33134,28 @@ function ccResolveMon(name, DEX, known) {
       if (side) { b(c.visor, 10, 5, 6, 5); b(c.visorHi, 11, 6, 2, 1); } else { b(c.visor, 6, 5, 8, 5); b(c.visorHi, 7, 6, 3, 1); }
       if (su.id === 'toxic') { b('#374151', side ? 13 : 8, 10, side ? 3 : 4, 2); b('#9ca3af', side ? 14 : 9, 10, 1, 1); }
       if (su.id === 'fire' && !side) b(c.trim, 9, 14, 2, 2);
-      if (su.id === 'spirit') { b(c.trim, side ? 5 : 4, 7, 1, 3); if (!side) b(c.trim, 15, 7, 1, 3); }
     }
-    b(c.trim, 9, 0, 2, 2);
+    if (su.id === 'spirit') {   // 👻 그림자색(잔상색) 베이스 + 굵고 날카로운 균열 몇 줄 (좌우 비대칭)
+      var pu = '#2c2668', pl = '#463c96', ink = '#0f0f28';
+      var dots = function (col, list) { list.forEach(function (q) { b(col, q[0], q[1], q[2] || 1, q[3] || 1); }); };
+      dots(ink, [[4, 12, 12, 1], [5, 17, 10, 1]]);   // 반듯한 가로줄은 지움
+      dots(pu, [[4, 0, 2, 2], [5, 2], [14, 1, 2, 1], [15, 0]]); dots(pl, [[4, 0], [15, 0]]);   // 귀
+      if (side) {
+        dots(pu, [[4, 3, 2, 1], [5, 4, 3, 1], [7, 5],   // 머리 균열
+          [7, 13, 2, 1], [8, 14, 2, 1], [9, 15, 2, 1], [11, 16, 2, 1], [12, 17, 2, 1], [13, 18],   // 옆구리 X자: ＼ 획
+          [12, 13, 2, 1], [11, 14, 2, 1], [10, 15, 2, 1], [9, 16, 2, 1], [8, 17, 2, 1], [7, 18, 2, 1]]);   // ／ 획
+        dots(pl, [[12, 13], [10, 15], [11, 16]]);
+      } else if (up) {
+        dots(pu, [[11, 2, 2, 1], [10, 3, 2, 2], [9, 5, 2, 2], [10, 7, 2, 1], [11, 8, 1, 2], [10, 10, 2, 2], [9, 12, 2, 2], [10, 14, 2, 1], [9, 15, 2, 2], [8, 17, 2, 1]]);
+        dots(pl, [[9, 5], [9, 12]]);
+      } else {
+        dots(pu, [[12, 2, 2, 1], [11, 3, 2, 1], [13, 4],   // 이마 균열
+          [5, 13, 2, 1], [7, 14, 2, 1], [8, 15, 2, 1], [10, 16, 2, 1], [11, 17, 2, 1], [13, 18, 2, 1],   // 가슴 X자: ＼ 획
+          [13, 13, 2, 1], [12, 14, 2, 1], [11, 15, 2, 1], [8, 16, 2, 1], [7, 17, 2, 1], [6, 18, 2, 1]]);   // ／ 획
+        dots(pl, [[13, 13], [9, 15], [10, 16]]);
+      }
+    }
+    if (su.id !== 'spirit') b(c.trim, 9, 0, 2, 2);
   }
   function setSuit(i) { SND.ui('suit'); S.suit = i; try { localStorage.setItem('ranchSuit', SUITS[i].id); } catch (e) {} S.meKey = ''; drawMe(S.dir, 0);
     if (SUITS[i].id === 'steel' && !S.ride && S.p) ['⚙️', '✨', '🔩', '🤖', '✨', '⚙️'].forEach(function (e, k) { var a = k * Math.PI / 3; fx(S.p.x, S.p.y - 18, e, Math.cos(a) * 26, Math.sin(a) * 20 - 6, 11, 900); });   // 로봇 변신 효과
@@ -34905,7 +34924,7 @@ function ccResolveMon(name, DEX, known) {
     S.nearAcc = (S.nearAcc || 0) + dt;
     if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(1); burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
-  var TRAIL_MS = 5000, TRAIL_COL = { spirit: '38,6,70', fairy: '255,110,185' };   // 발자취가 남는 시간(5초) · 수트별 색(고스트=아주 진한 보라, 페어리=핑크)
+  var TRAIL_MS = 5000, TRAIL_COL = { spirit: '12,5,19', fairy: '255,110,185' };   // 발자취가 남는 시간(5초) · 수트별 색(고스트=그림자 같은 검정, 페어리=핑크)
   function trailStamp(x, y, col, t) { S.tr.list.push({ x: x, y: y - 2, t: t, c: col }); }
   function trailTick(t, p, on, col) {   // on = 지금 흔적을 남길 상태인지(수트 착용 · 육지 · 땅 위)
     var T0 = S.tr; if (!T0) return; var L = T0.list, g = T0.g, i, st, a, r, gr;
@@ -34922,7 +34941,7 @@ function ccResolveMon(name, DEX, known) {
     for (i = 0; i < L.length; i++) {
       st = L[i]; a = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 5초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
       r = 9; gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r);
-      gr.addColorStop(0, 'rgba(' + st.c + ',' + ((st.c === '38,6,70' || st.c === '38,6,71' ? SH_A : 0.5) * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
+      gr.addColorStop(0, 'rgba(' + st.c + ',' + ((st.c === '12,5,19' || st.c === '12,5,20' ? SH_A : 0.5) * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
       g.fillStyle = gr; g.fillRect(st.x - r, st.y - r, r * 2, r * 2);
       if (st.x - r < x0) x0 = st.x - r; if (st.y - r < y0) y0 = st.y - r; if (st.x + r > x1) x1 = st.x + r; if (st.y + r > y1) y1 = st.y + r;
     }
@@ -35107,7 +35126,7 @@ function ccResolveMon(name, DEX, known) {
     for (a = 0; a < 5; a++) for (b = 0; b < 5; b++) {
       cx = p.x + xs[a]; cy = p.y + ys[b]; keep = 1;   // keep = 이 칸에 아직 비치는 정도 (잔상이 겹칠수록 0에 가까워짐 = 새까매짐)
       for (i = 0; i < L.length; i++) {
-        st = L[i]; if (st.c !== '38,6,70') continue;
+        st = L[i]; if (st.c !== '12,5,19') continue;
         d = Math.hypot(st.x - cx, st.y - cy); if (d >= 9) continue;
         age = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(age > 0)) continue;
         al = SH_A * age * (1 - Math.max(0, d - 1) / 8); keep *= (1 - al);
@@ -35134,7 +35153,7 @@ function ccResolveMon(name, DEX, known) {
       if (l > 0 || S.dash || Q.k < 1) { Q.st = 0; Q.W = 0; }   // 몸이 한 픽셀이라도 잔상 밖으로 비치면 사라지기(워프) 취소 → 다시 그리기
       else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 2; Q.t0 = t; SND.ui('shvan'); } }
     } else if (Q.st === 2) {
-      if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; if (S.tr) S.tr.list.forEach(function (s0) { s0.c = '38,6,71'; }); }
+      if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; if (S.tr) S.tr.list.forEach(function (s0) { s0.c = '12,5,20'; }); }
     } else if (Q.st === 3) {   // 🌑 나타나고 싶은 곳을 꾹 눌러 직접 잔상을 그림 (2초 — 손을 떼거나 끌면 취소)
       var sq = S.shp;
       if (sq && sq.hold && !sq.mv) {
@@ -35184,14 +35203,14 @@ function ccResolveMon(name, DEX, known) {
       rx = (17 + i * 2) * (0.72 + 0.28 * o.k) * o.fx; ry = (21 + i * 2.6) * (0.72 + 0.28 * o.k) * o.fy;
       g.save(); g.translate(CW / 2 + ox, cy + oy); g.scale(1, ry / rx);
       gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
-      gr.addColorStop(0, 'rgba(38,6,70,' + a.toFixed(3) + ')'); gr.addColorStop(0.85, 'rgba(38,6,70,' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(38,6,70,0)');
+      gr.addColorStop(0, 'rgba(12,5,19,' + a.toFixed(3) + ')'); gr.addColorStop(0.85, 'rgba(12,5,19,' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(12,5,19,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, 6.2832); g.fill(); g.restore();
     }
     for (j = 0; j < 4; j++) {   // 위로 피어오르는 검은 연기 자락
       var ph = (t / 900 + j * 0.27) % 1, wx = Math.sin(t / 310 + j * 2.1) * 10 * o.k, wy = cy - 12 * o.fy - ph * 20 * o.fy; r = (6 + j) * o.fx * o.k;
       if (r < 1) continue; a = (1 - ph) * 0.55 * o.a;
       g.save(); g.translate(CW / 2 + wx, wy); gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
-      gr.addColorStop(0, 'rgba(38,6,70,' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(38,6,70,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.fill(); g.restore();
+      gr.addColorStop(0, 'rgba(12,5,19,' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(12,5,19,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.fill(); g.restore();
     }
   }
   function shRender(t, px, py, me, pz) {   // 매 프레임: 검은 잔상 그리기 + 몸 숨기기/드러내기
@@ -35430,8 +35449,8 @@ function ccResolveMon(name, DEX, known) {
     var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
-    { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=진보라, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
-      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2)), sdw ? '38,6,70' : tcol); fhTick(t, p, tid === 'fairy' && !S.ride && !swK && !hiUp()); }   // 고스트 수트의 흔적은 아주 진한 보랏빛 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임
+    { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
+      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2)), sdw ? '12,5,19' : tcol); fhTick(t, p, tid === 'fairy' && !S.ride && !swK && !hiUp()); }   // 고스트 수트의 흔적은 그림자 같은 검은 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임
     clTick(t, dt, S.clReq || K[' ']); S.clReq = 0; partyTick(t);
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
