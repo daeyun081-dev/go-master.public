@@ -33896,12 +33896,14 @@ function ccResolveMon(name, DEX, known) {
       if (!live() || vox > 30) return;
       var o = out(0.5, 0, 0.22), t = now0();
       if (kind === 'out') {
+        if (Z.gOut) { try { Z.gOut.gain.cancelScheduledValues(t); Z.gOut.gain.setTargetAtTime(0.0001, t, 0.03); } catch (e) {} }   // 아직 남아 있는 들어갈 때 소리는 빠르게 잦아들게 (겹치지 않게)
         tone(o, 'sine', 46, 92, t, 0.42, 0.34, 0.01);                       // 웅— 낮은 저음이 살짝 올라가며 풀림
         nz(o, t, 0.55, 0.62, 'bandpass', 640, 190, 0.9, 0.012);             // 후우웅~ 바람이 몸에서 빠져나감 (들어갈 때와 반대로 내려감)
         nz(o, t, 0.45, 0.3, 'lowpass', 300, 1000, 0.7, 0.02);               // 바람 몸통이 퍼지며 열림
         nz(o, t, 0.3, 0.08, 'bandpass', 1300, 600, 1.1, 0.02);              // 위쪽으로 스치는 바람결
         return;
       }
+      Z.gOut = o;
       tone(o, 'sine', 78, 38, t, 0.55, 0.5, 0.012);                         // 둥— 배 속을 울리는 묵직한 저음
       nz(o, t, 0.7, 0.8, 'bandpass', 180, 620, 0.9, 0.05);                  // 우우웅~ 낮고 두꺼운 바람이 몸을 훑고 지나감
       nz(o, t + 0.04, 0.55, 0.4, 'lowpass', 900, 260, 0.7, 0.06);           // 바람 몸통의 두터운 질감
@@ -34115,7 +34117,7 @@ function ccResolveMon(name, DEX, known) {
     tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i], gsu = !S.ride && SUITS[S.suit | 0], gtp = !!(gsu && gsu.ghost);
       if (gtp) { try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash($('rcMe').style.left, $('rcMe').style.top); SND.ghost(true); } catch (e1) {} }   // 👻 고스트 수트 지역 순간이동: 떠나는 자리에서 연기 + 잔상 + 들어갈 때 소리
       S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none';
-      if (gtp) { S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} setTimeout(function () { try { SND.ghost('out'); } catch (e3) {} }, 800); } };   // 도착한 자리에서 연기 + 잔상, 나갈 때 소리는 들어갈 때 소리가 끝난 뒤(0.8초 후)에 — 겹치지 않게
+      if (gtp) { S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} setTimeout(function () { try { SND.ghost('out'); } catch (e3) {} }, 300); } };   // 도착한 자리에서 연기 + 잔상, 나가는 소리는 0.3초 뒤 (들어갈 때 소리는 그때 잦아듦)
     $('rcTpB').onclick = function () { $('rcWd').style.display = 'none'; tp.style.display = tp.style.display === 'block' ? 'none' : 'block'; };
     $('rcX').onclick = function () { suspend(); };
     $('rcSnd').onclick = SND.cycle; SND.sync();
@@ -34846,8 +34848,8 @@ function ccResolveMon(name, DEX, known) {
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
-      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); if (gIn) { clearTimeout(S.gTm2); S.gSnT = Date.now(); SND.ghost(true); }   // 들어갈 때 소리는 바로
-      else { var gst = Date.now() - (S.gSnT || 0); if (gst > 300) { clearTimeout(S.gTm2); S.gTm2 = setTimeout(function () { SND.ghost('out'); }, Math.max(0, 750 - gst)); } } }   // 0.3초 안에 나가면 나가는 소리 없음(들어갈 때 소리만) / 0.3초 넘게 있었으면 나가는 소리도 — 들어갈 때 소리가 끝난 뒤에 (겹치지 않게)
+      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); if (gIn) { S.gSnT = Date.now(); SND.ghost(true); }   // 들어갈 때: 연기 한 번 + 소리 한 번
+      else if (Date.now() - (S.gSnT || 0) > 300) SND.ghost('out'); }   // 0.3초 넘게 있다 나가면 연기가 따로 한 번 더 터지는 게 보이므로 소리도 바로 한 번 더 (들어갈 때 소리는 빠르게 잦아듦) / 0.3초 안이면 연기가 한 번처럼 보이므로 소리도 한 번
     }   // 물체 안에서 걷는 동안엔 연기·소리 없음 (들어갈 때·나갈 때만)
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
