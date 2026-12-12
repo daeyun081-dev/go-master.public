@@ -33828,16 +33828,21 @@ function ccResolveMon(name, DEX, known) {
     // ================= 🖌 먹 붓 소리 (그림자를 그리며 움직이는 동안 끊김 없이 '스으으윽' 이어지고, 멈추면 부드럽게 사라짐) =================
     var brs = null;
     function brushInit() {
-      if (brs || !ctx) return; var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), lo = ctx.createBiquadFilter(), g = ctx.createGain(), g2 = ctx.createGain();
-      s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.9;   // 붓털이 종이를 훑는 소리
-      lo.type = 'lowpass'; lo.frequency.value = 480; lo.Q.value = 0.7; g2.gain.value = 0.7; g.gain.value = 0;   // 먹을 머금은 묵직한 결
-      s.connect(f); f.connect(g); s.connect(lo); lo.connect(g2); g2.connect(g); g.connect(sfxB); s.start(0, 1.3); brs = { g: g, f: f };
+      if (brs || !ctx) return; var sr = ctx.sampleRate, n = sr * 1.6 | 0, bf = ctx.createBuffer(1, n, sr), d = bf.getChannelData(0), i = 0, j, len, amp, e;
+      while (i < n) {   // 6~22ms 조각마다 세기가 제멋대로인 잡음 = 붓털이 종이 결에 걸리며 '사각사각' 긁히는 질감 (매끈하게 일렁이는 잡음은 파도소리처럼 들려서 쓰지 않음)
+        len = (sr * (0.006 + Math.random() * 0.016)) | 0; amp = 0.15 + 0.85 * Math.pow(Math.random(), 1.5);
+        for (j = 0; j < len && i < n; j++, i++) { e = Math.min(1, j / 40, (len - j) / 40); d[i] = (Math.random() * 2 - 1) * amp * e; }
+      }
+      var s1 = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), f = ctx.createBiquadFilter(), s2 = ctx.createBufferSource(), f2 = ctx.createBiquadFilter(), g2 = ctx.createGain(), g = ctx.createGain();
+      s1.buffer = bf; s1.loop = true; hp.type = 'highpass'; hp.frequency.value = 1600; f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.6;   // 붓털이 종이를 긁는 높은 마찰음
+      s2.buffer = bf; s2.loop = true; f2.type = 'bandpass'; f2.frequency.value = 1100; f2.Q.value = 1.1; g2.gain.value = 0.22;   // 종이·먹물이 받쳐 주는 아주 옅은 몸통 소리
+      g.gain.value = 0; s1.connect(hp); hp.connect(f); f.connect(g); s2.connect(f2); f2.connect(g2); g2.connect(g); g.connect(sfxB); s1.start(0, 0); s2.start(0, 0.83); brs = { g: g, f: f };
     }
     function brush(on, sp) {   // on = 지금 그림자를 그리는 중(움직이는 중) · sp = 움직이는 빠르기 0~1 (빠를수록 조금 더 크고 높게)
       var a = !!on && live(); if (!ctx || (!brs && !a)) return; if (a) brushInit(); if (!brs) return;
       var tn = ctx.currentTime; sp = sp || 0;
-      brs.g.gain.setTargetAtTime(a ? 0.06 + 0.1 * sp : 0, tn, a ? 0.07 : 0.1);
-      if (a) brs.f.frequency.setTargetAtTime(1000 + 1000 * sp + Math.random() * 260, tn, 0.07);
+      brs.g.gain.setTargetAtTime(a ? 0.08 + 0.12 * sp : 0, tn, a ? 0.035 : 0.07);   // 붓을 대면 바로 긁히고, 떼면 금방 멈춤
+      if (a) brs.f.frequency.setTargetAtTime(2600 + 1800 * sp, tn, 0.1);
     }
     function thunder() {
       var o = out(0.7, 0, 0.35), t0 = now0(); nz(o, t0, 2.6, 1, 'lowpass', 520, 70, 0.8, 0.03); nz(o, t0, 0.3, 0.5, 'highpass', 2200, 900, 0.7, 0.001); tone(o, 'sine', 58, 34, t0, 2.2, 0.6, 0.05);
@@ -35114,10 +35119,6 @@ function ccResolveMon(name, DEX, known) {
   // 사라진 동안: 화면을 끌어서 카메라를 옮기고, 나타나고 싶은 곳을 누르면 → 거기서 같은 검은 잔상이 모였다가 서서히 걷히며 다시 나타남
   var SH_IDLE = 2.0, SH_CLOAK = 1.0, SH_VAN = 1100, SH_RISE = 1300;
   function shEase(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
-  function shPin(t, ms) {   // 사라지기/나타나기가 시작되는 순간: 잔상이 옅어지기 시작하는 시점을 '내 몸이 다 사라지거나 다 나타난 뒤'로 보장 (수명이 더 남은 잔상은 그대로) → 내가 항상 잔상보다 먼저 사라지고·먼저 나옴
-    var Lp = S.tr && S.tr.list, i, s, m = t - TRAIL_GH_MS + ms + 900 + 200; if (!Lp) return;   // +200ms 여유: 내 몸이 다 사라지거나 나타난 뒤에도 잔상이 최소 0.2초는 더 온전히 남아 있음
-    for (i = 0; i < Lp.length; i++) { s = Lp[i]; if (s.c === '25,10,38' && s.t < m) s.t = m; }
-  }
   // 🌑 몸이 '새까맣게' 덮였는지 판단: 몸 전체(가로 ±6 · 세로 약 16px)를 3×4칸으로 나눠서, 모든 칸에 내 잔상이 겹겹이 쌓여 거의 완전한 검정(농도 92% 이상)이 돼야 완성 — 회색빛이 남아 있으면 안 됨
   var SH_BLACK = 0.87, SH_A = 0.9;   // 완성 기준 농도: 예전 92%에서 87%로 완화
      // 고스트 수트 잔상 한 겹의 진하기(90%) — 겹치면 금방 새까매짐
@@ -35152,7 +35153,7 @@ function ccResolveMon(name, DEX, known) {
     } else if (Q.st === 1) {   // 잔상 완성 → 그 속에서 움직이지 않고 2초 있으면 사라짐 (움직이면 다시 그리기로)
       Q.k = shCover(p, t);
       if (l > 0 || S.dash || Q.k < 1) { Q.st = 0; Q.W = 0; }   // 몸이 한 픽셀이라도 잔상 밖으로 비치면 사라지기(워프) 취소 → 다시 그리기
-      else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 2; Q.t0 = t; shPin(t, SH_VAN); SND.ui('shvan'); } }
+      else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 2; Q.t0 = t; SND.ui('shvan'); } }
     } else if (Q.st === 2) {
       if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; if (S.tr) S.tr.list.forEach(function (s0) { s0.c = '25,10,39'; }); }
     } else if (Q.st === 3) {   // 🌑 나타나고 싶은 곳을 꾹 눌러 직접 잔상을 그림 (2초 — 손을 떼거나 끌면 취소)
@@ -35169,7 +35170,7 @@ function ccResolveMon(name, DEX, known) {
       var k6 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k6; Q.cy += (p.y - 10 - Q.cy) * k6;
       Q.k = shCover(p, t, true);   // 나타날 때만 인식범위를 아주 약간 완화
       if (S.shIn || S.dash || !shOk(p) || Q.k < 1) { Q.st = 4; Q.W = 0; }   // 사라질 때와 동일: 움직이거나 대쉬하거나 수영·점프 중이거나 몸이 한 픽셀이라도 비치면 나타나기(워프) 취소 → 다시 그리기
-      else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 5; Q.t0 = t; shPin(t, SH_RISE); SND.ui('shapp'); } }
+      else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 5; Q.t0 = t; SND.ui('shapp'); } }
     } else if (Q.st === 5) {
       var k5 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k5; Q.cy += (p.y - 10 - Q.cy) * k5;   // 카메라가 나타나는 자리로 부드럽게 옮겨 옴
       if ((t - Q.t0) >= SH_RISE) { Q.st = 0; Q.I = 0; Q.k = 0; }
