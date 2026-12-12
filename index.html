@@ -34846,8 +34846,9 @@ function ccResolveMon(name, DEX, known) {
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
-      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); if (gIn) { S.gEnT = t; SND.ghost(true); } else if (t - (S.gEnT || -1e9) > 800) SND.ghost('out'); }   // 들어갈 때 소리가 끝난 뒤(0.8초 넘게 머문 경우)에만 나갈 때 소리 — 짧게 지나가면 들어갈 때 소리만   // 물체에 들어갈 때·나올 때(순간이동) 조건 없이 항상: 기운이 확 퍼짐 + 보랏빛 잔상 + '쉭' 소리 한 번
-      else if (gIn && l && t - (S.gfx || 0) > 520) { S.gfx = t; auraFx(px, py - 10, false); } }   // 통과해 걷는 동안엔 가볍게 번짐만 (소리 없음)
+      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); if (gIn) { clearTimeout(S.gTm2); S.gSnT = Date.now(); SND.ghost(true); }   // 들어갈 때 소리는 바로
+      else { var gst = Date.now() - (S.gSnT || 0); if (gst > 300) { clearTimeout(S.gTm2); S.gTm2 = setTimeout(function () { SND.ghost('out'); }, Math.max(0, 750 - gst)); } } }   // 0.3초 안에 나가면 나가는 소리 없음(들어갈 때 소리만) / 0.3초 넘게 있었으면 나가는 소리도 — 들어갈 때 소리가 끝난 뒤에 (겹치지 않게)
+    }   // 물체 안에서 걷는 동안엔 연기·소리 없음 (들어갈 때·나갈 때만)
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
     if (S.stickOn) {   // 막대를 들고 있는 모습
