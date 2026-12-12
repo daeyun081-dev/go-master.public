@@ -32969,15 +32969,45 @@ function ccResolveMon(name, DEX, known) {
   // 화면 크기는 window.innerWidth/Height 대신 실제 목장 화면(#rcRoot)의 크기를 기준으로 (태블릿 세로 등에서 둘이 달라 한쪽으로 쏠리고 밤 효과가 일부만 덮이던 문제)
   function vw() { var r = S.root; return (r && r.clientWidth) || innerWidth; }
   function vh() { var r = S.root; return (r && r.clientHeight) || innerHeight; }
+  function dawnGlow(g, W2, H2, px, py, k) {   // 새벽 해돋이: 화면 전체에 분홍 막을 씌우지 않고, 가장자리만 살짝 + 오른쪽에서 해 뜨는 빛 (캐릭터 주변은 선명)
+    var M = Math.max(W2, H2), a = function (v) { return (v * k).toFixed(3); }, gr = g.createRadialGradient(px, py, M * 0.15, px, py, M * 0.8);
+    gr.addColorStop(0, 'rgba(255,150,130,0)'); gr.addColorStop(1, 'rgba(255,140,120,' + a(0.16) + ')');
+    g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
+    var sx = W2 * 1.04, sy = H2 * 0.28; g.globalCompositeOperation = 'lighter';
+    gr = g.createRadialGradient(sx, sy, 0, sx, sy, M * 0.8);
+    gr.addColorStop(0, 'rgba(255,190,120,' + a(0.22) + ')'); gr.addColorStop(0.4, 'rgba(255,150,110,' + a(0.08) + ')'); gr.addColorStop(1, 'rgba(255,130,100,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W2, H2); g.globalCompositeOperation = 'source-over';
+  }
+  function duskRel() {   // 일몰 시각 기준 지금이 몇 분 전(-)/후(+)인지 (초 단위까지 부드럽게)
+    var d = new Date(), w = S.wx || {}, set = w.set ? new Date(w.set) : null;
+    return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60 - (set ? set.getHours() * 60 + set.getMinutes() : 1100);
+  }
+  function duskEase(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  function duskGlow(g, t, W2, H2, s, px, py, rel) {   // 노을: 균일한 주황 막 대신 '해 지는 쪽 빛 번짐 + 분홍→보라 하늘빛 + 가장자리 어둑함' (내 캐릭터 주변은 맑게)
+    var warm = rel < 0 ? duskEase(1 + rel / 40) : duskEase(1 - rel / 30), A = function (a) { return (a * warm).toFixed(3); }, M = Math.max(W2, H2), gr;
+    gr = g.createLinearGradient(0, H2 * 0.15, W2, H2 * 0.85);   // 1) 하늘빛: 해 쪽(왼쪽) 주황 → 분홍 → 반대쪽 보라
+    gr.addColorStop(0, 'rgba(255,110,50,' + A(0.26) + ')'); gr.addColorStop(0.5, 'rgba(225,70,110,' + A(0.16) + ')'); gr.addColorStop(1, 'rgba(86,40,140,' + A(0.30) + ')');
+    g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
+    gr = g.createRadialGradient(px, py, M * 0.12, px, py, M * 0.78);   // 2) 비네트: 캐릭터 주변은 선명, 바깥은 자줏빛으로 어둑하게
+    gr.addColorStop(0, 'rgba(70,20,90,0)'); gr.addColorStop(1, 'rgba(70,20,95,' + A(0.34) + ')');
+    g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
+    var br = 1 + Math.sin(t / 2600) * 0.03, sx = -W2 * 0.06, sy = H2 * 0.3;   // 3) 지평선 쪽 석양 빛 번짐 (살짝 숨 쉬듯)
+    g.globalCompositeOperation = 'lighter';
+    gr = g.createRadialGradient(sx, sy, 0, sx, sy, M * 0.95 * br);
+    gr.addColorStop(0, 'rgba(255,170,70,' + A(0.34) + ')'); gr.addColorStop(0.35, 'rgba(255,110,60,' + A(0.15) + ')'); gr.addColorStop(1, 'rgba(255,80,60,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
+    g.globalCompositeOperation = 'source-over';
+  }
   function sky(t, px, py, s, zn, cx0, cy0) {
     var c = $('rcSky'), W2 = vw(), H2 = vh(); if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
     var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
     g.clearRect(0, 0, W2, H2);
     if (ph === 'night') nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, 1, '6,12,50');
-    if (ph === 'dawn') { var dk = S.dawnK; nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, dk, '46,34,100'); all('rgba(255,140,110,' + (0.2 * (1 - dk)).toFixed(3) + ')'); }   // 새벽: 보랏빛 어둠 → 분홍빛 해돋이
+    if (ph === 'dusk') { var rl = duskRel(); if (rl > 0) { var tk = duskEase(rl / 40); nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, tk, [70 - 64 * tk, 34 - 22 * tk, 100 - 50 * tk].map(Math.round).join(',')); } }   // 해 진 뒤: 보랏빛 땅거미 → 밤으로 자연스럽게 (딱 끊기던 것 방지)
+    if (ph === 'dawn') { var dk = S.dawnK; nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, dk, '46,34,100'); dawnGlow(g, W2, H2, px, py, 1 - dk); }   // 새벽: 보랏빛 어둠 → 분홍빛 해돋이
     if (k === 'cloud' || k === 'rain' || k === 'storm') all('rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');
     if (k === 'fog') all('rgba(225,230,235,.45)');
-    if (ph === 'dusk') all('rgba(255,120,40,.22)');
+    if (ph === 'dusk') duskGlow(g, t, W2, H2, s, px, py, duskRel());   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
     if (k === 'rain' || k === 'storm' || k === 'snow') {
       var snow = k === 'snow'; g.fillStyle = snow ? '#fff' : 'rgba(180,215,255,.75)';
       for (var i = 0; i < 110; i++) { var y = (i * 97 + t * (snow ? 0.05 : 0.55)) % H2, x = (i * 173 + (snow ? Math.sin(t / 700 + i) * 18 : -y * 0.2) + W2) % W2; g.fillRect(x | 0, y | 0, snow ? 4 : 2, snow ? 4 : 12); }
@@ -34858,11 +34888,11 @@ function ccResolveMon(name, DEX, known) {
       } else { Q.gI = 0; Q.k = Math.max(0, Q.k - dt * 4); }
     } else if (Q.st === 4) {   // ✍ 그리기 모드: 조이스틱으로 움직이며 검은 잔상을 그림 → 멈추고 1초 가만히 있으면 그 자리에서 나타남 (아직 안 그렸으면 3초 기다림)
       var k4 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k4; Q.cy += (p.y - 10 - Q.cy) * k4;
-      Q.k = shCover(p, t);
+      Q.k = shOk(p) ? shCover(p, t) : 0;   // 사라질 때와 같은 조건(수영·점프 중이 아닐 때)에서만 잔상이 인정됨
       if (Q.k >= 1) { Q.st = 6; Q.t1 = t; Q.W = 0; S.shIn = false; }   // 몸을 다 덮는 잔상 완성
     } else if (Q.st === 6) {   // 완성된 잔상 속에서 움직이지 않고 2초 있으면 나타남 (움직이면 다시 그리기)
       var k6 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k6; Q.cy += (p.y - 10 - Q.cy) * k6;
-      if (S.shIn) { Q.st = 4; Q.W = 0; }
+      if (S.shIn || S.dash || !shOk(p)) { Q.st = 4; Q.W = 0; }   // 사라질 때와 동일: 움직이거나 대쉬하거나 수영·점프 중이면 다시 그리기
       else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 5; Q.t0 = t; SND.ui('shapp'); } }
     } else if (Q.st === 5) {
       var k5 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k5; Q.cy += (p.y - 10 - Q.cy) * k5;   // 카메라가 나타나는 자리로 부드럽게 옮겨 옴
@@ -35145,7 +35175,7 @@ function ccResolveMon(name, DEX, known) {
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
     { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 🌑 악 수트=검게, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
-      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6); trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2)), sdw ? '4,1,10' : tcol); }   // 악 수트의 흔적은 새까만 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임
+      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2)), sdw ? '4,1,10' : tcol); }   // 악 수트의 흔적은 새까만 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
