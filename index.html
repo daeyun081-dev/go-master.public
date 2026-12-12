@@ -32991,13 +32991,13 @@ function ccResolveMon(name, DEX, known) {
     { id: 'base', e: '👕', n: '기본 옷', d: '일반 물 + 유령 연못에서 수영할 수 있어요', liq: null },
     { id: 'fire', e: '🔥', n: '불꽃 수트', d: '일반 물 + 용암에서 수영할 수 있어요 · 스페이스바 꾹(모바일은 두 손가락 터치)·🔥 버튼 꾹=불꽃 대쉬 (최대 1.5초, 게이지 충전식)', liq: 'lava',
       c: { helm: '#c93a14', helmHi: '#ff8a4a', visor: '#ffcf5a', visorHi: '#fff3b0', top: '#e2501f', pants: '#8a2e18', trim: '#ffd84d', glove: '#3a2a26', boot: '#2a1a16', tank: '#6b7280', tank2: '#cbd5e1' } },
-    { id: 'toxic', e: '☠️', n: '방독 수트', d: '독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
+    { id: 'toxic', e: '☠️', n: '방독 수트', d: '독 지역·독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
       c: { helm: '#d9c522', helmHi: '#fff27a', visor: '#8affc0', visorHi: '#eafff3', top: '#e8d12a', pants: '#b39e18', trim: '#2b2b2b', glove: '#3a3a3a', boot: '#2a2a2a', tank: '#4b5563', tank2: '#9ca3af' } },
     { id: 'spirit', e: '👻', n: '영혼 수트', d: '진짜 유령처럼 나무·바위·건물 같은 물체를 그대로 통과해요!', liq: null, ghost: 1,
       c: { helm: '#5a4aa8', helmHi: '#9a8ae8', visor: '#aaffea', visorHi: '#ffffff', top: '#4a3a8a', pants: '#2f2760', trim: '#7dffd0', glove: '#2a2150', boot: '#1f1a40', tank: '#3aa890', tank2: '#8fffe0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
-    { id: 'water', e: '💧', n: '아쿠아 수트', d: '물 지역에서 수영 속도가 훨씬 빨라져요!', liq: null,
+    { id: 'water', e: '💧', n: '아쿠아 수트', d: '모든 물(용암·독 늪 포함)에 들어가 돌고래로 변신해 아주 빠르게 헤엄쳐요! 돌고래 색은 들어간 물 색을 따라가요', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
     { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있어요', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
@@ -33029,13 +33029,13 @@ function ccResolveMon(name, DEX, known) {
     var m = S.ride; if (!m) return false;
     try { var d = POKEMON_DB[m.r.speciesId], ts = d && d.types ? d.types : [m.d.type]; return ts.some(function (t) { t = String(t).toLowerCase(); return t === 'fire' || t === 'ground' || t === 'rock'; }); } catch (e) { return m.d.type === 'fire' || m.d.type === 'ground' || m.d.type === 'rock'; }
   }
-  function canSwim(k) { if (S.ride && k) return k !== 'lava' || lavaRider(); var su = SUITS[S.suit | 0]; return k === 'water' || k === 'spirit' || k === 'poison' || (!!k && !!su && su.liq === k); }   // 유령 연못은 누구나 수영 가능 · ☠️ 독 늪도 누구나 들어갈 수 있지만, 방독 수트가 없으면 중독돼서 느려져요
+  function canSwim(k) { if (S.ride && k) return k !== 'lava' || lavaRider(); var su = SUITS[S.suit | 0]; return k === 'water' || k === 'spirit' || k === 'poison' || (!!k && !!su && (su.liq === k || su.id === 'water')); }   // 💧 아쿠아 수트는 용암·독 늪까지 모든 물에서 돌고래로 수영   // 유령 연못은 누구나 수영 가능 · ☠️ 독 늪도 누구나 들어갈 수 있지만, 방독 수트가 없으면 중독돼서 느려져요
   function liqAt(x, y) { return S.liq[(x / T | 0) + ',' + (y / T | 0)]; }
   function hiUp() { return !S.ride && ((S.alt || 0) > 0.35 || (S.cl || 0) > 0.35); }   // 날거나 나무·산 위에 올라가 있는 중
   function swimKind(x, y) { if (S.ride && S.ride.v.fly) return null; if (hiUp()) return null; var k = liqAt(x, y); return k && k !== 'ice' && canSwim(k) ? k : null; }   // 지금 이 자리에서 수영 중인 액체 종류(아니면 null)
   // 💧 아쿠아 수트: 일반 물(water)에서 수영할 때만 빨라짐 (기본 수영 105 → 아쿠아 수트 200, 땅 걷기 150보다 빠름)
   var AQUA_SWIM = 200;
-  function aquaOn(k) { var su = !S.ride && SUITS[S.suit | 0]; return k === 'water' && !!su && su.id === 'water'; }
+  function aquaOn(k) { var su = !S.ride && SUITS[S.suit | 0]; return !!k && !!su && su.id === 'water'; }
   function swimSpd(k) { return k ? (aquaOn(k) ? AQUA_SWIM : 105) : 150; }   // k = 지금 수영 중인 액체 종류(없으면 육지)
   // ⚡ 전기 수트: 모든 지역(땅·물 등)에서 이동 속도 1.5배 (예전 '달리기 신발' 장비를 대체)
   var POIS_MUL = 0.5;   // ☠️ 독 늪에 들어가 중독되면 이동 속도 절반 (방독 수트·탈것이면 중독 안 됨)
@@ -33401,13 +33401,40 @@ function ccResolveMon(name, DEX, known) {
       bg: 'radial-gradient(circle,rgba(70,52,46,.4) 0%,rgba(45,35,32,.18) 50%,rgba(30,25,25,0) 72%)',
       sx: [0.5, 1, 1.5, 2.1], sy: [0.5, 1, 1.5, 2.1], op: [0, 0.55, 0.35, 0] });
   }
+  var DOL_COL = {   // 🐬 돌고래 색 = 들어간 물 색 (물=파랑 · 용암=주황 · 독 늪=보라 · 유령 연못=청록)
+    water:  { b: '#3a93e6', d: '#1f5fb0', l: '#d4edff' },
+    lava:   { b: '#ee5a22', d: '#9a2a0a', l: '#ffd36b' },
+    poison: { b: '#a047c8', d: '#5e2280', l: '#ecbaff' },
+    spirit: { b: '#3fb59a', d: '#1e705f', l: '#cffff0' }
+  };
+  function dolphinArt(dir, f, kind) {   // 🐬 아쿠아 수트: 물에 들어가면 돌고래로 변신 (f: 0 가만히 · 홀수/짝수 = 꼬리 위/아래)
+    var c = document.createElement('canvas'); c.width = 32; c.height = 26; var g = c.getContext('2d'), K = DOL_COL[kind] || DOL_COL.water;
+    var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, tp = f === 0 ? 0 : (f === 1 || f === 3) ? 1 : -1, eye = '#10202e';
+    if (dir === 'left' || dir === 'right') {   // 옆모습 (오른쪽을 봄 · 왼쪽은 좌우 반전으로 그려짐)
+      b(K.b, 9, 10, 14, 9); b(K.b, 7, 12, 2, 6); b(K.b, 23, 11, 3, 7); b(K.b, 26, 12, 2, 5); b(K.b, 28, 14, 4, 2);   // 몸통·머리·주둥이
+      b(K.l, 10, 16, 14, 3); b(K.l, 24, 15, 4, 2); b(K.l, 28, 16, 3, 1);                                          // 하얀 배
+      b(K.d, 15, 6, 2, 1); b(K.d, 14, 7, 4, 1); b(K.d, 13, 8, 5, 2);                                              // 등지느러미
+      b(K.d, 17, 19, 4, 2); b(K.d, 16, 19, 2, 1);                                                                // 가슴지느러미
+      b(K.b, 4, 13 + tp, 4, 4); b(K.b, 2, 14 + tp * 2, 3, 3); b(K.d, 0, 11 + tp * 2, 3, 3); b(K.d, 0, 16 + tp * 2, 3, 3);   // 꼬리(위아래로 살랑)
+      b('#fff', 25, 12, 2, 2); b(eye, 26, 12, 1, 2);                                                              // 눈
+    } else {   // 앞/뒤 (위에서 본 모습 · 머리가 아래=앞, 위=뒤)
+      var up = dir === 'up', Y = function (y, h) { return up ? 26 - y - h : y; }, v = function (col, x, y, w, h) { b(col, x, Y(y, h), w, h); };
+      v(K.b, 12, 4, 8, 15); v(K.b, 13, 18, 6, 4); v(K.b, 14, 22, 4, 3);                                          // 몸통·머리·주둥이
+      v(K.l, 14, 20, 4, 3); if (!up) v(K.l, 14, 11, 4, 7);                                                       // 배 쪽 밝은 색
+      v(K.b, 14 + tp, 1, 4, 4);                                                                                  // 꼬리
+      v(K.d, 9 + tp * 2, 0, 5, 2); v(K.d, 18 + tp * 2, 0, 5, 2);                                                 // 꼬리지느러미
+      v(K.d, 8, 12, 4, 2); v(K.d, 20, 12, 4, 2);                                                                 // 가슴지느러미
+      if (up) v(K.d, 15, 7, 2, 6); else { v('#fff', 12, 19, 2, 2); v('#fff', 18, 19, 2, 2); v(eye, 13, 20, 1, 1); v(eye, 18, 20, 1, 1); }
+    }
+    return c;
+  }
   function drawMe(dir, f) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
-    var key = dir + f + S.suit + (S.ride ? 'r' : '') + '|' + (S.wf | 0); if (key === S.meKey) return; S.meKey = key;
-    var dg = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'dragon', rb = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'steel', mw = dg ? DW : rb ? RW : gb() ? 34 : suitIs('wing') ? 48 : 20, mh = dg ? DH : rb ? RH : gb() ? 30 : 26;   // 드래곤 수트: 걸을 땐 드래곤으로 변신 (포켓몬을 탈 땐 사람 모습)
+    var key = dir + f + S.suit + (S.ride ? 'r' : '') + '|' + (S.wf | 0) + '|' + (S.dolK || ''); if (key === S.meKey) return; S.meKey = key;
+    var dg = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'dragon', rb = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'steel', dl = !!S.dolK && !S.ride && suitIs('water'), mw = dl ? 32 : dg ? DW : rb ? RW : gb() ? 34 : suitIs('wing') ? 48 : 20, mh = dl ? 26 : dg ? DH : rb ? RH : gb() ? 30 : 26;   // 드래곤 수트: 걸을 땐 드래곤으로 변신 (포켓몬을 탈 땐 사람 모습)
     var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d'), o = OUT[0], side = dir === 'left' || dir === 'right', up = dir === 'up';
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
     var l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0, su = SUITS[S.suit];
-    if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
+    if (dl) c = dolphinArt(dir, f, S.dolK); else if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
     legs(b, side, f, l, r, o[1], '#7a3e1d');   // 다리·장화
     b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
     if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
@@ -33873,11 +33900,16 @@ function ccResolveMon(name, DEX, known) {
     function boostSnd(fo, f0, first) {   // 🔥 불꽃 부스터: 카트라이더식 만화 부스터('부와앙~') + 아이언맨 임펄스식 가열음('위이잉~') 합성 / 음이탈(삑사리) 방지: 이어지는 소리는 음정을 고정하고 너무 높은 휘파람은 뺌 (70ms마다 호출)
       var rr = Math.random, i, n, dt;
       if (first) {
+        tone(fo, 'sine', 70, 28, f0, 0.7, 0.5, 0.004);                               // 🔥 시동 발사 — 가슴을 때리는 묵직한 저음 '쿠웅—' (길게 울리며 내려감)
+        tone(fo, 'sawtooth', 55, 38, f0, 0.55, 0.12, 0.02);                          // 화염 엔진 점화의 굵은 으르렁
+        nz(fo, f0, 0.75, 0.62, 'lowpass', 220, 1700, 0.8, 0.045);                    // '후와아앙!' 묵직한 화염이 폭발하듯 번지며 열리는 소리
+        nz(fo, f0 + 0.03, 0.6, 0.3, 'bandpass', 700, 2600, 0.7, 0.07);               // 불길이 치솟는 중고음 결
+        nz(fo, f0 + 0.12, 0.9, 0.22, 'lowpass', 900, 260, 0.7, 0.2);                 // 점화 뒤 길게 이어지는 불꽃 여운 '우우웅~'
         tone(fo, 'sine', 120, 50, f0, 0.18, 0.32, 0.002);                              // 쿵! — 점화 순간의 묵직한 충격
         nz(fo, f0, 0.22, 0.5, 'bandpass', 500, 3200, 0.9, 0.004);                    // 화르륵~ 확 붙는 불길
         tone(fo, 'sawtooth', 100, 440, f0 + 0.01, 0.34, 0.24, 0.025);                // 🏎 카트 부스터 '부와앙!' — 만화처럼 확 치솟는 피치
         tone(fo, 'sawtooth', 200, 880, f0 + 0.01, 0.3, 0.06, 0.025);                 // 카트 부스터 윗배음
-        tone(fo, 'sine', 420, 1500, f0 + 0.02, 0.4, 0.1, 0.04);                      // 🦾 임펄스 가열음 '위이이잉~' 부드럽게 상승 (너무 높이 안 올라가게)
+        tone(fo, 'sine', 330, 820, f0 + 0.02, 0.4, 0.05, 0.04);                      // 🦾 임펄스 가열음 '위이이잉~' 부드럽게 상승 (너무 높이 안 올라가게)
         nz(fo, f0 + 0.04, 0.3, 0.16, 'bandpass', 1800, 5200, 1.4, 0.03);             // 에너지가 모이는 '쉬이잉' 공기 가열음
         for (i = 0; i < 4; i++) nz(fo, f0 + 0.05 + rr() * 0.25, 0.014 + rr() * 0.03, 0.18 + rr() * 0.2, 'bandpass', 1800 + rr() * 3800, null, 2.6, 0.001);   // 불티 타다닥
       }
@@ -33887,9 +33919,9 @@ function ccResolveMon(name, DEX, known) {
       sn('bandpass', 1300, 0.6, 0.06);                                                 // 부우웅— 로켓 분사의 두툼한 '쏴아아' 본체 (꾸준히 이어짐)
       sn('highpass', 3200, 0.7, 0.025);                                                // 공기를 가르는 샤프한 분사 바람 (꾸준히)
       sn('lowpass', 420, 0.7, 0.06);                                                   // 배를 울리는 낮은 불길 으르렁
-      st('sawtooth', 128, 0.025);                                                      // 엔진 드론 (음정 고정)
-      st('sawtooth', 365, 0.02);                                                      // 통통 울리는 '부우웅~' 중음 (음정 고정)
-      st('sine', 900, 0.012);                                                          // '위이잉~' 가열음 (음정 고정)
+      st('sawtooth', 118 + rr() * 22, 0.02);                                                      // 엔진 드론 (음정 고정)
+      sn('bandpass', 560, 0.8, 0.045);                                                // 낮은 중음 '부우우웅' 은 톤 대신 잡음으로 (경보처럼 한 음으로 울리지 않게)                                                      // 통통 울리는 '부우웅~' 중음 (음정 고정)
+      sn('bandpass', 2100, 0.9, 0.018);                                               // 휘파람 같던 고정음 대신 가볍게 새는 '쉬익' 바람결                                                          // '위이잉~' 가열음 (음정 고정)
       n = rr() < 0.5 ? 1 : 0;
       for (i = 0; i < n; i++) {                                                       // 타닥! 튀는 불티
         dt = rr() * 0.06;
@@ -34778,8 +34810,8 @@ function ccResolveMon(name, DEX, known) {
     }
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
     {   // ☠️ 독 늪: 방독 수트 없이 들어가면 중독 → 늪을 나온 뒤에도 3초간 느려짐 (방독 수트 · 탈것은 면역)
-      var psu = SUITS[S.suit | 0], pImm = !!S.ride || (!!psu && psu.id === 'toxic'), inP = !pImm && swimKind(p.x, p.y) === 'poison';
-      if (inP) { if (!(S.pois > 0)) hint('☠️ 독 늪에 빠져 중독됐어요! 몸이 무거워져요 (방독 수트를 입으면 괜찮아요)'); S.pois = 3; }
+      var psu = SUITS[S.suit | 0], pImm = !!S.ride || (!!psu && psu.id === 'toxic'), inP = !pImm && (swimKind(p.x, p.y) === 'poison' || ORDER[CELLS[(p.y / T / C | 0) * COLS + (p.x / T / C | 0)]] === 'poison');   // 늪뿐 아니라 독 지역(독 타입 구역)에 들어가기만 해도 중독
+      if (inP) { if (!(S.pois > 0)) hint('☠️ 독 지역에 들어와 중독됐어요! 몸이 무거워져요 (방독 수트를 입으면 괜찮아요)'); S.pois = 3; }
       else if (S.pois > 0) { S.pois = pImm ? 0 : Math.max(0, S.pois - dt); if (S.pois === 0) hint('✅ 중독이 풀렸어요'); }
       if (S.pois > 0 && t - (S.pfx || 0) > 550) { S.pfx = t; fx(p.x + Math.random() * 10 - 5, p.y - 18, Math.random() < 0.5 ? '☠️' : '🟣', Math.random() * 8 - 4, -12, 9, 800); }
     }
@@ -34839,6 +34871,7 @@ function ccResolveMon(name, DEX, known) {
       S.rph = (S.rph || 0) + dt * (5 + 9 * S.rsm);
     }
     if (S.ride) { S.ride.x = p.x; S.ride.y = p.y; }   // 타고 있는 포켓몬은 항상 내 자리에
+    S.dolK = !S.ride && suitIs('water') ? (swimKind(p.x, p.y) || '') : '';   // 🐬 아쿠아 수트로 물에 들어가 있으면 돌고래(물 종류별 색)
     { var vdr = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir; drawMe(vdr, S.alt > 0.3 && !S.ride ? 0 : l ? (S.ride ? 1 + (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (vdr === 'left' || vdr === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1))) : 0); }
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
