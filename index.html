@@ -35099,7 +35099,7 @@ function ccResolveMon(name, DEX, known) {
   var SH_IDLE = 2.0, SH_CLOAK = 1.0, SH_VAN = 1100, SH_RISE = 1300;
   function shEase(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
   // 🌑 몸이 '새까맣게' 덮였는지 판단: 몸 전체(가로 ±6 · 세로 약 16px)를 3×4칸으로 나눠서, 모든 칸에 내 잔상이 겹겹이 쌓여 거의 완전한 검정(농도 92% 이상)이 돼야 완성 — 회색빛이 남아 있으면 안 됨
-  var SH_BLACK = 0.87, SH_A = 0.9;   // 완성 기준 농도: 예전 92%에서 87%로 완화
+  var SH_BLACK = 0.70, SH_A = 0.9;   // 완성 기준 농도: 잔상 유지 5초→4초에 맞춰 0.87×(4/5)≈0.70 (겹침이 줄어든 만큼 완화)
      // 고스트 수트 잔상 한 겹의 진하기(90%) — 겹치면 금방 새까매짐
   function shCover(p, t, loose) {   // loose = 나타날 때만 true: 보이지 않는 몸은 잔상보다 살짝(약 0.8px) 삐져나가도 봐줌 / 사라질 때는 예전 그대로 엄격
     var L = S.tr && S.tr.list; if (!L) return 0;
