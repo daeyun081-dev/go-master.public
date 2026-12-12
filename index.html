@@ -34178,7 +34178,7 @@ function ccResolveMon(name, DEX, known) {
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) { if (S.shp && e && S.shp.id === e.pointerId) { var sq2 = S.shp; S.shp = null; if (e.type === 'pointerup' && !sq2.mv && shGone()) {   // 더블탭 = 그 자리에서 나타날 자리 그리기 시작
         var tn = performance.now(), lt = S.shTap, rr = root.getBoundingClientRect();
         if (lt && tn - lt.t < 400 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 40) { S.shTap = null; shStartDraw(clamp(S.camx + (e.clientX - rr.left) / (S.sc || 2), 8, W - 8), clamp(S.camy + (e.clientY - rr.top) / (S.sc || 2), 14, H - 6)); }
-        else { S.shTap = { t: tn, x: e.clientX, y: e.clientY }; hint('🌑 한 번 더 탭하면 그 자리에서 잔상을 그릴 수 있어요'); }
+        else { S.shTap = { t: tn, x: e.clientX, y: e.clientY } }
       } return; } if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
@@ -34826,7 +34826,7 @@ function ccResolveMon(name, DEX, known) {
       var sq = S.shp;
       if (sq && sq.hold && !sq.mv) {
         Q.gI = (Q.gI || 0) + dt; Q.k = Math.min(1, Q.gI / 1.0);
-        if (Q.gI >= 1.0) { Q.st = 4; Q.I = 0; Q.dr = 0; Q.k = 1; Q.gI = 0; S.shp = null; S.shIn = false; SND.ui('shapp'); hint('🌑 조이스틱을 움직여 나타날 자리를 그려요! 멈춘 채 1초 가만히 있으면 그 자리에서 나타나요'); }
+        if (Q.gI >= 1.0) { Q.st = 4; Q.I = 0; Q.dr = 0; Q.k = 1; Q.gI = 0; S.shp = null; S.shIn = false; SND.ui('shapp') }
       } else { Q.gI = 0; Q.k = Math.max(0, Q.k - dt * 4); }
     } else if (Q.st === 4) {   // ✍ 그리기 모드: 조이스틱으로 움직이며 검은 잔상을 그림 → 멈추고 1초 가만히 있으면 그 자리에서 나타남 (아직 안 그렸으면 3초 기다림)
       var k4 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k4; Q.cy += (p.y - 10 - Q.cy) * k4;
@@ -34846,7 +34846,7 @@ function ccResolveMon(name, DEX, known) {
   function shStartDraw(wx, wy) {   // 더블탭한 자리에서 그리기 모드 시작
     var Q = S.sh; if (!Q || Q.st !== 3) return;
     S.p.x = wx; S.p.y = wy; Q.st = 4; Q.I = 0; Q.dr = 0; Q.k = 0; Q.gI = 0; S.shp = null; S.shIn = false; if (S.tr) { S.tr.lx = null; S.tr.ly = null; }
-    SND.ui('suit'); hint('🌑 조이스틱을 제자리에서 빙글빙글 움직여 잔상을 겹겹이 그려요! 몸이 다 덮이면 그 속에서 2초 가만히 있어요');
+    SND.ui('suit');
   }
   function shHoldStart(e, root) {   // 손가락을 댄 자리에 잔상을 그리기 시작 (움직이지 않고 2초 누르고 있으면 완성)
     var Q = S.sh; if (!Q || Q.st !== 3 || !S.shp) return;
@@ -34856,9 +34856,8 @@ function ccResolveMon(name, DEX, known) {
   function shPlace(wx, wy) {
     var Q = S.sh; if (!Q || Q.st !== 3) return;
     wx = clamp(wx, 8, W - 8); wy = clamp(wy, 14, H - 6);
-    if (pBlock(wx, wy)) { hint('🌑 거기엔 나타날 수 없어요. 다른 곳을 눌러 주세요'); return; }
+    if (pBlock(wx, wy)) return;
     S.p.x = wx; S.p.y = wy; Q.st = 4; Q.I = 0; Q.k = 0; S.shIn = false; if (S.tr) { S.tr.lx = null; S.tr.ly = null; }
-    hint('🌑 그 자리에 잔상이 모이는 중… 2초 동안 가만히 기다려요');
   }
   function shLayers(g, t, o) {   // 완전히 검은 잔상을 여러 겹으로 (안쪽 3겹은 100% 불투명 → 몸이 삐져나올 수 없음)
     var CW = 72, CH = 80, i, j, r, ox, oy, a, rx, ry, gr;
@@ -34888,8 +34887,8 @@ function ccResolveMon(name, DEX, known) {
     if (Q.st === 1) { /* 몸은 그대로 — 검은 덩어리 없음 */ }
     else if (Q.st === 2) { u = shEase((t - Q.t0) / SH_VAN); op = (1 - u).toFixed(3); if (u >= 1) vis = 'hidden'; }   // 검은 그림자 없이 몸만 서서히 옅어지며 사라짐
     else if (Q.st === 3 || Q.st === 4) vis = 'hidden';   // 다시 그릴 땐 보이지 않는 몸이 검은 흔적만 남김
-    else if (Q.st === 6) { u = shEase((t - Q.t1) / 250); o = { k: 1, a: u, fx: 1, fy: 1, dy: 0 }; vis = 'hidden'; }
-    else if (Q.st === 5) { u = shEase((t - Q.t0) / SH_RISE); o = { k: 1, a: 1 - u, fx: 1, fy: 1, dy: 0 }; op = u.toFixed(3); }
+    else if (Q.st === 6) vis = 'hidden';
+    else if (Q.st === 5) { u = shEase((t - Q.t0) / SH_RISE); op = u.toFixed(3); }
     if (vis !== Q.vis) { Q.vis = vis; me.visibility = vis; } if (op !== Q.op) { Q.op = op; me.opacity = op; }
     Q.mod = vis || op ? 1 : Q.mod;
     var el = S.shEl;
