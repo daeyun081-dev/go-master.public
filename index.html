@@ -33679,6 +33679,12 @@ function ccResolveMon(name, DEX, known) {
       lp.type = 'lowpass'; lp.frequency.value = 4800; lp.Q.value = 0.5; lp.connect(o);   // 칙칙 거리는 고음을 깎아서 벌레 소리처럼 들리지 않게
       stepSnd(surfAt(x, y), lp, now0(), w);
     }
+    function faintStep(x, y) {   // 👻 형체 없는 상태의 발소리: 작게가 아니라 '희미하게' — 고음·타격감을 깎아 먹먹하게 하고, 울림 속에서 멀리 번지듯 한 번 더 메아리침
+      if (vox > 32) return;
+      var o = out(0.6, 0, 0.75), t = now0(), sf = surfAt(x, y), lp = ctx.createBiquadFilter(), lp2 = ctx.createBiquadFilter(), dg = ctx.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = 780; lp.Q.value = 0.4; lp.connect(o); stepSnd(sf, lp, t, 1);
+      lp2.type = 'lowpass'; lp2.frequency.value = 480; lp2.Q.value = 0.4; dg.gain.value = 0.45; lp2.connect(dg); dg.connect(o); stepSnd(sf, lp2, t + 0.12, 1);
+    }
     function wing(x, y, vol, self) {   // 날갯짓 팔랑
       var pl = self ? { v: 1, p: 0 } : place(x, y, 170, 1); if (!pl || vox > 32) return;
       var o = out(vol * pl.v, pl.p, 0.05), t = now0();
@@ -33825,30 +33831,7 @@ function ccResolveMon(name, DEX, known) {
       l.frequency.value = 0.13; lg.gain.value = 0.012; l.connect(lg); lg.connect(g2.gain); l.start();
       amb = { rain: g1, wind: g2 };
     }
-    // ================= 👻 고스트 타입 음 (그림자를 그리며 움직이는 동안 어둠 속을 스산한 바람이 훅 스쳐 지나가는 소리 — 속삭임·사각거림 없이 텅 빈 휘파람 같은 바람. 빠를수록 커지고 높아지며, 멈추면 바람이 멀어지듯 잦아듦) =================
-    var brs = null;
-    function brushInit() {
-      if (brs || !ctx) return;
-      var n = ctx.sampleRate * 2 | 0, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0), i, p = 0, w;
-      for (i = 0; i < n; i++) { w = Math.random() * 2 - 1; p = p * 0.55 + w * 0.45; d[i] = p * 1.6; }   // 바람결 잡음
-      var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-      var g = ctx.createGain(); g.gain.value = 0; g.connect(out(0.9, 0, 0.6));
-      var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 3.2;   // 텅 빈 휘파람 같은 스산한 바람 (Q가 높아 속삭임이 아니라 '우우' 하는 바람)
-      var lo = ctx.createBiquadFilter(); lo.type = 'bandpass'; lo.frequency.value = 190; lo.Q.value = 1.6;   // 낮게 깔리는 묵직한 바람 몸통
-      var sw = ctx.createGain(); sw.gain.value = 0.7;   // 느리게 부풀었다 가라앉는 바람 세기(빠른 떨림 없음)
-      var lg = ctx.createGain(); lg.gain.value = 0.22; var lf = ctx.createOscillator(); lf.type = 'sine'; lf.frequency.value = 1.2; lf.connect(lg); lg.connect(sw.gain);
-      var wg = ctx.createGain(); wg.gain.value = 160; var wf = ctx.createOscillator(); wf.type = 'sine'; wf.frequency.value = 0.37; wf.connect(wg); wg.connect(bp.frequency);   // 바람 높이가 천천히 일렁이며 으스스하게
-      var og = ctx.createGain(); og.gain.value = 0.7;
-      src.connect(bp); bp.connect(sw); sw.connect(g); src.connect(lo); lo.connect(og); og.connect(g);
-      src.start(); lf.start(); wf.start();
-      brs = { g: g, bp: bp, lf: lf, wf: wf, src: src, off: 0 };
-    }
-    function brush(on, sp) {   // on = 지금 그림자를 그리는 중(움직이는 중) · sp = 움직이는 빠르기 0~1 (빠를수록 바람이 크고 높고 세짐)
-      var a = !!on && live(); if (!ctx || (!brs && !a)) return; if (a) brushInit(); if (!brs) return;
-      var tn = ctx.currentTime; sp = sp || 0;
-      if (a) { brs.off = 0; brs.g.gain.setTargetAtTime(0.16 + 0.5 * sp, tn, 0.12); brs.bp.frequency.setTargetAtTime(520 + 900 * sp, tn, 0.2); brs.lf.frequency.setTargetAtTime(1 + 1.2 * sp, tn, 0.3); }
-      else { brs.g.gain.setTargetAtTime(0, tn, 0.28); if (!brs.off) brs.off = tn; else if (tn - brs.off > 2.0) { try { brs.src.stop(); brs.lf.stop(); brs.wf.stop(); brs.g.disconnect(); } catch (e) {} brs = null; } }   // 멈추면 바람이 멀어지듯 잦아들고, 잠잠해지면 소리 장치를 걷음
-    }
+    function brush() {}   // 👻 그림자를 그릴 때 따로 나던 소리는 없앰 — 움직일 땐 평소 발소리만 들림
     function thunder() {
       var o = out(0.7, 0, 0.35), t0 = now0(); nz(o, t0, 2.6, 1, 'lowpass', 520, 70, 0.8, 0.03); nz(o, t0, 0.3, 0.5, 'highpass', 2200, 900, 0.7, 0.001); tone(o, 'sine', 58, 34, t0, 2.2, 0.6, 0.05);
     }
@@ -34043,6 +34026,12 @@ function ccResolveMon(name, DEX, known) {
       ambTick(t);
       if (!live()) return;
       if (!!S.jair !== !!Z.jair) { Z.jair = !!S.jair; ui(S.jair ? 'jump' : 'land'); Z.sdist = 0; }
+      if (S.sh && S.sh.st === 3 && suitIs('spirit')) {   // 👻 형체 없이 잔상만 남은 동안: 조이스틱으로 카메라를 옮기는 만큼 희미한 발소리가 이어짐
+        var gcx = S.sh.cx, gcy = S.sh.cy, gd = Math.hypot(gcx - (Z.gcx == null ? gcx : Z.gcx), gcy - (Z.gcy == null ? gcy : Z.gcy)); Z.gcx = gcx; Z.gcy = gcy; if (gd > 40) gd = 0;
+        Z.gdist = (Z.gdist || 0) + gd; if (Z.gdist >= 66) { Z.gdist -= 66; faintStep(gcx, gcy + 10); }
+        return;
+      }
+      Z.gcx = null; Z.gcy = null; Z.gdist = 0;
       if (S.jair || S.web) { Z.sdist = 0; return; }   // 공중에 있는 동안은 발소리 없음
       if (suitIs('wing') && S.alt > 0.35) { Z.glide = (Z.glide || 0) + d; if (Z.glide > 70) { Z.glide = 0; nz(out(0.3, 0, 0.1), now0(), 0.6, 0.2, 'bandpass', 500, 900, 0.8, 0.25); } return; }
       if (!S.dash) Z.fdash = 0;
@@ -34229,6 +34218,7 @@ function ccResolveMon(name, DEX, known) {
         if (!S.tool && handsFull()) return; S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 Q 키)으로 던져요 (다시 누르면 내려놓기)' : '도구를 내려놓았어요'); return; }
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
+      if (S.sh && S.sh.st >= 2) { hint('👻 형체가 없는 동안에는 옷을 갈아입을 수 없어요. 먼저 모습을 되찾아 주세요!'); return; }   // 사라지는 중·잔상 상태·나타나는 중에는 슈트 변경 불가
       if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
       setSuit(i); $('rcWd').style.display = 'none'; hint(SUITS[i].e + ' ' + SUITS[i].n + ' 착용!');
     };
