@@ -34815,15 +34815,22 @@ function ccResolveMon(name, DEX, known) {
   // 사라진 동안: 화면을 끌어서 카메라를 옮기고, 나타나고 싶은 곳을 누르면 → 거기서 같은 검은 잔상이 모였다가 서서히 걷히며 다시 나타남
   var SH_IDLE = 2.0, SH_CLOAK = 1.0, SH_VAN = 1100, SH_RISE = 1300;
   function shEase(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
-  // 🌑 몸이 덮였는지 판단: 몸 크기(가로 ±5 · 세로 약 16px) 안의 3×3 칸 중 8칸 이상에 내 잔상이 닿으면 완성 (큰 원을 그릴 필요 없이 제자리에서 몸 주변만 슥슥 그리면 됨)
-  function shCover(p) {
+  // 🌑 몸이 '새까맣게' 덮였는지 판단: 몸 전체(가로 ±6 · 세로 약 16px)를 3×4칸으로 나눠서, 모든 칸에 내 잔상이 겹겹이 쌓여 거의 완전한 검정(농도 92% 이상)이 돼야 완성 — 회색빛이 남아 있으면 안 됨
+  var SH_BLACK = 0.92;
+  function shCover(p, t) {
     var L = S.tr && S.tr.list; if (!L) return 0;
-    var xs = [-5, 0, 5], ys = [-16, -10, -4], hit = 0, a, b, i, st, cx, cy;
-    for (a = 0; a < 3; a++) for (b = 0; b < 3; b++) {
-      cx = p.x + xs[a]; cy = p.y + ys[b];
-      for (i = 0; i < L.length; i++) { st = L[i]; if (st.c === '4,1,10' && Math.abs(st.x - cx) < 6 && Math.abs(st.y - cy) < 6) { hit++; break; } }
+    var xs = [-6, 0, 6], ys = [-17, -12, -7, -2], mn = 1, a, b, i, st, cx, cy, d, al, keep, age;
+    for (a = 0; a < 3; a++) for (b = 0; b < 4; b++) {
+      cx = p.x + xs[a]; cy = p.y + ys[b]; keep = 1;   // keep = 이 칸에 아직 비치는 정도 (잔상이 겹칠수록 0에 가까워짐 = 새까매짐)
+      for (i = 0; i < L.length; i++) {
+        st = L[i]; if (st.c !== '4,1,10') continue;
+        d = Math.hypot(st.x - cx, st.y - cy); if (d >= 9) continue;
+        age = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(age > 0)) continue;
+        al = 0.5 * age * (1 - Math.max(0, d - 1) / 8); keep *= (1 - al);
+      }
+      if (1 - keep < mn) mn = 1 - keep;
     }
-    return Math.min(1, hit / 8);
+    return Math.min(1, mn / SH_BLACK);
   }
   function shOk(p) { return !S.ride && suitIs('dark') && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && !S.jair && !swimKind(p.x, p.y); }
   function shGone() { return !!S.sh && S.sh.st === 3; }
@@ -34836,7 +34843,7 @@ function ccResolveMon(name, DEX, known) {
     var Q = S.sh || (S.sh = { st: 0, I: 0, k: 0, vis: '', op: '' });
     if (!(Q.st >= 3 ? (!S.ride && suitIs('dark') && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35) : shOk(p))) { if (Q.st) hintClear(); Q.st = 0; Q.I = 0; Q.k = 0; shRestore($('rcMe').style); return; }
     if (Q.st === 0) {
-      Q.k = shCover(p);   // 그리는 동안엔 몸은 그대로 — 내가 그린 잔상이 몸을 다 덮으면 완성
+      Q.k = shCover(p, t);   // 그리는 동안엔 몸은 그대로 — 내가 그린 잔상이 몸을 다 덮으면 완성
       if (Q.k >= 1) { Q.st = 1; Q.t1 = t; Q.W = 0; }
     } else if (Q.st === 1) {   // 잔상 완성 → 그 속에서 움직이지 않고 2초 있으면 사라짐 (움직이면 다시 그리기로)
       if (l > 0 || S.dash) { Q.st = 0; Q.W = 0; }
@@ -34851,7 +34858,7 @@ function ccResolveMon(name, DEX, known) {
       } else { Q.gI = 0; Q.k = Math.max(0, Q.k - dt * 4); }
     } else if (Q.st === 4) {   // ✍ 그리기 모드: 조이스틱으로 움직이며 검은 잔상을 그림 → 멈추고 1초 가만히 있으면 그 자리에서 나타남 (아직 안 그렸으면 3초 기다림)
       var k4 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k4; Q.cy += (p.y - 10 - Q.cy) * k4;
-      Q.k = shCover(p);
+      Q.k = shCover(p, t);
       if (Q.k >= 1) { Q.st = 6; Q.t1 = t; Q.W = 0; S.shIn = false; }   // 몸을 다 덮는 잔상 완성
     } else if (Q.st === 6) {   // 완성된 잔상 속에서 움직이지 않고 2초 있으면 나타남 (움직이면 다시 그리기)
       var k6 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k6; Q.cy += (p.y - 10 - Q.cy) * k6;
