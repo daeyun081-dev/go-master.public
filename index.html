@@ -34804,7 +34804,7 @@ function ccResolveMon(name, DEX, known) {
     for (i = 0; i < L.length; i++) {
       st = L[i]; a = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 5초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
       r = 9; gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r);
-      gr.addColorStop(0, 'rgba(' + st.c + ',' + (0.5 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
+      gr.addColorStop(0, 'rgba(' + st.c + ',' + ((st.c === '4,1,10' || st.c === '4,1,11' ? SH_A : 0.5) * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
       g.fillStyle = gr; g.fillRect(st.x - r, st.y - r, r * 2, r * 2);
       if (st.x - r < x0) x0 = st.x - r; if (st.y - r < y0) y0 = st.y - r; if (st.x + r > x1) x1 = st.x + r; if (st.y + r > y1) y1 = st.y + r;
     }
@@ -34816,17 +34816,17 @@ function ccResolveMon(name, DEX, known) {
   var SH_IDLE = 2.0, SH_CLOAK = 1.0, SH_VAN = 1100, SH_RISE = 1300;
   function shEase(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
   // 🌑 몸이 '새까맣게' 덮였는지 판단: 몸 전체(가로 ±6 · 세로 약 16px)를 3×4칸으로 나눠서, 모든 칸에 내 잔상이 겹겹이 쌓여 거의 완전한 검정(농도 92% 이상)이 돼야 완성 — 회색빛이 남아 있으면 안 됨
-  var SH_BLACK = 0.92;
+  var SH_BLACK = 0.92, SH_A = 0.9;   // 악 수트 잔상 한 겹의 진하기(90%) — 겹치면 금방 새까매짐
   function shCover(p, t) {
     var L = S.tr && S.tr.list; if (!L) return 0;
-    var xs = [-6, 0, 6], ys = [-17, -12, -7, -2], mn = 1, a, b, i, st, cx, cy, d, al, keep, age;
-    for (a = 0; a < 3; a++) for (b = 0; b < 4; b++) {
+    var xs = [-5, 0, 5], ys = [-14, -8, -2], mn = 1, a, b, i, st, cx, cy, d, al, keep, age;
+    for (a = 0; a < 3; a++) for (b = 0; b < 3; b++) {
       cx = p.x + xs[a]; cy = p.y + ys[b]; keep = 1;   // keep = 이 칸에 아직 비치는 정도 (잔상이 겹칠수록 0에 가까워짐 = 새까매짐)
       for (i = 0; i < L.length; i++) {
         st = L[i]; if (st.c !== '4,1,10') continue;
         d = Math.hypot(st.x - cx, st.y - cy); if (d >= 9) continue;
         age = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(age > 0)) continue;
-        al = 0.5 * age * (1 - Math.max(0, d - 1) / 8); keep *= (1 - al);
+        al = SH_A * age * (1 - Math.max(0, d - 1) / 8); keep *= (1 - al);
       }
       if (1 - keep < mn) mn = 1 - keep;
     }
