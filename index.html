@@ -34904,8 +34904,8 @@ function ccResolveMon(name, DEX, known) {
     S.nearAcc = (S.nearAcc || 0) + dt;
     if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(1); burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
-  var TRAIL_MS = 3750, TRAIL_GH_MS = 3750, TRAIL_COL = { spirit: '12,5,19', fairy: '255,110,185' };   // 발자취가 남는 시간(3.75초) · 수트별 색(고스트=그림자 같은 검정, 페어리=핑크)
-  function trMs(c) { return c === '12,5,19' || c === '12,5,20' ? TRAIL_GH_MS : TRAIL_MS; }   // 👻 고스트 잔상 · 🎀 페어리 발자취 모두 3.75초 뒤 사라짐
+  var TRAIL_MS = 4000, TRAIL_GH_MS = 4000, TRAIL_COL = { spirit: '12,5,19', fairy: '255,110,185' };   // 발자취가 남는 시간(4초) · 수트별 색(고스트=그림자 같은 검정, 페어리=핑크)
+  function trMs(c) { return c === '12,5,19' || c === '12,5,20' ? TRAIL_GH_MS : TRAIL_MS; }   // 👻 고스트 잔상 · 🎀 페어리 발자취 모두 4초 뒤 사라짐
   function trailStamp(x, y, col, t) { S.tr.list.push({ x: x, y: y - 2, t: t, c: col }); }
   function trailTick(t, p, on, col) {   // on = 지금 흔적을 남길 상태인지(수트 착용 · 육지 · 땅 위)
     var T0 = S.tr; if (!T0) return; var L = T0.list, g = T0.g, i, st, a, r, gr;
@@ -34920,7 +34920,7 @@ function ccResolveMon(name, DEX, known) {
     if (T0.box) g.clearRect(T0.box[0], T0.box[1], T0.box[2] - T0.box[0], T0.box[3] - T0.box[1]);   // 지난 프레임에 칠한 영역만 지움
     var k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (i = 0; i < L.length; i++) {
-      st = L[i]; a = Math.min(1, (trMs(st.c) - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 3.75초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
+      st = L[i]; a = Math.min(1, (trMs(st.c) - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 4초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
       r = 9; gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r);
       gr.addColorStop(0, 'rgba(' + st.c + ',' + ((st.c === '12,5,19' || st.c === '12,5,20' ? SH_A : 0.5) * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
       g.fillStyle = gr; g.fillRect(st.x - r, st.y - r, r * 2, r * 2);
