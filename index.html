@@ -34118,7 +34118,7 @@ function ccResolveMon(name, DEX, known) {
     tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i], gsu = !S.ride && SUITS[S.suit | 0], gtp = !!(gsu && gsu.ghost);
       if (gtp) { try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash($('rcMe').style.left, $('rcMe').style.top); SND.ghost(true); } catch (e1) {} }   // 👻 고스트 수트 지역 순간이동: 떠나는 자리에서 연기 + 잔상 + 들어갈 때 소리
       S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none';
-      if (gtp) { S.gM = null; S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} setTimeout(function () { try { SND.ghost('out'); } catch (e3) {} }, 300); } };   // 도착한 자리에서 연기 + 잔상, 나가는 소리는 0.3초 뒤 (들어갈 때 소리는 그때 잦아듦)
+      if (gtp) { S.gM = null; S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} } };   // 도착한 자리에서 연기 + 잔상, 나가는 소리는 0.3초 뒤 (들어갈 때 소리는 그때 잦아듦)
     $('rcTpB').onclick = function () { $('rcWd').style.display = 'none'; tp.style.display = tp.style.display === 'block' ? 'none' : 'block'; };
     $('rcX').onclick = function () { suspend(); };
     $('rcSnd').onclick = SND.cycle; SND.sync();
