@@ -32243,6 +32243,10 @@ function ccResolveMon(name, DEX, known) {
   // ================= 함께 대전하면 친밀도 상승 =================
   // 1번 탭 배틀·실사 모드가 끝까지 진행되면 바깥(배틀 쪽)에서 RANCH.bond(내 포켓몬 id, 'w'|'l'|'d') 를 불러준다. 목장을 열지 않았어도 동작.
   var BOND_CD = 20000;   // 같은 포켓몬은 20초에 한 번만 (다시 싸우기 연타로 올리는 것 방지)
+  function gG(n) {   // 🌿 풀 수트를 입고 있으면(타고 있어도) 얻는 친밀도 ×1.5 (소수점은 다음 번에 이월)
+    var u = SUITS[S.suit | 0]; if (!u || u.id !== 'grass') return n;
+    var v = n * 1.5 + (S.gfc || 0), r = Math.floor(v); S.gfc = v - r; return r;
+  }
   function bond(id, out) {
     try {
       var mp = window.__mp, list = (mp && mp.getList && mp.getList()) || [], r = null, i;
@@ -32252,8 +32256,8 @@ function ccResolveMon(name, DEX, known) {
       var apply = function () {
         var f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
         if (now - (f.bat || 0) < BOND_CD) return;
-        f.bat = now; f.f += gain; saveFriends();
-        (S.news = S.news || []).push('⚔️ ' + (r.nick || r.name || '포켓몬') + '와(과) 함께 싸웠어요! 친밀도 +' + gain); notify();
+        var gg = gG(gain); f.bat = now; f.f += gg; saveFriends();
+        (S.news = S.news || []).push('⚔️ ' + (r.nick || r.name || '포켓몬') + '와(과) 함께 싸웠어요! 친밀도 +' + gg); notify();
         if (S.open && S.target && S.target.r.id === id) drawPrompt(S.target);
       };
       if (S.open && S.fr) { apply(); return; }
@@ -32465,6 +32469,7 @@ function ccResolveMon(name, DEX, known) {
   function putS(src, x, y, z, w, h) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; if (w) { im.style.width = w + 'px'; im.style.height = h + 'px'; } S.world.appendChild(im); return im; }
   function drawMap(cv) {
     var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
+    (S.rk || []).forEach(function (m0) { if (m0.el) m0.el.remove(); }); S.rk = []; S.rkM = {}; S.rkN = {}; S.rkNat = {};
     S.objs = []; S.tkl = []; S.grab = null; S.web = null; S.solid = {}; S.liq = {}; S.road = {}; S.tall = []; S.lights = []; S.climb = {}; S.top = {};
     var RC = C / 2 - 1, VO = [], HO = [], ji, jj; for (ji = 0; ji < C; ji++) { jj = ji * 18 / C; VO[ji] = (jj >= 6 && jj < 9) || (jj >= 12 && jj < 15) ? 1 : 0; HO[ji] = jj >= 10 && jj < 13 ? 1 : jj >= 15 && jj < 17 ? -1 : 0; }   // 길이 살짝 굽이치게 (칸 경계에서는 항상 0 → 옆 구역 길과 이어짐)
     var RD = {   // 서식지별 길: k 종류 · b 바닥 · s 무늬 · e 가장자리
@@ -32999,7 +33004,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
     { id: 'water', e: '💧', n: '아쿠아 수트', d: '모든 물(용암·독 늪 포함)에 들어가 돌고래로 변신해 아주 빠르게 헤엄쳐요! 돌고래 색은 들어간 물 색을 따라가요', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
-    { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있어요', liq: null, climb: 'tree',
+    { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있고, 포켓몬과 쌓는 친밀도가 1.5배로 올라요!', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
     { id: 'electric', e: '⚡', n: '전기 수트', d: '어디서나 이동 속도가 2배 빨라져요!', liq: null,
       c: { helm: '#f2c200', helmHi: '#fff066', visor: '#fff9db', visorHi: '#ffffff', top: '#ffd43b', pants: '#b8860b', trim: '#fff3bf', glove: '#5c4a00', boot: '#3d3100', tank: '#ffe066', tank2: '#fff9db' } },
@@ -33013,7 +33018,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#c2255c', helmHi: '#f783ac', visor: '#ffdeeb', visorHi: '#ffffff', top: '#d6336c', pants: '#8a1a46', trim: '#ffb8d9', glove: '#4a0f26', boot: '#330a1a', tank: '#e599c7', tank2: '#ffe3f0' } },
     { id: 'bug', e: '🐛', n: '벌레 수트', d: '🕸️ 버튼(스페이스바)으로 거미줄을 쏘며 날아가요', liq: null,
       c: { helm: '#74b816', helmHi: '#d8f5a2', visor: '#f4fce3', visorHi: '#ffffff', top: '#94d82d', pants: '#4a7a0e', trim: '#e0f49a', glove: '#2e4d09', boot: '#1f3306', tank: '#a9e34b', tank2: '#f4fce3' } },
-    { id: 'rock', e: '🪨', n: '바위 수트', d: '산에 올라가 산 위를 돌아다닐 수 있어요', liq: null, climb: 'mtn',
+    { id: 'rock', e: '🪨', n: '바위 수트', d: '걸어 다니면 발밑에 작은 바위산이 솟아올라요! 올라타 걸을 수 있고, 3초 뒤 무너지며 사라져요 (원래 있던 산에도 올라갈 수 있어요)', liq: null, climb: 'mtn',
       c: { helm: '#8c7853', helmHi: '#c9b896', visor: '#e8dfc8', visorHi: '#fff8e6', top: '#9c8761', pants: '#5c4d35', trim: '#d8c8a0', glove: '#3a3022', boot: '#262013', tank: '#a89878', tank2: '#e0d5c0' } },
     { id: 'dragon', e: '🐉', n: '드래곤 수트', d: '입으면 날카로운 청룡의 모습으로 변신해요!', liq: null,
       c: { helm: '#5a3fa8', helmHi: '#a98ee8', visor: '#d9c8ff', visorHi: '#ffffff', top: '#6b4ec2', pants: '#3a2a70', trim: '#c3aaff', glove: '#241a4a', boot: '#17112e', tank: '#8a6fd4', tank2: '#e6dbff' } },
@@ -34194,10 +34199,10 @@ function ccResolveMon(name, DEX, known) {
     if (a === 'battle') { SND.react(m, 'battle'); suspend(function () { try { window.__mp.battle(id); } catch (e) {} }); return; }
     var dayBonus = function () {   // 오늘 처음 만난 포켓몬은 보너스
       var d = new Date(), key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-      if (f.day === key) return; f.day = key; f.f += 6; burst(m, '🎁'); SND.ui('gift'); toast('🎁 오늘 처음 만났어요! 친밀도 +6');
+      if (f.day === key) return; f.day = key; var g6 = gG(6); f.f += g6; burst(m, '🎁'); SND.ui('gift'); toast('🎁 오늘 처음 만났어요! 친밀도 +' + g6);
     };
-    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += 2; burst(m, '💖'); SND.react(m, 'pet'); dayBonus(); }
-    if (a === 'feed') { if (now - f.feed < 10000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += 5; burst(m, '🍎'); SND.react(m, 'feed'); dayBonus(); }
+    if (a === 'pet') { if (now - f.pet < 2500) return; f.pet = now; f.f += gG(2); burst(m, '💖'); SND.react(m, 'pet'); dayBonus(); }
+    if (a === 'feed') { if (now - f.feed < 10000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += gG(5); burst(m, '🍎'); SND.react(m, 'feed'); dayBonus(); }
     m.jump = 0.5; saveFriends(); drawPrompt(m);
   }
   function drawPrompt(m) {
@@ -34434,7 +34439,7 @@ function ccResolveMon(name, DEX, known) {
     if (happy) {
       SND.react(m, 'happy'); fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1100); m.st = 'play'; m.dur = m.t = 1.2;
       var f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 });
-      if (Date.now() - (m.toyT || 0) > 4000) { m.toyT = Date.now(); f.f += 3; saveFriends(); }
+      if (Date.now() - (m.toyT || 0) > 4000) { m.toyT = Date.now(); f.f += gG(3); saveFriends(); }
     }
   }
   function toyStep(m, dt) {
@@ -34761,14 +34766,14 @@ function ccResolveMon(name, DEX, known) {
     var m, f;
     if (S.ride) {
       S.rideAcc = (S.rideAcc || 0) + dt;
-      if (S.rideAcc >= 15) { S.rideAcc = 0; m = S.ride; f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 2; burst(m, '💞'); saveFriends(); if (S.target === m) drawPrompt(m); }
+      if (S.rideAcc >= 15) { S.rideAcc = 0; m = S.ride; f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(2); burst(m, '💞'); saveFriends(); if (S.target === m) drawPrompt(m); }
       return;
     }
     S.rideAcc = 0;
     if (!near || near.dead || near.go || S.gs) { S.nearAcc = 0; S.nearM = null; return; }
     if (S.nearM !== near) { S.nearM = near; S.nearAcc = 0; return; }
     S.nearAcc = (S.nearAcc || 0) + dt;
-    if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += 1; burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
+    if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(1); burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
   var TRAIL_MS = 5000, TRAIL_COL = { dark: '4,1,10', fairy: '255,110,185' };   // 발자취가 남는 시간(5초) · 수트별 색(악=검보라, 페어리=핑크)
   function trailStamp(x, y, col, t) { S.tr.list.push({ x: x, y: y - 2, t: t, c: col }); }
@@ -34897,6 +34902,55 @@ function ccResolveMon(name, DEX, known) {
     el.style.display = 'block'; el.style.left = (px - 36) + 'px'; el.style.top = (py - 53 + 0) + 'px'; el.style.zIndex = (parseInt(me.zIndex, 10) || (py | 0)) + 1;
     shLayers(S.shG, t, o);
   }
+  // ================= 🪨 바위 수트: 걸으면 발밑에 작은 바위산 =================
+  var RK_LIFE = 3000, RK_H = 17, RK_MAX = 14, rkImg = null;
+  function rkSprite() {
+    if (rkImg) return rkImg;
+    var c = document.createElement('canvas'); c.width = 28; c.height = 22; var g = c.getContext('2d'), i, hw, x0;
+    function b(col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }
+    for (i = 0; i < 19; i++) { hw = Math.round(2 + i * 0.62); x0 = 14 - hw; b('#7a7885', x0, 3 + i, hw * 2, 1); b('#a9a7b5', x0, 3 + i, Math.min(3, hw), 1); b('#4b4a52', 14 + hw - 3, 3 + i, 3, 1); }
+    b('#d3d1de', 11, 4, 4, 1); b('#d3d1de', 9, 8, 3, 1); b('#4b4a52', 13, 9, 1, 4); b('#4b4a52', 14, 12, 2, 1); b('#4b4a52', 8, 14, 5, 1); b('#a9a7b5', 17, 11, 3, 1); b('#4b4a52', 6, 19, 16, 2);
+    return (rkImg = c.toDataURL());
+  }
+  function rkRefresh(key) {   // 이 칸에서 걸을 수 있는 높이: 원래 있던 산 높이와 내 바위산 중 높은 쪽
+    var arr = S.rkN[key] || [];
+    if (!(key in S.rkNat)) S.rkNat[key] = (S.top[key] && S.top[key].mtn) || 0;
+    var v = Math.max(S.rkNat[key], arr.length ? RK_H : 0);
+    if (v > 0) (S.top[key] || (S.top[key] = {})).mtn = v; else if (S.top[key]) delete S.top[key].mtn;
+  }
+  function rkAdd(tx, ty) {
+    var key = tx + ',' + ty, m = { tx: tx, ty: ty, key: key, t0: S.rkT, keys: [], el: null, setC: false }, ci, cj, k2, im, cx = tx * T + T / 2, cy = ty * T + T / 2 + 4;
+    for (ci = -1; ci <= 1; ci++) for (cj = -1; cj <= 1; cj++) { k2 = (tx + ci) + ',' + (ty + cj); m.keys.push(k2); (S.rkN[k2] || (S.rkN[k2] = [])).push(m); rkRefresh(k2); }
+    if (S.climb[key] === undefined) { S.climb[key] = 'mtn'; m.setC = true; }
+    im = document.createElement('img'); im.src = rkSprite(); im.alt = '';
+    im.style.cssText = 'position:absolute;pointer-events:none;image-rendering:pixelated;width:28px;height:22px;left:' + (cx - 14) + 'px;top:' + (cy - 20) + 'px;z-index:' + ((cy | 0) - 4) + ';transform-origin:50% 100%;transform:scale(.3);opacity:0;transition:transform .22s ease-out,opacity .22s ease-out';
+    S.world.appendChild(im); m.el = im; S.rkM[key] = m; S.rk.push(m);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { im.style.transform = 'scale(1)'; im.style.opacity = 1; }); });
+    fx(cx, cy - 8, '🪨', (Math.random() - 0.5) * 10, -8, 7, 500);
+  }
+  function rkCollapse(m) {
+    var i, k2, arr, j;
+    for (i = 0; i < m.keys.length; i++) { k2 = m.keys[i]; arr = S.rkN[k2] || []; j = arr.indexOf(m); if (j >= 0) arr.splice(j, 1); if (!arr.length) delete S.rkN[k2]; rkRefresh(k2); }
+    if (m.setC && S.climb[m.key] === 'mtn') delete S.climb[m.key];
+    delete S.rkM[m.key];
+    var el = m.el, cx = m.tx * T + T / 2, cy = m.ty * T + T / 2 + 4;
+    if (el) { el.style.transition = 'transform .45s ease-in,opacity .45s ease-in'; el.style.transform = 'scale(1.15,.15)'; el.style.opacity = 0; setTimeout(function () { el.remove(); }, 500); }
+    fx(cx - 4, cy - 6, '🪨', -10, 8, 7, 600); fx(cx + 4, cy - 6, '🪨', 10, 8, 7, 600); fx(cx, cy - 4, '💨', 0, -6, 9, 600);
+  }
+  function rkTick(t, dt, p, l) {
+    if (!S.rk) { S.rk = []; S.rkM = {}; S.rkN = {}; S.rkNat = {}; }
+    S.rkT = t; var i, m, age, jit;
+    if (l > 0 && suitIs('rock') && (S.alt || 0) < 0.05 && !S.jair && S.rk.length < RK_MAX) {
+      var tx = p.x / T | 0, ty = p.y / T | 0, key = tx + ',' + ty;
+      if (!S.rkM[key] && S.solid[key] !== 1 && !liqAt(p.x, p.y) && S.climb[key] === undefined && !(S.cl > 0.35 && S.top[key] && S.top[key].tree)) rkAdd(tx, ty);
+    }
+    for (i = S.rk.length - 1; i >= 0; i--) {
+      m = S.rk[i]; age = t - m.t0;
+      if (!m.el || m.el.parentNode !== S.world) { S.rk.splice(i, 1); continue; }
+      if (age >= RK_LIFE) { S.rk.splice(i, 1); rkCollapse(m); continue; }
+      if (age > RK_LIFE - 600) { jit = Math.sin(age / 28) * 1.4; m.el.style.transform = 'translateX(' + jit.toFixed(2) + 'px) scale(1)'; }   // 무너지기 직전 덜덜
+    }
+  }
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = (vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0); S.last = t;
@@ -34965,12 +35019,13 @@ function ccResolveMon(name, DEX, known) {
       else if (wingOn && !inFly && fe0 > 4 && S.fe <= 4) hint('🪽 날개 힘이 다해가요! 곧 서서히 내려가요');
       S.wf = su0 && su0.id === 'dragon' && !S.ride ? (t / 220 | 0) & 3 : 0;   // 드래곤은 항상 천천히 날갯짓
     }
+    rkTick(t, dt, p, l);
     {   // 🌳⛰ 정글/바위 수트: 나무·산 밑동으로 걸어가면 올라가고, 위에서는 나무·산을 따라 걸어 다님 (벗어나면 내려옴)
       var su1 = SUITS[S.suit | 0], ck1 = su1 && su1.climb, tk1 = (p.x / T | 0) + ',' + (p.y / T | 0), tp1 = S.top && S.top[tk1], c1 = S.cl || 0, on1 = false;
       if (ck1 && !S.ride && (S.alt || 0) < 0.05 && tp1 && tp1[ck1] && (c1 > 0.05 || (S.climb && S.climb[tk1] === ck1))) on1 = true;
       if (on1) S.clh = (S.clh || 0) + clamp(tp1[ck1] - (S.clh || 0), -dt * 70, dt * 70);
       S.cl = clamp(c1 + (on1 ? dt * 4 : -dt * 3), 0, 1);
-      if (on1 && c1 < 0.05 && S.cl >= 0.05) { hint(ck1 === 'tree' ? '🌳 나무 위에 올라갔어요! 나무 위를 걸어 다녀 보세요' : '⛰️ 산 위에 올라갔어요! 산 위를 걸어 다녀 보세요'); fx(p.x, p.y - 10, ck1 === 'tree' ? '🍃' : '🪨', 0, -14, 10, 800); }
+      if (on1 && c1 < 0.05 && S.cl >= 0.05) { if (!(S.rkM && S.rkM[tk1])) hint(ck1 === 'tree' ? '🌳 나무 위에 올라갔어요! 나무 위를 걸어 다녀 보세요' : '⛰️ 산 위에 올라갔어요! 산 위를 걸어 다녀 보세요'); fx(p.x, p.y - 10, ck1 === 'tree' ? '🍃' : '🪨', 0, -14, 10, 800); }
     }
     var icy = !S.ride && !!SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'ice';   // ❄️ 얼음 수트: 모든 지역에서 얼음 위처럼 미끄러짐 (천천히 가속 · 손을 떼도 한참 미끄러짐)
     if (!icy) { S.ivx = 0; S.ivy = 0; }
