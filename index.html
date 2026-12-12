@@ -33018,7 +33018,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#c2255c', helmHi: '#f783ac', visor: '#ffdeeb', visorHi: '#ffffff', top: '#d6336c', pants: '#8a1a46', trim: '#ffb8d9', glove: '#4a0f26', boot: '#330a1a', tank: '#e599c7', tank2: '#ffe3f0' } },
     { id: 'bug', e: '🐛', n: '벌레 수트', d: '🕸️ 버튼(스페이스바)으로 거미줄을 쏘며 날아가요', liq: null,
       c: { helm: '#74b816', helmHi: '#d8f5a2', visor: '#f4fce3', visorHi: '#ffffff', top: '#94d82d', pants: '#4a7a0e', trim: '#e0f49a', glove: '#2e4d09', boot: '#1f3306', tank: '#a9e34b', tank2: '#f4fce3' } },
-    { id: 'rock', e: '🪨', n: '바위 수트', d: '🪨 스킬 버튼(스페이스바)을 누르면 바라보는 방향 앞에 울퉁불퉁한 작은 바위산이 솟아올라요! 같은 자리에 계속 누르면 더 큰 바위산(최대 3단계)으로 뭉쳐지고, 올라타 걸을 수 있어요. 마지막으로 쌓고 3초 뒤 무너지며 사라져요', liq: null, climb: 'mtn',
+    { id: 'rock', e: '🪨', n: '바위 수트', d: '🪨 스킬 버튼(스페이스바)을 누르면 바라보는 방향 앞에 울퉁불퉁한 작은 바위산이 솟아올라요! 같은 자리에 계속 누르면 더 큰 바위산(최대 4단계)으로 뭉쳐지고, 올라타 걸을 수 있어요. 마지막으로 쌓고 3초 뒤 무너지며 사라져요', liq: null, climb: 'mtn',
       c: { helm: '#8c7853', helmHi: '#c9b896', visor: '#e8dfc8', visorHi: '#fff8e6', top: '#9c8761', pants: '#5c4d35', trim: '#d8c8a0', glove: '#3a3022', boot: '#262013', tank: '#a89878', tank2: '#e0d5c0' } },
     { id: 'dragon', e: '🐉', n: '드래곤 수트', d: '입으면 날카로운 청룡의 모습으로 변신해요!', liq: null,
       c: { helm: '#5a3fa8', helmHi: '#a98ee8', visor: '#d9c8ff', visorHi: '#ffffff', top: '#6b4ec2', pants: '#3a2a70', trim: '#c3aaff', glove: '#241a4a', boot: '#17112e', tank: '#8a6fd4', tank2: '#e6dbff' } },
@@ -33755,14 +33755,16 @@ function ccResolveMon(name, DEX, known) {
         tone(o, 'sine', 415, 830, t0 + 0.2, 0.8, 0.06, 0.2);
         nz(o, t0, 1.0, 0.24, 'bandpass', 700, 2600, 1.4, 0.35); nz(o, t0 + 0.1, 0.8, 0.3, 'lowpass', 140, 700, 0.8, 0.3);
       }
-      else if (k === 'rkup') {   // 🪨 바위산이 솟아오를 때: 땅 울림 + 돌 갈리는 소리 (클수록 낮고 오래)
-        var lv = m || 1; tone(o, 'sine', 96 - lv * 14, 44, t0, 0.3 + 0.1 * lv, 0.55, 0.01); nz(o, t0, 0.28 + 0.1 * lv, 0.5, 'lowpass', 520 + lv * 80, 140, 1, 0.01);
-        for (i = 0; i < 2 + lv; i++) { nz(o, t0 + 0.05 + i * 0.07, 0.06, 0.45, 'bandpass', 900 + Math.random() * 800, 500, 1.2, 0.002); tone(o, 'triangle', 190 + Math.random() * 90, 90, t0 + 0.05 + i * 0.07, 0.05, 0.22, 0.002); }
-        tone(o, 'sine', 140 - lv * 10, 60, t0 + 0.12 + 0.05 * lv, 0.12, 0.35, 0.003);
+      else if (k === 'rkup') {   // 🪨 바위산이 솟을 때: 묵직한 땅울림 + 낮은 돌 부딪힘 (높은 소리 없음 · 클수록 더 낮고 오래)
+        var lv = m || 1;
+        tone(o, 'sine', 78 - lv * 9, 30, t0, 0.38 + 0.12 * lv, 0.9, 0.004); tone(o, 'sine', 52 - lv * 5, 26, t0 + 0.04, 0.45 + 0.12 * lv, 0.6, 0.01);
+        nz(o, t0, 0.4 + 0.12 * lv, 0.75, 'lowpass', 300 + lv * 40, 70, 0.8, 0.008);
+        for (i = 0; i < 1 + lv; i++) { nz(o, t0 + 0.05 + i * 0.09, 0.09, 0.65, 'lowpass', 420, 130, 0.9, 0.002); tone(o, 'sine', 100 - i * 8, 48, t0 + 0.05 + i * 0.09, 0.11, 0.5, 0.002); }
       }
-      else if (k === 'rkdn') {   // 🪨 무너질 때: 와르르 쏟아지는 돌 소리
-        var lw = m || 1, nn = 6 + lw * 3; tone(o, 'sine', 80, 32, t0, 0.5 + 0.1 * lw, 0.5, 0.01); nz(o, t0, 0.45 + 0.1 * lw, 0.5, 'lowpass', 750, 110, 1, 0.01);
-        for (i = 0; i < nn; i++) { nz(o, t0 + i * 0.05 + Math.random() * 0.03, 0.07, 0.4, 'bandpass', 500 + Math.random() * 1400, 300, 1.3, 0.002); if (i % 3 === 0) tone(o, 'triangle', 150 + Math.random() * 120, 70, t0 + i * 0.05, 0.05, 0.2, 0.002); }
+      else if (k === 'rkdn') {   // 🪨 무너질 때: 묵직한 와르르 (낮은 울림 + 둔한 돌 떨어지는 소리)
+        var lw = m || 1, nn = 5 + lw * 3, tt;
+        tone(o, 'sine', 66, 24, t0, 0.55 + 0.12 * lw, 0.85, 0.006); nz(o, t0, 0.6 + 0.15 * lw, 0.75, 'lowpass', 480, 60, 0.8, 0.01);
+        for (i = 0; i < nn; i++) { tt = t0 + 0.04 + i * 0.055 + Math.random() * 0.03; nz(o, tt, 0.1, 0.6, 'lowpass', 240 + Math.random() * 360, 90, 0.9, 0.002); if (i % 2 === 0) tone(o, 'sine', 62 + Math.random() * 50, 38, tt, 0.12, 0.4, 0.002); }
       }
       else if (k === 'suit') { nz(o, t0, 0.3, 0.5, 'bandpass', 1800, 900, 0.7, 0.05); nz(o, t0 + 0.12, 0.2, 0.3, 'bandpass', 2400, 1200, 0.7, 0.03); }
       else if (k === 'gift') { [784, 988, 1175, 1568].forEach(function (f, j) { tone(o, 'sine', f, f, t0 + j * 0.08, 0.35, 0.14, 0.004); }); }
@@ -34913,7 +34915,7 @@ function ccResolveMon(name, DEX, known) {
     shLayers(S.shG, t, o);
   }
   // ================= 🪨 바위 수트: 걸으면 발밑에 작은 바위산 =================
-  var RK_LIFE = 3000, RK_MAX = 14, RK_HT = [17, 25, 34], RK_WD = [36, 54, 72], RK_HG = [30, 45, 60], rkImg = {};
+  var RK_LIFE = 3000, RK_MAX = 14, RK_HT = [17, 25, 34, 46], RK_WD = [36, 54, 72, 108], RK_HG = [30, 45, 60, 90], rkImg = {};
   function rkSprite(v, lv) {   // 울퉁불퉁한 미니 바위산 (v = 0~2 모양 · lv = 1~3 크기: 쌓을수록 커짐)
     var ck = v + '_' + lv; if (rkImg[ck]) return rkImg[ck];
     var Wd = RK_WD[lv - 1], Hg = RK_HG[lv - 1], f = Wd / 36, base = Hg - 4, mid = Wd / 2 - 0.5;
@@ -34951,8 +34953,8 @@ function ccResolveMon(name, DEX, known) {
     for (i = 0; i < m.cKeys.length; i++) { k2 = m.cKeys[i]; S.rkCc[k2] = (S.rkCc[k2] || 1) - 1; if (S.rkCc[k2] <= 0) { delete S.rkCc[k2]; if (S.rkOwn[k2]) { if (S.climb[k2] === 'mtn') delete S.climb[k2]; delete S.rkOwn[k2]; } } }
     m.keys = []; m.cKeys = [];
   }
-  function rkCoverOn(m) {   // 크기(lv)에 맞게 걸을 수 있는 칸 만들기: 작은 산 3×3 · 가장 큰 산 5×5
-    var r = m.lv >= 3 ? 2 : 1, ci, cj, k2;
+  function rkCoverOn(m) {   // 크기(lv)에 맞게 걸을 수 있는 칸 만들기: 1·2단계 3×3 · 3단계 5×5 · 4단계 7×7
+    var r = m.lv >= 4 ? 3 : m.lv >= 3 ? 2 : 1, ci, cj, k2;
     m.h = RK_HT[m.lv - 1];
     for (ci = -r; ci <= r; ci++) for (cj = -r; cj <= r; cj++) {
       k2 = (m.tx + ci) + ',' + (m.ty + cj); m.keys.push(k2); (S.rkN[k2] || (S.rkN[k2] = [])).push(m); rkRefresh(k2);
@@ -34975,10 +34977,10 @@ function ccResolveMon(name, DEX, known) {
     requestAnimationFrame(function () { requestAnimationFrame(function () { im.style.transform = 'scale(1)'; im.style.opacity = 1; }); });
     fx(cx, cy - 8, '🪨', (Math.random() - 0.5) * 10, -8, 7, 500); SND.ui('rkup', 1);
   }
-  function rkGrow(m, t) {   // 같은 자리에 또 쌓으면 더 큰 바위산으로 뭉쳐짐 (최대 3단계) · 쌓을 때마다 무너지는 시간도 다시 시작
+  function rkGrow(m, t) {   // 같은 자리에 또 쌓으면 더 큰 바위산으로 뭉쳐짐 (최대 4단계) · 쌓을 때마다 무너지는 시간도 다시 시작
     var cx = m.tx * T + T / 2, cy = m.ty * T + T / 2 + 4, im = m.el;
     m.t0 = t;
-    if (m.lv < 3) {
+    if (m.lv < 4) {
       rkCoverOff(m); m.lv++; rkCoverOn(m); rkPlace(m);
       im.style.transform = 'scale(1.14)'; setTimeout(function () { if (im.parentNode) im.style.transform = 'scale(1)'; }, 140);
       var k; for (k = 0; k < m.lv + 1; k++) fx(cx + (Math.random() - 0.5) * 22, cy - 10 - Math.random() * 8, k % 2 ? '🪨' : '💨', (Math.random() - 0.5) * 22, -10 - Math.random() * 6, 8, 600);
@@ -34996,12 +34998,23 @@ function ccResolveMon(name, DEX, known) {
     if (!S.rk) { S.rk = []; S.rkM = {}; S.rkN = {}; S.rkNat = {}; }
     if (!S.rkCc) { S.rkCc = {}; S.rkOwn = {}; }
     S.rkT = t; var i, m, age, jit;
-    var want = S.rkReq || (K && K[' ']); S.rkReq = 0;   // 🪨 스킬 버튼(스페이스바)을 눌렀을 때만, 바라보는 방향 앞쪽에 바위산이 솟음
+    // 지금 달리는 속도·방향 (부드럽게 따라감)
+    if (S.rkLp && dt > 0) {
+      var mvx = p.x - S.rkLp.x, mvy = p.y - S.rkLp.y, md = Math.hypot(mvx, mvy), sp = md / dt;
+      S.rkV = (S.rkV || 0) * 0.7 + Math.min(sp, 500) * 0.3;
+      if (md > 0.3) { S.rkDx = (S.rkDx || 0) * 0.6 + mvx / md * 0.4; S.rkDy = (S.rkDy || 0) * 0.6 + mvy / md * 0.4; }
+    }
+    S.rkLp = { x: p.x, y: p.y };
+    var want = S.rkReq || (K && K[' ']); S.rkReq = 0;   // 🪨 스킬 버튼(스페이스바)을 누르면, 달리는 방향 앞쪽 (빠를수록 더 멀리)에 바위산이 솟음
     if (want && t - (S.rkCd || 0) > 600 && suitIs('rock') && (S.alt || 0) < 0.05 && !S.jair) {
-      var dr = S.dir || 'down', dvx = dr === 'left' ? -1 : dr === 'right' ? 1 : 0, dvy = dr === 'up' ? -1 : dr === 'down' ? 1 : 0;
-      var tx = (p.x + dvx * T) / T | 0, ty = (p.y + dvy * T) / T | 0, key = tx + ',' + ty, ex = S.rkM[key];
-      if (ex) { S.rkCd = t; rkGrow(ex, t); }
-      else if (S.rk.length < RK_MAX && tx > 1 && ty > 1 && tx < W / T - 2 && ty < H / T - 2 && S.solid[key] !== 1 && !S.liq[key] && S.climb[key] === undefined) { S.rkCd = t; rkAdd(tx, ty); }
+      var dr = S.dir || 'down', vx = dr === 'left' ? -1 : dr === 'right' ? 1 : 0, vy = dr === 'up' ? -1 : dr === 'down' ? 1 : 0, mv = S.rkV || 0, vn;
+      if (mv > 25) { vn = Math.hypot(S.rkDx || 0, S.rkDy || 0); if (vn > 0.2) { vx = S.rkDx / vn; vy = S.rkDy / vn; } }
+      var lead = clamp(26 + mv * 0.28, 26, 120), dd, tx, ty, key, ex, done = false;   // 멈춰 있으면 약 1.6칸 앞, 달리면 속도에 비례해 더 멀리 (걷기 ≈ 3.5칸, 전기 수트 ≈ 4.5칸)
+      for (dd = lead; dd >= 20 && !done; dd -= 8) {   // 막힌 곳이면 조금씩 가까운 쪽으로
+        tx = (p.x + vx * dd) / T | 0; ty = (p.y + vy * dd) / T | 0; key = tx + ',' + ty; ex = S.rkM[key];
+        if (ex) { S.rkCd = t; rkGrow(ex, t); done = true; }
+        else if (S.rk.length < RK_MAX && tx > 1 && ty > 1 && tx < W / T - 2 && ty < H / T - 2 && S.solid[key] !== 1 && !S.liq[key] && S.climb[key] === undefined) { S.rkCd = t; rkAdd(tx, ty); done = true; }
+      }
     }
     for (i = S.rk.length - 1; i >= 0; i--) {
       m = S.rk[i]; age = t - m.t0;
