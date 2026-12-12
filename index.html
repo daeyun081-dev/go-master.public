@@ -34026,9 +34026,9 @@ function ccResolveMon(name, DEX, known) {
       ambTick(t);
       if (!live()) return;
       if (!!S.jair !== !!Z.jair) { Z.jair = !!S.jair; ui(S.jair ? 'jump' : 'land'); Z.sdist = 0; }
-      if (S.sh && S.sh.st === 3 && suitIs('spirit')) {   // 👻 형체 없이 잔상만 남은 동안: 조이스틱으로 카메라를 옮기는 만큼 희미한 발소리가 이어짐
-        var gcx = S.sh.cx, gcy = S.sh.cy, gd = Math.hypot(gcx - (Z.gcx == null ? gcx : Z.gcx), gcy - (Z.gcy == null ? gcy : Z.gcy)); Z.gcx = gcx; Z.gcy = gcy; if (gd > 40) gd = 0;
-        Z.gdist = (Z.gdist || 0) + gd; if (Z.gdist >= 66) { Z.gdist -= 66; faintStep(gcx, gcy + 10); }
+      if (S.sh && S.sh.st === 3 && suitIs('spirit')) { Z.gcx = null; Z.gcy = null; Z.gdist = 0; return; }   // 👻 형체 없이 화면(카메라)만 옮길 땐 발소리 없음
+      if (S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && suitIs('spirit')) {   // 👻 나타날 자리에 잔상을 그리는 동안(걸어 다니기): 희미한 발소리가 이어짐
+        Z.gdist = (Z.gdist || 0) + d; if (Z.gdist >= 33) { Z.gdist -= 33; faintStep(p.x, p.y); }
         return;
       }
       Z.gcx = null; Z.gcy = null; Z.gdist = 0;
@@ -34303,13 +34303,18 @@ function ccResolveMon(name, DEX, known) {
     var all = []; S.doms.forEach(function (d) { all = all.concat(d.mons); });
     var isNew = function (m) { return ids.indexOf(m.r.id) >= 0; }, stars = all.filter(isNew);
     if (!stars.length) return;
-    var sp = partySpots(all.length);   // 첫 자리(가운데)부터 = 새 친구, 나머지는 빙 둘러서
+    var cx0 = PLZ.x + PLZ.w / 2, cy0 = PLZ.y + PLZ.h / 2, ns = stars.length, sp = [], Rc = 0, k, a, r, num;   // 새 친구는 여러 마리여도 전부 가운데 한곳에 옹기종기, 나머지는 그 둘레를 빙 둘러서
+    if (ns === 1) sp.push({ x: cx0, y: cy0 });
+    else if (ns <= 5) { Rc = 14 + ns * 3; for (k = 0; k < ns; k++) { a = -1.5708 + k * 6.2832 / ns; sp.push({ x: cx0 + Math.cos(a) * Rc * 1.2, y: cy0 + Math.sin(a) * Rc * 0.8 }); } }
+    else { sp.push({ x: cx0, y: cy0 }); for (r = 26; sp.length < ns; r += 26) { num = Math.max(1, Math.floor(6.2832 * r / 30)); for (k = 0; k < num && sp.length < ns; k++) { a = -1.5708 + k * 6.2832 / num; sp.push({ x: cx0 + Math.cos(a) * r * 1.2, y: cy0 + Math.sin(a) * r * 0.8 }); } Rc = r; } }
+    sp = sp.concat(partySpots(all.length + ns + 12).filter(function (q) { var ex = (q.x - cx0) / 1.2, ey = (q.y - cy0) / 0.8; return Math.hypot(ex, ey) > Rc + 36; }));   // 새 친구 무리와 겹치지 않는 바깥 자리만
+    if (sp.length < all.length) sp = sp.concat(plazaSpots(all.length - sp.length));
     stars.concat(all.filter(function (m) { return !isNew(m); })).forEach(function (m, i) {
       if (m.mode !== 'plaza') { m.hx = m.x; m.hy = m.y; }
       if (m.ix) ixCancel(m); m.fl = m.tj = m.path = null; m.go = 0; m.pq = 0; m.mode = 'plaza'; m.x = sp[i].x; m.y = sp[i].y; m.vx = m.vy = 0; m.st = 'idle'; m.dur = 0; m.t = 2; m.ixCd = PARTY_MS / 1000;
     });
     S.pq = []; S.gs = 1; S.gN = S.gD = all.length; S.cuk = '';
-    S.p = { x: sp[0].x, y: sp[0].y + 50 }; S.dir = 'up'; S.meKey = ''; drawMe('up', 0);
+    S.p = { x: cx0, y: cy0 + Math.max(50, Rc * 0.8 + 46) }; S.dir = 'up'; S.meKey = ''; drawMe('up', 0);
     var names = stars.map(function (m) { return m.r.nick || m.r.name || '포켓몬'; }), who = names.slice(0, 3).join(', ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '마리' : '');
     var bn = document.createElement('div'); bn.id = 'rcParty';
     bn.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 92px);transform:translateX(-50%);z-index:5;width:max-content;max-width:86vw;text-align:center;white-space:pre-line;pointer-events:none;background:#fff7d6;color:#4a2d00;border:3px solid #f59e0b;border-radius:8px;box-shadow:0 4px 0 #000;padding:10px 16px;font-size:15px;font-weight:800;line-height:1.5';
