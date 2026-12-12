@@ -33898,17 +33898,17 @@ function ccResolveMon(name, DEX, known) {
       var o = out(0.5, 0, 0.22), t = now0();
       if (kind === 'out') {
         if (Z.gOut) { try { Z.gOut.gain.cancelScheduledValues(t); Z.gOut.gain.setTargetAtTime(0.0001, t, 0.03); } catch (e) {} }   // 아직 남아 있는 들어갈 때 소리는 빠르게 잦아들게 (겹치지 않게)
-        tone(o, 'sine', 46, 92, t, 0.42, 0.34, 0.01);                       // 웅— 낮은 저음이 살짝 올라가며 풀림
-        nz(o, t, 0.55, 0.62, 'bandpass', 640, 190, 0.9, 0.012);             // 후우웅~ 바람이 몸에서 빠져나감 (들어갈 때와 반대로 내려감)
-        nz(o, t, 0.45, 0.3, 'lowpass', 300, 1000, 0.7, 0.02);               // 바람 몸통이 퍼지며 열림
-        nz(o, t, 0.3, 0.08, 'bandpass', 1300, 600, 1.1, 0.02);              // 위쪽으로 스치는 바람결
+        tone(o, 'sine', 46, 92, t, 0.3, 0.34, 0.01);                       // 웅— 낮은 저음이 살짝 올라가며 풀림
+        nz(o, t, 0.35, 0.62, 'bandpass', 640, 190, 0.9, 0.012);             // 후우웅~ 바람이 몸에서 빠져나감 (들어갈 때와 반대로 내려감)
+        nz(o, t, 0.33, 0.3, 'lowpass', 300, 1000, 0.7, 0.02);               // 바람 몸통이 퍼지며 열림
+        nz(o, t, 0.25, 0.08, 'bandpass', 1300, 600, 1.1, 0.02);              // 위쪽으로 스치는 바람결
         return;
       }
       Z.gOut = o;
-      tone(o, 'sine', 78, 38, t, 0.55, 0.5, 0.012);                         // 둥— 배 속을 울리는 묵직한 저음
-      nz(o, t, 0.7, 0.8, 'bandpass', 180, 620, 0.9, 0.05);                  // 우우웅~ 낮고 두꺼운 바람이 몸을 훑고 지나감
-      nz(o, t + 0.04, 0.55, 0.4, 'lowpass', 900, 260, 0.7, 0.06);           // 바람 몸통의 두터운 질감
-      nz(o, t + 0.05, 0.45, 0.1, 'bandpass', 1500, 700, 1.1, 0.08);         // 위쪽 살짝 스치는 바람결
+      tone(o, 'sine', 78, 38, t, 0.33, 0.5, 0.01);                         // 둥— 배 속을 울리는 묵직한 저음
+      nz(o, t, 0.35, 0.8, 'bandpass', 180, 620, 0.9, 0.04);                  // 우우웅~ 낮고 두꺼운 바람이 몸을 훑고 지나감
+      nz(o, t, 0.34, 0.4, 'lowpass', 900, 260, 0.7, 0.04);           // 바람 몸통의 두터운 질감
+      nz(o, t, 0.3, 0.1, 'bandpass', 1500, 700, 1.1, 0.05);         // 위쪽 살짝 스치는 바람결
     }
     function walk(p, swK, moving, t) {   // 매 프레임: 내 발소리·헤엄 소리·날씨
       Z.st = 0;
@@ -34857,7 +34857,7 @@ function ccResolveMon(name, DEX, known) {
           while (gD < 240 && S.solid[((p.x + gux * gD) / T | 0) + ',' + ((p.y + guy * gD) / T | 0)] === 1) gD += 2;
           var gdt = (t - (S.gPt || t)) / 1000, gv = gdt > 0 ? Math.hypot(p.x - (S.gPx == null ? p.x : S.gPx), p.y - (S.gPy == null ? p.y : S.gPy)) / gdt : 0; if (!(gv > 20)) gv = 80;
           var gtp = gD / gv;
-          S.gM = gM = { mode: gtp <= 0.4 ? 'pass' : 'stay', x: px, y: py, l: gml, t: gmt, tm: t + gtp * 500, fired: false };   // 0.4초 이하로 쓱 지나갈 벽 = 'pass'(연기 한 번, 정확히 지나가는 중간 지점) / 그보다 오래 걸리는 벽 = 'stay'(들어갈 때·나갈 때 각각 한 번씩)
+          S.gM = gM = { mode: gtp <= 0.3 ? 'pass' : 'stay', x: px, y: py, l: gml, t: gmt, tm: t + gtp * 500, fired: false };   // 0.3초 이하로 쓱 지나갈 벽 = 'pass'(연기 한 번, 정확히 지나가는 중간 지점) / 그보다 오래 걸리는 벽 = 'stay'(들어갈 때·나갈 때 각각 한 번씩)
           if (gM.mode === 'stay') { gM.fired = true; ghostBurst(px, py, gml, gmt, true); }   // 들어가는 바로 그 자리에서 즉시
         } else if (gM) {   // 나감
           if (gM.mode === 'stay') ghostBurst(px, py, gml, gmt, 'out');   // 나가는 바로 그 자리에서
