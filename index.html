@@ -33050,7 +33050,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#74b816', helmHi: '#d8f5a2', visor: '#f4fce3', visorHi: '#ffffff', top: '#94d82d', pants: '#4a7a0e', trim: '#e0f49a', glove: '#2e4d09', boot: '#1f3306', tank: '#a9e34b', tank2: '#f4fce3' } },
     { id: 'rock', e: '🪨', n: '바위 수트', d: '🪨 스킬 버튼(스페이스바)을 누르면 바라보는 방향 앞에 울퉁불퉁한 작은 바위산이 솟아올라요! 같은 자리에 계속 누르면 더 큰 바위산(최대 4단계)으로 뭉쳐지고, 올라타 걸을 수 있어요. 마지막으로 쌓고 3초 뒤 무너지며 사라져요', liq: null, climb: 'mtn',
       c: { helm: '#8c7853', helmHi: '#c9b896', visor: '#e8dfc8', visorHi: '#fff8e6', top: '#9c8761', pants: '#5c4d35', trim: '#d8c8a0', glove: '#3a3022', boot: '#262013', tank: '#a89878', tank2: '#e0d5c0' } },
-    { id: 'dragon', e: '🐉', n: '드래곤 수트', d: '입으면 날카로운 청룡의 모습으로 변신해요!', liq: null,
+    { id: 'dragon', e: '🐉', n: '드래곤 수트', d: '입으면 날카로운 청룡의 모습으로 변신해요! 스페이스바(모바일은 🐉 버튼)로 점프하고, 점프한 뒤에도 계속 누르고 있으면 날개를 펴고 활공해요 (최대 2.6초)', liq: null,
       c: { helm: '#5a3fa8', helmHi: '#a98ee8', visor: '#d9c8ff', visorHi: '#ffffff', top: '#6b4ec2', pants: '#3a2a70', trim: '#c3aaff', glove: '#241a4a', boot: '#17112e', tank: '#8a6fd4', tank2: '#e6dbff' } },
     { id: 'dark', e: '🌑', n: '악 수트', d: '🌑 분신 버튼(스페이스바)을 누르면 그림자 분신 3명이 나타나 6초 동안 근처 포켓몬에게 알아서 다가가 놀아줘요! (친밀도는 직접 할 때의 절반)', liq: null,
       c: { helm: '#2b2b38', helmHi: '#6b6b80', visor: '#9a9ab0', visorHi: '#dcdce6', top: '#36364a', pants: '#1a1a24', trim: '#55556b', glove: '#0f0f16', boot: '#08080c', tank: '#4a4a5e', tank2: '#808096' } },
@@ -34186,7 +34186,7 @@ function ccResolveMon(name, DEX, known) {
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
-    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else if (suitIs('rock')) S.rkReq = 1; else if (suitIs('dark')) S.clReq = 1; else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; }; root.appendChild(jbn);
+    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else if (suitIs('rock')) S.rkReq = 1; else if (suitIs('dark')) S.clReq = 1; else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; S.gbtn = true; try { jbn.setPointerCapture(ev.pointerId); } catch (x) {} }; jbn.onpointerup = jbn.onpointercancel = jbn.onlostpointercapture = function () { S.gbtn = false; }; jbn.oncontextmenu = function (ev) { ev.preventDefault(); }; jbn.style.touchAction = 'none'; root.appendChild(jbn);
     S.sh = null; S.shp = null; S.shEl = null; S.clone = null; S.clReq = 0; S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
     $('rcWd').onclick = function (e) {
@@ -34250,7 +34250,7 @@ function ccResolveMon(name, DEX, known) {
       } return; } if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.onKey = function (e) { SND.unlock(); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fighting') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fire') e.preventDefault(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
+    S.onKey = function (e) { SND.unlock(); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && (SUITS[S.suit | 0].id === 'fighting' || SUITS[S.suit | 0].id === 'dragon')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fire') e.preventDefault(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     if (sd) restoreState(sd);
     S.party = null; var nf = newFriends(); if (nf.length) startParty(nf);   // 🎉 새 친구가 있으면 환영 파티
@@ -34904,7 +34904,8 @@ function ccResolveMon(name, DEX, known) {
     S.nearAcc = (S.nearAcc || 0) + dt;
     if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(1); burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
-  var TRAIL_MS = 5000, TRAIL_COL = { spirit: '12,5,19', fairy: '255,110,185' };   // 발자취가 남는 시간(5초) · 수트별 색(고스트=그림자 같은 검정, 페어리=핑크)
+  var TRAIL_MS = 3750, TRAIL_GH_MS = 3750, TRAIL_COL = { spirit: '12,5,19', fairy: '255,110,185' };   // 발자취가 남는 시간(3.75초) · 수트별 색(고스트=그림자 같은 검정, 페어리=핑크)
+  function trMs(c) { return c === '12,5,19' || c === '12,5,20' ? TRAIL_GH_MS : TRAIL_MS; }   // 👻 고스트 잔상 · 🎀 페어리 발자취 모두 3.75초 뒤 사라짐
   function trailStamp(x, y, col, t) { S.tr.list.push({ x: x, y: y - 2, t: t, c: col }); }
   function trailTick(t, p, on, col) {   // on = 지금 흔적을 남길 상태인지(수트 착용 · 육지 · 땅 위)
     var T0 = S.tr; if (!T0) return; var L = T0.list, g = T0.g, i, st, a, r, gr;
@@ -34919,7 +34920,7 @@ function ccResolveMon(name, DEX, known) {
     if (T0.box) g.clearRect(T0.box[0], T0.box[1], T0.box[2] - T0.box[0], T0.box[3] - T0.box[1]);   // 지난 프레임에 칠한 영역만 지움
     var k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (i = 0; i < L.length; i++) {
-      st = L[i]; a = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 5초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
+      st = L[i]; a = Math.min(1, (trMs(st.c) - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 3.75초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
       r = 9; gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r);
       gr.addColorStop(0, 'rgba(' + st.c + ',' + ((st.c === '12,5,19' || st.c === '12,5,20' ? SH_A : 0.5) * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + st.c + ',0)');
       g.fillStyle = gr; g.fillRect(st.x - r, st.y - r, r * 2, r * 2);
@@ -35108,7 +35109,7 @@ function ccResolveMon(name, DEX, known) {
       for (i = 0; i < L.length; i++) {
         st = L[i]; if (st.c !== '12,5,19') continue;
         d = Math.hypot(st.x - cx, st.y - cy); if (d >= 9) continue;
-        age = Math.min(1, (TRAIL_MS - (t - st.t)) / 900); if (!(age > 0)) continue;
+        age = Math.min(1, (trMs(st.c) - (t - st.t)) / 900); if (!(age > 0)) continue;
         al = SH_A * age * (1 - Math.max(0, d - 1) / 8); keep *= (1 - al);
       }
       if (1 - keep < mn) mn = 1 - keep;
@@ -35363,7 +35364,31 @@ function ccResolveMon(name, DEX, known) {
     }
     {   // 🥊 격투 수트: 스페이스바(모바일은 🦘 버튼)로 점프 → 공중에 있는 동안 작은 지형지물을 넘음. 큰 건물·물·용암은 못 넘음
       var fsu = SUITS[S.suit | 0], fOn = !!fsu && fsu.id === 'fighting' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, JD = 0.55, JH = 18;
-      if (!fOn) { S.jair = false; S.jt = 0; S.jh = 0; S.jreq = 0; }
+      var dgOn = !!fsu && fsu.id === 'dragon' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, DG_UP = 0.4, DG_H = 28, DG_MAX = 2.6;
+      if (!fOn && !dgOn) { S.jair = false; S.jt = 0; S.jh = 0; S.jreq = 0; S.glide = false; S.dgp = 0; }
+      else if (dgOn) {   // 🐉 드래곤 수트 스킬: 스페이스바(모바일은 🐉 버튼) → 높이 점프 → 점프 후에도 계속 누르고 있으면 날개를 쫙 펴고 활공 (최대 2.6초, 더 빠르게 날아가며 작은 지형지물을 넘음) → 떼면 내려옴
+        S.dgcd = Math.max(0, (S.dgcd || 0) - dt);
+        if (S.jreq && !S.jair && S.dgcd <= 0) { S.jair = true; S.jt = 0; S.dgp = 1; S.gt = 0; fx(p.x, p.y - 4, '💨', 0, -6, 10, 500); fx(p.x - 6, p.y - 2, '💨', -8, -2, 8, 400); fx(p.x + 6, p.y - 2, '💨', 8, -2, 8, 400); }
+        S.jreq = 0;
+        if (S.jair) {
+          var dHold = !!K[' '] || !!S.gbtn;
+          if (S.dgp === 1) {   // 점프 (빠르게 솟아오름)
+            S.jt += dt; var du = Math.min(1, S.jt / DG_UP); S.jh = DG_H * Math.sin(du * Math.PI / 2);
+            if (du >= 1) { S.dgp = dHold ? 2 : 3; S.gt = 0; if (S.dgp === 2) hint('🐉 활공! 누르고 있는 동안 날개를 펴고 날아가요'); }
+          } else if (S.dgp === 2) {   // 활공: 누르고 있는 동안 천천히 내려오며 앞으로 쭉 나아감
+            S.gt += dt; S.jh = DG_H - 10 * Math.min(1, S.gt / DG_MAX) + Math.sin(t / 170) * 1.2;
+            if (t - (S.gfx || 0) > 140) { S.gfx = t; fx(p.x + (Math.random() < 0.5 ? -9 : 9), p.y - S.jh, '💨', (Math.random() < 0.5 ? -10 : 10), 2, 8, 380); }
+            if (!dHold || S.gt >= DG_MAX) S.dgp = 3;
+          } else {   // 하강·착지: 장애물 한복판이면 빠져나올 때까지 조금 더 떠 있음(최대 0.5초)
+            S.jt += dt; S.jh = Math.max(0, S.jh - dt * (S.gt > 0 ? 38 : 90));
+            if (S.jh <= 0) {
+              var jbd = S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1; S.dgw = (S.dgw || 0) + dt;
+              if (!jbd || S.dgw > 0.5) { S.jair = false; S.jt = 0; S.jh = 0; S.dgp = 0; S.dgw = 0; S.dgcd = 0.35; fx(p.x, p.y - 2, '💨', 0, -4, 9, 380); } else S.jh = 2;
+            }
+          }
+          S.glide = S.dgp === 2;
+        } else { S.jh = 0; S.glide = false; }
+      }
       else {
         if (S.jreq && !S.jair) { S.jair = true; S.jt = 0; fx(p.x, p.y - 4, '💨', 0, -6, 9, 450); }
         S.jreq = 0;
@@ -35375,7 +35400,7 @@ function ccResolveMon(name, DEX, known) {
           }
         } else S.jh = 0;
       }
-      var jb2 = $('rcJump'); if (jb2) jb2.style.display = fOn && $('rcPrompt').style.display !== 'block' ? 'block' : 'none';
+      var jb2 = $('rcJump'); if (jb2) { jb2.style.display = (fOn || dgOn) && $('rcPrompt').style.display !== 'block' ? 'block' : 'none'; var jlab = dgOn ? '🐉<small>활공</small>' : '🦘<small>점프</small>'; if (jb2.dataset.l !== jlab) { jb2.dataset.l = jlab; jb2.innerHTML = jlab; } }
     }
     {   // 🪽 비행 수트: 비행 타입 지역에서 하늘을 남 · 지역을 벗어나도 약 8초는 그대로 날다가 마지막 4초 동안 서서히 내려옴
       var su0 = SUITS[S.suit | 0], wingOn = !!su0 && su0.id === 'wing' && !S.ride, inFly = false, alt0 = S.alt || 0, fe0 = S.fe || 0, altT;
@@ -35385,7 +35410,7 @@ function ccResolveMon(name, DEX, known) {
       S.alt = alt0 + clamp(altT - alt0, -dt * (wingOn ? 0.5 : 1.8), dt * 1.4); if (S.alt < 0.001) S.alt = 0;
       if (wingOn && alt0 === 0) hint('🪽 하늘로 날아올라요!');
       else if (wingOn && !inFly && fe0 > 4 && S.fe <= 4) hint('🪽 날개 힘이 다해가요! 곧 서서히 내려가요');
-      S.wf = su0 && su0.id === 'dragon' && !S.ride ? (t / 220 | 0) & 3 : 0;   // 드래곤은 항상 천천히 날갯짓
+      S.wf = su0 && su0.id === 'dragon' && !S.ride ? (S.glide ? 0 : S.jair ? (t / 90 | 0) & 3 : (t / 220 | 0) & 3) : 0;   // 드래곤은 항상 천천히 날갯짓 · 점프 중엔 빠르게 · 활공 중엔 날개를 쫙 펴고 고정
     }
     rkTick(t, dt, p, l, K);
     {   // 🌳⛰ 정글/바위 수트: 나무·산 밑동으로 걸어가면 올라가고, 위에서는 나무·산을 따라 걸어 다님 (벗어나면 내려옴)
@@ -35398,7 +35423,7 @@ function ccResolveMon(name, DEX, known) {
     var icy = !S.ride && !!SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'ice';   // ❄️ 얼음 수트: 모든 지역에서 얼음 위처럼 미끄러짐 (천천히 가속 · 손을 떼도 한참 미끄러짐)
     if (!icy) { S.ivx = 0; S.ivy = 0; }
     if (l || (icy && (S.ivx || S.ivy))) {
-      var step = swimSpd(swimKind(p.x, p.y)) * elecMul() * (S.pois > 0 ? POIS_MUL : 1) * (S.dash ? DASH_MUL : 1) * (!S.ride && S.alt > 0.35 ? 1.2 : 1) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), mx = l ? dx / l * step : 0, my = l ? dy / l * step : 0;
+      var step = swimSpd(swimKind(p.x, p.y)) * elecMul() * (S.pois > 0 ? POIS_MUL : 1) * (S.dash ? DASH_MUL : 1) * (S.glide ? 1.6 : 1) * (!S.ride && S.alt > 0.35 ? 1.2 : 1) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), mx = l ? dx / l * step : 0, my = l ? dy / l * step : 0;
       if (icy) {
         var ivx = S.ivx || 0, ivy = S.ivy || 0, isp = step / dt;   // isp: 목표 속도(px/초)
         if (l) { var ac = Math.min(1, dt * 1.6); ivx += (dx / l * isp - ivx) * ac; ivy += (dy / l * isp - ivy) * ac; }   // 방향을 틀어도 관성 때문에 천천히 꺾임
