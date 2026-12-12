@@ -34217,16 +34217,22 @@ function ccResolveMon(name, DEX, known) {
     $('rcPrompt').onclick = function (e) { var b = e.target.closest('button'); if (b && S.target) act(b.dataset.a, S.target); };
     if ('ontouchstart' in window || navigator.maxTouchPoints > 0) root.classList.add('touch');
     stick(null);
-    var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
+    var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 8) h.mv = true; if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
     var end = function (e) { if (S.hold && (!e || e.pointerId === S.hold.id)) { S.hold = null; stick(null); } };
     root.onpointerdown = function (e) { SND.unlock();
-      if (shGone() && !S.hold && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) {   // 🌑 형체가 없어진 동안: 왼쪽 아래 조이스틱을 누르면 조이스틱으로 카메라 이동 (그 밖은 화면 끌기·더블탭)
-        var jj = $('rcJoy'), jr = jj && jj.getBoundingClientRect(), jcx = jr ? jr.left + jr.width / 2 : 0, jcy = jr ? jr.top + jr.height / 2 : 0;
-        if (jr && Math.hypot(e.clientX - jcx, e.clientY - jcy) <= jr.width / 2 + 14) { S.hold = { id: e.pointerId, ox: jcx, oy: jcy, dx: 0, dy: 0 }; aim(e); try { root.setPointerCapture(e.pointerId); } catch (x) {} return; }
+      if (shGone() && !S.hold && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) {   // 🌑 형체가 없어진 동안: 조이스틱과 같은 가로줄(세로 범위)이면 왼쪽·가운데·오른쪽 어디서든 조이스틱으로 카메라 이동 (그 밖은 화면 끌기·더블탭)
+        var jj = $('rcJoy'), jr = jj && jj.getBoundingClientRect(), jcy = jr ? jr.top + jr.height / 2 : 0;
+        if (jr && Math.abs(e.clientY - jcy) <= jr.height / 2 + 14) { S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0, band: true, mv: false }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} return; }
       }
       if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
     root.onpointermove = function (e) { if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
-    root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) { if (S.shp && e && S.shp.id === e.pointerId) { var sq2 = S.shp; S.shp = null; if (e.type === 'pointerup' && !sq2.mv && shGone()) {   // 더블탭 = 그 자리에서 나타날 자리 그리기 시작
+    root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) {
+      var hb = S.hold; if (hb && hb.band && e && e.type === 'pointerup' && e.pointerId === hb.id && !hb.mv && shGone()) {   // 조이스틱 줄에서도 제자리 더블탭이면 나타날 자리 그리기 시작
+        var tn0 = performance.now(), lt0 = S.shTap, rr0 = root.getBoundingClientRect();
+        if (lt0 && tn0 - lt0.t < 400 && Math.hypot(e.clientX - lt0.x, e.clientY - lt0.y) < 40) { S.shTap = null; shStartDraw(clamp(S.camx + (e.clientX - rr0.left) / (S.sc || 2), 8, W - 8), clamp(S.camy + (e.clientY - rr0.top) / (S.sc || 2), 14, H - 6)); }
+        else { S.shTap = { t: tn0, x: e.clientX, y: e.clientY }; }
+      }
+      if (S.shp && e && S.shp.id === e.pointerId) { var sq2 = S.shp; S.shp = null; if (e.type === 'pointerup' && !sq2.mv && shGone()) {   // 더블탭 = 그 자리에서 나타날 자리 그리기 시작
         var tn = performance.now(), lt = S.shTap, rr = root.getBoundingClientRect();
         if (lt && tn - lt.t < 400 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 40) { S.shTap = null; shStartDraw(clamp(S.camx + (e.clientX - rr.left) / (S.sc || 2), 8, W - 8), clamp(S.camy + (e.clientY - rr.top) / (S.sc || 2), 14, H - 6)); }
         else { S.shTap = { t: tn, x: e.clientX, y: e.clientY } }
