@@ -34846,11 +34846,12 @@ function ccResolveMon(name, DEX, known) {
   var SH_IDLE = 2.0, SH_CLOAK = 1.0, SH_VAN = 1100, SH_RISE = 1300;
   function shEase(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
   // 🌑 몸이 '새까맣게' 덮였는지 판단: 몸 전체(가로 ±6 · 세로 약 16px)를 3×4칸으로 나눠서, 모든 칸에 내 잔상이 겹겹이 쌓여 거의 완전한 검정(농도 92% 이상)이 돼야 완성 — 회색빛이 남아 있으면 안 됨
-  var SH_BLACK = 0.92, SH_A = 0.9;   // 악 수트 잔상 한 겹의 진하기(90%) — 겹치면 금방 새까매짐
+  var SH_BLACK = 0.87, SH_A = 0.9;   // 완성 기준 농도: 예전 92%에서 87%로 완화
+     // 악 수트 잔상 한 겹의 진하기(90%) — 겹치면 금방 새까매짐
   function shCover(p, t) {
     var L = S.tr && S.tr.list; if (!L) return 0;
-    var xs = [-5, 0, 5], ys = [-14, -8, -2], mn = 1, a, b, i, st, cx, cy, d, al, keep, age;
-    for (a = 0; a < 3; a++) for (b = 0; b < 3; b++) {
+    var xs = [-5, -2.5, 0, 2.5, 5], ys = [-14, -11, -8, -5, -2], mn = 1, a, b, i, st, cx, cy, d, al, keep, age;   // 몸 범위를 5×5로 촘촘히 검사 (한 픽셀도 비치면 안 됨)
+    for (a = 0; a < 5; a++) for (b = 0; b < 5; b++) {
       cx = p.x + xs[a]; cy = p.y + ys[b]; keep = 1;   // keep = 이 칸에 아직 비치는 정도 (잔상이 겹칠수록 0에 가까워짐 = 새까매짐)
       for (i = 0; i < L.length; i++) {
         st = L[i]; if (st.c !== '4,1,10') continue;
@@ -34876,7 +34877,8 @@ function ccResolveMon(name, DEX, known) {
       Q.k = shCover(p, t);   // 그리는 동안엔 몸은 그대로 — 내가 그린 잔상이 몸을 다 덮으면 완성
       if (Q.k >= 1) { Q.st = 1; Q.t1 = t; Q.W = 0; }
     } else if (Q.st === 1) {   // 잔상 완성 → 그 속에서 움직이지 않고 2초 있으면 사라짐 (움직이면 다시 그리기로)
-      if (l > 0 || S.dash) { Q.st = 0; Q.W = 0; }
+      Q.k = shCover(p, t);
+      if (l > 0 || S.dash || Q.k < 1) { Q.st = 0; Q.W = 0; }   // 몸이 한 픽셀이라도 잔상 밖으로 비치면 사라지기(워프) 취소 → 다시 그리기
       else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 2; Q.t0 = t; SND.ui('shvan'); } }
     } else if (Q.st === 2) {
       if ((t - Q.t0) >= SH_VAN) { Q.st = 3; Q.cx = p.x; Q.cy = p.y - 10; Q.gI = 0; Q.k = 0; S.shp = null; if (S.tr) S.tr.list.forEach(function (s0) { s0.c = '4,1,11'; }); }
@@ -34892,7 +34894,8 @@ function ccResolveMon(name, DEX, known) {
       if (Q.k >= 1) { Q.st = 6; Q.t1 = t; Q.W = 0; S.shIn = false; }   // 몸을 다 덮는 잔상 완성
     } else if (Q.st === 6) {   // 완성된 잔상 속에서 움직이지 않고 2초 있으면 나타남 (움직이면 다시 그리기)
       var k6 = Math.min(1, dt * 10); Q.cx += (p.x - Q.cx) * k6; Q.cy += (p.y - 10 - Q.cy) * k6;
-      if (S.shIn || S.dash || !shOk(p)) { Q.st = 4; Q.W = 0; }   // 사라질 때와 동일: 움직이거나 대쉬하거나 수영·점프 중이면 다시 그리기
+      Q.k = shCover(p, t);
+      if (S.shIn || S.dash || !shOk(p) || Q.k < 1) { Q.st = 4; Q.W = 0; }   // 사라질 때와 동일: 움직이거나 대쉬하거나 수영·점프 중이거나 몸이 한 픽셀이라도 비치면 나타나기(워프) 취소 → 다시 그리기
       else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 5; Q.t0 = t; SND.ui('shapp'); } }
     } else if (Q.st === 5) {
       var k5 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k5; Q.cy += (p.y - 10 - Q.cy) * k5;   // 카메라가 나타나는 자리로 부드럽게 옮겨 옴
