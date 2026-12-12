@@ -34849,10 +34849,12 @@ function ccResolveMon(name, DEX, known) {
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
       if (gh && !!gIn !== !!S.gInP) {
-        S.gInP = !!gIn; S.gfx = t;
-        var gLong = gIn || Date.now() - (S.gSnT || 0) > 300;   // 들어가고 0.3초 안에 나가면 연기 한 번 + 소리 한 번만 / 넘으면 연기 두 번 + 소리 두 번
-        if (gLong) { auraFx(px, py - 10, true); ghostFlash(me.left, me.top); }   // 연기와 소리는 항상 짝: 소리가 나는 순간에만 연기가 터짐
-        if (gIn) { S.gSnT = Date.now(); SND.ghost(true); } else if (gLong) SND.ghost('out'); }
+        S.gInP = !!gIn; S.gfx = t; clearTimeout(S.gTm1);
+        if (gIn) {   // 들어갈 때: 바로 연기 + 소리 (진행 방향으로 살짝 앞 = 들어간 자리와 나올 자리 '사이' 느낌)
+          var gdx = S.dir === 'right' ? 9 : S.dir === 'left' ? -9 : 0, gdy = S.dir === 'down' ? 7 : S.dir === 'up' ? -7 : 0;
+          S.gSnT = Date.now(); auraFx(px + gdx, py + gdy - 10, true); ghostFlash((parseFloat(me.left) + gdx) + 'px', (parseFloat(me.top) + gdy) + 'px'); SND.ghost(true);
+        } else if (Date.now() - (S.gSnT || 0) > 300) { auraFx(px, py - 10, true); ghostFlash(me.left, me.top); SND.ghost('out'); }   // 0.3초 넘게 있다 나감: 나가는 자리에서 연기 + 나가는 소리 (연기 두 번 + 소리 두 번) / 0.3초 안에 나가면 아무것도 안 함 (연기 한 번 + 소리 한 번)
+      }
     }   // 물체 안에서 걷는 동안엔 연기·소리 없음 (들어갈 때·나갈 때만)
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
