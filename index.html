@@ -32790,34 +32790,30 @@ function ccResolveMon(name, DEX, known) {
     requestAnimationFrame(function () { requestAnimationFrame(function () { e.style.transform = 'translate(' + dx + 'px,' + dy + 'px)' + (bub ? ' scale(1.3)' : ''); e.style.opacity = 0; }); });
     setTimeout(function () { e.remove(); S.fxN = Math.max(0, (S.fxN || 1) - 1); }, life + 100);
   }
-  function auraFx(x, y, big) {   // 👻 유령 수트 통과: 크고 시커먼 연기 대신 → 작고 은은한 보랏빛 안개 + 위로 떠오르는 유령 불씨 + (들어갈 때·나올 때만) 발밑 마법 고리
-    if (!S.world || (S.fxN || 0) > 30) return;
-    var rr = Math.random, i;
+  function auraFx(x, y, big) {   // 👻 유령 수트 통과: 들어갈 때·나올 때 보랏빛 검은 연기가 '펑' 터지며 사방으로 퍼졌다 흩어짐 / 통과해 걷는 동안엔 작은 연기만 살짝
+    if (!S.world || (!big && (S.fxN || 0) > 30)) return;   // 순간이동(big)은 이펙트 개수 제한과 상관없이 항상 표시
+    var rr = Math.random, i, n = big ? 10 : 2;
     var add = function (css, frames, life, delay) {
       S.fxN = (S.fxN || 0) + 1;
       var e = document.createElement('div');
       e.style.cssText = 'position:absolute;pointer-events:none;z-index:9998;border-radius:50%;' + css;
       S.world.appendChild(e);
-      e.animate(frames, { duration: life, delay: delay || 0, easing: 'ease-out', fill: 'both' });
+      e.animate(frames, { duration: life, delay: delay || 0, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
       setTimeout(function () { e.remove(); S.fxN = Math.max(0, (S.fxN || 1) - 1); }, life + (delay || 0) + 80);
     };
-    for (i = 0; i < (big ? 2 : 1); i++) {   // 은은한 안개 (예전보다 크기 · 번지는 폭 모두 확 줄임)
-      var sz = (big ? 22 : 15) + i * 5 + rr() * 4, life = 600 + i * 140 + (big ? 120 : 0);
-      add('left:' + (x + (rr() - 0.5) * 6).toFixed(1) + 'px;top:' + (y + (rr() - 0.5) * 4).toFixed(1) + 'px;width:' + sz.toFixed(0) + 'px;height:' + (sz * 0.86).toFixed(0) + 'px;filter:blur(1.6px);' +
-        'background:radial-gradient(ellipse at 50% 50%,rgba(24,6,44,.6) 0,rgba(88,30,150,.42) 40%,rgba(150,90,230,.14) 68%,rgba(150,90,230,0) 100%)',
-        [{ offset: 0, opacity: 0, transform: 'translate(-50%,-50%) scale(.4)' }, { offset: 0.3, opacity: big ? 0.85 : 0.65, transform: 'translate(-50%,-56%) scale(1.05)' }, { offset: 1, opacity: 0, transform: 'translate(-50%,-70%) scale(' + (1.3 + i * 0.2).toFixed(2) + ')' }], life, i * 70);
+    if (big) add('left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:30px;height:26px;filter:blur(3px);' +   // 터지는 중심의 짙은 연기 덩어리
+      'background:radial-gradient(ellipse at 50% 50%,rgba(10,2,22,.9) 0,rgba(52,14,98,.7) 45%,rgba(100,50,170,0) 100%)',
+      [{ offset: 0, opacity: 0.95, transform: 'translate(-50%,-50%) scale(.5)' }, { offset: 1, opacity: 0, transform: 'translate(-50%,-62%) scale(2.6)' }], 620);
+    for (i = 0; i < n; i++) {   // 사방으로 번지며 흩어지는 보랏빛 검은 연기 뭉치
+      var ang = big ? (i / n) * 6.283 + rr() * 0.6 : rr() * 6.283, dist = (big ? 14 + rr() * 16 : 5 + rr() * 5), sz = (big ? 14 + rr() * 12 : 9 + rr() * 5), life = (big ? 560 : 420) + rr() * 260;
+      var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * 0.7 - (big ? 6 : 3);
+      add('left:' + (x + (rr() - 0.5) * 4).toFixed(1) + 'px;top:' + (y + (rr() - 0.5) * 4).toFixed(1) + 'px;width:' + sz.toFixed(0) + 'px;height:' + (sz * 0.88).toFixed(0) + 'px;filter:blur(' + (big ? 2.4 : 1.6) + 'px);' +
+        'background:radial-gradient(ellipse at 50% 50%,rgba(16,4,30,.85) 0,rgba(70,24,128,.6) 42%,rgba(130,80,210,.2) 70%,rgba(130,80,210,0) 100%)',
+        [{ offset: 0, opacity: 0, transform: 'translate(-50%,-50%) scale(.3)' }, { offset: 0.18, opacity: big ? 0.9 : 0.6, transform: 'translate(calc(-50% + ' + (dx * 0.3).toFixed(1) + 'px),calc(-50% + ' + (dy * 0.3).toFixed(1) + 'px)) scale(.9)' }, { offset: 1, opacity: 0, transform: 'translate(calc(-50% + ' + dx.toFixed(1) + 'px),calc(-50% + ' + (dy - 8).toFixed(1) + 'px)) scale(' + (1.7 + rr() * 0.8).toFixed(2) + ')' }], life, rr() * 60);
     }
-    for (i = big ? 7 : 2; i-- > 0;) {   // 위로 살랑살랑 떠오르다 사라지는 유령 불씨 (마법 느낌)
-      var ms = 2.5 + rr() * 2.2, rise = 14 + rr() * 18, sw = (rr() - 0.5) * 12, ml = 650 + rr() * 450;
-      add('left:' + (x + (rr() - 0.5) * 16).toFixed(1) + 'px;top:' + (y + (rr() - 0.5) * 10 + 2).toFixed(1) + 'px;width:' + ms.toFixed(1) + 'px;height:' + ms.toFixed(1) + 'px;box-shadow:0 0 4px 1px rgba(170,100,255,.55);' +
-        'background:radial-gradient(circle,#f3e3ff 0,rgba(196,140,255,.95) 42%,rgba(140,70,230,0) 100%)',
-        [{ offset: 0, opacity: 0, transform: 'translate(-50%,-50%) scale(.6)' }, { offset: 0.2, opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { offset: 0.55, opacity: 0.9, transform: 'translate(calc(-50% + ' + sw.toFixed(1) + 'px),calc(-50% - ' + (rise * 0.55).toFixed(1) + 'px)) scale(.85)' }, { offset: 1, opacity: 0, transform: 'translate(calc(-50% + ' + (sw * 0.4).toFixed(1) + 'px),calc(-50% - ' + rise.toFixed(1) + 'px)) scale(.3)' }], ml, rr() * 180);
-    }
-    if (big) add('left:' + x.toFixed(1) + 'px;top:' + (y + 11).toFixed(1) + 'px;width:16px;height:16px;border:1.5px solid rgba(200,150,255,.85);box-shadow:0 0 6px rgba(150,80,255,.7),inset 0 0 4px rgba(150,80,255,.5)',   // 발밑에서 퍼지는 마법 고리
-      [{ opacity: 0.95, transform: 'translate(-50%,-50%) scale(.3,.18)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(2.4,1.4)' }], 520);
   }
   function ghostFlash(left, top) {   // 👻 유령 수트로 물체에 들어가고·나올 때(순간이동처럼 휙 사라졌다 나타나는 순간): 내 모습을 본뜬 보랏빛 잔상이 그 자리에 남았다가 번지며 사라짐
-    if (!S.world || (S.fxN || 0) > 30) return;
+    if (!S.world) return;
     try {
       var src = $('rcMe'), img = document.createElement('img'), w = src.width, h = src.height;
       img.src = src.toDataURL();
@@ -33873,35 +33869,37 @@ function ccResolveMon(name, DEX, known) {
       g.gain.linearRampToValueAtTime(0.0001, t + d);
       s.connect(f); f.connect(g); g.connect(o); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.05); track(s);
     }
-    function boostSnd(fo, f0, first) {   // 🔥 불꽃 부스터: first=묵직한 서브베이스 충격 + 힘차게 치솟는 엔진 스핀업(점화) / 아니면 이어지는 두터운 제트 엔진 드론 + 일렁이는 분사 난류 + 가끔 튀는 불티 (70ms마다 호출)
-      var rr = Math.random, i, n, dt;
+    function boostSnd(fo, f0, first) {   // 🔥 불꽃 부스터: 카트라이더식 만화 부스터('부우왕~' 치솟는 피치) + 아이언맨 임펄스 부스터식 실사 가열음('위이잉~' 점점 달아오르는 고주파 휘파람) 합성. first=점화 / 아니면 이어지는 분사 (70ms마다 호출)
+      var rr = Math.random, i, n, dt, w = 1 + Math.sin(f0 * 9) * 0.012;
       if (first) {
-        tone(fo, 'sine', 75, 26, f0, 0.3, 0.65, 0.002);                              // 쿵! — 점화 순간의 묵직한 서브베이스 충격
-        nz(fo, f0, 0.16, 0.5, 'lowpass', 220, 1500, 0.8, 0.003);                     // 화르륵 — 불이 확 붙는 순간
-        tone(fo, 'sawtooth', 44, 168, f0 + 0.02, 0.4, 0.34, 0.03);                   // 스핀업! — 엔진이 힘차게 치솟아 오르는 사운드
-        tone(fo, 'sawtooth', 88, 336, f0 + 0.02, 0.4, 0.16, 0.03);                   // 스핀업 윗배음 (파워풀하고 두터운 느낌)
-        tone(fo, 'square', 220, 440, f0 + 0.02, 0.32, 0.07, 0.03);                   // 금속성 엔진 공명 (멋스러운 날카로움)
-        flick(fo, f0 + 0.05, 0.58, 0.42, 'bandpass', 600, 1, 0.4);                   // 일렁이는 불길 결
-        for (i = 0; i < 7; i++) nz(fo, f0 + 0.05 + rr() * 0.32, 0.014 + rr() * 0.03, 0.22 + rr() * 0.26, 'bandpass', 1500 + rr() * 3800, null, 2.6, 0.001);   // 불티 타다닥
+        tone(fo, 'sine', 90, 30, f0, 0.26, 0.6, 0.002);                              // 쿵! — 점화 순간의 묵직한 충격
+        nz(fo, f0, 0.22, 0.5, 'bandpass', 500, 4200, 0.9, 0.004);                    // 화르륵~ 확 붙는 불길 (위로 훑어 올라감)
+        tone(fo, 'sawtooth', 110, 520, f0 + 0.01, 0.34, 0.26, 0.02);                 // 🏎 카트 부스터 '부와앙!' — 만화처럼 확 치솟는 피치
+        tone(fo, 'square', 220, 1040, f0 + 0.01, 0.3, 0.09, 0.02);                   // 카트 부스터 윗배음 (통통 튀는 만화 느낌)
+        tone(fo, 'sine', 500, 2600, f0 + 0.02, 0.42, 0.16, 0.03);                    // 🦾 임펄스 가열음 '위이이잉~' 고주파가 달아오르며 상승
+        tone(fo, 'triangle', 1000, 5200, f0 + 0.02, 0.42, 0.05, 0.03);               // 가열음 윗배음 (날카로운 금속 휘파람)
+        nz(fo, f0 + 0.04, 0.3, 0.2, 'bandpass', 2000, 7500, 2.2, 0.02);               // 에너지가 모이는 '쉬이잉' 공기 가열음
+        for (i = 0; i < 4; i++) nz(fo, f0 + 0.05 + rr() * 0.25, 0.014 + rr() * 0.03, 0.18 + rr() * 0.2, 'bandpass', 1800 + rr() * 3800, null, 2.6, 0.001);   // 불티 타다닥
       }
-      flick(fo, f0, 0.26, 0.52, 'lowpass', 340 + rr() * 110, 1.1, 0.55);             // 낮고 두터운 제트 분사 으르렁 (저음 강화)
-      tone(fo, 'sawtooth', 58 + rr() * 2, 54, f0, 0.26, 0.2, 0.04);                  // 묵직한 엔진 드론
-      tone(fo, 'sawtooth', 116 + rr() * 3, 108, f0, 0.26, 0.085, 0.04);              // 엔진 2배음 (두께감)
-      tone(fo, 'sine', 232 + rr() * 4, 220, f0, 0.22, 0.03, 0.04);                   // 아주 살짝 섞이는 금속성 윤기
-      flick(fo, f0, 0.2, 0.16, 'bandpass', 950 + rr() * 500, 1.6);                   // 분사 난류 결
-      nz(fo, f0, 0.18, 0.05, 'bandpass', 4200 + rr() * 800, 6400, 1.4, 0.03);        // 공기를 가르는 가는 바람 (가스 쉭 소리 대신 공기 저항음)
+      flick(fo, f0, 0.26, 0.4, 'lowpass', 360 + rr() * 90, 1.1, 0.5);                // 낮고 두터운 분사 으르렁
+      tone(fo, 'sawtooth', 70 * w, 66 * w, f0, 0.3, 0.16, 0.05);                     // 묵직한 엔진 드론
+      tone(fo, 'sawtooth', 280 * w, 262 * w, f0, 0.3, 0.07, 0.05);                   // 🏎 카트 부스터의 통통 울리는 '부우웅~' 중음
+      tone(fo, 'sine', (1250 + Math.sin(f0 * 7) * 70) * w, 1250, f0, 0.3, 0.06, 0.05);   // 🦾 임펄스 부스터 '위이잉~' 지속 가열음 (살짝 일렁임)
+      tone(fo, 'sine', (2500 + Math.sin(f0 * 5) * 120) * w, 2480, f0, 0.3, 0.022, 0.05); // 가열음 고음 (실사 느낌의 가는 휘파람)
+      flick(fo, f0, 0.2, 0.14, 'bandpass', 1100 + rr() * 500, 1.6);                  // 분사 난류 결
+      nz(fo, f0, 0.2, 0.07, 'bandpass', 3800 + rr() * 800, 6800, 1.6, 0.03);         // 공기를 가르는 날카로운 바람
       n = 1 + (rr() * 2 | 0);
       for (i = 0; i < n; i++) {                                                       // 타닥! 튀는 불티
         dt = rr() * 0.06;
-        nz(fo, f0 + dt, 0.009 + rr() * 0.02, 0.16 + rr() * 0.28, 'bandpass', 1300 + rr() * 4000, null, 2.5, 0.001);
+        nz(fo, f0 + dt, 0.009 + rr() * 0.02, 0.14 + rr() * 0.24, 'bandpass', 1300 + rr() * 4000, null, 2.5, 0.001);
       }
     }
-    function ghostSnd(big) {   // 👻 유령 수트 벽 통과: 들어갈 때·나올 때 '솩~ 솩~' 바람 가르는 소리 / 통과해 걷는 동안엔 가볍게 '솩' 하나
+    function ghostSnd(big) {   // 👻 유령 수트 벽 통과: 들어갈 때·나올 때 딱 한 번, 순간이동하듯 날카로운 '쉭' 바람 소리 (통과해 걷는 동안엔 소리 없음)
       if (!live() || vox > 30) return;
-      var o = out(big ? 0.4 : 0.24, 0, 0.18), t = now0(), up = big || Math.random() < 0.5;
-      nz(o, t, 0.24, 0.55, 'bandpass', up ? 700 : 2400, up ? 2600 : 800, 1.1, 0.03);    // 솩 (바람이 스치며 지나감)
-      nz(o, t, 0.2, 0.18, 'highpass', up ? 3500 : 5000, up ? 5500 : 3200, 0.7, 0.02);   // 바람 끝의 가는 '쉬이'
-      if (big) { nz(o, t + 0.17, 0.26, 0.5, 'bandpass', 2400, 800, 1.1, 0.03); nz(o, t + 0.17, 0.2, 0.16, 'highpass', 5000, 3200, 0.7, 0.02); }   // 두 번째 '솩' (반대로 흐름)
+      var o = out(0.34, 0, 0.1), t = now0();
+      nz(o, t, 0.15, 0.62, 'bandpass', 1500, 8200, 3.2, 0.004);          // 쉭~ (좁고 날카로운 바람이 확 치솟음)
+      nz(o, t, 0.12, 0.26, 'highpass', 5200, 9500, 0.8, 0.003);           // 끝에 번쩍 스치는 가는 '쉬잇'
+      tone(o, 'sine', 1800, 5200, t, 0.1, 0.045, 0.003);                   // 순간이동 느낌의 아주 짧은 휙 소리
     }
     function walk(p, swK, moving, t) {   // 매 프레임: 내 발소리·헤엄 소리·날씨
       Z.st = 0;
@@ -33926,7 +33924,7 @@ function ccResolveMon(name, DEX, known) {
       var stride = r ? (r.v.fly || r.v.hover ? 30 : 38) : 33;
       if (Z.sdist < stride) return; Z.sdist -= stride;
       if (r && (r.v.fly || r.v.hover)) wing(p.x, p.y, 0.7, true);
-      else if (suitIs('spirit') && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1) ghostSnd(false);   // 👻 유령 수트로 물체를 통과해 걷는 동안: 딱딱 발소리 대신 '솩' 바람 소리
+      else if (suitIs('spirit') && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1) { /* 👻 물체를 통과해 걷는 동안엔 소리 없음 (들어갈 때·나올 때 '쉭' 한 번만) */ }
       else stepAt(p.x, p.y, r ? clamp(((r.el && r.el.offsetWidth) || 40) / 34, 1, 3) : 1, r ? 1.2 : 0.75, true);
     }
     function liqChange(prev, kind) {   // 내가 물/용암/늪에 들어가고 나올 때
@@ -34839,8 +34837,8 @@ function ccResolveMon(name, DEX, known) {
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
       var pfl = S.pois > 0 ? 'sepia(.55) hue-rotate(235deg) saturate(2.2)' : ''; if (pfl !== S.pfl) { S.pfl = pfl; me.filter = pfl; }   // 중독되면 보랏빛으로 물듦
-      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); SND.ghost(true); }   // 물체에 들어갈 때·나올 때 기운이 확 퍼짐 + 보랏빛 잔상 + '솩 솩' 바람 소리
-      else if (gIn && l && t - (S.gfx || 0) > 520) { S.gfx = t; auraFx(px, py - 10, false); SND.ghost(false); } }   // 통과해 걷는 동안엔 가볍게 번짐 + '솩'
+      if (gh && !!gIn !== !!S.gInP) { S.gInP = !!gIn; S.gfx = t; auraFx(px, py - 10, true); ghostFlash(me.left, me.top); SND.ghost(true); }   // 물체에 들어갈 때·나올 때(순간이동) 조건 없이 항상: 기운이 확 퍼짐 + 보랏빛 잔상 + '쉭' 소리 한 번
+      else if (gIn && l && t - (S.gfx || 0) > 520) { S.gfx = t; auraFx(px, py - 10, false); } }   // 통과해 걷는 동안엔 가볍게 번짐만 (소리 없음)
     me.transformOrigin = '50% 100%';
     me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
     if (S.stickOn) {   // 막대를 들고 있는 모습
