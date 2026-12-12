@@ -34851,7 +34851,7 @@ function ccResolveMon(name, DEX, known) {
       if (gh && !!gIn !== !!S.gInP) {
         S.gInP = !!gIn; S.gfx = t; clearTimeout(S.gTm1);
         if (gIn) {   // 들어갈 때: 바로 연기 + 소리 (진행 방향으로 살짝 앞 = 들어간 자리와 나올 자리 '사이' 느낌)
-          var gdx = S.dir === 'right' ? 9 : S.dir === 'left' ? -9 : 0, gdy = S.dir === 'down' ? 7 : S.dir === 'up' ? -7 : 0;
+          var gdx = S.dir === 'right' ? 16 : S.dir === 'left' ? -16 : 0, gdy = S.dir === 'down' ? 12 : S.dir === 'up' ? -12 : 0;
           S.gSnT = Date.now(); auraFx(px + gdx, py + gdy - 10, true); ghostFlash((parseFloat(me.left) + gdx) + 'px', (parseFloat(me.top) + gdy) + 'px'); SND.ghost(true);
         } else if (Date.now() - (S.gSnT || 0) > 300) { auraFx(px, py - 10, true); ghostFlash(me.left, me.top); SND.ghost('out'); }   // 0.3초 넘게 있다 나감: 나가는 자리에서 연기 + 나가는 소리 (연기 두 번 + 소리 두 번) / 0.3초 안에 나가면 아무것도 안 함 (연기 한 번 + 소리 한 번)
       }
