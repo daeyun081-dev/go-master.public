@@ -35056,10 +35056,10 @@ function ccResolveMon(name, DEX, known) {
     var C0 = S.clone || (S.clone = { els: [], t0: 0, end: -1e9 }), me = $('rcMe'), p = S.p;
     if (!suitIs('dark')) { clEnd(); return; }
     if (req && !C0.els.length && t - C0.end >= CL_CD) {
-      C0.t0 = t;
+      C0.t0 = t; C0.px = p.x; C0.py = p.y; C0.mv = 0;
       CL_AT.forEach(function () {
         var el = document.createElement('canvas'); el.className = 'rc-clone'; el.style.cssText = 'filter:brightness(.45);image-rendering:pixelated';
-        el.cx = p.x; el.cy = p.y; el.tg = null; el.wait = 0; el.done = []; el.dir = S.dir || 'down'; S.world.appendChild(el); C0.els.push(el);
+        el.cx = p.x; el.cy = p.y; el.tg = null; el.wait = 0; el.done = []; el.rest = 0; el.wx = null; el.look = S.dir || 'down'; S.world.appendChild(el); C0.els.push(el);
       });
       SND.ui('shvan');
     }
@@ -35067,20 +35067,28 @@ function ccResolveMon(name, DEX, known) {
     var age = t - C0.t0;
     if (age >= CL_MS) { clEnd(); C0.end = t; return; }
     var fade = Math.min(1, (CL_MS - age) / 600);
+    if (Math.hypot(p.x - C0.px, p.y - C0.py) > 0.3) C0.mv = t; C0.px = p.x; C0.py = p.y;
+    var iMove = t - C0.mv < 120;   // 내가 걷는 중인지
     C0.els.forEach(function (el, i) {
-      var m = el.tg, gx, gy;
+      var m = el.tg, gx, gy, spd = CL_SPD, mate = false;
       if (m && !clOk(m)) m = el.tg = null;
       if (!m) m = el.tg = clFind(el);
-      if (m) { gx = m.x + (el.cx < m.x ? -18 : 18); gy = m.y + 2; } else { gx = p.x + CL_AT[i][0]; gy = p.y + CL_AT[i][1]; }   // 친구가 없으면 내 곁을 따라다님
+      if (m) { gx = m.x + (el.cx < m.x ? -18 : 18); gy = m.y + 2; el.wx = null; }
+      else if (iMove || Math.hypot(p.x - el.cx, p.y - el.cy) > 90) { gx = p.x + CL_AT[i][0]; gy = p.y + CL_AT[i][1]; mate = true; spd = CL_SPD * 1.4; el.wx = null; el.rest = 0; }   // 내가 걸으면 곁에서 따라옴
+      else {   // 내가 서 있으면 각자 따로 돌아다니다 잠깐씩 쉼
+        if (el.wx === null || t >= el.rest) { var an = Math.random() * 6.2832, rr = 22 + Math.random() * 45; el.wx = p.x + Math.cos(an) * rr; el.wy = p.y + Math.sin(an) * rr * 0.8; el.rest = t + 600 + Math.random() * 1200; }
+        gx = el.wx; gy = el.wy; spd = 55 + i * 12;
+      }
       var dx = gx - el.cx, dy = gy - el.cy, dd = Math.hypot(dx, dy), walk = dd > 2;
-      if (walk) { var k = Math.min(1, CL_SPD * dt / dd); el.cx += dx * k; el.cy += dy * k; el.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
+      if (walk) { var k = Math.min(1, spd * dt / dd); el.cx += dx * k; el.cy += dy * k; el.look = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
+      if (mate && dd < (iMove ? 70 : 16)) { el.look = S.dir || 'down'; walk = walk || iMove; }   // 나란히 걸을 땐 내가 보는 방향(앞·뒤·좌·우)을 그대로
       if (m && dd < 12) {   // 곁에 도착 → 마주 보고 놀아준 뒤 다음 친구에게
-        walk = false; el.dir = m.x > el.cx ? 'right' : 'left';
+        walk = false; el.look = m.x > el.cx ? 'right' : 'left';
         if (!m.fl && !m.ix) { m.st = 'idle'; m.soar = 0; m.t = Math.max(m.t, 0.5); m.face = el.cx > m.x ? -1 : 1; }
         if (!el.wait) { el.wait = t + 900; clPlay(m); }
         else if (t >= el.wait) { el.wait = 0; el.done.push(m); el.tg = null; }
       } else el.wait = 0;
-      drawMe(el.dir, walk ? (el.dir === 'left' || el.dir === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1)) : 0, el);
+      drawMe(el.look, walk ? (el.look === 'left' || el.look === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1)) : 0, el);
       el.style.left = (el.cx - el.width / 2) + 'px'; el.style.top = (el.cy - el.height + 1) + 'px';
       el.style.zIndex = el.cy | 0; el.style.opacity = (0.8 * fade).toFixed(3);
     });
@@ -35093,9 +35101,9 @@ function ccResolveMon(name, DEX, known) {
   // 🌑 몸이 '새까맣게' 덮였는지 판단: 몸 전체(가로 ±6 · 세로 약 16px)를 3×4칸으로 나눠서, 모든 칸에 내 잔상이 겹겹이 쌓여 거의 완전한 검정(농도 92% 이상)이 돼야 완성 — 회색빛이 남아 있으면 안 됨
   var SH_BLACK = 0.87, SH_A = 0.9;   // 완성 기준 농도: 예전 92%에서 87%로 완화
      // 고스트 수트 잔상 한 겹의 진하기(90%) — 겹치면 금방 새까매짐
-  function shCover(p, t, loose) {   // loose = 나타날 때만 true: 보이지 않는 몸은 잔상보다 살짝(약 0.3px) 삐져나가도 봐줌 / 사라질 때는 예전 그대로 엄격
+  function shCover(p, t, loose) {   // loose = 나타날 때만 true: 보이지 않는 몸은 잔상보다 살짝(약 0.8px) 삐져나가도 봐줌 / 사라질 때는 예전 그대로 엄격
     var L = S.tr && S.tr.list; if (!L) return 0;
-    var xs = loose ? [-4.62, -2.31, 0, 2.31, 4.62] : [-5, -2.5, 0, 2.5, 5], ys = loose ? [-13.7, -10.85, -8, -5.15, -2.3] : [-14, -11, -8, -5, -2], mn = 1, a, b, i, st, cx, cy, d, al, keep, age;   // 몸 범위를 5×5로 촘촘히 검사 (사라질 때: 한 픽셀도 비치면 안 됨 · 나타날 때: 바깥 약 0.3px만 봐줌)
+    var xs = loose ? [-4.2, -2.1, 0, 2.1, 4.2] : [-5, -2.5, 0, 2.5, 5], ys = loose ? [-13.2, -10.625, -8.05, -5.475, -2.9] : [-14, -11, -8, -5, -2], mn = 1, a, b, i, st, cx, cy, d, al, keep, age;   // 몸 범위를 5×5로 촘촘히 검사 (사라질 때: 한 픽셀도 비치면 안 됨 · 나타날 때: 바깥 약 0.8px만 봐줌)
     for (a = 0; a < 5; a++) for (b = 0; b < 5; b++) {
       cx = p.x + xs[a]; cy = p.y + ys[b]; keep = 1;   // keep = 이 칸에 아직 비치는 정도 (잔상이 겹칠수록 0에 가까워짐 = 새까매짐)
       for (i = 0; i < L.length; i++) {
