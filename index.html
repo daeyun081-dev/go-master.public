@@ -32627,7 +32627,19 @@ function ccResolveMon(name, DEX, known) {
       RING = { id: fi, t0: ox + RC + 2, t1: ox + C - 2, u0: oy + RC + 2, u1: oy + C - 2, cx: (ox + C - 5) * T, cy: (oy + C - 5) * T };
     })();
     var GLOW = { torch: { r: 46, c: '125,255,154', h: 0.7 }, lantern: { r: 42, c: '255,211,107', h: 0.6 }, pylon: { r: 46, c: '255,224,51', h: 0.75 }, tesla: { r: 60, c: '255,240,120', h: 0.8 }, generator: { r: 28, c: '125,255,154', h: 0.5 }, battery: { r: 22, c: '255,224,51', h: 0.5 }, transformer: { r: 26, c: '255,224,51', h: 0.55 }, turbine: { r: 18, c: '255,90,90', h: 0.96 }, ember: { r: 36, c: '255,120,40', h: 0.4 }, crystal: { r: 36, c: null, h: 0.6 }, crystalL: { r: 46, c: null, h: 0.6 }, bigmush: { r: 28, c: null, h: 0.5 }, shrine: { r: 34, c: '90,255,208', h: 0.3 } };
-    dkStart(RD, GLOW);
+    var DRAW = {   // 꾸미기 키트가 칠하는 바닥도 원래 월드와 똑같은 그림으로 그리도록 넘겨줘요
+      LQ: LQ,
+      zone: function (tx, ty) { return ORDER[CELLS[(ty / C | 0) * COLS + (tx / C | 0)]]; },
+      ground: function (ctx, t, tx, ty) {
+        var th = TH[t], base = hex(th.g), x = tx * T, y = ty * T, u = x + (hsh(tx, ty) * 10 | 0) + 2, v = y + (hsh(ty + 7, tx + 3) * 10 | 0) + 2, q = hsh(tx * 3 + 1, ty * 5 + 2), old = g;
+        g = ctx; try { box(base, x, y, T, T); box(shade(base, 0.04), x, y, 8, 8); box(shade(base, 0.02), x + 8, y + 8, 8, 8); deco(t, th, base, x, y, u, v, q, tx, ty); } finally { g = old; }
+      },
+      road: function (ctx, t, tx, ty, hz, vt) {
+        var x = tx * T, y = ty * T, old = g;
+        g = ctx; try { roadTile(t, x, y, { u: x + (hsh(tx, ty) * 10 | 0) + 2, v: y + (hsh(ty + 7, tx + 3) * 10 | 0) + 2, q: hsh(tx * 3 + 1, ty * 5 + 2), tx: tx, ty: ty, vert: !!vt, horz: !!hz, door: false, el: false, er: false, et: false, eb: false }); } finally { g = old; }
+      }
+    };
+    dkStart(RD, GLOW, DRAW);
     for (var ty = 0; ty < ROWS * C; ty++) for (var tx = 0; tx < COLS * C; tx++) {
       var jx = clamp(tx + Math.floor(r() * 5) - 2, 0, COLS * C - 1), jy = clamp(ty + Math.floor(r() * 5) - 2, 0, ROWS * C - 1);
       var id = CELLS[(jy / C | 0) * COLS + (jx / C | 0)], own = CELLS[(ty / C | 0) * COLS + (tx / C | 0)], x = tx * T, y = ty * T, lx = tx % C, ly = ty % C;
@@ -32994,28 +33006,189 @@ function ccResolveMon(name, DEX, known) {
     lantern2: { n: '분홍 등불', w: 14, h: 30, k: 1.4, d: function (P) { P.r('#475569', 6, 14, 2, 15); P.ball('#ff8fc8', 7, 9, 6); P.r('#ffffff', 5, 6, 2, 3); }, lit: '255,143,200' },
     topiary: { n: '하트 나무', w: 28, h: 34, k: 1.5, d: function (P) { P.r('#7a4a26', 12, 20, 4, 10); P.ball('#3f9a44', 9, 11, 7); P.ball('#3f9a44', 19, 11, 7); for (var i = 0; i < 11; i++) P.r('#3f9a44', 2 + i, 12 + i, 24 - i * 2, 1); P.box('#a0643a', 8, 29, 12, 4); } }
   };
-  // 🧱 바닥 칠하기 (liq = 액체라서 맞는 수트가 있어야 들어감)
+  // 🧱 바닥 칠하기 — 서식지 바닥 18종 · 길 18종 · 액체 5종 (liq = 액체라서 맞는 수트가 있어야 들어감 · rd = 발소리 · alias = 예전에 칠해 둔 이름을 새 바닥으로 이어줌)
   var DK_TILE = {
-    dirt: { n: '흙길', c: '#c9a76a', s: '#a98650' }, stone: { n: '돌길', c: '#b9b19d', s: '#d8d1bd' }, deck: { n: '나무 데크', c: '#c29a62', s: '#6b4423' },
-    brick: { n: '벽돌길', c: '#b5563f', s: '#e0b8a0' }, petal: { n: '분홍길', c: '#ffe6f3', s: '#ff8fc8' }, grass: { n: '잔디', c: '#9bc86d', s: '#6fb04a' },
-    flower: { n: '꽃밭 바닥', c: '#8fc264', s: '#ffffff' }, sand: { n: '모래', c: '#e0cf9f', s: '#c9a24f' }, snow: { n: '눈밭', c: '#e8f6ff', s: '#bfe4f6' },
-    water: { n: '물', c: '#2f8fe0', s: '#8fd0f8', liq: 1 }, lava: { n: '용암', c: '#e8461a', s: '#ffd36b', liq: 1 }, poison: { n: '독 늪', c: '#8a2fb0', s: '#d28cf0', liq: 1 }, ice: { n: '얼음', c: '#a8dcf2', s: '#ffffff', liq: 1 }
+    stone: { n: '돌길', c: '#b9b19d', s: '#d8d1bd', rd: 'slab', cat: 'road' }, deck: { n: '나무 데크', c: '#c29a62', s: '#6b4423', rd: 'plank', cat: 'road' }, brick: { n: '벽돌길', c: '#b5563f', s: '#e0b8a0', rd: 'dirt', cat: 'road' },
+    flower: { n: '꽃밭 바닥', c: '#8fc264', s: '#ffffff', rd: 'grass', cat: 'tile' },
+    dirt: { alias: 'r_normal' }, petal: { alias: 'r_fairy' }, grass: { alias: 'g_normal' }, sand: { alias: 'g_water' }, snow: { alias: 'g_ice' },
+    water: { n: '물', c: '#2f8fe0', liq: 1, cat: 'liq' }, lava: { n: '용암', c: '#e8461a', liq: 1, cat: 'liq' }, poison: { n: '독 늪', c: '#8a2fb0', liq: 1, cat: 'liq' },
+    spirit: { n: '영혼 물', c: '#2a7a6c', liq: 1, cat: 'liq' }, ice: { n: '얼음', c: '#a8dcf2', liq: 1, cat: 'liq' }
   };
-  function dkTile(g, k, tx, ty, tiles) {
-    var d = DK_TILE[k], x = tx * T, y = ty * T, h = (tx * 7 + ty * 13) % 11, u = x + 2 + h % 8, v = y + 3 + (h * 5) % 8;
+  var DK_GN = { normal: '초원', fire: '화산', water: '해변', electric: '발전소', grass: '정글', ice: '설원', fighting: '도장', poison: '독 늪 땅', ground: '사막', flying: '하늘 정원', psychic: '수정 숲', bug: '곤충 숲', rock: '바위 협곡', ghost: '묘지', dragon: '용의 봉우리', dark: '어둠의 숲', steel: '강철 도시', fairy: '요정 정원' };
+  var DK_RN = { normal: '초원 흙길', fire: '현무암길', water: '부두 판자', electric: '철판길', grass: '정글 흙길', ice: '얼음길', fighting: '도장 돌길', poison: '늪 판자', ground: '사막길', flying: '구름길', psychic: '수정길', bug: '낙엽길', rock: '자갈길', ghost: '금간 길', dragon: '룬 돌길', dark: '어둠 돌길', steel: '철망길', fairy: '꽃잎길' };
+  var DK_GRD = { normal: 'grass', fire: 'basalt', water: 'dust', electric: 'dirt', grass: 'grass', ice: 'snow', fighting: 'dirt', poison: 'mud', ground: 'dust', flying: 'cloud', psychic: 'crystal', bug: 'litter', rock: 'gravel', ghost: 'dirt', dragon: 'slab', dark: 'dirt', steel: 'plate', fairy: 'petal' };   // 바닥별 발소리
+  ORDER.forEach(function (t) { DK_TILE['g_' + t] = { n: DK_GN[t], c: hex(TH[t].g), s: hex(TH[t].a), rd: DK_GRD[t], cat: 'tile', gt: t }; });
+  var DK_DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]], DK_CS = [[0, 1], [1, 2], [2, 3], [3, 0]], DK_DG = [[1, -1], [1, 1], [-1, 1], [-1, -1]];   // 위·오른쪽·아래·왼쪽 / 모서리(오른쪽위·오른쪽아래·왼쪽아래·왼쪽위)와 그 양옆 / 대각선 이웃
+  function dkRes(k) { var d = DK_TILE[k]; if (d && d.alias) { k = d.alias; d = DK_TILE[k]; } return d ? { k: k, d: d } : null; }
+  function dkHash(a, b) { var n = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return n - Math.floor(n); }
+  // ---- 🪄 자동 동화: 이웃 바닥과 가장자리가 들쭉날쭉 섞이고, 물가는 둥글게·물결치게·깊이에 따라 짙어져요 ----
+  function dkSample(tx, ty) {   // 원래 월드 한 칸의 대표색 (가장 많이 쓰인 색)
+    var D = S.dk, key = tx + ',' + ty, c = D.sc[key], d, i, n, best, bn = 0, m = {}, kk;
+    if (c) return c;
+    try {
+      d = D.main.getContext('2d').getImageData(tx * T, ty * T, T, T).data;
+      for (i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; kk = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; n = (m[kk] || 0) + 1; m[kk] = n; if (n > bn) { bn = n; best = kk; } }
+      c = best === undefined ? '#9bc86d' : '#' + ('000000' + best.toString(16)).slice(-6);
+    } catch (e) { c = '#9bc86d'; }
+    return (D.sc[key] = c);
+  }
+  function dkInfo(tx, ty) {   // 이 칸이 지금 어떤 바닥인지: 칠한 것 > 원래 액체 > 원래 땅 (월드 밖은 null)
+    var D = S.dk, key, c, v, r, kd;
+    if (tx < 0 || ty < 0 || tx >= COLS * C || ty >= ROWS * C) return null;
+    key = tx + ',' + ty; c = D.ic[key]; if (c) return c;
+    v = D.tiles[key]; r = v ? dkRes(v) : null;
+    if (r) c = { k: r.k, p: 1, liq: r.d.liq ? r.k : null, col: r.d.c };
+    else if ((kd = D.liq0[key])) c = { k: 'L' + kd, o: 1, liq: kd, col: D.drawer.LQ[kd] ? D.drawer.LQ[kd].b : '#2f8fe0' };
+    else c = { k: 'B', o: 1, col: dkSample(tx, ty) };
+    return (D.ic[key] = c);
+  }
+  function dkLook(g, key, d, tx, ty) {   // 한 칸의 기본 그림 (이웃과 섞기 전)
+    var D = S.dk, x = tx * T, y = ty * T, h = (tx * 7 + ty * 13) % 11, u = x + 2 + h % 8, v = y + 3 + (h * 5) % 8, pl;
     var R = function (c, a, b, w, hh) { g.fillStyle = c; g.fillRect(a, b, w, hh); };
+    var A = function (dx, dy) { var n = dkInfo(tx + dx, ty + dy); return !!n && n.k === key; };
+    if (d.gt) { D.drawer.ground(g, d.gt, tx, ty); return; }   // 서식지 바닥은 원래 월드와 똑같은 그림
+    if (d.rt) { pl = d.rd === 'plank'; D.drawer.road(g, d.rt, tx, ty, pl && (A(-1, 0) || A(1, 0)), pl && (A(0, -1) || A(0, 1))); return; }
     R(d.c, x, y, T, T);
-    if (k === 'stone') { R(d.s, x + 1, y + 1, 7, 6); R(d.s, x + 10, y + 1, 5, 6); R(d.s, x + 1, y + 9, 4, 6); R(d.s, x + 7, y + 9, 8, 6); }
-    else if (k === 'deck') { R(d.s, x, y, T, 1); R(d.s, x, y + 8, T, 1); R(d.s, u, y + 1, 1, 7); }
-    else if (k === 'brick') { R(d.s, x, y + 7, T, 1); R(d.s, x, y + 15, T, 1); R(d.s, x + 4, y, 1, 7); R(d.s, x + 11, y + 8, 1, 7); }
-    else if (k === 'grass') { R(d.s, u, v, 1, 3); R(d.s, u + 2, v + 1, 1, 2); }
-    else if (k === 'flower') { ['#ffffff', '#ff6fb0', '#ffd84d'].forEach(function (c, i) { var a = x + 1 + (h + i * 5) % 12, b = y + 1 + (h * 3 + i * 7) % 12; R(c, a, b, 3, 1); R(c, a + 1, b - 1, 1, 3); }); }
-    else if (k === 'petal') { R(d.s, u, v, 2, 2); R('#ffffff', x + 12 - h % 8, y + 10, 2, 1); }
-    else { R(d.s, u - 1, v, 5, 1); R(d.s, u + 3, v + 4, 2, 1); }
-    if (d.liq && k !== 'ice') {   // 액체 가장자리 거품
-      var same = function (a, b) { var q = a + ',' + b; return (q in tiles ? tiles[q] : S.dk.liq0[q]) === k; }, f = 'rgba(255,255,255,.55)';
-      if (!same(tx, ty - 1)) R(f, x, y, T, 2); if (!same(tx + 1, ty)) R(f, x + T - 2, y, 2, T); if (!same(tx, ty + 1)) R(f, x, y + T - 2, T, 2); if (!same(tx - 1, ty)) R(f, x, y, 2, T);
+    if (key === 'stone') { R(d.s, x + 1, y + 1, 7, 6); R(d.s, x + 10, y + 1, 5, 6); R(d.s, x + 1, y + 9, 4, 6); R(d.s, x + 7, y + 9, 8, 6); }
+    else if (key === 'deck') { R(d.s, x, y, T, 1); R(d.s, x, y + 8, T, 1); R(d.s, u, y + 1, 1, 7); }
+    else if (key === 'brick') { R(d.s, x, y + 7, T, 1); R(d.s, x, y + 15, T, 1); R(d.s, x + 4, y, 1, 7); R(d.s, x + 11, y + 8, 1, 7); }
+    else if (key === 'flower') { ['#ffffff', '#ff6fb0', '#ffd84d'].forEach(function (c, i) { var a = x + 1 + (h + i * 5) % 12, b = y + 1 + (h * 3 + i * 7) % 12; R(c, a, b, 3, 1); R(c, a + 1, b - 1, 1, 3); }); }
+  }
+  function dkRagged(g, tx, ty, s, col, min) {   // 옆 칸 색이 이 칸 가장자리로 들쭉날쭉 번져 들어옴 (끝은 한 점씩 건너뛰며 흐리게)
+    var x = tx * T, y = ty * T, i, d, h, f = function (a, b, w, hh) { g.fillRect(a, b, w, hh); };
+    g.fillStyle = col;
+    for (i = 0; i < T; i++) {
+      h = dkHash(tx * 31 + s * 7 + (i >> 1), ty * 17 + s * 3 + 1);
+      d = Math.max(min || 0, (h * 3.4) | 0);
+      if (s === 0) { if (d) f(x + i, y, 1, d); if ((i + tx + ty) & 1) f(x + i, y + d, 1, 1); }
+      else if (s === 2) { if (d) f(x + i, y + T - d, 1, d); if ((i + tx + ty) & 1) f(x + i, y + T - d - 1, 1, 1); }
+      else if (s === 3) { if (d) f(x, y + i, d, 1); if ((i + tx + ty) & 1) f(x + d, y + i, 1, 1); }
+      else { if (d) f(x + T - d, y + i, d, 1); if ((i + tx + ty) & 1) f(x + T - d - 1, y + i, 1, 1); }
     }
+  }
+  function dkBlob(g, tx, ty, a, col) {   // 대각선에만 다른 바닥이 있을 때 모서리를 동그랗게 살짝 번지게
+    var x = tx * T, y = ty * T, R = a === 0 || a === 1 ? x + T : x, B = a === 1 || a === 2 ? y + T : y, sx = a === 0 || a === 1 ? -1 : 1, sy = a === 1 || a === 2 ? -1 : 1;
+    g.fillStyle = col;
+    g.fillRect(sx < 0 ? R - 3 : R, sy < 0 ? B - 2 : B, 3, 2); g.fillRect(sx < 0 ? R - 2 : R, sy < 0 ? B - 3 : B, 2, 3);
+  }
+  function dkWet(g, tx, ty, s, kd) {   // 물가 젖은 땅
+    var x = tx * T, y = ty * T; g.fillStyle = S.dk.drawer.LQ[kd].w;
+    if (s === 0) g.fillRect(x, y, T, 3); else if (s === 1) g.fillRect(x + T - 3, y, 3, T); else if (s === 2) g.fillRect(x, y + T - 3, T, 3); else g.fillRect(x, y, 3, T);
+  }
+  function dkEdges(g, tx, ty, me, halo) {   // 땅끼리 가장자리 섞기 + 물가 젖음 (halo = 칠하지 않은 원래 땅이 칠한 곳 옆이라 가장자리만 덧그림)
+    var D = S.dk, ns = [], s, n, a, A, B, key;
+    var differs = function (q) { return !!q && !q.liq && q.k !== me.k && (!halo || !!q.p); };
+    for (s = 0; s < 4; s++) ns[s] = dkInfo(tx + DK_DIR[s][0], ty + DK_DIR[s][1]);
+    for (s = 0; s < 4; s++) {
+      n = ns[s]; if (!n) continue; key = (tx + DK_DIR[s][0]) + ',' + (ty + DK_DIR[s][1]);
+      if (n.liq) { if (!halo || (n.p && D.liq0[key] !== n.liq)) dkWet(g, tx, ty, s, n.liq); }
+      else if (differs(n)) dkRagged(g, tx, ty, s, n.col, halo && n.p && D.liq0[key] ? 3 : 0);   // 원래 물가였다가 땅이 된 곳: 남아 있는 젖은 띠를 덮어요
+    }
+    for (a = 0; a < 4; a++) {
+      A = ns[DK_CS[a][0]]; B = ns[DK_CS[a][1]];
+      if (differs(A) || differs(B) || (A && A.liq) || (B && B.liq)) continue;
+      n = dkInfo(tx + DK_DG[a][0], ty + DK_DG[a][1]);
+      if (differs(n)) dkBlob(g, tx, ty, a, n.col);
+    }
+  }
+  function dkLand(g, key, tx, ty) { var D = S.dk; dkLook(g, key, DK_TILE[key], tx, ty); if (D.blend) dkEdges(g, tx, ty, dkInfo(tx, ty), false); }
+  function dkDepth(tx, ty, kd) {   // 물 깊이: 0 물가 · 1 가운데 · 2 깊음
+    var sm = function (dx, dy) { var q = dkInfo(tx + dx, ty + dy); return !q || q.liq === kd; }, i;
+    for (i = 0; i < 4; i++) if (!sm(DK_DIR[i][0], DK_DIR[i][1])) return 0;
+    for (i = 0; i < 4; i++) if (!sm(DK_DG[i][0], DK_DG[i][1])) return 1;
+    return !sm(0, -2) || !sm(2, 0) || !sm(0, 2) || !sm(-2, 0) ? 1 : 2;
+  }
+  function dkLiquid(g, tx, ty, kd, soft) {   // 액체 한 칸: 깊이(물가 연함 → 가운데 → 깊음) + 물결치는 물가 + 둥근 모서리 + 거품
+    var D = S.dk, DR = D.drawer, c = DR.LQ[kd], x = tx * T, y = ty * T, s, a, n, px, py, e, w, dx, dy, r2, R, who, fm, m, e2, M = [];
+    var box = function (col, a1, b1, w1, h1) { g.fillStyle = col; g.fillRect(a1, b1, w1, h1); };
+    var same = function (dx0, dy0) { var q = dkInfo(tx + dx0, ty + dy0); return !q || q.liq === kd; };
+    var ex = [], nb = [], cv = [], cc = [], cn = [];
+    for (s = 0; s < 4; s++) { ex[s] = !same(DK_DIR[s][0], DK_DIR[s][1]); nb[s] = ex[s] ? dkInfo(tx + DK_DIR[s][0], ty + DK_DIR[s][1]) : null; }
+    for (a = 0; a < 4; a++) {
+      cv[a] = !!soft && ex[DK_CS[a][0]] && ex[DK_CS[a][1]];
+      cc[a] = !!soft && !ex[DK_CS[a][0]] && !ex[DK_CS[a][1]] && !same(DK_DG[a][0], DK_DG[a][1]);
+      if (cc[a]) cn[a] = dkInfo(tx + DK_DG[a][0], ty + DK_DG[a][1]);
+    }
+    var sh = ex[0] || ex[1] || ex[2] || ex[3], mid = !sh && (cc[0] || cc[1] || cc[2] || cc[3] || !same(0, -2) || !same(2, 0) || !same(0, 2) || !same(-2, 0));
+    var u = x + ((dkHash(tx, ty) * 10) | 0) + 2, v = y + ((dkHash(ty + 7, tx + 3) * 10) | 0) + 2, q = dkHash(tx * 3 + 1, ty * 5 + 2);
+    box(sh ? c.s : mid ? c.b : shade(c.b, -0.16), x, y, T, T);
+    if (kd === 'lava') { if (q < 0.4) { box(c.r, u - 2, v, 5, 1); box('#7a2a12', u + 2, v + 3, 4, 2); } else if (q > 0.85) box('#fff0b0', u, v, 2, 2); }
+    else if (kd === 'ice') { if (q < 0.3) { box(c.r, u - 3, v, 6, 1); box(c.r, u + 2, v + 1, 1, 3); } else if (q < 0.45) { box('#fff', u, v - 1, 1, 3); box('#fff', u - 1, v, 3, 1); } }
+    else {
+      if (q < 0.4) { box(c.r, u - 3, v, 6, 1); box(c.r, u + 2, v + 3, 3, 1); }
+      if (kd === 'poison' && q > 0.8) { box('#e8b0ff', u, v, 3, 3); box('#8a2fb0', u + 1, v + 1, 1, 1); }
+      if (kd === 'spirit' && q > 0.85) box('#caffe8', u, v, 1, 1);
+    }
+    if (kd === 'water') {
+      if (!sh && !mid) box('rgba(20,70,160,.16)', x, y + (ty & 3) * 4, T, 2);   // 깊은 곳은 물결 줄무늬
+      if (!sh && q > 0.7 && q < 0.86) { box('rgba(255,255,255,.42)', u - 3, v, 7, 1); box('rgba(255,255,255,.42)', u + 1, v - 1, 3, 1); }
+      else if (!sh && DR.zone(tx, ty) !== 'water' && q > 0.86 && q < 0.94) { box('#2e8f3f', u - 2, v, 6, 3); box('#4cbf5a', u - 2, v, 6, 1); if (q > 0.91) box('#ff8fc8', u, v - 1, 2, 2); }
+    } else if (kd === 'spirit' && !sh && !mid) box('rgba(0,20,30,.14)', x, y + (ty & 3) * 4, T, 2);
+    if (soft) {   // 깊이가 다른 이웃 칸과는 경계를 들쭉날쭉 흐리게 (네모난 깊이 블록이 안 보이게)
+      var lv = sh ? 0 : mid ? 1 : 2, lc = [c.s, c.b, shade(c.b, -0.16)];
+      for (s = 0; s < 4; s++) if (!ex[s]) { var nd = dkDepth(tx + DK_DIR[s][0], ty + DK_DIR[s][1], kd); if (nd !== lv) dkRagged(g, tx, ty, s, lc[nd], 0); }
+    }
+    if (!sh && !cc[0] && !cc[1] && !cc[2] && !cc[3]) return;
+    var wb = function (s0, i0) {   // 물가가 구불구불 (이웃 칸과 이어지게 월드 좌표로)
+      if (!soft) return 0;
+      var along = (s0 & 1) ? ty * T + i0 : tx * T + i0, line = (s0 & 1) ? tx : ty;
+      return Math.min(2, (dkHash(along >> 2, line * 4 + s0) * 2 + dkHash(along >> 1, line * 4 + s0 + 50) * 1.2) | 0);
+    };
+    for (py = 0; py < T; py++) for (px = 0; px < T; px++) {   // 0 = 그대로 · 1 = 거품 · 이웃 정보 = 땅(둥글게 깎인 부분)
+      who = null; fm = false;
+      for (s = 0; s < 4; s++) if (ex[s]) {
+        e = s === 0 ? py : s === 1 ? 15 - px : s === 2 ? 15 - py : px; w = wb(s, (s & 1) ? py : px);
+        if (e < w) who = nb[s]; else if (e < w + 2) fm = true;
+      }
+      for (a = 0; a < 4; a++) if (cv[a] || cc[a]) {
+        dx = (a === 0 || a === 1 ? 15 - px : px) + 0.5; dy = (a === 0 || a === 3 ? py : 15 - py) + 0.5; r2 = dx * dx + dy * dy; R = cv[a] ? 6 : 3.4;
+        if (r2 < R * R) who = cv[a] ? nb[DK_CS[a][0]] : cn[a]; else if (r2 < (R + 2) * (R + 2)) fm = true;
+      }
+      M[py * T + px] = who || (fm ? 1 : 0);
+    }
+    for (py = 0; py < T; py++) {   // 같은 줄에서 이어진 칸은 한 번에 칠해요
+      px = 0;
+      while (px < T) {
+        m = M[py * T + px]; if (!m) { px++; continue; }
+        e2 = px + 1; while (e2 < T && M[py * T + e2] === m) e2++;
+        if (m === 1) { if (kd !== 'ice') box(c.f, x + px, y + py, e2 - px, 1); }
+        else { box(m.col, x + px, y + py, e2 - px, 1); if (!m.liq) box(c.w, x + px, y + py, e2 - px, 1); }
+        px = e2;
+      }
+    }
+  }
+  function dkTerrain(g) {   // 칠한 바닥을 모두 그림: 칠한 땅 → 이어진 액체 전체 → 칠한 곳 옆의 원래 땅 가장자리
+    var D = S.dk, tiles = D.tiles, k, q, r, i, j, P = [], LS = {}, HS = {}, stack = [], a, key;
+    D.ic = {};
+    for (k in tiles) { q = k.split(','); r = dkRes(tiles[k]); if (r) P.push([+q[0], +q[1], r.k, r.d]); }
+    if (!P.length) return;
+    if (!D.blend) { P.forEach(function (p) { if (p[3].liq) dkLiquid(g, p[0], p[1], p[2], false); else dkLand(g, p[2], p[0], p[1]); }); return; }
+    var seed = function (tx, ty) { var n = dkInfo(tx, ty), kk = tx + ',' + ty; if (n && n.liq && !LS[kk]) { LS[kk] = n.liq; stack.push([tx, ty, n.liq]); } };
+    P.forEach(function (p) {
+      var ok = p[0] + ',' + p[1], was = D.liq0[ok];
+      if (p[3].liq) seed(p[0], p[1]);
+      if ((!!p[3].liq) !== (!!was) || (p[3].liq && was !== p[2])) for (i = -2; i <= 2; i++) for (j = -2; j <= 2; j++) seed(p[0] + i, p[1] + j);   // 물이 생기거나 사라진 곳 근처 물
+    });
+    while (stack.length) {   // 이어진 같은 액체 전체를 같은 방식으로 다시 그려서 이음새가 안 보이게
+      a = stack.pop();
+      for (i = 0; i < 4; i++) { var nx = a[0] + DK_DIR[i][0], ny = a[1] + DK_DIR[i][1], nn = dkInfo(nx, ny); key = nx + ',' + ny; if (nn && nn.liq === a[2] && !LS[key]) { LS[key] = a[2]; stack.push([nx, ny, a[2]]); } }
+    }
+    P.forEach(function (p) { for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) { var nn = dkInfo(p[0] + i, p[1] + j); if (nn && nn.o && !nn.liq) HS[(p[0] + i) + ',' + (p[1] + j)] = 1; } });
+    P.forEach(function (p) { if (!p[3].liq) dkLand(g, p[2], p[0], p[1]); });
+    for (k in LS) { q = k.split(','); dkLiquid(g, +q[0], +q[1], LS[k], true); }
+    for (k in HS) { q = k.split(','); dkEdges(g, +q[0], +q[1], dkInfo(+q[0], +q[1]), true); }
+  }
+  function dkThumbTile(k) {   // 팔레트 그림: 땅은 2×2, 액체는 3×3 (물가·깊이가 보이게)
+    var D = S.dk, r = dkRes(k), n, c, g, i, j, ox = 6, oy = 6, sv, key, q;
+    if (!r) return '';
+    n = r.d.liq ? 3 : 2; c = document.createElement('canvas'); c.width = c.height = n * T; g = c.getContext('2d'); g.translate(-ox * T, -oy * T);
+    sv = [D.tiles, D.liq0, D.ic, D.sc, D.blend];
+    D.tiles = {}; D.liq0 = {}; D.ic = {}; D.sc = {}; D.blend = !!r.d.liq;
+    try {
+      for (i = ox - 2; i < ox + n + 2; i++) for (j = oy - 2; j < oy + n + 2; j++) { D.sc[i + ',' + j] = '#e0cf9f'; if (i >= ox && i < ox + n && j >= oy && j < oy + n) D.tiles[i + ',' + j] = k; }
+      for (key in D.tiles) { q = key.split(','); if (r.d.liq) dkLiquid(g, +q[0], +q[1], r.k, true); else dkLand(g, r.k, +q[0], +q[1]); }
+    } finally { D.tiles = sv[0]; D.liq0 = sv[1]; D.ic = sv[2]; D.sc = sv[3]; D.blend = sv[4]; }
+    return c.toDataURL();
   }
   // ---- 물건 만들기 ----
   function dkImg(src, x, y, z, w, h, cls) { var el = putS(src, x, y, z, w, h); if (cls) el.className = cls; el.setAttribute('data-d', '1'); return el; }
@@ -33101,19 +33274,21 @@ function ccResolveMon(name, DEX, known) {
   }
   // ---- drawMap 에서 원래 구조물 등록 ----
   function dkBase(def, cx, by, id) { var it = dkMake(def, cx, by, id); S.dk.items.push(it); return it; }
-  function dkStart(RD, GLOW) {
+  function dkStart(RD, GLOW, DRAW) {
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.setAttribute('data-d', '1'); cv.style.cssText = 'left:0;top:0';
     S.world.appendChild(cv);
-    S.dk = { items: [], tiles: {}, cache: {}, RD: RD, GLOW: GLOW, cv: cv, n: 0 };
+    S.dk = { items: [], tiles: {}, cache: {}, RD: RD, GLOW: GLOW, cv: cv, n: 0, drawer: DRAW, sc: {}, ic: {}, blend: true };
+    Object.keys(RD).forEach(function (t) { DK_TILE['r_' + t] = { n: DK_RN[t], c: RD[t].b, s: RD[t].s, rd: RD[t].k, cat: 'road', rt: t }; });   // 서식지별 길 18종
   }
   function dkInit(main) {
-    main.setAttribute('data-d', '1');
+    main.setAttribute('data-d', '1'); S.dk.main = main;
     var D = S.dk; D.liq0 = Object.assign({}, S.liq); D.road0 = Object.assign({}, S.road); D.lights0 = S.lights.slice();
     var L = null; try { L = JSON.parse(localStorage.getItem(dkKey()) || 'null'); } catch (e) {}
     try { dkApply(L); } catch (e) { try { console.warn('[deco]', e); } catch (x) {} dkApply(null); }
   }
   function dkSerialize() {
     var o = { v: 1, m: {}, x: [], a: [], t: S.dk.tiles };
+    if (!S.dk.blend) o.nb = 1;   // 🪄 자동 동화를 끈 상태
     S.dk.items.forEach(function (it) {
       if (it.added) { if (!it.rm) o.a.push([it.def, it.ax, it.ay, it.ox, it.oy, it.f]); return; }
       if (it.rm) o.x.push(it.id); else if (it.ox || it.oy || it.f) o.m[it.id] = [it.ox, it.oy, it.f];
@@ -33128,7 +33303,7 @@ function ccResolveMon(name, DEX, known) {
     D.items = D.items.filter(function (it) { if (!it.added) return true; it.parts.forEach(function (p) { p.el.remove(); }); return false; });
     D.items.forEach(function (it) { var m = L.m && L.m[it.id]; it.rm = !!gone[it.id]; it.ox = m ? m[0] : 0; it.oy = m ? m[1] : 0; it.f = m ? m[2] : 0; });
     (L.a || []).forEach(function (q) { var it = dkAdd(q[0], q[1], q[2]); if (it) { it.ox = q[3]; it.oy = q[4]; it.f = q[5]; } });
-    D.tiles = Object.assign({}, L.t);
+    D.tiles = Object.assign({}, L.t); D.blend = !L.nb;
     D.items.forEach(dkPlace); dkRebuild();
   }
   function dkPlace(it) {   // 화면에 그림 위치 반영
@@ -33140,7 +33315,7 @@ function ccResolveMon(name, DEX, known) {
   function dkGround() {   // 바닥 칠 + 바닥에 그려지는 것들(풀·꽃·받침대·링)
     var D = S.dk, g = D.cv.getContext('2d'), k, q;
     g.clearRect(0, 0, W, H);
-    for (k in D.tiles) { q = k.split(','); if (DK_TILE[D.tiles[k]]) dkTile(g, D.tiles[k], +q[0], +q[1], D.tiles); }
+    dkTerrain(g);
     [true, false].forEach(function (small) {
       D.items.forEach(function (it) { if (!it.paint || it.rm || it.flat !== small) return; g.save(); g.translate(it.ox, it.oy); it.paint(g); g.restore(); });
     });
@@ -33151,9 +33326,10 @@ function ccResolveMon(name, DEX, known) {
     S.liq = Object.assign({}, D.liq0); S.road = Object.assign({}, D.road0); S.solid = {}; S.climb = {}; S.top = {}; S.objs = []; S.tall = []; S.tkl = []; S.grab = null;
     S.lights = D.lights0.filter(function (o) { return !(((o.x / T | 0) + ',' + (o.y / T | 0)) in D.tiles); });
     for (k in D.tiles) {
-      v = D.tiles[k]; delete S.liq[k]; delete S.road[k];
-      if (DK_TILE[v] && DK_TILE[v].liq) { S.liq[k] = v; var q = k.split(','); if ((+q[0] + +q[1]) % 3 === 0 && (v === 'lava' || v === 'poison')) S.lights.push({ x: q[0] * T + 8, y: q[1] * T + 8, r: 34, a: 0.7, c: v === 'lava' ? '255,120,40' : '200,100,255' }); }
-      else S.road[k] = v === 'deck' ? 'plank' : v === 'stone' ? 'slab' : v === 'snow' ? 'ice' : 'dirt';
+      var rs = dkRes(D.tiles[k]); if (!rs) continue;
+      v = rs.k; delete S.liq[k]; delete S.road[k];
+      if (rs.d.liq) { S.liq[k] = v; var q = k.split(','); if ((+q[0] + +q[1]) % 3 === 0 && (v === 'lava' || v === 'poison' || v === 'spirit')) S.lights.push({ x: q[0] * T + 8, y: q[1] * T + 8, r: 34, a: 0.7, c: v === 'lava' ? '255,120,40' : v === 'poison' ? '200,100,255' : '90,255,200' }); }
+      else S.road[k] = rs.d.rd || 'dirt';   // 바닥마다 발소리가 달라요
     }
     for (k in S.liq) if (S.liq[k] !== 'ice') S.solid[k] = 2;
     D.items.forEach(function (it) {
@@ -33180,12 +33356,12 @@ function ccResolveMon(name, DEX, known) {
     return null;
   }
   // ================= 편집 화면 =================
-  var DK_CATS = [['new', '✨ 새 구조물'], ['tree', '🌳 나무·식물'], ['rock', '⛰ 바위·지형'], ['sym', '🏛 심볼·광장'], ['obj', '🏮 장식·기타'], ['flat', '🌼 풀·꽃'], ['tile', '🧱 바닥']];
+  var DK_CATS = [['new', '✨ 새 구조물'], ['tree', '🌳 나무·식물'], ['rock', '⛰ 바위·지형'], ['sym', '🏛 심볼·광장'], ['obj', '🏮 장식·기타'], ['flat', '🌼 풀·꽃'], ['tile', '🧱 바닥'], ['road', '🛤 길'], ['liq', '💧 물·액체']];
   var DK_NAMES = { tree: '나무', treeL: '큰 나무', jtree: '정글 나무', jgiant: '거대 나무', palm: '야자수', palmL: '큰 야자수', snowtree: '눈 나무', snowtreeL: '큰 눈 나무', deadtree: '고목', deadtreeL: '큰 고목', bush: '덤불', mush: '버섯', bigmush: '큰 버섯', cactus: '선인장', bamboo: '대나무', thorn: '가시덤불', log: '통나무', flower: '큰 꽃', rock: '바위', spike: '뾰족 바위', mountain: '바위산', mesa: '절벽', crag: '돌기둥', dunerock: '모래 언덕', crystal: '수정', crystalL: '큰 수정', umbrella: '파라솔', dummy: '허수아비', banner: '깃발', weights: '역기', sandbag: '샌드백', lantern: '석등', pylon: '송전탑', tesla: '테슬라 코일', transformer: '변압기', wirepole: '전봇대', generator: '발전기', battery: '배터리', turbine: '풍력발전', gear: '톱니바퀴', girder: '철골탑', tank: '저장탱크', vent: '배출구', pillar: '기둥', ruinpillar: '고대 석주', shrine: '제단', dragonbone: '거대 뿔', bones: '뼈', totem: '토템', torch: '횃불', tomb: '비석', floatisle: '하늘섬', cloud: '구름', windmill: '풍차', balloon: '열기구', nest: '새 둥지', ember: '불씨 바위', shell: '조개', flowers: '들꽃', fern: '고사리', tuft: '풀', bigfern: '큰 고사리', starfish: '불가사리', cinder: '재', frost: '서리', pebble: '자갈', spore: '포자', sparkle: '반짝이', cable: '전선', scorch: '그을음', mat: '매트', chalk: '분필 자국' };
   function dkPalette(cat) {
     var out = [], seen = {}, k;
     if (cat === 'new') { for (k in DK_NEW) if (['sakura', 'apple', 'maple', 'xmas', 'sunflower', 'pumpkin', 'topiary'].indexOf(k) < 0) out.push({ def: ['nw', k], n: DK_NEW[k].n }); return out; }
-    if (cat === 'tile') { for (k in DK_TILE) out.push({ def: ['tile', k], n: DK_TILE[k].n }); return out; }
+    if (cat === 'tile' || cat === 'road' || cat === 'liq') { for (k in DK_TILE) if (DK_TILE[k].cat === cat && !DK_TILE[k].alias) out.push({ def: ['tile', k], n: DK_TILE[k].n }); return out; }
     if (cat === 'sym') { ORDER.forEach(function (t) { out.push({ def: ['lm', t], n: TH[t].h + ' 심볼' }); }); for (k in DK_PZ) out.push({ def: ['pz', k], n: DK_PZ[k].n }); out.push({ def: ['lp', '#ff8fc8'], n: '색 등불' }, { def: ['ring'], n: '대련 링' }); return out; }
     if (cat === 'tree') ['sakura', 'apple', 'maple', 'xmas', 'sunflower', 'pumpkin', 'topiary'].forEach(function (n) { out.push({ def: ['nw', n], n: DK_NEW[n].n }); });
     var trees = /^(tree|treeL|jtree|jgiant|palm|palmL|snowtree|snowtreeL|deadtree|deadtreeL|bush|mush|bigmush|cactus|bamboo|thorn|log|flower)$/, rocks = /^(rock|spike|mountain|mesa|crag|dunerock|crystal|crystalL)$/;
@@ -33205,7 +33381,7 @@ function ccResolveMon(name, DEX, known) {
       if (t === 'lp') return art(10, 22, function (P) { P.box('#475569', 4, 8, 2, 12); P.ball(def[1], 5, 6, 4); P.r('#fff', 4, 5, 2, 2); });
       c = document.createElement('canvas');
       if (t === 'ring') { c.width = 124; c.height = 100; dkRing(c.getContext('2d'), 62, 52); }
-      else { c.width = c.height = 16; g = c.getContext('2d'); dkTile(g, def[1], 0, 0, { '0,0': def[1] }); }
+      else return dkThumbTile(def[1]);
       return c.toDataURL();
     });
   }
@@ -33261,7 +33437,7 @@ function ccResolveMon(name, DEX, known) {
     S.de = { z: z, x: S.p.x - vw() / z / 2, y: S.p.y - vh() / z / 2, mode: 'view', cat: 'new', pick: null, sel: null, box: sel, ptr: {}, act: null, undo: [], saved: dkSerialize(), small: false, snap: true, guides: [], gEnd: 0, dirty: false, ask: null };
     var ui = document.createElement('div'); ui.id = 'rcDk';
     ui.innerHTML = '<svg id="rcDkGuide" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden"></svg><div id="rcDkTop"><button data-a="cancel">✕ 취소</button><button data-a="undo">↩ 되돌리기</button><button data-a="reset">🔄 초기화</button><button data-a="save">💾 저장</button></div>' +
-      '<div id="rcDkZoom"><button data-a="in">➕</button><button data-a="out">➖</button><button data-a="all" title="전체 보기">🗺</button><button data-a="me" title="내 위치">📍</button><button data-a="snap" title="정렬선" class="on">📏</button></div>' +
+      '<div id="rcDkZoom"><button data-a="in">➕</button><button data-a="out">➖</button><button data-a="all" title="전체 보기">🗺</button><button data-a="me" title="내 위치">📍</button><button data-a="snap" title="정렬선" class="on">📏</button><button data-a="blend" title="자동 동화" class="on">🪄</button></div>' +
       '<div id="rcDkBot"><div id="rcDkTip"></div><div id="rcDkSub"></div><div class="rcDkRow" id="rcDkModes"><button data-mode="view">📷 화면</button><button data-mode="move">✋ 옮기기</button><button data-mode="put">➕ 놓기</button><button data-mode="del">🗑 지우기</button></div></div>';
     S.root.appendChild(ui); S.root.classList.add('deco');
     ui.onclick = dkClick;
@@ -33302,6 +33478,7 @@ function ccResolveMon(name, DEX, known) {
     $('rcDkSub').innerHTML = sub; $('rcDkTip').textContent = tip;
     if ($('rcDkItems')) { $('rcDkItems').scrollLeft = E.keep ? sl : 0; $('rcDkCats').scrollLeft = cl; } E.keep = true;
     $('rcDk').querySelector('[data-a=undo]').disabled = !E.undo.length;
+    var bl = $('rcDk').querySelector('[data-a=blend]'); if (bl) bl.className = S.dk.blend ? 'on' : '';
   }
   function dkPush(prev) { var E = S.de; E.undo.push(prev || dkSerialize()); if (E.undo.length > 60) E.undo.shift(); E.dirty = true; }
   function dkConfirm(key, msg) { var E = S.de, now = Date.now(); if (E.ask && E.ask.k === key && now - E.ask.t < 3000) { E.ask = null; return true; } E.ask = { k: key, t: now }; hint(msg); return false; }
@@ -33320,6 +33497,7 @@ function ccResolveMon(name, DEX, known) {
     if (a === 'in') dkZoom(1.4); else if (a === 'out') dkZoom(1 / 1.4);
     else if (a === 'all') { E.z = dkMinZ(); E.x = W / 2 - vw() / E.z / 2; E.y = H / 2 - vh() / E.z / 2; }
     else if (a === 'me') { E.z = vw() < 700 ? 2 : 3; E.x = S.p.x - vw() / E.z / 2; E.y = S.p.y - vh() / E.z / 2; }
+    else if (a === 'blend') { dkPush(); S.dk.blend = !S.dk.blend; E.redraw = true; b.className = S.dk.blend ? 'on' : ''; hint(S.dk.blend ? '🪄 자동 동화 ON — 바닥 경계와 물가가 자연스럽게 섞여요' : '🪄 자동 동화 OFF — 칸 그대로 보여요'); }
     else if (a === 'snap') { E.snap = !E.snap; E.guides = []; b.className = E.snap ? 'on' : ''; hint(E.snap ? '📏 정렬선 ON — 맞으면 선이 뜨고 착 붙어요' : '📏 정렬선 OFF — 자유롭게 옮겨요'); }
     else if (a === 'save') dkExit(true);
     else if (a === 'cancel') dkCancel();
@@ -34156,7 +34334,7 @@ function ccResolveMon(name, DEX, known) {
     }
 
     // ================= 바닥별 발소리 =================
-    var ROADS = { dirt: 'dirt', basalt: 'cinder', plank: 'wood', plate: 'metal', ice: 'ice', slab: 'stone', dust: 'sand', cloud: 'cloud', crystal: 'crystal', litter: 'leaves', gravel: 'gravel', crack: 'stone', rune: 'stone', cobble: 'stone', grate: 'metal', petal: 'petal' };
+    var ROADS = { grass: 'grass', snow: 'snow', mud: 'mud', dirt: 'dirt', basalt: 'cinder', plank: 'wood', plate: 'metal', ice: 'ice', slab: 'stone', dust: 'sand', cloud: 'cloud', crystal: 'crystal', litter: 'leaves', gravel: 'gravel', crack: 'stone', rune: 'stone', cobble: 'stone', grate: 'metal', petal: 'petal' };
     var GROUND = { normal: 'grass', fire: 'cinder', water: 'sand', electric: 'dirt', grass: 'grass', ice: 'snow', fighting: 'dirt', poison: 'mud', ground: 'sand', flying: 'cloud', psychic: 'crystal', bug: 'leaves', rock: 'gravel', ghost: 'dirt', dragon: 'stone', dark: 'dirt', steel: 'metal', fairy: 'petal' };
     function surfAt(x, y) {
       var tx = x / T | 0, ty = y / T | 0, k = tx + ',' + ty, r = S.road && S.road[k];
