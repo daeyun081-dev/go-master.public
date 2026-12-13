@@ -33028,7 +33028,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#c93a14', helmHi: '#ff8a4a', visor: '#ffcf5a', visorHi: '#fff3b0', top: '#e2501f', pants: '#8a2e18', trim: '#ffd84d', glove: '#3a2a26', boot: '#2a1a16', tank: '#6b7280', tank2: '#cbd5e1' } },
     { id: 'toxic', e: '☠️', n: '독 수트', d: '독 지역·독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
       c: { helm: '#d9c522', helmHi: '#fff27a', visor: '#8affc0', visorHi: '#eafff3', top: '#e8d12a', pants: '#b39e18', trim: '#2b2b2b', glove: '#3a3a3a', boot: '#2a2a2a', tank: '#4b5563', tank2: '#9ca3af' } },
-    { id: 'spirit', e: '👻', n: '고스트 수트', d: '조이스틱을 제자리에서 빙글빙글 움직여 검은 그림자 잔상을 겹겹이 그려 몸을 다 덮고, 그 속에서 2초 가만히 있으면 사라져요! 화면을 끌어 카메라를 옮기고, 나타날 곳을 더블탭해 같은 방식으로 잔상을 그리면 다시 나타나요', liq: null,
+    { id: 'spirit', e: '👻', n: '고스트 수트', d: '조이스틱을 제자리에서 빙글빙글 움직여 검은 그림자 잔상을 겹겹이 그려 몸을 다 덮고, 그 속에서 2초 가만히 있으면 사라져요! 화면을 끌어 카메라를 옮기고, 나타날 곳을 더블탭해 같은 방식으로 잔상을 그리면 다시 나타나요 · ✍️ 스킬 버튼을 누르면 카메라가 그 자리에 고정되고, 위쪽 화면에 손가락으로 직접 잔상을 그릴 수 있어요 (아래 조이스틱 줄은 그리기 안 됨)', liq: null,
       c: { helm: '#17143f', helmHi: '#3f3590', visor: '#584ab0', visorHi: '#c9c2ff', top: '#1c1650', pants: '#2d2578', trim: '#4a3bb0', glove: '#1c1844', boot: '#3b3196', tank: '#211a5c', tank2: '#4a3bb0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
@@ -33056,7 +33056,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#2b2b38', helmHi: '#6b6b80', visor: '#9a9ab0', visorHi: '#dcdce6', top: '#36364a', pants: '#1a1a24', trim: '#55556b', glove: '#0f0f16', boot: '#08080c', tank: '#4a4a5e', tank2: '#808096' } },
     { id: 'steel', e: '⚙️', n: '강철 수트', d: '입으면 번쩍이는 멋진 로봇으로 변신해요!', liq: null,
       c: { helm: '#8c96a8', helmHi: '#dde3ea', visor: '#eef2f7', visorHi: '#ffffff', top: '#9aa5b8', pants: '#5c6478', trim: '#cdd5e0', glove: '#3a4050', boot: '#262a36', tank: '#b0b9c8', tank2: '#eef2f7' } },
-    { id: 'fairy', e: '🎀', n: '페어리 수트', d: '걸을 때마다 요정 같은 반짝반짝 소리가 나요! 분홍빛 발자취로 하트(♥) 모양을 그리면 하트가 사방으로 퍼져 나가요', liq: null,
+    { id: 'fairy', e: '🎀', n: '페어리 수트', d: '걸을 때마다 요정 같은 반짝반짝 소리가 나요! 분홍빛 발자취로 하트(♥) 모양을 그리면 하트가 사방으로 퍼져 나가요 · ✍️ 스킬 버튼을 누르면 카메라가 그 자리에 고정되고, 위쪽 화면에 손가락으로 직접 발자취(하트)를 그릴 수 있어요', liq: null,
       c: { helm: '#e066a0', helmHi: '#ffb3d9', visor: '#ffe3f0', visorHi: '#ffffff', top: '#f783ac', pants: '#c2437a', trim: '#ffc9e0', glove: '#7a2a50', boot: '#5c1f3c', tank: '#ffa8cc', tank2: '#ffe3f0' } }
   ];
   var NEED = { lava: ['🔥', '용암', '불꽃 수트'], poison: ['☠️', '독 늪', '독 수트'] };
@@ -34222,7 +34222,7 @@ function ccResolveMon(name, DEX, known) {
     if (!S.open) { if (after) after(); return; }
     SND.leave(); saveState(); S.open = false; S.sus = true; setBack(!!after); pushCloud(); $('rcTp').style.display = $('rcWd').style.display = 'none';
     if (S.pushed) { S.pushed = false; S.swallow = true; S.after = after || null; history.back(); } else if (after) after();
-    cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; S.keys = {}; stick(null);
+    cancelAnimationFrame(S.raf); clearInterval(S.wxT); S.hold = null; S.keys = {}; stick(null); drwOff();
     removeEventListener('keydown', S.onKey); removeEventListener('keyup', S.onKey);
     if (S.root) S.root.style.display = 'none'; document.body.style.overflow = S.prevOv || '';
   }
@@ -34268,8 +34268,8 @@ function ccResolveMon(name, DEX, known) {
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
-    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else if (suitIs('rock')) S.rkReq = 1; else if (suitIs('dark')) S.clReq = 1; else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; S.gbtn = true; try { jbn.setPointerCapture(ev.pointerId); } catch (x) {} }; jbn.onpointerup = jbn.onpointercancel = jbn.onlostpointercapture = function () { S.gbtn = false; }; jbn.oncontextmenu = function (ev) { ev.preventDefault(); }; jbn.style.touchAction = 'none'; root.appendChild(jbn);
-    S.sh = null; S.shp = null; S.shEl = null; S.clone = null; S.clReq = 0; S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
+    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else if (suitIs('rock')) S.rkReq = 1; else if (suitIs('dark')) S.clReq = 1; else if (suitIs('spirit') || suitIs('fairy')) drwToggle(); else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; S.gbtn = true; try { jbn.setPointerCapture(ev.pointerId); } catch (x) {} }; jbn.onpointerup = jbn.onpointercancel = jbn.onlostpointercapture = function () { S.gbtn = false; }; jbn.oncontextmenu = function (ev) { ev.preventDefault(); }; jbn.style.touchAction = 'none'; root.appendChild(jbn);
+    S.sh = null; S.shp = null; S.shEl = null; S.clone = null; S.clReq = 0; S.drw = null; S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
     $('rcWd').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -34300,7 +34300,7 @@ function ccResolveMon(name, DEX, known) {
     S.saved = Object.assign({}, sd && sd.mons);
     if (sd && sd.pages) S.doms.forEach(function (d) { var n = sd.pages[d.type] | 0; d.page = n * MAXMON < d.list.length ? n : 0; });
     var tp = $('rcTp'); tp.innerHTML = '<button data-i="-1">🏡 광장</button>' + S.doms.map(function (d) { return '<button data-i="' + d.i + '">' + TH[d.type].e + ' ' + TH[d.type].h + (d.list.length ? ' · ' + d.list.length : '') + '</button>'; }).join('');
-    tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i], gsu = !S.ride && SUITS[S.suit | 0], gtp = !!(gsu && gsu.ghost);
+    tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (S.drw) drwOff(); var d = S.doms[+b.dataset.i], gsu = !S.ride && SUITS[S.suit | 0], gtp = !!(gsu && gsu.ghost);
       if (gtp) { try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash($('rcMe').style.left, $('rcMe').style.top); SND.ghost(true); } catch (e1) {} }   // 👻 고스트 수트 지역 순간이동: 떠나는 자리에서 연기 + 잔상 + 들어갈 때 소리
       S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none';
       if (gtp) { S.gM = null; S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} } };   // 도착한 자리에서 연기 + 잔상, 나가는 소리는 0.3초 뒤 (들어갈 때 소리는 그때 잦아듦)
@@ -34314,13 +34314,25 @@ function ccResolveMon(name, DEX, known) {
     var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 8) h.mv = true; if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
     var end = function (e) { if (S.hold && (!e || e.pointerId === S.hold.id)) { S.hold = null; stick(null); } };
     root.onpointerdown = function (e) { SND.unlock();
+      if (S.drw && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) {   // ✍️ 그리기 모드: 조이스틱 줄(아래)은 조이스틱 자리(이동은 멈춤), 그 위쪽 화면은 손가락으로 잔상 그리기
+        if (e.pointerType === 'mouse' && e.button === 2) { S.drw.free = !S.drw.free; S.drw.lx = null; S.drw.ly = null; S.drw.fresh = true; hint(S.drw.free ? '🖱️ 포인터 그리기 ON! 마우스를 움직이면 그려져요 (우클릭하면 해제 · 좌클릭 꾹도 돼요)' : '🖱️ 포인터 그리기 OFF — 좌클릭을 꾹 누르고 그려요'); return; }
+        var bd = drwBand(); $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none';
+        if (bd && e.clientY >= bd[0] && e.clientY <= bd[1]) { if (!S.hold) { S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0, band: true, mv: false }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} } return; }
+        if (S.drw.id == null) { S.drw.id = e.pointerId; try { root.setPointerCapture(e.pointerId); } catch (x) {} drwPoint(e, true); }
+        return;
+      }
       if (shGone() && !S.hold && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) {   // 🌑 형체가 없어진 동안: 조이스틱과 같은 가로줄(세로 범위)이면 왼쪽·가운데·오른쪽 어디서든 조이스틱으로 카메라 이동 (그 밖은 화면 끌기·더블탭)
         var jj = $('rcJoy'), jr = jj && jj.getBoundingClientRect(), jcy = jr ? jr.top + jr.height / 2 : 0;
         if (jr && Math.abs(e.clientY - jcy) <= jr.height / 2 + 14) { S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0, band: true, mv: false }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} return; }
       }
       if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
-    root.onpointermove = function (e) { if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
+    root.onpointermove = function (e) { if (S.drw && S.drw.id === e.pointerId) { drwPoint(e); return; }
+      if (S.drw && S.drw.free && S.drw.id == null && e.pointerType === 'mouse') {   // 🖱️ 포인터 그리기: 버튼을 안 눌러도 마우스가 지나간 자리에 그려짐 (버튼·패널 위에서는 끊김)
+        if (e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.drw.lx = null; S.drw.ly = null; S.drw.fresh = true; return; }
+        drwPoint(e, S.drw.fresh); S.drw.fresh = false; return;
+      } if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) {
+      if (S.drw && e && S.drw.id === e.pointerId) { S.drw.id = null; S.drw.down = false; S.drw.lx = null; S.drw.ly = null; return; }   // ✍️ 손가락을 떼면 그 획 끝
       var hb = S.hold; if (hb && hb.band && e && e.type === 'pointerup' && e.pointerId === hb.id && !hb.mv && shGone()) {   // 조이스틱 줄에서도 제자리 더블탭이면 나타날 자리 그리기 시작
         var tn0 = performance.now(), lt0 = S.shTap, rr0 = root.getBoundingClientRect();
         if (lt0 && tn0 - lt0.t < 400 && Math.hypot(e.clientX - lt0.x, e.clientY - lt0.y) < 40) { S.shTap = null; shStartDraw(clamp(S.camx + (e.clientX - rr0.left) / (S.sc || 2), 8, W - 8), clamp(S.camy + (e.clientY - rr0.top) / (S.sc || 2), 14, H - 6)); }
@@ -35317,6 +35329,54 @@ function ccResolveMon(name, DEX, known) {
     el.style.display = 'block'; el.style.left = (px - 36) + 'px'; el.style.top = (py - 53 + 0) + 'px'; el.style.zIndex = (parseInt(me.zIndex, 10) || (py | 0)) + 1;
     shLayers(S.shG, t, o);
   }
+  // ================= ✍️ 고스트·페어리 수트 스킬: 손가락으로 직접 잔상 그리기 =================
+  // 스킬 버튼 ON → 카메라가 그 자리에 딱 고정되고, 캐릭터는 가만히 서 있음 (조이스틱으로는 안 움직임)
+  // 화면 아래 조이스틱 줄 = 조이스틱 자리(그리기 안 됨) · 그 위쪽 화면 = 손가락으로 그리는 자리 → 닿은 곳에 고스트는 검은 잔상, 페어리는 분홍 발자취가 남음
+  function drwOk() { var p = S.p; return !!p && !S.ride && (suitIs('spirit') || suitIs('fairy')) && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && !S.jair && !swimKind(p.x, p.y) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)); }
+  function drwBand() {   // 조이스틱 줄의 화면 세로 범위 [위, 아래] — 조이스틱이 대기 위치에 있을 때만 새로 재고, 잡고 있는 동안엔 마지막 값 사용 (PC처럼 조이스틱이 안 보이면 없음 = 화면 전체가 그리기)
+    var D = S.drw, j = $('rcJoy'); if (!D || !j) return null;
+    if (!S.hold) { var r = j.getBoundingClientRect(); D.band = r.height > 0 ? [r.top - 14, r.bottom + 14] : null; }
+    return D.band || null;
+  }
+  function drwOff(msg) {
+    S.drw = null; if (S.fh) S.fh.pts.length = 0;
+    var ln = $('rcDrwLn'); if (ln) ln.style.display = 'none';
+    if (msg) hint(msg);
+  }
+  function drwToggle() {
+    if (S.drw) { drwOff('✍️ 그리기 끝! 카메라가 다시 따라와요'); return; }
+    if (!drwOk()) { hint('지금은 그릴 수 없어요 (수영·비행·나무 위·사라진 동안엔 안 돼요)'); return; }
+    S.hold = null; stick(null);
+    var s = S.sc || 2, rr = S.root.getBoundingClientRect(), jj = $('rcJoy'), jr = jj && jj.getBoundingClientRect(), ln = $('rcDrwLn');
+    S.drw = { cx: S.camx + vw() / s / 2, cy: S.camy + vh() / s / 2, id: null, down: false, lx: null, ly: null, fx: null, fy: null, q: [], band: null };   // 카메라 중심을 지금 자리에 못 박음
+    if (S.fh) S.fh.pts.length = 0;
+    if (!ln) { ln = document.createElement('div'); ln.id = 'rcDrwLn'; ln.style.cssText = 'position:absolute;left:0;right:0;height:0;border-top:2px dashed rgba(255,255,255,.5);z-index:2;pointer-events:none;display:none'; S.root.appendChild(ln); }
+    if (jr && jr.height > 0) { ln.style.top = (jr.top - 14 - rr.top) + 'px'; ln.style.display = 'block'; } else ln.style.display = 'none';
+    hint(S.root.classList.contains('touch') ? '✍️ 그리기 ON! 위쪽 화면에 손가락으로 그려요 (카메라 고정 · 점선 아래는 조이스틱 줄)' : '✍️ 그리기 ON! 좌클릭 꾹 누르고 그려요 · 우클릭하면 마우스만 움직여도 그려져요 (카메라 고정)');
+  }
+  function drwPoint(e, first) {   // 손가락이 닿은 화면 좌표 → 월드 좌표 (빠르게 그어도 끊기지 않게 중간 이벤트까지 함께)
+    var D = S.drw; if (!D || !S.root) return;
+    var rr = S.root.getBoundingClientRect(), s = S.sc || 2, ev = null, i, wx, wy;
+    try { ev = e.getCoalescedEvents ? e.getCoalescedEvents() : null; } catch (x) { ev = null; }
+    if (!ev || !ev.length) ev = [e];
+    for (i = 0; i < ev.length; i++) {
+      wx = clamp(S.camx + (ev[i].clientX - rr.left) / s, 0, W); wy = clamp(S.camy + (ev[i].clientY - rr.top) / s, 0, H);
+      D.q.push({ x: wx, y: wy, first: !!first && i === 0 });
+    }
+    D.fx = wx; D.fy = wy; D.down = true;
+  }
+  function drwFlush(t) {   // 모인 손가락 점들을 잔상으로 찍음 (걸을 때와 같은 4px 간격 → 몸을 덮는 판정도 똑같이 적용)
+    var D = S.drw; if (!D || !D.q.length) return;
+    var q = D.q, L = S.tr && S.tr.list, col = suitIs('spirit') ? TRAIL_COL.spirit : TRAIL_COL.fairy, i, k, n, d, pt;
+    if (!L) { q.length = 0; return; }
+    for (i = 0; i < q.length; i++) {
+      pt = q[i];
+      if (pt.first || D.lx == null || Math.hypot(pt.x - D.lx, pt.y - D.ly) > 60) { L.push({ x: pt.x, y: pt.y, t: t, c: col }); D.lx = pt.x; D.ly = pt.y; continue; }
+      d = Math.hypot(pt.x - D.lx, pt.y - D.ly);
+      if (d >= 4) { n = Math.floor(d / 4); for (k = 1; k <= n; k++) L.push({ x: D.lx + (pt.x - D.lx) * k / n, y: D.ly + (pt.y - D.ly) * k / n, t: t, c: col }); D.lx = pt.x; D.ly = pt.y; }
+    }
+    q.length = 0;
+  }
   // ================= 🪨 바위 수트: 걸으면 발밑에 작은 바위산 =================
   var RK_LIFE = 3000, RK_MAX = 14, RK_HT = [17, 25, 34, 46], RK_WD = [36, 54, 72, 108], RK_HG = [30, 45, 60, 90], rkImg = {};
   function rkSprite(v, lv) {   // 울퉁불퉁한 미니 바위산 (v = 0~2 모양 · lv = 1~3 크기: 쌓을수록 커짐)
@@ -35434,8 +35494,9 @@ function ccResolveMon(name, DEX, known) {
     if (S.stickOn) S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
     if (S.ride && (S.ride.dead || S.ride.el.parentNode !== S.world)) S.ride = null;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
-    { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), isR = suitIs('rock'), isD = suitIs('dark'), sk = $('rcSkill');
-      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD) ? 'block' : 'none'; var lab = isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } }
+    if (S.drw) { if (drwOk()) { dx = 0; dy = 0; } else drwOff(); }   // ✍️ 그리기 모드: 조이스틱·키보드로는 안 움직임 (수영·비행·사라지는 중 등이면 자동 해제)
+    { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), isR = suitIs('rock'), isD = suitIs('dark'), isG = (suitIs('spirit') || suitIs('fairy')) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)), sk = $('rcSkill');
+      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD || isG) ? 'block' : 'none'; var lab = isG ? '✍️<small>' + (S.drw ? '그리는 중' : '그리기') + '</small>' : isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } sk.style.background = isG && S.drw ? '#2f9e5b' : ''; }
       if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
       if (webStep(dt)) { dx = 0; dy = 0; }
       tkStep(dt, t); }
@@ -35555,14 +35616,16 @@ function ccResolveMon(name, DEX, known) {
     shUpdate(t, dt, l, p);
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
-    var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6), camx = Math.round(((shF ? S.sh.cx : px) - vw() / s / 2) * s) / s, camy = Math.round(((shF ? S.sh.cy : py - 10) - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
+    var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6), drL = S.drw, camx = Math.round(((drL ? drL.cx : shF ? S.sh.cx : px) - vw() / s / 2) * s) / s, camy = Math.round(((drL ? drL.cy : shF ? S.sh.cy : py - 10) - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
     var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
     var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
     { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
-      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2 && S.sh.st !== 5)), sdw ? '25,10,38' : tcol); fhTick(t, p, tid === 'fairy' && !S.ride && !swK && !hiUp()); }   // 고스트 수트의 흔적은 그림자 같은 검은 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임 (나타나는 중(st 5)에도 잔상이 끊기지 않고 따라옴)
+      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; drwFlush(t); trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2 && S.sh.st !== 5)), sdw ? '25,10,38' : tcol);
+      var fpt = S.drw && tid === 'fairy' ? (S.drw.fx == null ? null : { x: S.drw.fx, y: S.drw.fy }) : p;   // ✍️ 페어리 그리기 모드에서는 내 발이 아니라 손가락이 그린 경로로 하트를 판정
+      fhTick(t, fpt || p, S.drw && tid === 'fairy' ? !!fpt : tid === 'fairy' && !S.ride && !swK && !hiUp()); }   // 고스트 수트의 흔적은 그림자 같은 검은 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임 (나타나는 중(st 5)에도 잔상이 끊기지 않고 따라옴)
     clTick(t, dt, S.clReq || K[' ']); S.clReq = 0; partyTick(t);
     { var gh = su1 && su1.ghost && !S.ride, gIn = gh && S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1, gop = gh ? (gIn ? '0.4' : '0.72') : '';   // 👻 유령 수트: 반투명 · 물체 안에서는 더 흐리게
       if (gop !== S.gop) { S.gop = gop; me.opacity = gop; }
