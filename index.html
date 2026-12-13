@@ -36221,7 +36221,9 @@ function ccResolveMon(name, DEX, known) {
       S.dbar.style.display = dOk && S.dg < 1 ? 'block' : 'none'; S.dbar.style.left = (p.x - 11) + 'px'; S.dbar.style.top = (p.y + 3) + 'px';
       S.dbar.firstChild.style.cssText = 'height:100%;width:' + (S.dg * 100) + '%;background:' + (S.dlock ? '#8a6a5a' : 'linear-gradient(90deg,#ff3d00,#ffd000)');
     }
+    S.rm0 = false;
     if (S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 6)) {
+      if (S.sh.st !== 3 && (dx || dy)) { S.rm0 = true; S.rdx0 = dx; S.rdy0 = dy; }   // 타고 있을 때 포켓몬이 걷는 모습·방향을 위해 기억
       S.shIn = !!(dx || dy);
       if (S.sh.st === 3) shPan(dx, dy, dt);
       else if (dx || dy) { var sml = Math.hypot(dx, dy), ssp = 130 * Math.min(1, power) * dt; p.x = clamp(p.x + dx / sml * ssp, 8, W - 8); p.y = clamp(p.y + dy / sml * ssp, 14, H - 6); S.sh.dr = (S.sh.dr || 0) + ssp; }   // 어느 곳이든(벽·물 포함) 그려 나감
@@ -36229,6 +36231,7 @@ function ccResolveMon(name, DEX, known) {
     }   // 🌑 그림자 상태: 조이스틱·키보드는 카메라 이동
     if (S.sh && S.sh.st === 2) { dx = 0; dy = 0; }   // 👻 사라지는 중(1.1초)에는 조이스틱을 움직여도 몸이 움직이거나 걷는 것처럼 보이지 않음 (제자리에서 그대로 사라짐)
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
+    if (S.rm0 && S.ride) { var l0 = Math.hypot(S.rdx0, S.rdy0) || 1; S.rmv = 1; S.rdx = S.rdx0 / l0; }   // 👻 잔상 상태로 탄 포켓몬도 움직이는 방향으로 걷고 좌우를 바라봄
     {   // ☠️ 독 늪: 독 수트 없이 들어가면 중독 → 늪을 나온 뒤에도 3초간 느려짐 (독 수트 · 탈것은 면역)
       var psu = SUITS[S.suit | 0], pImm = !!S.ride || (!!psu && psu.id === 'toxic'), inP = !pImm && (swimKind(p.x, p.y) === 'poison' || ORDER[CELLS[(p.y / T / C | 0) * COLS + (p.x / T / C | 0)]] === 'poison');   // 늪뿐 아니라 독 지역(독 타입 구역)에 들어가기만 해도 중독
       if (inP) { if (!(S.pois > 0)) hint('☠️ 독 지역에 들어와 중독됐어요! 몸이 무거워져요 (독 수트를 입으면 괜찮아요)'); S.pois = 3; }
@@ -36321,7 +36324,7 @@ function ccResolveMon(name, DEX, known) {
     shUpdate(t, dt, l, p);
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
-    var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6 || (S.sh.st === 2 && S.sh.hx != null)), drL = S.drw;   // ✍️ 그리기 중엔 조이스틱으로 움직여도 카메라는 그 자리에 그대로 고정(캐릭터만 화면 안에서 자유롭게 움직임)
+    var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6 || (S.sh.st === 2 && S.sh.hx != null)), drL = S.drw && !S.ride ? S.drw : null;   // (👻 잔상 상태로 포켓몬을 타면 그리기 모드여도 카메라가 서서히 내 쪽으로 오고, 내리면 그 자리에서 다시 고정) ✍️ 그리기 중엔 조이스틱으로 움직여도 카메라는 그 자리에 그대로 고정(캐릭터만 화면 안에서 자유롭게 움직임)
     if (drL) {   // 캐릭터가 화면 밖으로 나가려 할 때만, 딱 화면 안에 걸쳐 보이는 선까지만 부드럽게(고무줄처럼) 따라가고 안에 있을 땐 전혀 안 움직임 — 끊기지 않게 매 프레임 조금씩 이징
       var dvw = vw() / s / 2 - 10, dvh = vh() / s / 2 - 10, tgx = clamp(drL.cx, px - dvw, px + dvw), tgy = clamp(drL.cy, (py - 10) - dvh, (py - 10) + dvh), ek = 1 - Math.exp(-dt * 7);
       drL.cx += (tgx - drL.cx) * ek; drL.cy += (tgy - drL.cy) * ek;
@@ -36335,6 +36338,7 @@ function ccResolveMon(name, DEX, known) {
       if (wk >= 1) S.camE = null; else { ctx0 = C0.x + (ctx0 - C0.x) * wsm; cty0 = C0.y + (cty0 - C0.y) * wsm; }
     }
     S.camLast = { x: ctx0, y: cty0 };
+    if (S.drw && S.ride) { S.drw.cx = ctx0; S.drw.cy = cty0; }   // 타고 있는 동안 그리기용 고정 자리를 지금 카메라 자리로 계속 맞춰 둬서, 내리면 그 자리에서 바로 고정
     var camx = Math.round((ctx0 - vw() / s / 2) * s) / s, camy = Math.round((cty0 - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
     var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
