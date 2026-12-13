@@ -33100,7 +33100,30 @@ function ccResolveMon(name, DEX, known) {
       // (대각선 모서리 번짐은 없앰: 경계가 깔끔하도록)
     }
   }
-  function dkLand(g, key, tx, ty) { var D = S.dk; dkLook(g, key, DK_TILE[key], tx, ty); if (D.blend) dkEdges(g, tx, ty, dkInfo(tx, ty), false); }
+  function dkRoadOf(tx, ty) {   // 🛤 이 칸이 길이면 { e: 테두리색, w: 두께 } · 길이 아니면 null · 월드 밖은 'out' (칠한 칸 > 원래 길)
+    var D = S.dk, key, v, r, rd, own, t;
+    if (tx < 0 || ty < 0 || tx >= COLS * C || ty >= ROWS * C) return 'out';
+    key = tx + ',' + ty; v = D.tiles[key];
+    if (v) {
+      r = dkRes(v); if (!r || r.d.cat !== 'road') return null;
+      rd = r.d.rt && D.RD[r.d.rt];
+      return rd ? { e: rd.e, w: rd.k === 'basalt' ? 1 : 2 } : { e: shade(r.d.c, -0.32), w: 2 };
+    }
+    if (D.liq0[key] || !D.road0[key]) return null;
+    own = CELLS[(ty / C | 0) * COLS + (tx / C | 0)]; t = own >= 0 ? ORDER[own] : null; rd = t && D.RD[t];
+    return rd ? { e: rd.e, w: rd.k === 'basalt' ? 1 : 2 } : null;
+  }
+  function dkRoadEdge(g, tx, ty, halo) {   // 🛤 길 테두리: 이웃 칸이 길이 아닌 쪽마다 가장자리 선을 그림 → 새로 칠한 길도, 잘려 나간 원래 길도 테두리가 그대로 (halo = 원래 길은 칠한 칸 쪽에만 덧그림)
+    var me = dkRoadOf(tx, ty), s, nx, ny, q;
+    if (!me || me === 'out') return;
+    for (s = 0; s < 4; s++) {
+      nx = tx + DK_DIR[s][0]; ny = ty + DK_DIR[s][1];
+      if (dkRoadOf(nx, ny)) continue;   // 이어진 길(또는 월드 밖)이면 선 없음
+      if (halo) { q = dkInfo(nx, ny); if (!q || !q.p) continue; }
+      dkStrip(g, tx, ty, s, me.e, me.w);
+    }
+  }
+  function dkLand(g, key, tx, ty) { var D = S.dk; dkLook(g, key, DK_TILE[key], tx, ty); if (D.blend) dkEdges(g, tx, ty, dkInfo(tx, ty), false); if (DK_TILE[key].cat === 'road') dkRoadEdge(g, tx, ty, false); }
   function dkDepth(tx, ty, kd) {   // 물 깊이: 0 물가 · 1 가운데 · 2 깊음
     var sm = function (dx, dy) { var q = dkInfo(tx + dx, ty + dy); return !q || q.liq === kd; }, i;
     for (i = 0; i < 4; i++) if (!sm(DK_DIR[i][0], DK_DIR[i][1])) return 0;
@@ -33171,7 +33194,7 @@ function ccResolveMon(name, DEX, known) {
     D.ic = {};
     for (k in tiles) { q = k.split(','); r = dkRes(tiles[k]); if (r) P.push([+q[0], +q[1], r.k, r.d]); }
     if (!P.length) return;
-    if (!D.blend) { P.forEach(function (p) { if (p[3].liq) dkLiquid(g, p[0], p[1], p[2], false); else dkLand(g, p[2], p[0], p[1]); }); return; }
+    if (!D.blend) { P.forEach(function (p) { if (p[3].liq) dkLiquid(g, p[0], p[1], p[2], false); else dkLand(g, p[2], p[0], p[1]); }); P.forEach(function (p) { for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) if (i || j) dkRoadEdge(g, p[0] + i, p[1] + j, true); }); return; }
     var seed = function (tx, ty) { var n = dkInfo(tx, ty), kk = tx + ',' + ty; if (n && n.liq && !LS[kk]) { LS[kk] = n.liq; stack.push([tx, ty, n.liq]); } };
     P.forEach(function (p) {
       var ok = p[0] + ',' + p[1], was = D.liq0[ok];
@@ -33185,18 +33208,18 @@ function ccResolveMon(name, DEX, known) {
     P.forEach(function (p) { for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) { var nn = dkInfo(p[0] + i, p[1] + j); if (nn && nn.o && !nn.liq) HS[(p[0] + i) + ',' + (p[1] + j)] = 1; } });
     P.forEach(function (p) { if (!p[3].liq) dkLand(g, p[2], p[0], p[1]); });
     for (k in LS) { q = k.split(','); dkLiquid(g, +q[0], +q[1], LS[k], true); }
-    for (k in HS) { q = k.split(','); dkEdges(g, +q[0], +q[1], dkInfo(+q[0], +q[1]), true); }
+    for (k in HS) { q = k.split(','); dkEdges(g, +q[0], +q[1], dkInfo(+q[0], +q[1]), true); dkRoadEdge(g, +q[0], +q[1], true); }   // 잘려 나간 원래 길의 테두리도 다시 그려요
   }
   function dkThumbTile(k) {   // 팔레트 그림: 땅은 2×2, 액체는 3×3 (물가·깊이가 보이게)
     var D = S.dk, r = dkRes(k), n, c, g, i, j, ox = 6, oy = 6, sv, key, q;
     if (!r) return '';
     n = r.d.liq ? 3 : 2; c = document.createElement('canvas'); c.width = c.height = n * T; g = c.getContext('2d'); g.translate(-ox * T, -oy * T);
-    sv = [D.tiles, D.liq0, D.ic, D.sc, D.blend];
-    D.tiles = {}; D.liq0 = {}; D.ic = {}; D.sc = {}; D.blend = !!r.d.liq;
+    sv = [D.tiles, D.liq0, D.ic, D.sc, D.blend, D.road0];
+    D.tiles = {}; D.liq0 = {}; D.ic = {}; D.sc = {}; D.blend = !!r.d.liq; D.road0 = {};
     try {
       for (i = ox - 2; i < ox + n + 2; i++) for (j = oy - 2; j < oy + n + 2; j++) { D.sc[i + ',' + j] = '#e0cf9f'; if (i >= ox && i < ox + n && j >= oy && j < oy + n) D.tiles[i + ',' + j] = k; }
       for (key in D.tiles) { q = key.split(','); if (r.d.liq) dkLiquid(g, +q[0], +q[1], r.k, true); else dkLand(g, r.k, +q[0], +q[1]); }
-    } finally { D.tiles = sv[0]; D.liq0 = sv[1]; D.ic = sv[2]; D.sc = sv[3]; D.blend = sv[4]; }
+    } finally { D.tiles = sv[0]; D.liq0 = sv[1]; D.ic = sv[2]; D.sc = sv[3]; D.blend = sv[4]; D.road0 = sv[5]; }
     return c.toDataURL();
   }
   // ---- 물건 만들기 ----
@@ -33683,6 +33706,27 @@ function ccResolveMon(name, DEX, known) {
     if (it && !it.rm) { b.display = 'block'; b.left = (it.box[0] + it.ox) + 'px'; b.top = (it.box[1] + it.oy) + 'px'; b.width = it.box[2] + 'px'; b.height = it.box[3] + 'px'; b.borderWidth = (2 / E.z) + 'px'; }
     else b.display = 'none';
   }
+  function wxR(n) { var v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
+  function wxFall(g, t, W2, H2, k) {   // 🌧❄ 규칙 없는 비·눈 (방울마다 다른 속도·크기·투명도 · 한 바퀴 돌 때마다 다른 자리에서 다시 내려와 무늬가 반복되지 않음)
+    var snow = k === 'snow', storm = k === 'storm', i, d, sp, cyc, loc, fr, x, y, len, a, n = snow ? 85 : storm ? 150 : 95;
+    var gust = 0.1 + Math.sin(t / 4300) * 0.06 + Math.sin(t / 1700 + 1.3) * 0.035 + (storm ? 0.1 : 0);   // 살랑살랑 바뀌는 바람
+    if (snow) {
+      for (i = 0; i < n; i++) {
+        d = wxR(i * 3.17 + 1); sp = 0.018 + d * 0.05; cyc = (H2 + 30) / sp; loc = t + wxR(i * 7.7) * cyc; fr = (loc % cyc) / cyc;
+        y = fr * (H2 + 30) - 15; x = wxR(i * 5.3 + Math.floor(loc / cyc) * 17.1 + 2) * (W2 + 60) - 30 + Math.sin(t / (900 + wxR(i * 2.9) * 1400) + i) * (6 + d * 12) + Math.sin(t / 5200) * 30 * (0.4 + d) + gust * y * 0.35;
+        a = 0.35 + d * 0.5; len = 1.5 + d * 3.2;
+        g.fillStyle = 'rgba(255,255,255,' + (a * (0.75 + 0.25 * Math.sin(t / 400 + i * 3))).toFixed(2) + ')'; g.beginPath(); g.arc(x, y, len / 2 + 0.3, 0, 6.283); g.fill();
+      }
+      return;
+    }
+    g.lineCap = 'round';
+    for (i = 0; i < n; i++) {
+      d = wxR(i * 3.17 + 1); sp = 0.4 + d * 0.55 + (storm ? 0.15 : 0); len = 5 + d * 12 + wxR(i * 9.1) * 3; cyc = (H2 + 40) / sp; loc = t + wxR(i * 7.7) * cyc; fr = (loc % cyc) / cyc;
+      y = fr * (H2 + 40) - 20; x = wxR(i * 5.3 + Math.floor(loc / cyc) * 17.1 + 2) * (W2 + 80) - 20 + gust * y * 0.6;
+      g.strokeStyle = 'rgba(190,220,255,' + (0.1 + d * 0.32).toFixed(2) + ')'; g.lineWidth = d > 0.7 ? 1.6 : 1;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - gust * len, y - len); g.stroke();
+    }
+  }
   function sky(t, px, py, s, zn, cx0, cy0) {
     var c = $('rcSky'), W2 = vw(), H2 = vh(); if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
     var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
@@ -33694,8 +33738,7 @@ function ccResolveMon(name, DEX, known) {
     if (k === 'fog') all('rgba(225,230,235,.45)');
     if (ph === 'dusk') duskGlow(g, t, W2, H2, s, px, py, duskRel());   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
     if (k === 'rain' || k === 'storm' || k === 'snow') {
-      var snow = k === 'snow'; g.fillStyle = snow ? '#fff' : 'rgba(180,215,255,.75)';
-      for (var i = 0; i < 110; i++) { var y = (i * 97 + t * (snow ? 0.05 : 0.55)) % H2, x = (i * 173 + (snow ? Math.sin(t / 700 + i) * 18 : -y * 0.2) + W2) % W2; g.fillRect(x | 0, y | 0, snow ? 4 : 2, snow ? 4 : 12); }
+      wxFall(g, t, W2, H2, k);   // 비·눈: 방울마다 속도·길이·밝기·떨어지는 자리가 제각각이고, 바람결에 살랑 기울어요
     }
     if (k === 'storm' && t % 7000 < 90) all('rgba(255,255,255,.3)');
     if (zn) amb(g, t, zn.type, W2, H2, s);
@@ -33717,7 +33760,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#17143f', helmHi: '#3f3590', visor: '#584ab0', visorHi: '#c9c2ff', top: '#1c1650', pants: '#2d2578', trim: '#4a3bb0', glove: '#1c1844', boot: '#3b3196', tank: '#211a5c', tank2: '#4a3bb0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
-    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 돌고래로 변신해 아주 빠르게 헤엄쳐요! 돌고래 색은 들어간 물 색을 따라가요', liq: null,
+    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 돌고래로 변신해 아주 빠르게 헤엄쳐요! 돌고래 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🐬 버튼)로 돌고래 점프도 할 수 있어요', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
     { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있고, 포켓몬과 쌓는 친밀도가 1.5배로 올라요!', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
@@ -34484,6 +34527,8 @@ function ccResolveMon(name, DEX, known) {
       else if (k === 'tkback') { tone(o, 'sine', 700, 220, t0, 1.1, 0.22, 0.2); tone(o, 'sine', 1050, 330, t0, 1.1, 0.1, 0.2); }
       else if (k === 'jump') tone(o, 'square', 220, 560, t0, 0.16, 0.12);
       else if (k === 'land') { tone(o, 'sine', 130, 55, t0, 0.14, 0.5); nz(o, t0, 0.12, 0.3, 'lowpass', 600, 200, 1); }
+      else if (k === 'wjump') { nz(o, t0, 0.32, 0.55, 'bandpass', 900, 2800, 0.9, 0.01); tone(o, 'sine', 420, 980, t0, 0.24, 0.16, 0.02); }   // 🐬 쏴아— 물을 가르며 솟아오름
+      else if (k === 'wland') { nz(o, t0, 0.42, 0.7, 'lowpass', 1900, 260, 0.8, 0.004); nz(o, t0 + 0.05, 0.3, 0.35, 'bandpass', 2300, 900, 1.2, 0.01); tone(o, 'sine', 210, 70, t0, 0.26, 0.35, 0.003); }   // 🐬 첨벙!
       else if (k === 'call') { tone(o, 'sine', 1300, 1900, t0, 0.32, 0.22, 0.02); tone(o, 'sine', 1900, 1500, t0 + 0.4, 0.4, 0.2, 0.02); tone(o, 'sine', 1300, 1300, t0 + 0.4, 0.4, 0.07, 0.02); }
       else if (k === 'dismiss') { tone(o, 'sine', 1000, 520, t0, 0.35, 0.16, 0.01); tone(o, 'sine', 750, 400, t0 + 0.15, 0.3, 0.1, 0.01); }
       else if (k === 'shvan') {   // 🌑 그림자로 사라질 때: 낮고 사악한 울림 (불협화음 + 속삭이는 바람 + 아래로 떨어지는 비명)
@@ -34532,7 +34577,7 @@ function ccResolveMon(name, DEX, known) {
     // ================= 날씨·자연 소리 =================
     function ambInit() {
       if (amb) return; var s1 = ctx.createBufferSource(), f1 = ctx.createBiquadFilter(), h1 = ctx.createBiquadFilter(), g1 = ctx.createGain(), s2 = ctx.createBufferSource(), f2 = ctx.createBiquadFilter(), g2 = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
-      s1.buffer = noiseBuf; s1.loop = true; f1.type = 'bandpass'; f1.frequency.value = 4200; f1.Q.value = 0.4; h1.type = 'highpass'; h1.frequency.value = 1200; g1.gain.value = 0; s1.connect(f1); f1.connect(h1); h1.connect(g1); g1.connect(master); s1.start();   // 빗소리
+      s1.buffer = noiseBuf; s1.loop = true; f1.type = 'bandpass'; f1.frequency.value = 2300; f1.Q.value = 0.35; h1.type = 'highpass'; h1.frequency.value = 600; var rl = ctx.createOscillator(), rlg = ctx.createGain(), r2 = ctx.createOscillator(), r2g = ctx.createGain(); rl.frequency.value = 0.17; rlg.gain.value = 0.006; rl.connect(rlg); rlg.connect(g1.gain); rl.start(); r2.frequency.value = 0.43; r2g.gain.value = 0.004; r2.connect(r2g); r2g.connect(g1.gain); r2.start(); g1.gain.value = 0; s1.connect(f1); f1.connect(h1); h1.connect(g1); g1.connect(master); s1.start();   // 빗소리
       s2.buffer = noiseBuf; s2.loop = true; f2.type = 'bandpass'; f2.frequency.value = 450; f2.Q.value = 0.8; g2.gain.value = 0; s2.connect(f2); f2.connect(g2); g2.connect(master); s2.start(0, 1);   // 바람 소리
       l.frequency.value = 0.13; lg.gain.value = 0.012; l.connect(lg); lg.connect(g2.gain); l.start();
       amb = { rain: g1, wind: g2 };
@@ -34552,7 +34597,8 @@ function ccResolveMon(name, DEX, known) {
       if (t < Z.ambT) return; Z.ambT = t + 900; if (!ctx) return;
       var k = (S.wx || {}).kind, on = live(), tn = ctx.currentTime;
       if (on) ambInit();
-      if (amb) { amb.rain.gain.setTargetAtTime(on ? (k === 'rain' ? 0.05 : k === 'storm' ? 0.085 : 0) : 0, tn, 0.9); amb.wind.gain.setTargetAtTime(on ? (k === 'snow' ? 0.04 : k === 'storm' ? 0.03 : 0) : 0, tn, 0.9); }
+      if (amb) { amb.rain.gain.setTargetAtTime(on ? (k === 'rain' ? 0.02 + Math.random() * 0.01 : k === 'storm' ? 0.036 + Math.random() * 0.014 : 0) : 0, tn, 0.9); amb.wind.gain.setTargetAtTime(on ? (k === 'snow' ? 0.016 + Math.random() * 0.008 : k === 'storm' ? 0.022 : 0) : 0, tn, 0.9); }
+      if (on && (k === 'rain' || k === 'storm')) { var dn = Math.random() * 3 | 0, dq = out(0.1, Math.random() * 1.6 - 0.8, 0.3); for (var di = 0; di < dn; di++) nz(dq, now0() + Math.random() * 0.85, 0.035, 0.22, 'bandpass', 1500 + Math.random() * 2600, 900, 3, 0.002); }   // 톡톡 떨어지는 빗방울 소리가 불규칙하게 섞임
       if (!on) return;
       if (k === 'storm' && t > Z.thT) { Z.thT = t + 12000 + Math.random() * 20000; thunder(); }
       if (t > Z.brdT) { Z.brdT = t + 7000 + Math.random() * 9000; nature(); }
@@ -34786,7 +34832,8 @@ function ccResolveMon(name, DEX, known) {
       var d = Math.hypot(p.x - (Z.sx == null ? p.x : Z.sx), p.y - (Z.sy == null ? p.y : Z.sy)); Z.sx = p.x; Z.sy = p.y; if (d > 40) d = 0;
       ambTick(t);
       if (!live()) return;
-      if (!!S.jair !== !!Z.jair) { Z.jair = !!S.jair; ui(S.jair ? 'jump' : 'land'); Z.sdist = 0; }
+      if (!!S.jair !== !!Z.jair) { var wjs = !!S.wj || !!Z.wj; Z.jair = !!S.jair; ui(S.jair ? (wjs ? 'wjump' : 'jump') : (wjs ? 'wland' : 'land')); Z.sdist = 0; }
+      Z.wj = !!S.wj;
       if (S.sh && S.sh.st >= 3 && S.sh.st !== 5 && suitIs('spirit')) { Z.gcx = null; Z.gcy = null; Z.gdist = 0; return; }   // 👻 형체 없이 잔상 상태(화면 옮기기·나타날 자리 잔상 그리기)에는 발소리 없음
       Z.gcx = null; Z.gcy = null; Z.gdist = 0;
       if (S.jair || S.web) { Z.sdist = 0; return; }   // 공중에 있는 동안은 발소리 없음
@@ -35046,7 +35093,7 @@ function ccResolveMon(name, DEX, known) {
       } return; } if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
     root.oncontextmenu = function (e) { e.preventDefault(); };
     wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.onKey = function (e) { SND.unlock(); if (S.de) return dkKeyDown(e); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && (SUITS[S.suit | 0].id === 'fighting' || SUITS[S.suit | 0].id === 'dragon')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fire') e.preventDefault(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
+    S.onKey = function (e) { SND.unlock(); if (S.de) return dkKeyDown(e); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && (SUITS[S.suit | 0].id === 'fighting' || SUITS[S.suit | 0].id === 'dragon' || SUITS[S.suit | 0].id === 'water')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fire') e.preventDefault(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     if (sd) restoreState(sd);
     dkSync();
@@ -36519,7 +36566,8 @@ function ccResolveMon(name, DEX, known) {
     {   // 🥊 격투 수트: 스페이스바(모바일은 🦘 버튼)로 점프 → 공중에 있는 동안 작은 지형지물을 넘음. 큰 건물·물·용암은 못 넘음
       var fsu = SUITS[S.suit | 0], fOn = !!fsu && fsu.id === 'fighting' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, JD = 0.55, JH = 18;
       var dgOn = !!fsu && fsu.id === 'dragon' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, DG_UP = 0.4, DG_H = 28, DG_MAX = 2.6;
-      if (!fOn && !dgOn) { S.jair = false; S.jt = 0; S.jh = 0; S.jreq = 0; S.glide = false; S.dgp = 0; }
+      var wtOn = !!fsu && fsu.id === 'water' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && (!!S.dolK || !!S.wj), WJD = 0.85, WJH = 34;   // 🐬 물 수트: 물에 들어가 돌고래일 때(또는 점프 중일 때)만
+      if (!fOn && !dgOn && !wtOn) { S.jair = false; S.jt = 0; S.jh = 0; S.jreq = 0; S.glide = false; S.dgp = 0; S.wj = false; }
       else if (dgOn) {   // 🐉 드래곤 수트 스킬: 스페이스바(모바일은 🐉 버튼) → 높이 점프 → 점프 후에도 계속 누르고 있으면 날개를 쫙 펴고 활공 (최대 2.6초, 더 빠르게 날아가며 작은 지형지물을 넘음) → 떼면 내려옴
         S.dgcd = Math.max(0, (S.dgcd || 0) - dt);
         if (S.jreq && !S.jair && S.dgcd <= 0) { S.jair = true; S.jt = 0; S.dgp = 1; S.gt = 0; fx(p.x, p.y - 4, '💨', 0, -6, 10, 500); fx(p.x - 6, p.y - 2, '💨', -8, -2, 8, 400); fx(p.x + 6, p.y - 2, '💨', 8, -2, 8, 400); }
@@ -36543,6 +36591,21 @@ function ccResolveMon(name, DEX, known) {
           S.glide = S.dgp === 2;
         } else { S.jh = 0; S.glide = false; }
       }
+      else if (wtOn) {   // 🐬 물 수트 스킬: 물 속에서 스페이스바(모바일은 🐬 버튼) → 돌고래처럼 물 밖으로 포물선을 그리며 솟구쳤다가 첨벙 하고 다시 들어감 (점프 중엔 작은 지형지물도 넘음)
+        var wk = S.dolK || 'water', wE = wk === 'lava' ? '🔥' : wk === 'poison' ? '🟣' : '💦', wE2 = wk === 'lava' ? '🔥' : '💧';
+        if (S.jreq && !S.jair && !!S.dolK) { S.jair = true; S.wj = true; S.jt = 0; S.wjr = 1; fx(p.x, p.y - 4, wE, 0, -12, 11, 650); fx(p.x - 7, p.y - 2, wE2, -10, -8, 8, 520); fx(p.x + 7, p.y - 2, wE2, 10, -8, 8, 520); }
+        S.jreq = 0;
+        if (S.jair) {
+          S.jt += dt; var wu = Math.min(1, S.jt / WJD); S.jh = 4 * WJH * wu * (1 - wu); S.wjr = 1 - 2 * wu;
+          if (S.jt >= WJD) {   // 착지: 장애물 한복판이면 빠져나올 때까지 조금 더 떠 있음(최대 0.5초)
+            var wb = S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1;
+            if (!wb || S.jt > WJD + 0.5) {
+              S.jair = false; S.wj = false; S.jt = 0; S.jh = 0; S.wjr = 0;
+              if (swimKind(p.x, p.y)) { fx(p.x, p.y - 4, wE, 0, -10, 11, 600); fx(p.x - 7, p.y - 2, wE2, -9, -7, 8, 480); fx(p.x + 7, p.y - 2, wE2, 9, -7, 8, 480); } else fx(p.x, p.y - 2, '💨', 0, -4, 8, 350);
+            } else S.jh = 2;
+          }
+        } else { S.jh = 0; S.wj = false; }
+      }
       else {
         if (S.jreq && !S.jair) { S.jair = true; S.jt = 0; fx(p.x, p.y - 4, '💨', 0, -6, 9, 450); }
         S.jreq = 0;
@@ -36554,7 +36617,7 @@ function ccResolveMon(name, DEX, known) {
           }
         } else S.jh = 0;
       }
-      var jb2 = $('rcJump'); if (jb2) { jb2.style.display = (fOn || dgOn) && $('rcPrompt').style.display !== 'block' ? 'block' : 'none'; var jlab = dgOn ? '🐉<small>활공</small>' : '🦘<small>점프</small>'; if (jb2.dataset.l !== jlab) { jb2.dataset.l = jlab; jb2.innerHTML = jlab; } }
+      var jb2 = $('rcJump'); if (jb2) { jb2.style.display = (fOn || dgOn || wtOn) && $('rcPrompt').style.display !== 'block' ? 'block' : 'none'; var jlab = dgOn ? '🐉<small>활공</small>' : wtOn ? '🐬<small>점프</small>' : '🦘<small>점프</small>'; if (jb2.dataset.l !== jlab) { jb2.dataset.l = jlab; jb2.innerHTML = jlab; } }
     }
     {   // 🪽 비행 수트: 비행 타입 지역에서 하늘을 남 · 지역을 벗어나도 약 8초는 그대로 날다가 마지막 4초 동안 서서히 내려옴
       var su0 = SUITS[S.suit | 0], wingOn = !!su0 && su0.id === 'wing' && !S.ride, inFly = false, alt0 = S.alt || 0, fe0 = S.fe || 0, altT;
@@ -36577,7 +36640,7 @@ function ccResolveMon(name, DEX, known) {
     var icy = !S.ride && !!SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'ice';   // ❄️ 얼음 수트: 모든 지역에서 얼음 위처럼 미끄러짐 (천천히 가속 · 손을 떼도 한참 미끄러짐)
     if (!icy) { S.ivx = 0; S.ivy = 0; }
     if (l || (icy && (S.ivx || S.ivy))) {
-      var step = swimSpd(swimKind(p.x, p.y)) * elecMul() * (S.pois > 0 ? POIS_MUL : 1) * (S.dash ? DASH_MUL : 1) * (S.glide ? 1.6 : 1) * (!S.ride && S.alt > 0.35 ? 1.2 : 1) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), mx = l ? dx / l * step : 0, my = l ? dy / l * step : 0;
+      var step = swimSpd(swimKind(p.x, p.y)) * elecMul() * (S.pois > 0 ? POIS_MUL : 1) * (S.dash ? DASH_MUL : 1) * (S.glide ? 1.6 : 1) * (S.wj ? 1.3 : 1) * (!S.ride && S.alt > 0.35 ? 1.2 : 1) * power * dt * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), mx = l ? dx / l * step : 0, my = l ? dy / l * step : 0;
       if (icy) {
         var ivx = S.ivx || 0, ivy = S.ivy || 0, isp = step / dt;   // isp: 목표 속도(px/초)
         if (l) { var ac = Math.min(1, dt * 1.6); ivx += (dx / l * isp - ivx) * ac; ivy += (dy / l * isp - ivy) * ac; }   // 방향을 틀어도 관성 때문에 천천히 꺾임
@@ -36597,7 +36660,7 @@ function ccResolveMon(name, DEX, known) {
       S.rph = (S.rph || 0) + dt * (5 + 9 * S.rsm);
     }
     if (S.ride) { S.ride.x = p.x; S.ride.y = p.y; }   // 타고 있는 포켓몬은 항상 내 자리에
-    S.dolK = !S.ride && suitIs('water') ? (swimKind(p.x, p.y) || '') : '';   // 🐬 물 수트로 물에 들어가 있으면 돌고래(물 종류별 색)
+    S.dolK = !S.ride && suitIs('water') ? (swimKind(p.x, p.y) || (S.wj && S.dolK) || '') : '';   // 🐬 물 수트로 물에 들어가 있으면 돌고래(물 종류별 색)
     { var vdr = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir; drawMe(vdr, S.alt > 0.3 && !S.ride ? 0 : l ? (S.ride ? 1 + (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (vdr === 'left' || vdr === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1))) : 0); }
     shUpdate(t, dt, l, p);
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
@@ -36645,8 +36708,9 @@ function ccResolveMon(name, DEX, known) {
       }
       S.gPx = p.x; S.gPy = p.y; S.gPt = t;
     }   // 물체 안에서 걷는 동안엔 연기·소리 없음 (들어갈 때·나갈 때만)
-    me.transformOrigin = '50% 100%';
-    me.transform = S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
+    var wjTilt = ''; if (S.wj && (S.dir === 'left' || S.dir === 'right')) wjTilt = 'rotate(' + ((S.dir === 'right' ? -1 : 1) * (S.wjr || 0) * 32).toFixed(1) + 'deg)';   // 🐬 점프: 올라갈 땐 코가 위로 · 내려올 땐 아래로
+    me.transformOrigin = S.wj ? '50% 55%' : '50% 100%';
+    me.transform = S.wj ? wjTilt : S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
     if (S.stickOn) {   // 막대를 들고 있는 모습
       if (!S.stk || S.stk.parentNode !== S.world) { S.stk = wandEl(); S.world.appendChild(S.stk); }
       // 항상 캐릭터의 왼손에 쥠(방향이 바뀌어도 같은 손): 앞모습=화면 오른쪽 · 뒷모습=화면 왼쪽(몸 뒤) · 왼쪽을 볼 땐 가까운 손이라 앞 · 오른쪽을 볼 땐 먼 손이라 몸 뒤
@@ -36684,7 +36748,7 @@ function ccResolveMon(name, DEX, known) {
         S.htoy.style.zIndex = (p.y | 0) + zf + (hq[1] < 0 && S.ride ? 1 : hq[1]); S.htoy.style.transform = 'translate(-50%,-50%)';
       } else if (S.htoy) S.htoy.style.display = 'none';
     }
-    var cpm = swK ? 'inset(0 0 8px 0)' : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김
+    var cpm = swK ? (S.dolK ? '' : 'inset(0 0 8px 0)') : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🐬 돌고래는 앞·뒤 모습이 잘려 보여서 자르지 않음)
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
       if (S.pwk !== swK) { S.pwk = swK; S.pwv.className = 'rc-wv ' + swK; S.prip.className = 'rc-rip ' + swK; }
@@ -36693,7 +36757,7 @@ function ccResolveMon(name, DEX, known) {
       S.prip.style.left = px.toFixed(1) + 'px'; S.prip.style.top = (py - 4).toFixed(1) + 'px'; S.prip.style.zIndex = (p.y | 0) + 1;
       if (l && t - (S.pfx || 0) > 450) { S.pfx = t; fx(px + Math.random() * 10 - 5, py - 6, swK === 'lava' ? '🔥' : '○', Math.random() * 8 - 4, -14, 7, 900); }
     } else if (S.pwv) { S.pwv.style.display = S.prip.style.display = 'none'; }
-    var hAl = Math.max(S.alt || 0, (S.cl || 0) * 0.7);
+    var hAl = Math.max(S.alt || 0, (S.cl || 0) * 0.7, S.wj ? Math.min(1, (S.jh || 0) / 30) : 0);
     if (hAl > 0.05 && !S.ride) {   // 날거나 나무·산 위에 있을 땐 땅에 그림자
       if (!S.fsh || S.fsh.parentNode !== S.world) { S.fsh = document.createElement('div'); S.fsh.style.cssText = 'width:14px;height:5px;border-radius:50%;background:#000;pointer-events:none'; S.world.appendChild(S.fsh); }
       S.fsh.style.display = ''; S.fsh.style.left = px.toFixed(1) + 'px'; S.fsh.style.top = (py - 2).toFixed(1) + 'px'; S.fsh.style.zIndex = (p.y | 0) - 1; S.fsh.style.opacity = (0.34 * (1 - hAl * 0.35)).toFixed(2); S.fsh.style.transform = 'translate(-50%,-50%) scale(' + (1 - hAl * 0.3).toFixed(2) + ')';
