@@ -33028,7 +33028,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#c93a14', helmHi: '#ff8a4a', visor: '#ffcf5a', visorHi: '#fff3b0', top: '#e2501f', pants: '#8a2e18', trim: '#ffd84d', glove: '#3a2a26', boot: '#2a1a16', tank: '#6b7280', tank2: '#cbd5e1' } },
     { id: 'toxic', e: '☠️', n: '독 수트', d: '독 지역·독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
       c: { helm: '#d9c522', helmHi: '#fff27a', visor: '#8affc0', visorHi: '#eafff3', top: '#e8d12a', pants: '#b39e18', trim: '#2b2b2b', glove: '#3a3a3a', boot: '#2a2a2a', tank: '#4b5563', tank2: '#9ca3af' } },
-    { id: 'spirit', e: '👻', n: '고스트 수트', d: '조이스틱을 제자리에서 빙글빙글 움직여 검은 그림자 잔상을 겹겹이 그려 몸을 다 덮고, 그 속에서 2초 가만히 있으면 사라져요! 화면을 끌어 카메라를 옮기고, 나타날 곳을 더블탭해 같은 방식으로 잔상을 그리면 다시 나타나요 · ✍️ 스킬 버튼을 누르면 카메라가 그 자리에 고정되고, 위쪽 화면에 손가락으로 직접 잔상을 그릴 수 있어요 (아래 조이스틱 줄은 그리기 안 됨) · 그리는 동안 내 몸(사라진 뒤엔 보이지 않는 몸)도 손가락을 따라오고, 그리기 모드를 켠 채 사라지면 다시 나타날 때도 그리기 모드가 켜져요', liq: null,
+    { id: 'spirit', e: '👻', n: '고스트 수트', d: '조이스틱을 제자리에서 빙글빙글 움직여 검은 그림자 잔상을 겹겹이 그려 몸을 다 덮고, 그 속에서 2초 가만히 있으면 사라져요! 화면을 끌어 카메라를 옮기고, 나타날 곳을 더블탭해 같은 방식으로 잔상을 그리면 다시 나타나요 · ✍️ 스킬 버튼을 누르면 카메라가 그 자리에 고정되고, 위쪽 화면에 손가락으로 직접 잔상을 그릴 수 있어요 (아래 조이스틱 줄은 그리기 안 됨) · 그리는 동안 내 몸 자리에 흰빛+보랏빛 표시가 떠서 위치를 알 수 있고, 그리기 모드를 켠 채 사라지면 다시 나타날 때도 그리기 모드가 켜져요', liq: null,
       c: { helm: '#17143f', helmHi: '#3f3590', visor: '#584ab0', visorHi: '#c9c2ff', top: '#1c1650', pants: '#2d2578', trim: '#4a3bb0', glove: '#1c1844', boot: '#3b3196', tank: '#211a5c', tank2: '#4a3bb0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
@@ -35355,14 +35355,25 @@ function ccResolveMon(name, DEX, known) {
   }
   function drwResume() { if (S.drw || !drwOk()) return; drwStart(); }   // 👻 사라질 때 켜 뒀던 그리기 모드를 다시 나타날 때 말없이 그대로 되살림
   function drwResumeSh() { if (S.sh && S.sh.dw) drwResume(); }
-  function drwFollow(p) {   // ✍️ 그리기 모드: 손가락·마우스로 새로 그린 자리가 있으면 내 몸(형체가 없을 땐 보이지 않는 몸)도 그 자리로 따라감 — 잔상만 그리는 게 아니라 몸이 같이 움직임 (고스트·페어리 공통)
-    var D = S.drw; if (!D || !D.pend) return; D.pend = false;
-    if (!(S.sh && (S.sh.st === 4 || S.sh.st === 6))) return;   // 형체가 보일 땐 몸은 따라가지 않음 (잔상만 그림)
-    if (D.fx == null || D.fy == null || !isFinite(D.fx) || !isFinite(D.fy)) return;
-    var tx = clamp(D.fx, 8, W - 8), ty = clamp(D.fy, 14, H - 6), sx = p.x, sy = p.y, fl = !!S.sh && (S.sh.st === 4 || S.sh.st === 6), k, n, nx, ny, mx, my;
-    if (fl) { p.x = tx; p.y = ty; }   // 형체가 없을 땐 벽·물도 상관없이 그리는 자리를 그대로 따라감 → 그 자리에서 다시 나타남
-    else { n = Math.max(1, Math.ceil(Math.hypot(tx - sx, ty - sy) / 3)); for (k = 1; k <= n; k++) { nx = sx + (tx - sx) * k / n; ny = sy + (ty - sy) * k / n; if (pBlock(nx, ny) || swimKind(nx, ny)) break; p.x = nx; p.y = ny; } }   // 보이는 몸은 막힌 곳·물 앞에서 멈춤 (고스트는 물체 통과)
-    mx = p.x - sx; my = p.y - sy; if (Math.abs(mx) + Math.abs(my) > 0.5) S.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? 'right' : 'left') : (my > 0 ? 'down' : 'up');
+  function drwMark(t, px, py, me) {   // 👻 고스트 수트 그리기 모드: 내 몸 자리에 눈 안 아픈 흰빛+보랏빛 표시(검은 잔상과 같은 크기·비슷한 색 비율, 색만 밝게) — 형체가 보일 때도, 사라져 형체가 없을 때도 내 위치를 알 수 있음
+    var on = !!S.drw && suitIs('spirit'), el = S.drwEl;
+    if (!on) { if (el) el.style.display = 'none'; return; }
+    if (!el || el.parentNode !== S.world) {
+      el = S.drwEl = document.createElement('canvas'); el.width = 144; el.height = 160;
+      el.style.cssText = 'position:absolute;width:72px;height:80px;pointer-events:none;image-rendering:auto;display:none';
+      var g = el.getContext('2d'), L = [[26, 33, '170,130,235', 0.34], [20, 26, '208,188,250', 0.5], [13, 17, '244,238,255', 0.62]], q, gr;
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      for (q = 0; q < L.length; q++) {
+        g.save(); g.translate(36, 40); g.scale(1, L[q][1] / L[q][0]);
+        gr = g.createRadialGradient(0, 0, 0, 0, 0, L[q][0]);
+        gr.addColorStop(0, 'rgba(' + L[q][2] + ',' + L[q][3] + ')'); gr.addColorStop(0.7, 'rgba(' + L[q][2] + ',' + (L[q][3] * 0.85).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + L[q][2] + ',0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, L[q][0], 0, 6.2832); g.fill(); g.restore();
+      }
+      S.world.appendChild(el);
+    }
+    var fl = !!S.sh && (S.sh.st === 4 || S.sh.st === 6);
+    el.style.display = 'block'; el.style.left = (px - 36) + 'px'; el.style.top = (py - 53) + 'px'; el.style.zIndex = (parseInt(me.zIndex, 10) || (py | 0)) + 1;
+    el.style.opacity = ((fl ? 1 : 0.6) * (0.9 + 0.1 * Math.sin(t / 260))).toFixed(3);
   }
   function drwToggle() {
     if (S.drw) { drwOff('✍️ 그리기 끝! 카메라가 다시 따라와요'); return; }
@@ -35541,7 +35552,6 @@ function ccResolveMon(name, DEX, known) {
       dx = 0; dy = 0;
     }   // 🌑 그림자 상태: 조이스틱·키보드는 카메라 이동
     if (S.sh && S.sh.st === 2) { dx = 0; dy = 0; }   // 👻 사라지는 중(1.1초)에는 조이스틱을 움직여도 몸이 움직이거나 걷는 것처럼 보이지 않음 (제자리에서 그대로 사라짐)
-    if (S.drw) drwFollow(p);   // ✍️ 그리기 모드: 내 몸도 손가락이 그리는 자리를 따라감
     var l = Math.hypot(dx, dy); S.rmv = l > 0 ? 1 : 0; S.rdx = l ? dx / l : 0;
     {   // ☠️ 독 늪: 독 수트 없이 들어가면 중독 → 늪을 나온 뒤에도 3초간 느려짐 (독 수트 · 탈것은 면역)
       var psu = SUITS[S.suit | 0], pImm = !!S.ride || (!!psu && psu.id === 'toxic'), inP = !pImm && (swimKind(p.x, p.y) === 'poison' || ORDER[CELLS[(p.y / T / C | 0) * COLS + (p.x / T / C | 0)]] === 'poison');   // 늪뿐 아니라 독 지역(독 타입 구역)에 들어가기만 해도 중독
@@ -35645,7 +35655,7 @@ function ccResolveMon(name, DEX, known) {
     var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
     var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
-    shRender(t, px, py, me, 0);
+    shRender(t, px, py, me, 0); drwMark(t, px, py, me);
     { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
       var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; drwFlush(t); trailTick(t, p, !S.drw && (sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2 && S.sh.st !== 5))), sdw ? '25,10,38' : tcol);   // ✍️ 그리기 ON이면 형체가 사라진 상태(없는 몸 위치)든 평소든 몸이 걸어서 남기는 잔상은 끄고, 손으로 그린 잔상만 남김
       var fpt = S.drw && tid === 'fairy' ? (S.drw.fx == null ? null : { x: S.drw.fx, y: S.drw.fy }) : p;   // ✍️ 페어리 그리기 모드에서는 내 발이 아니라 손가락이 그린 경로로 하트를 판정
