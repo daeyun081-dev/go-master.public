@@ -34020,6 +34020,8 @@ function ccResolveMon(name, DEX, known) {
     return c;
   }
   function suitIs(id) { var u = !S.ride && SUITS[S.suit | 0]; return !!u && u.id === id; }
+  function suitWorn(id) { var u = SUITS[S.suit | 0]; return !!u && u.id === id; }   // 타고 있어도 입고 있는 수트 (👻 잔상 상태로 포켓몬을 탈 때 잔상 상태를 이어가기 위해)
+  function shRiding() { return !!S.ride && suitWorn('spirit') && !!S.sh && (S.sh.st === 4 || S.sh.st === 6); }   // 👻 잔상 상태(형체 없음)로 포켓몬을 타고 있는 중
   function gb() { return suitIs('ground'); }
   function beastArt(dir, f) {   // 🏜️ 수정뿔 대지신수
     var c = document.createElement('canvas'); c.width = 34; c.height = 30; var g = c.getContext('2d'), st = f === 1 ? 2 : 0, st2 = f === 2 ? 2 : 0;
@@ -34956,7 +34958,7 @@ function ccResolveMon(name, DEX, known) {
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
-    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else if (suitIs('rock')) S.rkReq = 1; else if (suitIs('dark')) S.clReq = 1; else if (suitIs('spirit') || suitIs('fairy')) drwToggle(); else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; S.gbtn = true; try { jbn.setPointerCapture(ev.pointerId); } catch (x) {} }; jbn.onpointerup = jbn.onpointercancel = jbn.onlostpointercapture = function () { S.gbtn = false; }; jbn.oncontextmenu = function (ev) { ev.preventDefault(); }; jbn.style.touchAction = 'none'; root.appendChild(jbn);
+    var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else if (suitIs('rock')) S.rkReq = 1; else if (suitIs('dark')) S.clReq = 1; else if (suitIs('spirit') || suitIs('fairy') || shRiding()) drwToggle(); else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; S.gbtn = true; try { jbn.setPointerCapture(ev.pointerId); } catch (x) {} }; jbn.onpointerup = jbn.onpointercancel = jbn.onlostpointercapture = function () { S.gbtn = false; }; jbn.oncontextmenu = function (ev) { ev.preventDefault(); }; jbn.style.touchAction = 'none'; root.appendChild(jbn);
     S.de = null; S.sh = null; S.shp = null; S.shEl = null; S.clone = null; S.clReq = 0; S.drw = null; S.camE = null; S.camMode = null; S.camLast = null; S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
     $('rcWd').onclick = function (e) {
@@ -35937,7 +35939,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function shUpdate(t, dt, l, p) {
     var Q = S.sh || (S.sh = { st: 0, I: 0, k: 0, vis: '', op: '' });
-    if (!(Q.st >= 3 ? (!S.ride && suitIs('spirit') && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35) : shOk(p))) { if (Q.st) hintClear(); Q.st = 0; Q.I = 0; Q.k = 0; Q.hx = null; Q.dw = 0; shRestore($('rcMe').style); return; }
+    if (!(Q.st >= 3 ? (suitWorn('spirit') && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35) : shOk(p))) { if (Q.st) hintClear(); Q.st = 0; Q.I = 0; Q.k = 0; Q.hx = null; Q.dw = 0; shRestore($('rcMe').style); return; }
     if (Q.st === 0) {
       Q.k = shCover(p, t);   // 그리는 동안엔 몸은 그대로 — 내가 그린 잔상이 몸을 다 덮으면 완성
       if (Q.k >= 1) { Q.st = 1; Q.t1 = t; Q.W = 0; }
@@ -36026,7 +36028,7 @@ function ccResolveMon(name, DEX, known) {
   // ================= ✍️ 고스트·페어리 수트 스킬: 손가락으로 직접 잔상 그리기 =================
   // 스킬 버튼 ON → 카메라가 그 자리에 딱 고정되고, 캐릭터는 가만히 서 있음 (조이스틱으로는 안 움직임)
   // 화면 아래 조이스틱 줄 = 조이스틱 자리(그리기 안 됨) · 그 위쪽 화면 = 손가락으로 그리는 자리 → 닿은 곳에 고스트는 검은 잔상, 페어리는 분홍 발자취가 남음
-  function drwOk() { var p = S.p, fl = !!S.sh && (S.sh.st === 4 || S.sh.st === 6); return !!p && !S.ride && (suitIs('spirit') || suitIs('fairy')) && (fl || ((S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && !S.jair && !swimKind(p.x, p.y))) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)); }   // 형체 없이 다시 나타날 자리를 그리는 동안(st 4·6)에는 보이지 않는 몸이 어디든 갈 수 있어서 수영·점프 조건으로 그리기가 꺼지지 않음
+  function drwOk() { var p = S.p, fl = !!S.sh && (S.sh.st === 4 || S.sh.st === 6); return !!p && (!S.ride || fl) && (suitIs('spirit') || suitIs('fairy') || (fl && suitWorn('spirit'))) && (fl || ((S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && !S.jair && !swimKind(p.x, p.y))) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)); }   // 형체 없이 다시 나타날 자리를 그리는 동안(st 4·6)에는 보이지 않는 몸이 어디든 갈 수 있어서 수영·점프 조건으로 그리기가 꺼지지 않음
   function drwBand() {   // 조이스틱 줄의 화면 세로 범위 [위, 아래] — 조이스틱이 대기 위치에 있을 때만 새로 재고, 잡고 있는 동안엔 마지막 값 사용 (PC처럼 조이스틱이 안 보이면 없음 = 화면 전체가 그리기)
     var D = S.drw, j = $('rcJoy'); if (!D || !j) return null;
     if (!S.hold) { var r = j.getBoundingClientRect(); D.band = r.height > 0 ? [r.top - 14, r.bottom + 14] : null; }
@@ -36069,7 +36071,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function drwFlush(t) {   // 모인 손가락 점들을 잔상으로 찍음 (걸을 때와 같은 4px 간격 → 몸을 덮는 판정도 똑같이 적용)
     var D = S.drw; if (!D || !D.q.length) return;
-    var q = D.q, L = S.tr && S.tr.list, col = suitIs('spirit') ? TRAIL_COL.spirit : TRAIL_COL.fairy, i, k, n, d, pt;
+    var q = D.q, L = S.tr && S.tr.list, col = suitWorn('spirit') ? TRAIL_COL.spirit : TRAIL_COL.fairy, i, k, n, d, pt;
     if (!L) { q.length = 0; return; }
     for (i = 0; i < q.length; i++) {
       pt = q[i];
@@ -36198,8 +36200,8 @@ function ccResolveMon(name, DEX, known) {
     if (S.ride && (S.ride.dead || S.ride.el.parentNode !== S.world)) S.ride = null;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     if (S.drw) { if (!drwOk()) drwOff(); else if (!S.hold) { dx = 0; dy = 0; } }   // ✍️ 그리기 모드: 손가락으로 그릴 땐 안 움직이지만, 조이스틱을 잡고 있는 동안엔 그 방향으로 이동 가능 (그동안만 카메라 고정도 풀림)
-    { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), isR = suitIs('rock'), isD = suitIs('dark'), isG = (suitIs('spirit') || suitIs('fairy')) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)), sk = $('rcSkill');
-      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD || isG) ? 'block' : 'none'; var gNm = suitIs('spirit') ? '그림자' : '하트'; var lab = isG ? (suitIs('spirit') ? '👥' : '❤️') + '<small>' + (S.drw ? gNm + ' 쓰는 중' : gNm) + '</small>' : isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } sk.style.background = isG && S.drw ? '#2f9e5b' : ''; }
+    { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), isR = suitIs('rock'), isD = suitIs('dark'), isG = (suitIs('spirit') || suitIs('fairy') || shRiding()) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)), sk = $('rcSkill');
+      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD || isG) ? 'block' : 'none'; var gNm = suitWorn('spirit') ? '그림자' : '하트'; var lab = isG ? (suitWorn('spirit') ? '👥' : '❤️') + '<small>' + (S.drw ? gNm + ' 쓰는 중' : gNm) + '</small>' : isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } sk.style.background = isG && S.drw ? '#2f9e5b' : ''; }
       if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
       if (webStep(dt)) { dx = 0; dy = 0; }
       tkStep(dt, t); }
@@ -36339,7 +36341,7 @@ function ccResolveMon(name, DEX, known) {
     var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
-    { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
+    { var tsu = !S.ride || shRiding() ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
       var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; drwFlush(t); var drwG = !!S.drw && tid === 'spirit' && !swK && !S.jair;   // ✍️ 고스트 그리기 모드: 손으로 그린 검은 잔상과 별개로, 내 몸이 지나간 자리·지금 서 있는 자리에 흰빛+보랏빛 선이 그려져 위치를 알 수 있음 (형체가 보일 때도·없을 때도)
       if (drwG && S.tr && S.tr.list && t - (S.drwRs || 0) > 250) { S.drwRs = t; trailStamp(p.x, p.y, GH_WH, t); }
       trailTick(t, p, drwG || (!S.drw && (sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2 && S.sh.st !== 5)))), drwG ? GH_WH : sdw ? '25,10,38' : tcol);   // ✍️ 그리기 ON이면 형체가 사라진 상태(없는 몸 위치)든 평소든 몸이 걸어서 남기는 잔상은 끄고, 손으로 그린 잔상만 남김
