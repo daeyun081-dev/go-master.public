@@ -34329,7 +34329,7 @@ function ccResolveMon(name, DEX, known) {
       if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
     root.onpointermove = function (e) { if (S.drw && S.drw.id === e.pointerId) { drwPoint(e); return; }
       if (S.drw && S.drw.free && S.drw.id == null && e.pointerType === 'mouse') {   // 🖱️ 포인터 그리기: 버튼을 안 눌러도 마우스가 지나간 자리에 그려짐 (버튼·패널 위, 화면 맨 아래쪽에서는 끊김)
-        if (e.target.closest('button,.rc-b,#rcTp,#rcWd') || drwNoGo(e.clientY)) { S.drw.lx = null; S.drw.ly = null; S.drw.fresh = true; return; }
+        if (e.target.closest('button,.rc-b,#rcTp,#rcWd') || (drwNoGo(e.clientY) && S.drw.fresh)) { S.drw.lx = null; S.drw.ly = null; S.drw.fresh = true; return; }
         drwPoint(e, S.drw.fresh); S.drw.fresh = false; return;
       } if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) {
@@ -35375,12 +35375,13 @@ function ccResolveMon(name, DEX, known) {
     var rr = S.root.getBoundingClientRect(), s = S.sc || 2, ev = null, i, wx, wy;
     try { ev = e.getCoalescedEvents ? e.getCoalescedEvents() : null; } catch (x) { ev = null; }
     if (!ev || !ev.length) ev = [e];
+    var acc = false;
     for (i = 0; i < ev.length; i++) {
-      if (drwNoGo(ev[i].clientY)) continue;   // 화면 맨 아래쪽은 잔상을 남기지 않음
+      if (drwNoGo(ev[i].clientY) && (first || !D.down)) continue;   // 화면 맨 아래쪽에서 시작한 획은 잔상을 안 남김 (위에서 쭉 그려 내려온 획은 그쪽까지 이어서 그려짐)
       wx = clamp(S.camx + (ev[i].clientX - rr.left) / s, 0, W); wy = clamp(S.camy + (ev[i].clientY - rr.top) / s, 0, H);
-      D.q.push({ x: wx, y: wy, first: !!first && i === 0 }); D.pend = true;
+      D.q.push({ x: wx, y: wy, first: !!first && i === 0 }); D.pend = true; acc = true;
     }
-    D.fx = wx; D.fy = wy; D.down = true;
+    if (acc) { D.fx = wx; D.fy = wy; D.down = true; }
   }
   function drwFlush(t) {   // 모인 손가락 점들을 잔상으로 찍음 (걸을 때와 같은 4px 간격 → 몸을 덮는 판정도 똑같이 적용)
     var D = S.drw; if (!D || !D.q.length) return;
