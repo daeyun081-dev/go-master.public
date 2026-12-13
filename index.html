@@ -34239,12 +34239,14 @@ function ccResolveMon(name, DEX, known) {
         });
       } else { bell(ct[2] + 12, t, 0.05); bell(ct[0] + 12, t + 0.32, 0.05); }
     }
+    var SPC_VOL = 0.66;   // 👻 잔상 상태 볼륨 보정(약 -3.6dB): 잔향·메아리가 늘어난 만큼 깎아서 평소와 비슷한 크기로 (더 줄이려면 값을 낮추세요)
     function space(lv, now) {   // 👻 잔상 상태(형체 없이 화면을 옮길 때 · 나타날 자리에 잔상을 그릴 때 똑같이) 배경음 — 음 높이·화음은 그대로, 악기 음색·음계가 '다른 공간'처럼 바뀌고, 음악 전체가 좌우로 천천히 떠다니며, 들어갈 때·나올 때 한 번씩 부드러운 신호음이 남 (먹먹하게 깎기·바람소리 없음 · 서서히 스며들고 서서히 돌아옴 · now=true 면 즉시 원래대로)
       if (!ctx || !musFlt) return; lv = lv ? 1 : 0; if (!now && lv === (Z.spc | 0)) return; Z.spc = lv;
       var t = ctx.currentTime, k = now ? 0.02 : lv ? 2.2 : 1.6, P = lv ? [2.1, 0.5, 0.75, 0.0045] : [0.55, 0.32, 0, 0];
       musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(P[0], t, k);
       musFb.gain.cancelScheduledValues(t); musFb.gain.setTargetAtTime(P[1], t, k);
       musPanD.gain.cancelScheduledValues(t); musPanD.gain.setTargetAtTime(P[2], t, k * 0.7);
+      if (mus.on) { musB.gain.cancelScheduledValues(t); musB.gain.setTargetAtTime(0.45 * (lv ? SPC_VOL : 1), t, k); }   // 잔향이 커진 만큼 전체 볼륨을 낮춰 평소와 같은 크기로 맞춤
       musWobD.gain.cancelScheduledValues(t); musWobD.gain.setTargetAtTime(P[3], t, k);   // 음이 아주 미세하게(±6센트쯤) 느리게 일렁여 어딘가 낯선 공간 느낌
       if (!now) { try { portal(lv); } catch (e) {} }
     }
@@ -34679,7 +34681,7 @@ function ccResolveMon(name, DEX, known) {
     }
     function musStart() {
       if (mus.on || !ctx) return; mus.on = true; mus.t = 0; mus.i = 0; mus.pend = modeFor(S.zone); mus.cur = mus.pend;
-      musB.gain.cancelScheduledValues(ctx.currentTime); musB.gain.setTargetAtTime(0.45, ctx.currentTime, 1.4);
+      musB.gain.cancelScheduledValues(ctx.currentTime); musB.gain.setTargetAtTime(0.45 * (Z.spc ? SPC_VOL : 1), ctx.currentTime, 1.4);
       clearInterval(mus.tm); mus.tm = setInterval(musPump, 220); musPump();
     }
     function musStop() {
