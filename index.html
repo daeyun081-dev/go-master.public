@@ -35005,7 +35005,7 @@ function ccResolveMon(name, DEX, known) {
     S.nearAcc = (S.nearAcc || 0) + dt;
     if (S.nearAcc >= 20) { S.nearAcc = 0; f = S.fr[near.r.id] || (S.fr[near.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(1); burst(near, '💗'); SND.ui('heart'); saveFriends(); drawPrompt(near); }
   }
-  var TRAIL_MS = 5000, TRAIL_GH_MS = 5000, TRAIL_COL = { spirit: '25,10,38', fairy: '255,110,185' }, GH_WH = '222,208,250';   // GH_WH = 👻 그리기 모드에서 내 몸이 지나간 자리를 알려주는 선 (눈 안 아픈 흰빛+보랏빛 · 몸을 덮는 판정에는 안 쓰임)   // 발자취가 남는 시간(5초) · 수트별 색(고스트=그림자 같은 검정, 페어리=핑크)
+  var TRAIL_MS = 5000, TRAIL_GH_MS = 5000, TRAIL_COL = { spirit: '25,10,38', fairy: '255,110,185' }, GH_WH = '244,240,255';   // GH_WH = 👻 그리기 모드에서 내 몸이 지나간 자리를 알려주는 선 (눈 안 아픈 흰빛+보랏빛 · 몸을 덮는 판정에는 안 쓰임)   // 발자취가 남는 시간(5초) · 수트별 색(고스트=그림자 같은 검정, 페어리=핑크)
   function trMs(c) { return c === '25,10,38' || c === '25,10,39' ? TRAIL_GH_MS : TRAIL_MS; }   // 👻 고스트 잔상 · 🎀 페어리 발자취 모두 5초 뒤 사라짐
   var GH_SPR = {};
   function ghostSpr(col) {   // 고스트 잔상 한 방울(스프라이트): 가운데가 진하고 가장자리로 번지는 모양. 촘촘히 겹쳐 그려도 예전 점 간격(약 4.4px)일 때와 같은 진하기가 되도록 알파를 미리 계산
@@ -35030,13 +35030,14 @@ function ccResolveMon(name, DEX, known) {
     { var mvx = T0.ppx == null ? 0 : Math.hypot(p.x - T0.ppx, p.y - T0.ppy), dtm = t - (T0.ppt || t), spd = dtm > 0 ? mvx / dtm * 1000 : 0; T0.ppx = p.x; T0.ppy = p.y; T0.ppt = t; SND.brush(on && col === '25,10,38' && spd > 8, clamp(spd / 140, 0, 1)); }   // 🖌 그림자를 그리며 움직이는 동안 먹 붓 소리가 끊김 없이 이어짐
     if (!L.length && !T0.box) return;
     if (T0.box) g.clearRect(T0.box[0], T0.box[1], T0.box[2] - T0.box[0], T0.box[3] - T0.box[1]);   // 지난 프레임에 칠한 영역만 지움
-    var k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, pv = null, pa = 0, spr, dd, mm, j, uu, dv = !!S.drw && suitIs('spirit');   // dv = 👻 그리기 모드: 검보라 잔상 선을 흰보라 선으로 보여줌 (색만 다름 · 판정은 그대로)
-    for (i = 0; i < L.length; i++) {
-      st = L[i]; a = Math.min(1, (trMs(st.c) - (t - st.t)) / 900); if (!(a > 0)) continue;   /* 5초간 진하게 남다가 오래된 자리부터 차례로 사라짐 */ L[k++] = st;
+    var k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, pv = null, pa = 0, spr, dd, mm, j, uu;
+    for (i = 0; i < L.length; i++) { st = L[i]; if ((trMs(st.c) - (t - st.t)) / 900 > 0) L[k++] = st; } L.length = k;   // 5초간 진하게 남다가 오래된 자리부터 차례로 사라짐 — 다 사라진 점은 목록에서 정리
+    for (var ps = 0; ps < 2; ps++) for (i = 0, pv = null, pa = 0; i < L.length; i++) {   // ps 0 = 발 밑 흰 선을 먼저, ps 1 = 나머지(검은 잔상 등)를 그 위에 덧칠
+      st = L[i]; if ((st.c === GH_WH) !== (ps === 0)) continue; a = Math.min(1, (trMs(st.c) - (t - st.t)) / 900); if (!(a > 0)) continue;
       r = 9;
       if (st.c === '25,10,38' || st.c === '25,10,39' || st.c === GH_WH) {   // 👻 고스트 잔상: 동그라미가 이어 붙은 점선이 아니라 하나의 매끈한 선처럼 — 점과 점 사이를 1.5px 간격으로 촘촘히 메워 그림 (판정용 잔상 점은 그대로)
-        spr = ghostSpr(dv ? GH_WH : st.c); dd = pv ? Math.hypot(st.x - pv.x, st.y - pv.y) : 99; mm = dd <= 12 ? Math.max(1, Math.ceil(dd / 1.5)) : 1;
-        for (j = 1; j <= mm; j++) { uu = j / mm; g.globalAlpha = (mm > 1 ? pa + (a - pa) * uu : a) * (st.c === GH_WH ? 0.8 : 1); g.drawImage(spr, (mm > 1 ? pv.x + (st.x - pv.x) * uu : st.x) - 10, (mm > 1 ? pv.y + (st.y - pv.y) * uu : st.y) - 10); }
+        spr = ghostSpr(st.c); dd = pv ? Math.hypot(st.x - pv.x, st.y - pv.y) : 99; mm = dd <= 12 ? Math.max(1, Math.ceil(dd / 1.5)) : 1;
+        for (j = 1; j <= mm; j++) { uu = j / mm; g.globalAlpha = (mm > 1 ? pa + (a - pa) * uu : a) * (st.c === GH_WH ? 0.92 : 1); g.drawImage(spr, (mm > 1 ? pv.x + (st.x - pv.x) * uu : st.x) - 10, (mm > 1 ? pv.y + (st.y - pv.y) * uu : st.y) - 10); }
         g.globalAlpha = 1; pv = st; pa = a;
       } else {
         gr = g.createRadialGradient(st.x, st.y, 1, st.x, st.y, r);
@@ -35045,7 +35046,7 @@ function ccResolveMon(name, DEX, known) {
       }
       if (st.x - r < x0) x0 = st.x - r; if (st.y - r < y0) y0 = st.y - r; if (st.x + r > x1) x1 = st.x + r; if (st.y + r > y1) y1 = st.y + r;
     }
-    L.length = k; T0.box = k ? [Math.max(0, Math.floor(x0) - 1), Math.max(0, Math.floor(y0) - 1), Math.ceil(x1) + 1, Math.ceil(y1) + 1] : null;
+    T0.box = k ? [Math.max(0, Math.floor(x0) - 1), Math.max(0, Math.floor(y0) - 1), Math.ceil(x1) + 1, Math.ceil(y1) + 1] : null;
   }
   // ================= 🎀 페어리 수트: 하트 그리기 =================
   // 분홍 발자취로 하트(♥) 모양을 한 바퀴 그려 닫으면 → 하트가 사방으로 퍼져 나가며 반짝 소리 (위쪽이 두 봉우리 + 가운데 움푹 + 아래가 뾰족해야 함)
