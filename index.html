@@ -34960,7 +34960,7 @@ function ccResolveMon(name, DEX, known) {
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
     var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
     var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else if (suitIs('rock')) S.rkReq = 1; else if (suitIs('dark')) S.clReq = 1; else if (suitIs('spirit') || suitIs('fairy') || shRiding()) { drwToggle(); } else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; S.gbtn = true; try { jbn.setPointerCapture(ev.pointerId); } catch (x) {} }; jbn.onpointerup = jbn.onpointercancel = jbn.onlostpointercapture = function () { S.gbtn = false; }; jbn.oncontextmenu = function (ev) { ev.preventDefault(); }; jbn.style.touchAction = 'none'; root.appendChild(jbn);
-    S.de = null; S.sh = null; S.shp = null; S.shEl = null; S.clone = null; S.clReq = 0; S.drw = null; S.ev = null; S.evInit = null; S.evSeen = 0; S.evk = ''; S.camE = null; S.camMode = null; S.camLast = null; S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
+    S.de = null; S.sh = null; S.shp = null; S.shEl = null; S.clone = null; S.clReq = 0; S.drw = null; S.ev = null; S.evInit = null; S.evSeen = 0; S.evk = ''; S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
     $('rcWd').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -35000,6 +35000,7 @@ function ccResolveMon(name, DEX, known) {
     tp.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = S.doms[+b.dataset.i], gsu = !S.ride && SUITS[S.suit | 0], gtp = !!(gsu && gsu.ghost);
       if (gtp) { try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash($('rcMe').style.left, $('rcMe').style.top); SND.ghost(true); } catch (e1) {} }   // 👻 고스트 수트 지역 순간이동: 떠나는 자리에서 연기 + 잔상 + 들어갈 때 소리
       S.p = d ? { x: d.x + C * T / 2, y: d.y + C * T / 2 } : { x: W / 2, y: H / 2 }; tp.style.display = 'none';
+      if (shGone()) { S.sh.cx = S.p.x; S.sh.cy = S.p.y - 10; }
       if (S.drw) { S.drw.cx = S.p.x; S.drw.cy = S.p.y; S.drw.lx = null; S.drw.ly = null; if (S.fh) S.fh.pts.length = 0; }   // ✍️ 그리기 중에 순간이동해도 그리기는 꺼지지 않고, 카메라만 새 자리에 다시 고정
       if (gtp) { S.gM = null; S.gInP = S.solid[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 1; try { auraFx(S.p.x, S.p.y - 10, true); ghostFlash((S.p.x - $('rcMe').width / 2) + 'px', (S.p.y - $('rcMe').height + 1) + 'px'); } catch (e2) {} } };   // 도착한 자리에서 연기 + 잔상, 나가는 소리는 0.3초 뒤 (들어갈 때 소리는 그때 잦아듦)
     $('rcTpB').onclick = function () { $('rcWd').style.display = 'none'; tp.style.display = tp.style.display === 'block' ? 'none' : 'block'; };
@@ -35651,6 +35652,7 @@ function ccResolveMon(name, DEX, known) {
     { id: 'scan', e: '🔍', n: '포켓몬 스캐너', d: '가까운 친구의 이름·레벨·친밀도를 머리 위에 띄워요' },
     { id: 'radar', e: '📡', n: '레이더', d: '화면 밖 친구들이 있는 방향과 거리를 화살표로 알려줘요' },
     { id: 'scope', e: '🔭', n: '쌍안경', d: '화면을 한 단계 넓게 봐요 (멀리까지 보임)' },
+    { id: 'zoom', e: '🔭', n: '망원경', d: '두 손가락(PC는 마우스 휠)으로 마음대로 확대·축소해요' },
     { id: 'wx', e: '🌤️', n: '기상 관측기', d: '현재 시각·날씨·기온·낮/밤을 보여줘요' },
     { id: 'free', e: '🕊️', n: '프리', d: '서식지에 국한되지 않고 포켓몬들이 월드 어디든 마음껏 돌아다녀요 (끄면 3초 뒤 각자 서식지로 돌아가요)' }
   ];
@@ -35689,7 +35691,57 @@ function ccResolveMon(name, DEX, known) {
     if (S.zone) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(S.zone.x * k + 1, S.zone.y * k + 1, cs - 2, cs - 2); }
     g.fillStyle = '#ff3b3b'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(S.p.x * k, S.p.y * k, 3.2, 0, 6.283); g.fill(); g.stroke();
   }
+  function zoomUI() {   // 🔭 망원경: 모바일은 두 손가락 벌리기/오므리기 · PC는 마우스 휠. 기본 배율 근처에선 착 달라붙어요
+    var b = $('rcZoom'), root = S.root;
+    if (!S.gear || !S.gear.zoom) { if (b) { b.zoomOff(); b.remove(); } return; }
+    if (b) return;
+    b = document.createElement('div'); b.id = 'rcZoom'; b.className = 'rc-zm';
+    b.style.cssText = 'position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 228px);z-index:6;background:#1f2a3c;border:2px solid #fff;border-radius:999px;box-shadow:0 3px 0 #000;font-weight:800;font-size:11px;padding:5px 10px;cursor:pointer;touch-action:none';
+    root.appendChild(b); root.style.touchAction = 'none';
+    var show = function () { var v = S.zoomV || 0; b.textContent = '🔭 ' + (v ? Math.pow(2, v / 100).toFixed(1) + '×' : '✔ 기본'); b.style.color = v ? '#fff' : '#4ade80'; };
+    var snapFx = function () {   // 기본 배율에 딱 맞는 순간: 화면 가운데 표시 + 살짝 진동
+      var f = document.createElement('div'); f.textContent = '✔ 기본 배율';
+      f.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(1.35);z-index:6;pointer-events:none;white-space:nowrap;padding:10px 18px;border:3px solid #4ade80;border-radius:999px;background:rgba(15,23,42,.85);color:#4ade80;font-weight:800;font-size:16px;transition:transform .18s ease-out,opacity .4s';
+      root.appendChild(f); setTimeout(function () { f.style.transform = 'translate(-50%,-50%) scale(1)'; }, 20); setTimeout(function () { f.style.opacity = 0; }, 650); setTimeout(function () { f.remove(); }, 1100);
+      try { navigator.vibrate(15); } catch (e) {}
+    };
+    var apply = function (v) { v = clamp(Math.round(v), -130, 130); if (Math.abs(v) < 10) v = 0; if (v === 0 && S.zoomV) snapFx(); S.zoomV = v; show(); };
+    var UI = 'button,.rc-b,.rc-zm,#rcTp,#rcWd', pts = {}, pin = null, raw = null;
+    var dist = function () { var a = pts[pin.a], c = pts[pin.b]; return Math.max(20, Math.hypot(a.x - c.x, a.y - c.y)); };
+    var down = function (e) {
+      if (S.de || e.pointerType === 'mouse' || e.target.closest(UI)) return;
+      if (e.isPrimary) { pts = {}; pin = null; }   // 새 터치가 시작되면 지난 기록은 버림
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() };
+      var ids = Object.keys(pts); if (pin || ids.length !== 2) return;
+      var f = pts[ids[0]];
+      if (performance.now() - f.t > 300 && Math.hypot(f.x - f.x0, f.y - f.y0) > 18) return;   // 이미 걷는 중이면 두 번째 손가락은 원래 동작(대쉬 등)
+      pin = { a: ids[0], b: ids[1] }; pin.d0 = dist(); pin.v0 = S.zoomV || 0;
+      S.hold = null; stick(null); S.ptr = {}; S.shp = null; S.grab = null; S.shTap = null;
+      if (S.drw) { S.drw.id = null; S.drw.down = false; S.drw.lx = null; S.drw.ly = null; S.drw.q.length = 0; }
+      e.preventDefault(); e.stopImmediatePropagation();
+    };
+    var move = function (e) {
+      var p = pts[e.pointerId]; if (!p) return; p.x = e.clientX; p.y = e.clientY;
+      if (!pin) return; e.stopImmediatePropagation();
+      if (pts[pin.a] && pts[pin.b]) apply(pin.v0 + 100 * Math.log2(dist() / pin.d0));
+    };
+    var up = function (e) { if (!pts[e.pointerId]) return; delete pts[e.pointerId]; if (pin) { e.stopImmediatePropagation(); if (!Object.keys(pts).length) pin = null; } };
+    var wheel = function (e) {
+      if (S.de || e.target.closest('#rcTp,#rcWd')) return; e.preventDefault();
+      if (raw === null || (Math.abs(raw) < 10 ? 0 : Math.round(raw)) !== (S.zoomV || 0)) raw = S.zoomV || 0;
+      var n = raw - e.deltaY * (e.deltaMode === 1 ? 7 : e.ctrlKey ? 1 : 0.2);
+      if (raw * n < 0 && Math.abs(raw) >= 10) n = 0;   // 기본 배율을 지나칠 땐 일단 한 번 멈춤
+      raw = clamp(n, -130, 130); apply(raw);
+    };
+    var L = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['wheel', wheel]];
+    L.forEach(function (l) { root.addEventListener(l[0], l[1], { capture: true, passive: false }); });
+    b.zoomOff = function () { L.forEach(function (l) { root.removeEventListener(l[0], l[1], { capture: true }); }); };
+    b.onpointerdown = function (e) { e.preventDefault(); e.stopPropagation(); apply(0); };
+    show();
+    hint('🔭 두 손가락으로 벌리기/오므리기 · PC는 마우스 휠 (배율 표시를 누르면 기본)');
+  }
   function gearTick(t, s, px, py, camx, camy) {
+    zoomUI();
     var G = S.gear || {}, W0 = vw(), H0 = vh(), i, mc = $('rcMap'), rc = $('rcRad');
     if (G.wx && t - (S.wxU || 0) > 15000) { S.wxU = t; wxUI(); }
     if (G.map) {   // 미니맵
@@ -36425,7 +36477,7 @@ function ccResolveMon(name, DEX, known) {
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
     if (S.de) return dkTick(t);
-    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = (vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0); S.last = t;
+    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = ((vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0)) * (S.gear && S.gear.zoom ? Math.pow(2, (S.zoomV || 0) / 100) : 1); S.last = t;
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
     var power = 1, fcnt = 0; S.fq = 0;
     if (S.stickOn) S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
@@ -36555,18 +36607,11 @@ function ccResolveMon(name, DEX, known) {
     { var vdr = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir; drawMe(vdr, S.alt > 0.3 && !S.ride ? 0 : l ? (S.ride ? 1 + (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (vdr === 'left' || vdr === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1))) : 0); }
     shUpdate(t, dt, l, p);
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
+    if (shGone()) { p.x = S.sh.cx; p.y = S.sh.cy + 10; }   // 👻 사라진 동안엔 화면 대신 보이지 않는 내가 같이 이동 → 카메라는 계속 나를 가운데에
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
-    var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6 || (S.sh.st === 2 && S.sh.hx != null)), drL = S.drw && !S.ride ? S.drw : null;   // (👻 잔상 상태로 포켓몬을 타면 그리기 모드여도 카메라가 서서히 내 쪽으로 오고, 내리면 그 자리에서 다시 고정) ✍️ 그리기 중엔 조이스틱으로 움직여도 카메라는 그 자리에 그대로 고정(캐릭터만 화면 안에서 자유롭게 움직임)
-    if (drL) { drL.cx = px; drL.cy = py - 10; }   // ✍️ 그리기 중에도 카메라는 항상 플레이어를 화면 가운데에
-    var ctx0 = drL ? drL.cx : shF ? S.sh.cx : px, cty0 = drL ? drL.cy : shF ? S.sh.cy : py - 10;
-    var camMode = drL ? 0 : shF ? 2 : 0;   // 카메라가 보는 대상이 바뀌는 순간(평소 ↔ 그리기 ↔ 잔상 상태)마다 휙 튀지 않고 0.9초 동안 부드럽게 옮겨가요
-    if (S.camMode !== camMode) { if (S.camLast && S.camMode != null) S.camE = { x: S.camLast.x, y: S.camLast.y, t: 0 }; S.camMode = camMode; }
-    if (S.camE) {   // 정해진 시간 동안만 부드럽게 출발→감속하며 따라붙고, 끝나면 평소처럼 완전히 고정(내가 움직여도 뒤처지지 않음)
-      var C0 = S.camE, wk, wsm;
-      C0.t = (C0.t || 0) + dt; wk = Math.min(1, C0.t / 0.9); wsm = wk * wk * (3 - 2 * wk);
-      if (wk >= 1) S.camE = null; else { ctx0 = C0.x + (ctx0 - C0.x) * wsm; cty0 = C0.y + (cty0 - C0.y) * wsm; }
-    }
-    S.camLast = { x: ctx0, y: cty0 };
+    var drL = S.drw && !S.ride ? S.drw : null;   // 카메라는 어떤 상태든 항상 플레이어 고정
+    if (drL) { drL.cx = px; drL.cy = py - 10; }
+    var ctx0 = px, cty0 = py - 10;
     if (S.drw && S.ride) { S.drw.cx = ctx0; S.drw.cy = cty0; }   // 타고 있는 동안 그리기용 고정 자리를 지금 카메라 자리로 계속 맞춰 둬서, 내리면 그 자리에서 바로 고정
     var camx = Math.round((ctx0 - vw() / s / 2) * s) / s, camy = Math.round((cty0 - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
@@ -36795,6 +36840,7 @@ function ccResolveMon(name, DEX, known) {
     while (S.pq.length && qn++ < 3) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
     callUI(!zone);
     if (zone !== S.zone) { S.zone = zone; zoneUI(); SND.zone(zone); }
+    if (shGone()) best = null;
     if (best !== S.target) { S.target = best; drawPrompt(best); }
   }
   addEventListener('pagehide', function () { SND.hush(); if (S.open) { saveState(); pushCloud(); } });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
