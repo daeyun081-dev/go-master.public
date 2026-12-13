@@ -36675,7 +36675,7 @@ function ccResolveMon(name, DEX, known) {
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
     var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
     var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
-    me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
+    me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = ((S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride) || S.ev ? 3000 : 0;   // 🎪 광장 이벤트(노래자랑 등) 중엔 나도 포켓몬도 어떤 구조물에도 가려지지 않음 me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
     { var tsu = !S.ride || shRiding() ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
       var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; drwFlush(t); var drwG = !!S.drw && tid === 'spirit' && !swK && !S.jair;   // ✍️ 고스트 그리기 모드: 손으로 그린 검은 잔상과 별개로, 내 몸이 지나간 자리·지금 서 있는 자리에 흰빛+보랏빛 선이 그려져 위치를 알 수 있음 (형체가 보일 때도·없을 때도)
@@ -36863,7 +36863,7 @@ function ccResolveMon(name, DEX, known) {
           }
           S.rmo = hop + (lift - (v.hover || 0)) + bnc;   // 탄 사람이 같이 출렁이도록 기록
         }
-        e.left = Math.round((m.x + ox) * s) / s + 'px'; e.top = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px'; e.zIndex = m.y | 0;
+        e.left = Math.round((m.x + ox) * s) / s + 'px'; e.top = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px'; e.zIndex = (m.y | 0) + (S.ev ? 3000 : 0);
         e.transform = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + sy.toFixed(3) + ')';
         var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : '';
         if (cp !== m.cp) { m.cp = cp; e.clipPath = cp; }
@@ -36875,11 +36875,11 @@ function ccResolveMon(name, DEX, known) {
           if (!m.wv) { m.wv = document.createElement('div'); S.world.appendChild(m.wv); }
           if (m.wvK !== v.swim) { m.wvK = v.swim; m.wv.className = 'rc-wv ' + v.swim; }
           m.wv.style.display = ''; m.wv.style.width = Math.max(18, m.el.offsetWidth * 0.95) + 'px';
-          m.wv.style.left = (m.x + ox).toFixed(1) + 'px'; m.wv.style.top = wy.toFixed(1) + 'px'; m.wv.style.zIndex = (m.y | 0) + 2;
+          m.wv.style.left = (m.x + ox).toFixed(1) + 'px'; m.wv.style.top = wy.toFixed(1) + 'px'; m.wv.style.zIndex = (m.y | 0) + 2 + (S.ev ? 3000 : 0);
           if (!m.rip) { m.rip = document.createElement('div'); m.rip.className = 'rc-rip ' + v.swim; S.world.appendChild(m.rip); }
           if (!m.ripOn) { m.ripOn = 1; m.rip.style.display = ''; }
           if (v.swim === 'lava' && near < 280 && t - (m.fxL || 0) > 520) { m.fxL = t; fx(m.x + Math.random() * 14 - 7, m.y - 10, Math.random() < 0.5 ? '🔥' : '✨', Math.random() * 10 - 5, -16, 7, 750); }   // 용암 튀김
-          m.rip.style.left = m.x.toFixed(1) + 'px'; m.rip.style.top = (m.y + 1).toFixed(1) + 'px'; m.rip.style.zIndex = (m.y | 0) + 1;
+          m.rip.style.left = m.x.toFixed(1) + 'px'; m.rip.style.top = (m.y + 1).toFixed(1) + 'px'; m.rip.style.zIndex = (m.y | 0) + 1 + (S.ev ? 3000 : 0);
         } else { if (m.ripOn) { m.ripOn = 0; m.rip.style.display = 'none'; } if (m.wv) m.wv.style.display = 'none'; }
         if (S.ride === m) return;   // 탄 포켓몬은 후보에서 제외 (아래에서 주변에 아무도 없을 때만 대신 띄움)
         if (near < bd) { bd = near; best = m; }
