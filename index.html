@@ -35620,9 +35620,9 @@ function ccResolveMon(name, DEX, known) {
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
     var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6), drL = S.drw;   // ✍️ 그리기 중엔 조이스틱으로 움직여도 카메라는 그 자리에 그대로 고정(캐릭터만 화면 안에서 자유롭게 움직임)
-    if (drL) {   // 캐릭터가 화면 밖으로 완전히 나가 안 보이면, 잠깐만 캐릭터를 따라가 다시 보이게 하고 그 자리에서 다시 고정(계속 따라가진 않음)
-      var dvw = vw() / s / 2, dvh = vh() / s / 2, dox = px - drL.cx, doy = (py - 10) - drL.cy;
-      if (Math.abs(dox) > dvw - 10 || Math.abs(doy) > dvh - 10) { var dk = Math.min(1, dt * 6); drL.cx += dox * dk; drL.cy += doy * dk; }
+    if (drL) {   // 캐릭터가 화면 밖으로 나가려 할 때만, 딱 화면 안에 걸쳐 보이는 선까지만 부드럽게(고무줄처럼) 따라가고 안에 있을 땐 전혀 안 움직임 — 끊기지 않게 매 프레임 조금씩 이징
+      var dvw = vw() / s / 2 - 10, dvh = vh() / s / 2 - 10, tgx = clamp(drL.cx, px - dvw, px + dvw), tgy = clamp(drL.cy, (py - 10) - dvh, (py - 10) + dvh), ek = 1 - Math.exp(-dt * 7);
+      drL.cx += (tgx - drL.cx) * ek; drL.cy += (tgy - drL.cy) * ek;
     }
     var camx = Math.round(((drL ? drL.cx : shF ? S.sh.cx : px) - vw() / s / 2) * s) / s, camy = Math.round(((drL ? drL.cy : shF ? S.sh.cy : py - 10) - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
