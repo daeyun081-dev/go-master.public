@@ -34941,7 +34941,7 @@ function ccResolveMon(name, DEX, known) {
     $('rcOuter').style.cssText = 'left:-1600px;top:-1600px;width:' + (W + 3200) + 'px;height:' + (H + 3200) + 'px;z-index:-1;background:#143219 url(' + outerTile() + ') 0 0/64px 64px';
     drawMap(S.world.querySelector('canvas'));
     {   // 👻🎀 고스트·페어리 수트 발자취 레이어: 지면 위, 캐릭터·포켓몬 아래 (지나간 자리가 물들었다가 3초에 걸쳐 서서히 돌아옴)
-      var trc = document.createElement('canvas'); trc.id = 'rcTrail'; trc.width = W; trc.height = H; trc.style.cssText = 'left:0;top:0;z-index:0;pointer-events:none';
+      var trc = document.createElement('canvas'); trc.id = 'rcTrail'; trc.width = W; trc.height = H; trc.style.cssText = 'left:0;top:0;z-index:1;pointer-events:none';   // 칠한 바닥(꾸미기 키트 캔버스)보다 위에 보이게
       S.world.insertBefore(trc, $('rcMe')); S.tr = { cv: trc, g: trc.getContext('2d'), list: [], box: null, lx: null, ly: null };
     }
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
