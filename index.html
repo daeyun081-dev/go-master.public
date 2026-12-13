@@ -33925,7 +33925,7 @@ function ccResolveMon(name, DEX, known) {
       gb.gain.setValueAtTime(0.0001, t); gb.gain.linearRampToValueAtTime(v * 0.28, t + 0.01); gb.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
       a.connect(ga); b.connect(gb); ga.connect(musIn); gb.connect(musIn); s.gain.value = 0.6; ga.connect(s); s.connect(musDly); a.start(t); b.start(t); a.stop(t + 2.3); b.stop(t + 0.8);
     }
-    var ARP = [0, 2, 1, 3, 2, 4, 3, 1], GARP = [2, 5, 3, 6, 4, 7, 5, 3];
+    var ARP = [0, 2, 1, 3, 2, 4, 3, 1], GARP = [3, 7, 5, 9, 6, 10, 8, 4], LYD = [0, 2, 4, 6, 7, 9, 11], DOR = [0, 2, 3, 5, 7, 9, 10];
     function musStep(t) {
       var M = mus.cur, sd = 30 / M.bpm, s = mus.i % 16, night = false, ch, ct = [], k, i, base, vel;
       try { night = phase() === 'night'; } catch (e) {}
@@ -33938,15 +33938,14 @@ function ccResolveMon(name, DEX, known) {
         mus.ct = ct;
       }
       ch = mus.ch; ct = mus.ct; if (!ch || !ct) return; base = M.r + ch[0];
-      if (Z.spc) {   // 👻 잔상 상태: 같은 화음 진행·같은 조성 안에서 음을 아예 다르게 — 평소의 오르내리는 아르페지오 대신 한 옥타브 위에서 느리게 흩어지는 음들, 평소의 종소리 대신 아래로 천천히 내려오는 선율 (화음이 같아 듣기엔 비슷하게 어울림)
+      if (Z.spc) {   // 👻 잔상 상태: 같은 화음 진행·같은 으뜸음 위에서 '음계' 자체를 몽환적으로 — 화음마다 장화음엔 리디안(들뜬 4도 음), 단화음엔 도리안(밝은 6도 음) 색을 입혀서, 평소 음계에 없던 음들이 화음 위에 어울려 흐름 (화음이 같아 듣기엔 편안하게 어우러짐)
+        var mn = Q[ch[1]][1] === 3, SCL = mn ? DOR : LYD, col = mn ? [2, 5, 9] : [2, 6, 9];
+        var tn = ct.concat(col.map(function (x) { return base + x; })).sort(function (a, c) { return a - c; }), ex = tn.concat(tn.map(function (x) { return x + 12; }));
         if (s === 0 || s === 8) swellBass(base - 12 + (s === 8 ? 7 : 0), t, 0.075 * vel);
-        if (s % 2 === 0) {
-          var ex = ct.concat(ct.map(function (x) { return x + 12; }), [ct[0] + 14]), gi = GARP[s >> 1] % ex.length;
-          glass(ex[gi] + 12, t, ((s >> 1) % 4 === 0 ? 0.046 : 0.03) * vel, null, 0.28);
-        }
+        if (s % 2 === 0) glass(ex[GARP[s >> 1] % ex.length], t, ((s >> 1) % 4 === 0 ? 0.046 : 0.03) * vel, null, 0.28);
         if ((s === 2 || s === 6 || s === 10 || s === 13) && Math.random() < (night ? 0.4 : 0.55)) {
-          mus.mi = clamp(mus.mi + (Math.random() * 4 | 0) - 2, 0, 9);
-          bellG(M.r + 12 + M.sc[mus.mi % 5] + (mus.mi >= 5 ? 12 : 0), t, 0.05 * vel);
+          mus.gi = clamp((mus.gi == null ? 4 : mus.gi) + (Math.random() * 4 | 0) - 2, 0, 9);
+          bellG(base + 12 + SCL[mus.gi % 7] + (mus.gi >= 7 ? 12 : 0), t, 0.05 * vel);
         }
         return;
       }
