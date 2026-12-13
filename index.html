@@ -33072,6 +33072,10 @@ function ccResolveMon(name, DEX, known) {
       else { if (d) f(x + T - d, y + i, d, 1); if ((i + tx + ty) & 1) f(x + T - d - 1, y + i, 1, 1); }
     }
   }
+  function dkStrip(g, tx, ty, s, col, w) {   // 한쪽 가장자리를 w픽셀 폭으로 반듯하게 덮기
+    var x = tx * T, y = ty * T; g.fillStyle = col;
+    if (s === 0) g.fillRect(x, y, T, w); else if (s === 1) g.fillRect(x + T - w, y, w, T); else if (s === 2) g.fillRect(x, y + T - w, T, w); else g.fillRect(x, y, w, T);
+  }
   function dkBlob(g, tx, ty, a, col) {   // 대각선에만 다른 바닥이 있을 때 모서리를 동그랗게 살짝 번지게
     var x = tx * T, y = ty * T, R = a === 0 || a === 1 ? x + T : x, B = a === 1 || a === 2 ? y + T : y, sx = a === 0 || a === 1 ? -1 : 1, sy = a === 1 || a === 2 ? -1 : 1;
     g.fillStyle = col;
@@ -33088,13 +33092,12 @@ function ccResolveMon(name, DEX, known) {
     for (s = 0; s < 4; s++) {
       n = ns[s]; if (!n) continue; key = (tx + DK_DIR[s][0]) + ',' + (ty + DK_DIR[s][1]);
       if (n.liq) { if (!halo || (n.p && D.liq0[key] !== n.liq)) dkWet(g, tx, ty, s, n.liq); }
-      else if (differs(n)) dkRagged(g, tx, ty, s, n.col, halo && n.p && D.liq0[key] ? 3 : 0);   // 원래 물가였다가 땅이 된 곳: 남아 있는 젖은 띠를 덮어요
+      else if (differs(n)) { if (halo && n.p && D.liq0[key]) dkStrip(g, tx, ty, s, n.col, 3); }   // 땅끼리는 들쭉날쭉 번지지 않고 깔끔한 경계 (원래 물가였다가 땅이 된 곳만 남은 젖은 띠를 반듯하게 덮음)   // 원래 물가였다가 땅이 된 곳: 남아 있는 젖은 띠를 덮어요
     }
     for (a = 0; a < 4; a++) {
       A = ns[DK_CS[a][0]]; B = ns[DK_CS[a][1]];
       if (differs(A) || differs(B) || (A && A.liq) || (B && B.liq)) continue;
-      n = dkInfo(tx + DK_DG[a][0], ty + DK_DG[a][1]);
-      if (differs(n)) dkBlob(g, tx, ty, a, n.col);
+      // (대각선 모서리 번짐은 없앰: 경계가 깔끔하도록)
     }
   }
   function dkLand(g, key, tx, ty) { var D = S.dk; dkLook(g, key, DK_TILE[key], tx, ty); if (D.blend) dkEdges(g, tx, ty, dkInfo(tx, ty), false); }
