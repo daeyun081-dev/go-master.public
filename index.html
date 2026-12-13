@@ -36273,13 +36273,11 @@ function ccResolveMon(name, DEX, known) {
     var rr = S.root.getBoundingClientRect(); return cy >= rr.bottom - 154;
   }
   function drwOff(msg) {
-    if (S.drw) S.camE = { x: S.drw.cx, y: S.drw.cy, t: 0 };   // 끄는 순간의 카메라 자리에서 스르륵 이어서 출발
     S.drw = null; if (S.fh) S.fh.pts.length = 0;
     var ln = $('rcDrwLn'); if (ln) ln.style.display = 'none';
     if (msg) hint(msg);
   }
   function drwStart() {   // 그리기 모드 켜기 (카메라 중심을 지금 화면 그대로 못 박음)
-    S.hold = null; stick(null);
     S.drw = { cx: S.camx + vw() / (S.sc || 2) / 2, cy: S.camy + vh() / (S.sc || 2) / 2, id: null, down: false, lx: null, ly: null, fx: null, fy: null, q: [], band: null, pend: false };
     if (S.fh) S.fh.pts.length = 0;
   }
@@ -36561,7 +36559,7 @@ function ccResolveMon(name, DEX, known) {
     var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6 || (S.sh.st === 2 && S.sh.hx != null)), drL = S.drw && !S.ride ? S.drw : null;   // (👻 잔상 상태로 포켓몬을 타면 그리기 모드여도 카메라가 서서히 내 쪽으로 오고, 내리면 그 자리에서 다시 고정) ✍️ 그리기 중엔 조이스틱으로 움직여도 카메라는 그 자리에 그대로 고정(캐릭터만 화면 안에서 자유롭게 움직임)
     if (drL) { drL.cx = px; drL.cy = py - 10; }   // ✍️ 그리기 중에도 카메라는 항상 플레이어를 화면 가운데에
     var ctx0 = drL ? drL.cx : shF ? S.sh.cx : px, cty0 = drL ? drL.cy : shF ? S.sh.cy : py - 10;
-    var camMode = drL ? 1 : shF ? 2 : 0;   // 카메라가 보는 대상이 바뀌는 순간(평소 ↔ 그리기 ↔ 잔상 상태)마다 휙 튀지 않고 0.9초 동안 부드럽게 옮겨가요
+    var camMode = drL ? 0 : shF ? 2 : 0;   // 카메라가 보는 대상이 바뀌는 순간(평소 ↔ 그리기 ↔ 잔상 상태)마다 휙 튀지 않고 0.9초 동안 부드럽게 옮겨가요
     if (S.camMode !== camMode) { if (S.camLast && S.camMode != null) S.camE = { x: S.camLast.x, y: S.camLast.y, t: 0 }; S.camMode = camMode; }
     if (S.camE) {   // 정해진 시간 동안만 부드럽게 출발→감속하며 따라붙고, 끝나면 평소처럼 완전히 고정(내가 움직여도 뒤처지지 않음)
       var C0 = S.camE, wk, wsm;
