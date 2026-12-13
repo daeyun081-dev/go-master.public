@@ -36037,7 +36037,7 @@ function ccResolveMon(name, DEX, known) {
     var rr = S.root.getBoundingClientRect(); return cy >= rr.bottom - 154;
   }
   function drwOff(msg) {
-    if (S.drw) S.camE = { x: S.drw.cx, y: S.drw.cy, vx: 0, vy: 0 };   // 끄는 순간의 카메라 자리에서 스르륵 이어서 출발
+    if (S.drw) S.camE = { x: S.drw.cx, y: S.drw.cy, t: 0 };   // 끄는 순간의 카메라 자리에서 스르륵 이어서 출발
     S.drw = null; if (S.fh) S.fh.pts.length = 0;
     var ln = $('rcDrwLn'); if (ln) ln.style.display = 'none';
     if (msg) hint(msg);
@@ -36327,12 +36327,9 @@ function ccResolveMon(name, DEX, known) {
     var ctx0 = drL ? drL.cx : shF ? S.sh.cx : px, cty0 = drL ? drL.cy : shF ? S.sh.cy : py - 10;
     if (drL || shF) S.camE = null;
     else if (S.camE) {   // ✍️ 그리기를 끝내면 카메라가 휙 튀지 않고, 보던 자리에서 내 쪽으로 부드럽게 스르륵 따라붙음 (속도는 그리기 중 고무줄 따라가기와 비슷)
-      var C0 = S.camE, smT = 0.9, om = 2 / smT, xx = om * dt, ee = 1 / (1 + xx + 0.48 * xx * xx + 0.235 * xx * xx * xx), chx, chy, tmx, tmy;   // 부드럽게 출발해서(속도 0부터 서서히 빨라짐) 서서히 감속하며 도착하는 스무스 댐핑
-      if (C0.vx == null) { C0.vx = 0; C0.vy = 0; }
-      chx = C0.x - ctx0; chy = C0.y - cty0; tmx = (C0.vx + om * chx) * dt; tmy = (C0.vy + om * chy) * dt;
-      C0.vx = (C0.vx - om * tmx) * ee; C0.vy = (C0.vy - om * tmy) * ee;
-      C0.x = ctx0 + (chx + tmx) * ee; C0.y = cty0 + (chy + tmy) * ee;
-      if (Math.hypot(ctx0 - C0.x, cty0 - C0.y) < 0.3 && Math.hypot(C0.vx, C0.vy) < 4) S.camE = null; else { ctx0 = C0.x; cty0 = C0.y; }
+      var C0 = S.camE, wk, wsm;   // 정해진 시간(0.9초) 동안만 부드럽게 출발→감속하며 따라붙고, 그 시간이 끝나면 평소처럼 완전히 고정(내가 움직여도 뒤처지지 않음)
+      C0.t = (C0.t || 0) + dt; wk = Math.min(1, C0.t / 0.9); wsm = wk * wk * (3 - 2 * wk);
+      if (wk >= 1) S.camE = null; else { ctx0 = C0.x + (ctx0 - C0.x) * wsm; cty0 = C0.y + (cty0 - C0.y) * wsm; }
     }
     var camx = Math.round((ctx0 - vw() / s / 2) * s) / s, camy = Math.round((cty0 - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
