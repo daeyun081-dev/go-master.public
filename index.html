@@ -33559,7 +33559,7 @@ function ccResolveMon(name, DEX, known) {
     }
     function space(lv, now) {   // 👻 잔상 상태(형체 없이 화면을 옮길 때 · 나타날 자리에 잔상을 그릴 때 똑같이) 배경음 — 음 높이·화음은 그대로, 악기 음색·음계가 '다른 공간'처럼 바뀌고, 음악 전체가 좌우로 천천히 떠다니며, 들어갈 때·나올 때 한 번씩 부드러운 신호음이 남 (먹먹하게 깎기·바람소리 없음 · 서서히 스며들고 서서히 돌아옴 · now=true 면 즉시 원래대로)
       if (!ctx || !musFlt) return; lv = lv ? 1 : 0; if (!now && lv === (Z.spc | 0)) return; Z.spc = lv;
-      var t = ctx.currentTime, k = now ? 0.02 : lv ? 2.2 : 1.6, P = lv ? [2.1, 0.5, 0.6, 0.0028] : [0.55, 0.32, 0, 0];
+      var t = ctx.currentTime, k = now ? 0.02 : lv ? 2.2 : 1.6, P = lv ? [2.1, 0.5, 0.75, 0.0045] : [0.55, 0.32, 0, 0];
       musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(P[0], t, k);
       musFb.gain.cancelScheduledValues(t); musFb.gain.setTargetAtTime(P[1], t, k);
       musPanD.gain.cancelScheduledValues(t); musPanD.gain.setTargetAtTime(P[2], t, k * 0.7);
@@ -33912,7 +33912,7 @@ function ccResolveMon(name, DEX, known) {
     var gside = 1;
     function glass(n, t, v, wave, dly) {   // 👻 잔상 상태의 음색: 피아노처럼 '톡' 튀는 시작 대신, 소리가 멀리서 부드럽게 차올랐다가 번지며 사라지는 맑은 소리 — 음마다 좌우로 번갈아 넓게 퍼지고, 위로 한 옥타브·완전5도 배음이 은은히 어른거림 (음 높이·화음은 그대로)
       var f = mhz(n), side = (gside = -gside) * 0.6;
-      [[1, 0.5, 0, 2.4], [1, 0.3, 11, 2.4], [2, 0.12, 0, 2.0], [3, 0.04, 0, 1.4]].forEach(function (p) {
+      [[1, 0.5, 0, 2.4], [1, 0.3, 11, 2.4], [2, 0.12, 0, 2.0], [3, 0.04, 0, 1.4], [2.76, 0.05, 0, 1.3]].forEach(function (p) {
         var os = ctx.createOscillator(), g = ctx.createGain(); os.type = 'sine'; os.frequency.value = f * p[0]; os.detune.value = p[2];
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * p[1], t + 0.26); g.gain.exponentialRampToValueAtTime(0.0001, t + p[3]);
         spPan(g, side); if (dly) { var s = ctx.createGain(); s.gain.value = dly * 1.6; g.connect(s); s.connect(musDly); }
@@ -33924,10 +33924,17 @@ function ccResolveMon(name, DEX, known) {
         spPan(g, q[3]); os.start(t + q[1]); os.stop(t + q[1] + 1.8);
       });
     }
-    function memNote(n, t, v) {   // 👻 '어디서 들어본 듯한' 기억의 메아리: 평소 아르페지오의 음을 평소 음 높이 그대로, 아주 흐릿하게 반 박 늦게 (낯선 음계 사이로 익숙한 선율이 어렴풋이 스침)
+    function memNote(n, t, v) {   // 👻 '어디서 들어본 듯한' 기억의 메아리를 거꾸로 재생한 듯: 평소 아르페지오의 음을 평소 음 높이 그대로, 서서히 차오르다 툭 끊기며 사라짐 (익숙한 음인데 시간이 뒤집힌 낯선 느낌)
       var os = ctx.createOscillator(), g = ctx.createGain(), s2 = ctx.createGain(); os.type = 'sine'; os.frequency.value = mhz(n);
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.14); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-      spPan(g, (gside = -gside) * 0.4); s2.gain.value = 0.8; g.connect(s2); s2.connect(musDly); os.start(t); os.stop(t + 1.5);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 1.0); g.gain.linearRampToValueAtTime(0.0001, t + 1.06);
+      spPan(g, (gside = -gside) * 0.45); s2.gain.value = 0.7; g.connect(s2); s2.connect(musDly); os.start(t); os.stop(t + 1.1);
+    }
+    function ghostDrone(n, t, d) {   // 👻 한 마디 내내 깔리는 낯선 울림: 같은 음을 아주 살짝 어긋나게 좌우에서 울려 천천히 맥놀이(둥실둥실 일렁임)가 생김 — 불편하지 않게 아주 작게
+      [[0, -0.6, -4], [0, 0.6, 4], [7, -0.3, 3], [7, 0.3, -3]].forEach(function (q) {
+        var os = ctx.createOscillator(), g = ctx.createGain(); os.type = 'sine'; os.frequency.value = mhz(n + q[0]); os.detune.value = q[2];
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.017, t + 2.5); g.gain.setValueAtTime(0.017, t + d - 1.5); g.gain.linearRampToValueAtTime(0.0001, t + d + 1.5);
+        spPan(g, q[1]); os.start(t); os.stop(t + d + 1.6);
+      });
     }
     function swellBass(n, t, v) {   // 👻 잔상 상태의 낮은 음: 톡 치는 대신 부드럽게 차오름
       var os = ctx.createOscillator(), g = ctx.createGain(); os.type = 'sine'; os.frequency.value = mhz(n);
@@ -33965,13 +33972,14 @@ function ccResolveMon(name, DEX, known) {
       if (Z.spc) {   // 👻 잔상 상태: 같은 화음 진행·같은 으뜸음 위에서 '음계' 자체를 몽환적으로 — 화음마다 장화음엔 리디안(들뜬 4도 음), 단화음엔 도리안(밝은 6도 음) 색을 입혀서, 평소 음계에 없던 음들이 화음 위에 어울려 흐름 (화음이 같아 듣기엔 편안하게 어우러짐)
         var mn = Q[ch[1]][1] === 3, SCL = mn ? DOR : LYD, col = mn ? [2, 5, 9] : [2, 6, 9];
         var tn = ct.concat(col.map(function (x) { return base + x; })).sort(function (a, c) { return a - c; }), ex = tn.concat(tn.map(function (x) { return x + 12; }));
+        if (s === 0) ghostDrone(base, t, sd * 16);
         if (s === 0 || s === 8) swellBass(base - 12 + (s === 8 ? 7 : 0), t, 0.075 * vel);
         if (s % 2 === 0) glass(ex[GARP[s >> 1] % ex.length], t, ((s >> 1) % 4 === 0 ? 0.07 : 0.045) * vel, null, 0.28);
         if ((s === 2 || s === 6 || s === 10 || s === 13) && Math.random() < (night ? 0.4 : 0.55)) {
           mus.gi = clamp((mus.gi == null ? 4 : mus.gi) + (Math.random() * 4 | 0) - 2, 0, 9);
           bellG(base + 12 + SCL[mus.gi % 7] + (mus.gi >= 7 ? 12 : 0), t, 0.065 * vel);
         }
-        if (Math.random() < (s % 2 ? 0.14 : 0.5)) { var mi0 = ARP[s % 8] % (ct.length + 3); memNote(mi0 < ct.length ? ct[mi0] : ct[mi0 - ct.length] + 12, t + 0.25, 0.03 * vel); }   // 평소 아르페지오의 음이 어렴풋이 되살아남
+        if (Math.random() < (s % 2 ? 0.14 : 0.5)) { var mi0 = ARP[s % 8] % (ct.length + 3); memNote(mi0 < ct.length ? ct[mi0] : ct[mi0 - ct.length] + 12, t + 0.1, 0.036 * vel); }   // 평소 아르페지오의 음이 어렴풋이 되살아남
         if ((s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) && Math.random() < 0.24) { mus.mi = clamp(mus.mi + (Math.random() * 5 | 0) - 2, 0, 9); bell(M.r + 12 + M.sc[mus.mi % 5] + (mus.mi >= 5 ? 12 : 0), t + 0.2, 0.026 * vel); }   // 평소 종소리 선율도 아주 멀리서
         return;
       }
