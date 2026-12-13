@@ -34327,8 +34327,8 @@ function ccResolveMon(name, DEX, known) {
       }
       if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
     root.onpointermove = function (e) { if (S.drw && S.drw.id === e.pointerId) { drwPoint(e); return; }
-      if (S.drw && S.drw.free && S.drw.id == null && e.pointerType === 'mouse') {   // 🖱️ 포인터 그리기: 버튼을 안 눌러도 마우스가 지나간 자리에 그려짐 (버튼·패널 위에서는 끊김)
-        if (e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.drw.lx = null; S.drw.ly = null; S.drw.fresh = true; return; }
+      if (S.drw && S.drw.free && S.drw.id == null && e.pointerType === 'mouse') {   // 🖱️ 포인터 그리기: 버튼을 안 눌러도 마우스가 지나간 자리에 그려짐 (버튼·패널 위, 화면 맨 아래쪽에서는 끊김)
+        if (e.target.closest('button,.rc-b,#rcTp,#rcWd') || drwNoGo(e.clientY)) { S.drw.lx = null; S.drw.ly = null; S.drw.fresh = true; return; }
         drwPoint(e, S.drw.fresh); S.drw.fresh = false; return;
       } if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) {
@@ -35338,6 +35338,10 @@ function ccResolveMon(name, DEX, known) {
     if (!S.hold) { var r = j.getBoundingClientRect(); D.band = r.height > 0 ? [r.top - 14, r.bottom + 14] : null; }
     return D.band || null;
   }
+  function drwNoGo(cy) {   // 화면 맨 아래쪽(조이스틱이 있던 자리와 같은 높이)은 손가락·마우스로 그려도 내 몸의 잔상이 안 남는 구역
+    if (!S.root) return false;
+    var rr = S.root.getBoundingClientRect(); return cy >= rr.bottom - 154;
+  }
   function drwOff(msg) {
     S.drw = null; if (S.fh) S.fh.pts.length = 0;
     var ln = $('rcDrwLn'); if (ln) ln.style.display = 'none';
@@ -35357,6 +35361,7 @@ function ccResolveMon(name, DEX, known) {
     try { ev = e.getCoalescedEvents ? e.getCoalescedEvents() : null; } catch (x) { ev = null; }
     if (!ev || !ev.length) ev = [e];
     for (i = 0; i < ev.length; i++) {
+      if (drwNoGo(ev[i].clientY)) continue;   // 화면 맨 아래쪽은 잔상을 남기지 않음
       wx = clamp(S.camx + (ev[i].clientX - rr.left) / s, 0, W); wy = clamp(S.camy + (ev[i].clientY - rr.top) / s, 0, H);
       D.q.push({ x: wx, y: wy, first: !!first && i === 0 });
     }
@@ -35622,7 +35627,7 @@ function ccResolveMon(name, DEX, known) {
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
     { var tsu = !S.ride ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
-      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; drwFlush(t); trailTick(t, p, sdw || (!!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2 && S.sh.st !== 5)), sdw ? '25,10,38' : tcol);
+      var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; drwFlush(t); trailTick(t, p, sdw || (!S.drw && !!tcol && !swK && !hiUp() && !(S.sh && S.sh.st >= 2 && S.sh.st !== 5)), sdw ? '25,10,38' : tcol);   // ✍️ 그리기 ON이면 내 몸이 걸어서 남기는 잔상은 끄고, 손으로 그린 잔상만 남김
       var fpt = S.drw && tid === 'fairy' ? (S.drw.fx == null ? null : { x: S.drw.fx, y: S.drw.fy }) : p;   // ✍️ 페어리 그리기 모드에서는 내 발이 아니라 손가락이 그린 경로로 하트를 판정
       fhTick(t, fpt || p, S.drw && tid === 'fairy' ? !!fpt : tid === 'fairy' && !S.ride && !swK && !hiUp()); }   // 고스트 수트의 흔적은 그림자 같은 검은 잔상 — 몸 주변에 겹겹이 쌓이면 몸이 덮임 (나타나는 중(st 5)에도 잔상이 끊기지 않고 따라옴)
     clTick(t, dt, S.clReq || K[' ']); S.clReq = 0; partyTick(t);
