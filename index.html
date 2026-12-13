@@ -26894,7 +26894,7 @@ welcome();
     // ---------- 설정 안내 ----------
     function showSetup() {
         var old = $('mpSetupModal'); if (old) old.remove();
-        var rules = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /users/{uid}/pokemon/{doc} {\n      allow read, write: if request.auth != null && request.auth.uid == uid;\n    }\n  }\n}";
+        var rules = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /users/{uid}/pokemon/{doc} {\n      allow read, write: if request.auth != null && request.auth.uid == uid;\n    }\n    match /users/{uid}/ranch/{doc} {\n      allow read, write: if request.auth != null && request.auth.uid == uid;\n    }\n  }\n}";
         var m = document.createElement('div'); m.id = 'mpSetupModal';
         m.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
         m.innerHTML = '<div class="bg-poke-card border border-poke-border rounded-2xl p-5 text-xs text-gray-300 leading-relaxed" style="max-width:520px;width:100%;max-height:85vh;overflow:auto">'
@@ -32951,7 +32951,7 @@ function ccResolveMon(name, DEX, known) {
     g.globalCompositeOperation = 'source-over';
   }
   // ===================== 🎨 꾸미기 키트 (내 월드 직접 꾸미기) =====================
-  // 월드의 모든 구조물을 '물건(item)'으로 등록해 두고 옮기기·놓기·지우기를 해요. 💾 저장을 눌러야 확정되고 이 기기에 계정별로 남아요.
+  // 월드의 모든 구조물을 '물건(item)'으로 등록해 두고 옮기기·놓기·지우기를 해요. 💾 저장을 눌러야 확정되고 이 기기와 계정(Firestore)에 남아요.
   // 좌표 규칙: 물건은 처음 자리 기준으로 만들고, 옮긴 거리(ox, oy)만 더해요.
   function dkKey() { return 'ranchDeco_v1' + (S.uid ? '_' + S.uid : ''); }
   var DK_PZ = {   // 광장 장식 (원래 월드에 있는 것) · n 이름 · w,h 화면 크기
@@ -33209,6 +33209,35 @@ function ccResolveMon(name, DEX, known) {
       return c.toDataURL();
     });
   }
+  // ---- ☁️ 계정 저장 (Firestore: users/{uid}/ranch/deco) ----
+  function dkRef() { try { var d = window.__mp.ranchDoc(); return d && S.uid && d.parent.parent.id === S.uid ? d.parent.doc('deco') : null; } catch (e) { return null; } }
+  function dkLocal() { try { return JSON.parse(localStorage.getItem(dkKey()) || 'null'); } catch (e) { return null; } }
+  function dkFail(e) {
+    try { console.warn('[deco cloud]', e); } catch (x) {}
+    toast(e && e.code === 'permission-denied' ? '꾸미기를 계정에 저장·불러오지 못했어요. Firestore 규칙에 ranch 부분을 추가해 주세요. (이 기기에는 남아 있어요)' : '꾸미기를 계정과 맞추지 못했어요. 이 기기에 저장된 내용은 그대로예요.');
+  }
+  function dkUpload(ref, json, at, report) {   // 배열 안의 배열은 Firestore 에 못 넣어서 문자열 한 칸으로 저장
+    try { ref.set({ layout: json, at: at }).then(function () { if (report) hint('☁️ 계정에도 저장했어요'); }).catch(dkFail); } catch (e) { dkFail(e); }
+  }
+  function dkSync() {   // 더 최근에 저장한 쪽에 맞춰요 (계정이 새것이면 불러오고, 이 기기가 새것이면 올려요)
+    var ref = dkRef(), D = S.dk; if (!ref || !D) return;
+    try {
+      ref.get().then(function (snap) {
+        if (S.dk !== D || !S.root) return;
+        var c = snap.exists ? snap.data() : null, L = dkLocal(), la = L ? L.at || 0 : -1;
+        if (c && c.layout && (c.at || 0) > la) {
+          if (S.de) return;   // 꾸미는 중에는 화면을 바꾸지 않아요
+          try { localStorage.setItem(dkKey(), c.layout); } catch (e) {}
+          dkApply(c.layout); dkNudge(); hint('☁️ 계정에 저장한 꾸미기를 불러왔어요');
+        } else if (L && (!c || la > (c.at || 0))) dkUpload(ref, JSON.stringify(L), la, false);
+      }).catch(dkFail);
+    } catch (e) { dkFail(e); }
+  }
+  function dkNudge() {   // 내 자리·포켓몬 자리에 구조물이 놓였으면 옆으로 비켜요
+    if (!S.p || !S.doms) return;
+    var q = dkFree(S.p.x, S.p.y); if (q) { S.p.x = q.x; S.p.y = q.y; }
+    S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.go || S.ride === m || (m.v && m.v.fly)) return; var f = dkFree(m.x, m.y); if (f) { m.x = f.x; m.y = f.y; m.st = 'idle'; } }); });
+  }
   function dkStyle() {
     if ($('rcStyleDk')) return;
     var c = document.createElement('style'); c.id = 'rcStyleDk';
@@ -33217,7 +33246,7 @@ function ccResolveMon(name, DEX, known) {
       '#rcDkTop{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:6px}#rcDkTop button{flex:1;white-space:nowrap;padding:8px 2px!important}#rcDk [data-a=save]{background:#15803d}' +
       '#rcDkZoom{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 58px);display:flex;flex-direction:column;gap:6px}#rcDkZoom button{width:44px;height:40px;padding:0;font-size:17px}' +
       '#rcDkBot{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.93);border-top:2px solid #fff;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 8px)}' +
-      '.rcDkRow{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;overscroll-behavior:contain;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rcDkRow>button{flex:0 0 auto}#rcDkModes>button{flex:1}' +
+      '.rcDkRow{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;overscroll-behavior:contain;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rcDkRow>button{flex:0 0 auto}#rcDkModes>button{flex:1;white-space:nowrap;padding:8px 2px!important;font-size:12px!important}' +
       '#rcDkItems>button{width:66px;height:70px;padding:3px!important;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:9px!important;white-space:nowrap;overflow:hidden}#rcDkItems img{max-width:52px;height:46px;object-fit:contain;image-rendering:pixelated;pointer-events:none}' +
       '#rcDkTip{font-size:11px;opacity:.85;text-align:center;padding:2px 0 5px}';
     document.head.appendChild(c);
@@ -33229,11 +33258,11 @@ function ccResolveMon(name, DEX, known) {
     var z = vw() < 700 ? 1.2 : 1.8, sel = document.createElement('div');
     sel.setAttribute('data-d', '1'); sel.style.cssText = 'display:none;border-style:dashed;border-color:#ffe033;box-sizing:border-box;z-index:99000;box-shadow:0 0 0 1px #000'; S.world.appendChild(sel);
     dkRebuild(); if (S.tr) S.tr.list.length = 0;
-    S.de = { z: z, x: S.p.x - vw() / z / 2, y: S.p.y - vh() / z / 2, mode: 'move', cat: 'new', pick: null, sel: null, box: sel, ptr: {}, act: null, undo: [], saved: dkSerialize(), small: false, dirty: false, ask: null };
+    S.de = { z: z, x: S.p.x - vw() / z / 2, y: S.p.y - vh() / z / 2, mode: 'view', cat: 'new', pick: null, sel: null, box: sel, ptr: {}, act: null, undo: [], saved: dkSerialize(), small: false, snap: true, guides: [], gEnd: 0, dirty: false, ask: null };
     var ui = document.createElement('div'); ui.id = 'rcDk';
-    ui.innerHTML = '<div id="rcDkTop"><button data-a="cancel">✕ 취소</button><button data-a="undo">↩ 되돌리기</button><button data-a="reset">🔄 초기화</button><button data-a="save">💾 저장</button></div>' +
-      '<div id="rcDkZoom"><button data-a="in">➕</button><button data-a="out">➖</button><button data-a="all" title="전체 보기">🗺</button><button data-a="me" title="내 위치">📍</button></div>' +
-      '<div id="rcDkBot"><div id="rcDkTip"></div><div id="rcDkSub"></div><div class="rcDkRow" id="rcDkModes"><button data-mode="move">✋ 옮기기</button><button data-mode="put">➕ 놓기</button><button data-mode="del">🗑 지우기</button></div></div>';
+    ui.innerHTML = '<svg id="rcDkGuide" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden"></svg><div id="rcDkTop"><button data-a="cancel">✕ 취소</button><button data-a="undo">↩ 되돌리기</button><button data-a="reset">🔄 초기화</button><button data-a="save">💾 저장</button></div>' +
+      '<div id="rcDkZoom"><button data-a="in">➕</button><button data-a="out">➖</button><button data-a="all" title="전체 보기">🗺</button><button data-a="me" title="내 위치">📍</button><button data-a="snap" title="정렬선" class="on">📏</button></div>' +
+      '<div id="rcDkBot"><div id="rcDkTip"></div><div id="rcDkSub"></div><div class="rcDkRow" id="rcDkModes"><button data-mode="view">📷 화면</button><button data-mode="move">✋ 옮기기</button><button data-mode="put">➕ 놓기</button><button data-mode="del">🗑 지우기</button></div></div>';
     S.root.appendChild(ui); S.root.classList.add('deco');
     ui.onclick = dkClick;
     S.de.wheel = function (e) { if (e.target.closest && e.target.closest('#rcDkBot')) return; e.preventDefault(); dkZoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); };
@@ -33242,15 +33271,18 @@ function ccResolveMon(name, DEX, known) {
   }
   function dkExit(save) {
     var E = S.de; if (!E) return;
+    var rec = null;
     if (save) {
-      var now = dkSerialize();
-      try { localStorage.setItem(dkKey(), now); } catch (e) { toast('저장 공간이 부족해서 저장하지 못했어요.'); return; }
+      rec = JSON.parse(dkSerialize()); rec.at = Date.now();
+      try { localStorage.setItem(dkKey(), JSON.stringify(rec)); } catch (e) { toast('저장 공간이 부족해서 저장하지 못했어요.'); return; }
     } else dkApply(E.saved);
     S.root.removeEventListener('wheel', E.wheel); E.box.remove(); var ui = $('rcDk'); if (ui) ui.remove(); S.root.classList.remove('deco'); S.de = null; S.keys = {}; S.last = 0;
-    var q = dkFree(S.p.x, S.p.y); if (q) { S.p.x = q.x; S.p.y = q.y; }   // 내 자리·포켓몬 자리에 구조물이 놓였으면 옆으로 비켜요
-    S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.go || S.ride === m || (m.v && m.v.fly)) return; var f = dkFree(m.x, m.y); if (f) { m.x = f.x; m.y = f.y; m.st = 'idle'; } }); });
+    dkNudge();
     S.target = null; drawPrompt(null); S.zone = undefined; S.cuk = '';
-    if (save) hint('💾 꾸미기 완료! 저장했어요');
+    if (!save) { dkSync(); return; }
+    var ref = dkRef();
+    if (ref) { hint('💾 꾸미기 완료! 계정에 올리는 중…'); dkUpload(ref, JSON.stringify(rec), rec.at, true); }
+    else hint('💾 꾸미기 완료! 이 기기에 저장했어요 (로그인 정보가 없어 계정 저장은 못 했어요)');
   }
   function dkUI() {
     var E = S.de, sub = '', tip, i;
@@ -33261,7 +33293,8 @@ function ccResolveMon(name, DEX, known) {
         '<div class="rcDkRow" id="rcDkItems">' + list.map(function (o, n) { var on = E.pick && E.pick.join('|') === o.def.join('|'); return '<button data-n="' + n + '"' + (on ? ' class="on"' : '') + '><img src="' + dkThumb(o.def) + '" alt="">' + o.n + '</button>'; }).join('') + '</div>';
       E.list = list;
       tip = !E.pick ? '놓을 것을 고르세요' : E.pick[0] === 'tile' ? '손가락으로 문지르면 바닥이 칠해져요 (두 손가락: 이동·확대)' : '원하는 곳을 톡! 끌면 화면 이동';
-    } else if (E.mode === 'move') {
+    } else if (E.mode === 'view') tip = '끌면 화면만 움직여요 (구조물은 안 움직여요)';
+    else if (E.mode === 'move') {
       tip = E.sel ? '끌어서 옮기기' : '구조물을 끌어서 옮기고, 빈 곳을 끌면 화면이 움직여요';
       sub = '<div class="rcDkRow">' + (E.sel ? '<button data-a="flip">↔ 뒤집기</button><button data-a="dup">📄 복제</button><button data-a="rm">🗑 삭제</button><button data-a="unsel">선택 해제</button>' : '') + '<button data-a="small"' + (E.small ? ' class="on"' : '') + '>🌼 풀·꽃도 선택 ' + (E.small ? 'ON' : 'OFF') + '</button></div>';
     } else tip = '지울 것을 톡! (칠한 바닥도 지워져요)';
@@ -33287,6 +33320,7 @@ function ccResolveMon(name, DEX, known) {
     if (a === 'in') dkZoom(1.4); else if (a === 'out') dkZoom(1 / 1.4);
     else if (a === 'all') { E.z = dkMinZ(); E.x = W / 2 - vw() / E.z / 2; E.y = H / 2 - vh() / E.z / 2; }
     else if (a === 'me') { E.z = vw() < 700 ? 2 : 3; E.x = S.p.x - vw() / E.z / 2; E.y = S.p.y - vh() / E.z / 2; }
+    else if (a === 'snap') { E.snap = !E.snap; E.guides = []; b.className = E.snap ? 'on' : ''; hint(E.snap ? '📏 정렬선 ON — 맞으면 선이 뜨고 착 붙어요' : '📏 정렬선 OFF — 자유롭게 옮겨요'); }
     else if (a === 'save') dkExit(true);
     else if (a === 'cancel') dkCancel();
     else if (a === 'undo') { if (E.undo.length) { dkApply(E.undo.pop()); E.sel = null; E.dirty = true; dkUI(); } }
@@ -33315,6 +33349,61 @@ function ccResolveMon(name, DEX, known) {
     });
     return best;
   }
+  // ---- 📏 정렬선: 옮기거나 놓을 때 다른 구조물·지역 가운데에 맞으면 선이 뜨고 착 달라붙어요 (간격도 똑같이) ----
+  function dkBox(i) { return { l: i.box[0] + i.ox, t: i.box[1] + i.oy, w: i.box[2], h: i.box[3] }; }
+  function dkSnap(it) {
+    var E = S.de; E.guides = []; if (!E.snap) return;
+    var th = 7 / E.z, vl = E.x, vt = E.y, vr = E.x + vw() / E.z, vb = E.y + vh() / E.z, zs = C * T, c = [], me = dkBox(it);
+    S.dk.items.forEach(function (i) {
+      if (i === it || i.rm || (i.flat && !E.small)) return;
+      var b = dkBox(i); if (Math.abs(b.l + b.w / 2 - me.l - me.w / 2) > 420 || Math.abs(b.t + b.h / 2 - me.t - me.h / 2) > 420) return; if (b.l < vr && b.l + b.w > vl && b.t < vb && b.t + b.h > vt) c.push(b);
+    });
+    var AX = [{ p: 'l', s: 'w', q: 't', r: 'h', key: 'ox' }, { p: 't', s: 'h', q: 'l', r: 'w', key: 'oy' }], done = [];
+    var pts = function (b, A) { return [b[A.p], b[A.p] + b[A.s] / 2, b[A.p] + b[A.s]]; };
+    AX.forEach(function (A) {
+      var mine = pts(me, A), best = null, mid = Math.floor(mine[1] / zs) * zs + zs / 2;
+      var take = function (d, score, o) { if (Math.abs(d) <= th && (!best || score < best.score)) { best = o; best.d = d; best.score = score; } };
+      c.forEach(function (b) {
+        var his = pts(b, A), far = Math.abs(b[A.q] + b[A.r] / 2 - me[A.q] - me[A.r] / 2) * 0.02;
+        [[1, 1], [0, 0], [2, 2], [0, 2], [2, 0]].forEach(function (pr) { var d = his[pr[1]] - mine[pr[0]]; take(d, Math.abs(d) + ((pr[0] === 1 ? 0 : 4) + far) / E.z, { k: 'line', v: his[pr[1]] }); });
+      });
+      var cx0 = me.l + me.w / 2, cy0 = me.t + me.h / 2; if (cx0 > PLZ.x && cx0 < PLZ.x + PLZ.w && cy0 > PLZ.y && cy0 < PLZ.y + PLZ.h) mid = A.p === 'l' ? PLZ.x + PLZ.w / 2 : PLZ.y + PLZ.h / 2;   // 광장 안에서는 광장 한가운데
+      take(mid - mine[1], Math.abs(mid - mine[1]) - 2 / E.z, { k: 'zone', v: mid });
+      // 간격 맞춤: 같은 줄에 있는 양옆(위아래) 구조물과의 빈틈을 똑같이
+      var row = c.filter(function (b) { return Math.min(b[A.q] + b[A.r], me[A.q] + me[A.r]) - Math.max(b[A.q], me[A.q]) > Math.min(b[A.r], me[A.r]) * 0.4; });
+      var end = function (b) { return b[A.p] + b[A.s]; };
+      var before = function (x) { var r = null; row.forEach(function (b) { if (end(b) <= x && (!r || end(b) > end(r))) r = b; }); return r; };
+      var after = function (x) { var r = null; row.forEach(function (b) { if (b[A.p] >= x && (!r || b[A.p] < r[A.p])) r = b; }); return r; };
+      var L = before(mine[0] + th), R = after(mine[2] - th), LL = L && before(L[A.p]), RR = R && after(end(R));
+      var space = function (target, gap, pairs) { var d = target - mine[0]; if (gap >= 1) take(d, Math.abs(d) * 0.5 + 1 / E.z, { k: 'gap', gap: gap, pairs: pairs }); };
+      if (L && R) { var g0 = (R[A.p] - end(L) - me[A.s]) / 2; space(end(L) + g0, g0, [[L, me], [me, R]]); }
+      if (L && LL) { var g1 = L[A.p] - end(LL); space(end(L) + g1, g1, [[LL, L], [L, me]]); }
+      if (R && RR) { var g2 = RR[A.p] - end(R); space(R[A.p] - g2 - me[A.s], g2, [[me, R], [R, RR]]); }
+      if (best) { it[A.key] += best.d; me = dkBox(it); done.push({ A: A, hit: best }); }
+    });
+    done.forEach(function (o) {
+      var A = o.A, h = o.hit, X = A.p === 'l', seg = function (a0, b0, a1, b1, kind) { E.guides.push(X ? [a0, b0, a1, b1, kind] : [b0, a0, b1, a1, kind]); };
+      if (h.k === 'gap') h.pairs.forEach(function (pr) {
+        var a = pr[0], b = pr[1], y = me[A.q] + me[A.r] / 2; a = a[A.p] + a[A.s]; b = b[A.p];
+        seg(a, y, b, y, 'gap'); seg(a, y - 5 / E.z, a, y + 5 / E.z, 'gap'); seg(b, y - 5 / E.z, b, y + 5 / E.z, 'gap');
+      });
+      else if (h.k === 'zone') seg(h.v, X ? vt : vl, h.v, X ? vb : vr, 'zone');
+      else {
+        var lo = me[A.q], hi = me[A.q] + me[A.r];
+        c.forEach(function (b) { if (pts(b, A).some(function (v) { return Math.abs(v - h.v) < 0.6; })) { lo = Math.min(lo, b[A.q]); hi = Math.max(hi, b[A.q] + b[A.r]); } });
+        seg(h.v, lo - 8 / E.z, h.v, hi + 8 / E.z, 'line');
+      }
+    });
+  }
+  function dkGuides() {
+    var E = S.de, v = $('rcDkGuide'); if (!v) return;
+    if (E.gEnd && Date.now() > E.gEnd) { E.gEnd = 0; E.guides = []; }
+    var h = (E.guides || []).map(function (g) {
+      var x1 = (g[0] - E.x) * E.z, y1 = (g[1] - E.y) * E.z, x2 = (g[2] - E.x) * E.z, y2 = (g[3] - E.y) * E.z;
+      return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#e0487f" stroke-opacity=".4" stroke-width="1"' + (g[4] === 'zone' ? ' stroke-dasharray="4 6"' : '') + '/>';
+    }).join('');
+    if (v.dataset.h !== h) { v.dataset.h = h; v.innerHTML = h; }
+  }
   function dkPaint(q) {
     var E = S.de, A = E.act, tx = q.x / T | 0, ty = q.y / T | 0, k = tx + ',' + ty;
     if (tx < 0 || ty < 0 || tx >= COLS * C || ty >= ROWS * C || S.dk.tiles[k] === E.pick[1]) return;
@@ -33325,7 +33414,7 @@ function ccResolveMon(name, DEX, known) {
     e.preventDefault(); try { S.root.setPointerCapture(e.pointerId); } catch (x) {}
     E.ptr[e.pointerId] = { x: e.clientX, y: e.clientY };
     var ids = Object.keys(E.ptr);
-    if (ids.length >= 2) {   // 두 손가락 = 확대·축소 + 이동 (하던 끌기는 취소)
+    if (ids.length >= 2) { E.guides = [];   // 두 손가락 = 확대·축소 + 이동 (하던 끌기는 취소)
       var A0 = E.act;
       if (A0 && A0.it && A0.moved) { A0.it.ox = A0.ox; A0.it.oy = A0.oy; dkPlace(A0.it); E.redraw = true; }
       if (A0 && A0.painted) { S.dk.tiles = JSON.parse(A0.prev).t; E.redraw = true; }
@@ -33359,7 +33448,7 @@ function ccResolveMon(name, DEX, known) {
       if (!A.moved) A.prev = dkSerialize();
       var it = A.it, hx = it.box[0] + it.box[2] / 2, hy = it.box[1] + dkH(it);
       it.ox = Math.round(clamp(A.ox + dx / E.z, 8 - hx, W - 8 - hx)); it.oy = Math.round(clamp(A.oy + dy / E.z, 14 - hy, H - 6 - hy));
-      dkPlace(it); if (it.paint) E.redraw = true;
+      E.gEnd = 0; dkSnap(it); dkPlace(it); if (it.paint) E.redraw = true;
     } else { E.x = A.cx - dx / E.z; E.y = A.cy - dy / E.z; }
     A.moved = true;
   }
@@ -33368,18 +33457,19 @@ function ccResolveMon(name, DEX, known) {
     if (!A) return;
     if (A.type === 'pinch') { if (!Object.keys(E.ptr).length) E.act = null; return; }
     if (A.id !== e.pointerId) return; E.act = null;
-    var cancel = e.type === 'pointercancel';
+    var cancel = e.type === 'pointercancel'; if (A.type === 'drag') E.guides = [];
     if (A.type === 'paint') { if (A.painted) { dkPush(A.prev); dkRebuild(); dkUI(); } return; }
     if (A.type === 'drag') { if (A.moved) { dkPush(A.prev); dkRebuild(); dkUI(); SND.ui('click'); } return; }
     if (A.moved || A.noTap || cancel) return;
     var q = A.q;
+    if (E.mode === 'view') return;
     if (E.mode === 'move') { if (E.sel) dkSelect(null); return; }
     if (E.mode === 'put') {
       if (!E.pick) return;
       if (q.x < 8 || q.x > W - 8 || q.y < 14 || q.y > H - 6) { hint('월드 안쪽에 놓아 주세요'); return; }
       var th = E.pick[0] === 'ring' ? 90 : +(function () { var t = E.pick; return t[0] === 'p' ? (PSZ[t[1]] || [24, 36])[1] : t[0] === 'nw' ? DK_NEW[t[1]].h * DK_NEW[t[1]].k : t[0] === 'pz' ? DK_PZ[t[1]].h : t[0] === 'lm' ? 90 : 30; })();
       var prev = dkSerialize(), n = dkAdd(E.pick, Math.round(q.x / 8) * 8, Math.round((q.y + th / 2) / 8) * 8);
-      if (n) { dkPush(prev); dkPlace(n); dkRebuild(); dkUI(); SND.ui('click'); }
+      if (n) { dkPush(prev); dkSnap(n); E.gEnd = Date.now() + 900; dkPlace(n); dkRebuild(); dkUI(); SND.ui('click'); }
       return;
     }
     var hitIt = dkHit(q), key = (q.x / T | 0) + ',' + (q.y / T | 0);
@@ -33399,6 +33489,7 @@ function ccResolveMon(name, DEX, known) {
     E.x += ((K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0)) * 420 / E.z * dt; E.y += ((K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0)) * 420 / E.z * dt;
     var hw = vw() / E.z / 2, hh = vh() / E.z / 2; E.x = clamp(E.x, -hw, W - hw); E.y = clamp(E.y, -hh, H - hh);
     if (E.redraw) { E.redraw = false; dkGround(); }
+    dkGuides();
     S.world.style.transform = 'scale(' + E.z + ') translate(' + -E.x + 'px,' + -E.y + 'px)';
     var it = E.sel, b = E.box.style;
     if (it && !it.rm) { b.display = 'block'; b.left = (it.box[0] + it.ox) + 'px'; b.top = (it.box[1] + it.oy) + 'px'; b.width = it.box[2] + 'px'; b.height = it.box[3] + 'px'; b.borderWidth = (2 / E.z) + 'px'; }
@@ -33555,7 +33646,7 @@ function ccResolveMon(name, DEX, known) {
     var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '</button>'; }).join('');
     var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구 (켜고 끄기)</div>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '</button>'; });
-    $('rcWd').innerHTML = '<button data-deco="1" style="background:#7c3aed;margin-bottom:6px">🎨 <b>꾸미기 키트</b><small>내 월드를 직접 꾸며요 · 저장해야 완료</small></button>' + hd + su + fl;
+    $('rcWd').innerHTML = hd + su + fl + '<button data-deco="1">🎨 <b>꾸미기 키트</b></button>';
   }
   // 🐉 드래곤 수트: 입으면 날카로운 청룡(서양 드래곤 체형)으로 변신 (64×48 도트 · 뿔 · 박쥐 날개 · 긴 목과 꼬리)
   var DW = 64, DH = 48;
@@ -34612,7 +34703,7 @@ function ccResolveMon(name, DEX, known) {
     S.keys = {}; S.hold = null; S.last = 0;
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.raf = requestAnimationFrame(tick); SND.enter();
+    S.raf = requestAnimationFrame(tick); SND.enter(); dkSync();
     return true;
   }
   function wantBack() { try { return localStorage.getItem('ranchBack') === '1'; } catch (e) { return !!S.back; } }
@@ -34759,6 +34850,7 @@ function ccResolveMon(name, DEX, known) {
     S.onKey = function (e) { SND.unlock(); if (S.de) return dkKeyDown(e); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && (SUITS[S.suit | 0].id === 'fighting' || SUITS[S.suit | 0].id === 'dragon')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'fire') e.preventDefault(); S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     if (sd) restoreState(sd);
+    dkSync();
     S.party = null; var nf = newFriends(); if (nf.length) startParty(nf);   // 🎉 새 친구가 있으면 환영 파티
     S.raf = requestAnimationFrame(tick); SND.enter();
   }
