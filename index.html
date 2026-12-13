@@ -33534,7 +33534,7 @@ function ccResolveMon(name, DEX, known) {
       sfxB = ctx.createGain(); sfxB.gain.value = 1; sfxB.connect(master);
       musB = ctx.createGain(); musB.gain.value = 0;
       musFlt = ctx.createBiquadFilter(); musFlt.type = 'lowpass'; musFlt.frequency.value = 20000; musFlt.Q.value = 0.3;   // 👻 잔상 상태에서만 배경음 고음이 살짝 먹먹해짐 (평소엔 20kHz라 그대로)
-      var mwb = ctx.createDelay(0.05), mwl = ctx.createOscillator(); mwb.delayTime.value = 0.012; mwl.type = 'sine'; mwl.frequency.value = 0.3; musWobD = ctx.createGain(); musWobD.gain.value = 0; mwl.connect(musWobD); musWobD.connect(mwb.delayTime); mwl.start();   // 음이 아주 천천히 일렁이는 느낌 (평소엔 깊이 0)
+      var mwb = ctx.createDelay(0.05), mwl = ctx.createOscillator(); mwb.delayTime.value = 0.012; mwl.type = 'sine'; mwl.frequency.value = 0.21; musWobD = ctx.createGain(); musWobD.gain.value = 0; mwl.connect(musWobD); musWobD.connect(mwb.delayTime); mwl.start();   // 음이 아주 천천히 일렁이는 느낌 (평소엔 깊이 0)
       var mpn = ctx.createStereoPanner(), mpl = ctx.createOscillator(); mpl.type = 'sine'; mpl.frequency.value = 0.17; musPanD = ctx.createGain(); musPanD.gain.value = 0; mpl.connect(musPanD); musPanD.connect(mpn.pan); mpl.start();   // 👻 잔상 상태에서만 음악 전체가 좌우로 아주 천천히 떠다님 (평소엔 깊이 0)
       musB.connect(musFlt); musFlt.connect(mpn); mpn.connect(mwb); mwb.connect(master);
       n = ctx.sampleRate * 2.6 | 0; var ir = ctx.createBuffer(2, n, ctx.sampleRate);   // 잔향(공기감)
@@ -33559,10 +33559,11 @@ function ccResolveMon(name, DEX, known) {
     }
     function space(lv, now) {   // 👻 잔상 상태(형체 없이 화면을 옮길 때 · 나타날 자리에 잔상을 그릴 때 똑같이) 배경음 — 음 높이·화음은 그대로, 악기 음색·음계가 '다른 공간'처럼 바뀌고, 음악 전체가 좌우로 천천히 떠다니며, 들어갈 때·나올 때 한 번씩 부드러운 신호음이 남 (먹먹하게 깎기·바람소리 없음 · 서서히 스며들고 서서히 돌아옴 · now=true 면 즉시 원래대로)
       if (!ctx || !musFlt) return; lv = lv ? 1 : 0; if (!now && lv === (Z.spc | 0)) return; Z.spc = lv;
-      var t = ctx.currentTime, k = now ? 0.02 : lv ? 2.2 : 1.6, P = lv ? [2.1, 0.5, 0.6] : [0.55, 0.32, 0];
+      var t = ctx.currentTime, k = now ? 0.02 : lv ? 2.2 : 1.6, P = lv ? [2.1, 0.5, 0.6, 0.0028] : [0.55, 0.32, 0, 0];
       musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(P[0], t, k);
       musFb.gain.cancelScheduledValues(t); musFb.gain.setTargetAtTime(P[1], t, k);
       musPanD.gain.cancelScheduledValues(t); musPanD.gain.setTargetAtTime(P[2], t, k * 0.7);
+      musWobD.gain.cancelScheduledValues(t); musWobD.gain.setTargetAtTime(P[3], t, k);   // 음이 아주 미세하게(±6센트쯤) 느리게 일렁여 어딘가 낯선 공간 느낌
       if (!now) { try { portal(lv); } catch (e) {} }
     }
     function live() { return !!ctx && mode > 0 && (force || (ctx.state === 'running' && S.open)); }
@@ -33911,7 +33912,7 @@ function ccResolveMon(name, DEX, known) {
     var gside = 1;
     function glass(n, t, v, wave, dly) {   // 👻 잔상 상태의 음색: 피아노처럼 '톡' 튀는 시작 대신, 소리가 멀리서 부드럽게 차올랐다가 번지며 사라지는 맑은 소리 — 음마다 좌우로 번갈아 넓게 퍼지고, 위로 한 옥타브·완전5도 배음이 은은히 어른거림 (음 높이·화음은 그대로)
       var f = mhz(n), side = (gside = -gside) * 0.6;
-      [[1, 0.5, 0, 2.4], [1, 0.3, 7, 2.4], [2, 0.12, 0, 2.0], [3, 0.04, 0, 1.4]].forEach(function (p) {
+      [[1, 0.5, 0, 2.4], [1, 0.3, 11, 2.4], [2, 0.12, 0, 2.0], [3, 0.04, 0, 1.4]].forEach(function (p) {
         var os = ctx.createOscillator(), g = ctx.createGain(); os.type = 'sine'; os.frequency.value = f * p[0]; os.detune.value = p[2];
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * p[1], t + 0.26); g.gain.exponentialRampToValueAtTime(0.0001, t + p[3]);
         spPan(g, side); if (dly) { var s = ctx.createGain(); s.gain.value = dly * 1.6; g.connect(s); s.connect(musDly); }
@@ -33923,6 +33924,11 @@ function ccResolveMon(name, DEX, known) {
         spPan(g, q[3]); os.start(t + q[1]); os.stop(t + q[1] + 1.8);
       });
     }
+    function memNote(n, t, v) {   // 👻 '어디서 들어본 듯한' 기억의 메아리: 평소 아르페지오의 음을 평소 음 높이 그대로, 아주 흐릿하게 반 박 늦게 (낯선 음계 사이로 익숙한 선율이 어렴풋이 스침)
+      var os = ctx.createOscillator(), g = ctx.createGain(), s2 = ctx.createGain(); os.type = 'sine'; os.frequency.value = mhz(n);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.14); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      spPan(g, (gside = -gside) * 0.4); s2.gain.value = 0.8; g.connect(s2); s2.connect(musDly); os.start(t); os.stop(t + 1.5);
+    }
     function swellBass(n, t, v) {   // 👻 잔상 상태의 낮은 음: 톡 치는 대신 부드럽게 차오름
       var os = ctx.createOscillator(), g = ctx.createGain(); os.type = 'sine'; os.frequency.value = mhz(n);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.0);
@@ -33930,7 +33936,7 @@ function ccResolveMon(name, DEX, known) {
     }
     function bellG(n, t, v) {   // 👻 잔상 상태의 종소리: 더 길고 부드럽게 차오르며 반대쪽에서 울림
       var f = mhz(n), side = (gside = -gside) * 0.7;
-      [[1, 0.8, 3.4], [1.5, 0.14, 2.2], [2.01, 0.18, 1.6]].forEach(function (p) {
+      [[1, 0.8, 3.4], [2.76, 0.17, 2.0], [5.4, 0.07, 1.0]].forEach(function (p) {
         var os = ctx.createOscillator(), g = ctx.createGain(), s = ctx.createGain(); os.type = 'sine'; os.frequency.value = f * p[0];
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * p[1], t + 0.16); g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
         spPan(g, side); s.gain.value = 0.9; g.connect(s); s.connect(musDly); os.start(t); os.stop(t + p[2] + 0.1);
@@ -33965,6 +33971,8 @@ function ccResolveMon(name, DEX, known) {
           mus.gi = clamp((mus.gi == null ? 4 : mus.gi) + (Math.random() * 4 | 0) - 2, 0, 9);
           bellG(base + 12 + SCL[mus.gi % 7] + (mus.gi >= 7 ? 12 : 0), t, 0.065 * vel);
         }
+        if (Math.random() < (s % 2 ? 0.14 : 0.5)) { var mi0 = ARP[s % 8] % (ct.length + 3); memNote(mi0 < ct.length ? ct[mi0] : ct[mi0 - ct.length] + 12, t + 0.25, 0.03 * vel); }   // 평소 아르페지오의 음이 어렴풋이 되살아남
+        if ((s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) && Math.random() < 0.24) { mus.mi = clamp(mus.mi + (Math.random() * 5 | 0) - 2, 0, 9); bell(M.r + 12 + M.sc[mus.mi % 5] + (mus.mi >= 5 ? 12 : 0), t + 0.2, 0.026 * vel); }   // 평소 종소리 선율도 아주 멀리서
         return;
       }
       if (s === 0 || s === 8) (Z.spc ? swellBass : pluck)(base - 12 + (s === 8 ? 7 : 0), t, 0.075 * vel, 'sine', 0);   // 낮은 베이스
