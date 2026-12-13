@@ -33514,7 +33514,7 @@ function ccResolveMon(name, DEX, known) {
   // 파일 없이 전부 Web Audio로 합성: 포켓몬 울음(종마다 다른 목소리) · 코골이/하품 · 동작·상호작용 소리 · 바닥별 발소리 · 물소리 ·
   // 날씨/새/귀뚜라미 · 구역마다 분위기가 바뀌는 잔잔한 배경음. 우측 위 🔊(전체) → 🔔(효과음만) → 🔇(끔) 순서로 바뀌고 선택은 기억해요.
   var SND = (function () {
-    var ctx = null, master, comp, sfxB, musB, musFlt, musWobD, musFb, musIn, musSend, musDly, rev, noiseBuf, amb = null;
+    var ctx = null, master, comp, sfxB, musB, musFlt, musWobD, musFb, musPanD, musIn, musSend, musDly, rev, noiseBuf, amb = null;
     var mode = 2, vox = 0, force = false, Z = { ambT: 0, brdT: 0, thT: 0, cryT: 0, sdist: 0, sx: null, sy: null, st: 0, spk: 0 };
     try { var sv0 = localStorage.getItem('ranchSound'); if (sv0 === '0' || sv0 === '1' || sv0 === '2') mode = +sv0; } catch (e) {}
 
@@ -33535,7 +33535,8 @@ function ccResolveMon(name, DEX, known) {
       musB = ctx.createGain(); musB.gain.value = 0;
       musFlt = ctx.createBiquadFilter(); musFlt.type = 'lowpass'; musFlt.frequency.value = 20000; musFlt.Q.value = 0.3;   // 👻 잔상 상태에서만 배경음 고음이 살짝 먹먹해짐 (평소엔 20kHz라 그대로)
       var mwb = ctx.createDelay(0.05), mwl = ctx.createOscillator(); mwb.delayTime.value = 0.012; mwl.type = 'sine'; mwl.frequency.value = 0.3; musWobD = ctx.createGain(); musWobD.gain.value = 0; mwl.connect(musWobD); musWobD.connect(mwb.delayTime); mwl.start();   // 음이 아주 천천히 일렁이는 느낌 (평소엔 깊이 0)
-      musB.connect(musFlt); musFlt.connect(mwb); mwb.connect(master);
+      var mpn = ctx.createStereoPanner(), mpl = ctx.createOscillator(); mpl.type = 'sine'; mpl.frequency.value = 0.17; musPanD = ctx.createGain(); musPanD.gain.value = 0; mpl.connect(musPanD); musPanD.connect(mpn.pan); mpl.start();   // 👻 잔상 상태에서만 음악 전체가 좌우로 아주 천천히 떠다님 (평소엔 깊이 0)
+      musB.connect(musFlt); musFlt.connect(mpn); mpn.connect(mwb); mwb.connect(master);
       n = ctx.sampleRate * 2.6 | 0; var ir = ctx.createBuffer(2, n, ctx.sampleRate);   // 잔향(공기감)
       for (c = 0; c < 2; c++) { d = ir.getChannelData(c); for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); }
       rev = ctx.createConvolver(); rev.buffer = ir; var rg = ctx.createGain(); rg.gain.value = 0.7; rev.connect(rg); rg.connect(master);
@@ -33546,11 +33547,23 @@ function ccResolveMon(name, DEX, known) {
       musDly.connect(dl); dl.connect(fb); fb.connect(musDly); dl.connect(musIn);
       return ctx;
     }
-    function space(lv, now) {   // 👻 잔상 상태(형체 없이 화면을 옮길 때 · 나타날 자리에 잔상을 그릴 때 똑같이) 배경음 — 음 높이·화음은 그대로, 악기 음색만 '다른 공간'처럼 바뀜: 부드럽게 차오르는 맑은 소리가 좌우로 넓게 퍼지고 울림·메아리가 깊어짐 (먹먹하게 깎기·바람소리 없음 · 스며들듯 서서히 켜지고 서서히 돌아옴 · now=true 면 즉시 원래대로)
+    function portal(on) {   // 👻 잔상 상태에 들어갈 때·나올 때 한 번: "어? 공간이 바뀌었다"를 알려주는 부드러운 신호 — 들어갈 땐 지금 화음의 음들이 멀리서 차올라 좌우로 퍼지고, 나올 땐 맑은 종 두 음이 내려옴 (음악이 켜져 있을 때만)
+      if (!mus.on || !mus.ct || !ctx) return; var t = now0(0.05), ct = mus.ct, i;
+      if (on) {
+        [[ct[0] + 12, -0.7], [ct[1] + 12, 0.7], [ct[2] + 12, 0], [ct[0] + 24, 0.35]].forEach(function (q, j) {
+          var os = ctx.createOscillator(), g = ctx.createGain(), s2 = ctx.createGain(); os.type = 'sine'; os.frequency.value = mhz(q[0]);
+          g.gain.setValueAtTime(0.0001, t + j * 0.18); g.gain.linearRampToValueAtTime(0.05, t + j * 0.18 + 1.3); g.gain.exponentialRampToValueAtTime(0.0001, t + j * 0.18 + 3.4);
+          spPan(g, q[1]); s2.gain.value = 0.9; g.connect(s2); s2.connect(musDly); os.start(t + j * 0.18); os.stop(t + j * 0.18 + 3.5);
+        });
+      } else { bell(ct[2] + 12, t, 0.05); bell(ct[0] + 12, t + 0.32, 0.05); }
+    }
+    function space(lv, now) {   // 👻 잔상 상태(형체 없이 화면을 옮길 때 · 나타날 자리에 잔상을 그릴 때 똑같이) 배경음 — 음 높이·화음은 그대로, 악기 음색·음계가 '다른 공간'처럼 바뀌고, 음악 전체가 좌우로 천천히 떠다니며, 들어갈 때·나올 때 한 번씩 부드러운 신호음이 남 (먹먹하게 깎기·바람소리 없음 · 서서히 스며들고 서서히 돌아옴 · now=true 면 즉시 원래대로)
       if (!ctx || !musFlt) return; lv = lv ? 1 : 0; if (!now && lv === (Z.spc | 0)) return; Z.spc = lv;
-      var t = ctx.currentTime, k = now ? 0.02 : lv ? 2.2 : 1.6, P = lv ? [2.1, 0.5] : [0.55, 0.32];
+      var t = ctx.currentTime, k = now ? 0.02 : lv ? 2.2 : 1.6, P = lv ? [2.1, 0.5, 0.6] : [0.55, 0.32, 0];
       musSend.gain.cancelScheduledValues(t); musSend.gain.setTargetAtTime(P[0], t, k);
       musFb.gain.cancelScheduledValues(t); musFb.gain.setTargetAtTime(P[1], t, k);
+      musPanD.gain.cancelScheduledValues(t); musPanD.gain.setTargetAtTime(P[2], t, k * 0.7);
+      if (!now) { try { portal(lv); } catch (e) {} }
     }
     function live() { return !!ctx && mode > 0 && (force || (ctx.state === 'running' && S.open)); }
     function track(nd) { vox++; nd.onended = function () { vox--; }; }
@@ -33904,6 +33917,11 @@ function ccResolveMon(name, DEX, known) {
         spPan(g, side); if (dly) { var s = ctx.createGain(); s.gain.value = dly * 1.6; g.connect(s); s.connect(musDly); }
         os.start(t); os.stop(t + p[3] + 0.1);
       });
+      [[n <= 72 ? 12 : 0, 0.8, 0.35, -side], [n <= 70 ? 19 : n <= 76 ? 12 : 7, 1.6, 0.22, side]].forEach(function (q) {   // 뒤따라오는 메아리: 위로 한 옥타브·완전5도 높은 음이 반대쪽에서 두 번 더 번짐 (꿈속 공간 같은 울림)
+        var os = ctx.createOscillator(), g = ctx.createGain(); os.type = 'sine'; os.frequency.value = mhz(n + q[0]);
+        g.gain.setValueAtTime(0.0001, t + q[1]); g.gain.linearRampToValueAtTime(v * q[2], t + q[1] + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + q[1] + 1.7);
+        spPan(g, q[3]); os.start(t + q[1]); os.stop(t + q[1] + 1.8);
+      });
     }
     function swellBass(n, t, v) {   // 👻 잔상 상태의 낮은 음: 톡 치는 대신 부드럽게 차오름
       var os = ctx.createOscillator(), g = ctx.createGain(); os.type = 'sine'; os.frequency.value = mhz(n);
@@ -33942,10 +33960,10 @@ function ccResolveMon(name, DEX, known) {
         var mn = Q[ch[1]][1] === 3, SCL = mn ? DOR : LYD, col = mn ? [2, 5, 9] : [2, 6, 9];
         var tn = ct.concat(col.map(function (x) { return base + x; })).sort(function (a, c) { return a - c; }), ex = tn.concat(tn.map(function (x) { return x + 12; }));
         if (s === 0 || s === 8) swellBass(base - 12 + (s === 8 ? 7 : 0), t, 0.075 * vel);
-        if (s % 2 === 0) glass(ex[GARP[s >> 1] % ex.length], t, ((s >> 1) % 4 === 0 ? 0.046 : 0.03) * vel, null, 0.28);
+        if (s % 2 === 0) glass(ex[GARP[s >> 1] % ex.length], t, ((s >> 1) % 4 === 0 ? 0.07 : 0.045) * vel, null, 0.28);
         if ((s === 2 || s === 6 || s === 10 || s === 13) && Math.random() < (night ? 0.4 : 0.55)) {
           mus.gi = clamp((mus.gi == null ? 4 : mus.gi) + (Math.random() * 4 | 0) - 2, 0, 9);
-          bellG(base + 12 + SCL[mus.gi % 7] + (mus.gi >= 7 ? 12 : 0), t, 0.05 * vel);
+          bellG(base + 12 + SCL[mus.gi % 7] + (mus.gi >= 7 ? 12 : 0), t, 0.065 * vel);
         }
         return;
       }
