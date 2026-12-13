@@ -36037,7 +36037,7 @@ function ccResolveMon(name, DEX, known) {
     var rr = S.root.getBoundingClientRect(); return cy >= rr.bottom - 154;
   }
   function drwOff(msg) {
-    if (S.drw) S.camE = { x: S.drw.cx, y: S.drw.cy };   // 끄는 순간의 카메라 자리에서 스르륵 이어서 출발
+    if (S.drw) S.camE = { x: S.drw.cx, y: S.drw.cy, vx: 0, vy: 0 };   // 끄는 순간의 카메라 자리에서 스르륵 이어서 출발
     S.drw = null; if (S.fh) S.fh.pts.length = 0;
     var ln = $('rcDrwLn'); if (ln) ln.style.display = 'none';
     if (msg) hint(msg);
@@ -36050,10 +36050,9 @@ function ccResolveMon(name, DEX, known) {
   function drwResume() { if (S.drw || !drwOk()) return; drwStart(); }   // 👻 사라질 때 켜 뒀던 그리기 모드를 다시 나타날 때 말없이 그대로 되살림
   function drwResumeSh() { if (S.sh && S.sh.dw) drwResume(); }
   function drwToggle() {
-    if (S.drw) { drwOff('✍️ 그리기 끝! 카메라가 다시 따라와요'); return; }
+    if (S.drw) { drwOff(); return; }
     if (!drwOk()) { hint('지금은 그릴 수 없어요 (수영·비행·나무 위·사라진 동안엔 안 돼요)'); return; }
     drwStart();
-    hint(S.root.classList.contains('touch') ? '✍️ 그리기 ON! 위쪽 화면에 손가락으로 그려요 (아래 조이스틱으로는 이동, 그동안 카메라 고정 풀림)' : '✍️ 그리기 ON! 좌클릭 꾹 누르고 그려요 · 우클릭하면 마우스만 움직여도 그려져요 (카메라 고정)');
   }
   function drwPoint(e, first) {   // 손가락이 닿은 화면 좌표 → 월드 좌표 (빠르게 그어도 끊기지 않게 중간 이벤트까지 함께)
     var D = S.drw; if (!D || !S.root) return;
@@ -36200,7 +36199,7 @@ function ccResolveMon(name, DEX, known) {
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     if (S.drw) { if (!drwOk()) drwOff(); else if (!S.hold) { dx = 0; dy = 0; } }   // ✍️ 그리기 모드: 손가락으로 그릴 땐 안 움직이지만, 조이스틱을 잡고 있는 동안엔 그 방향으로 이동 가능 (그동안만 카메라 고정도 풀림)
     { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), isR = suitIs('rock'), isD = suitIs('dark'), isG = (suitIs('spirit') || suitIs('fairy')) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)), sk = $('rcSkill');
-      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD || isG) ? 'block' : 'none'; var gNm = suitIs('spirit') ? '그림자' : '하트'; var lab = isG ? '✍️<small>' + (S.drw ? gNm + ' 쓰는 중' : gNm) + '</small>' : isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } sk.style.background = isG && S.drw ? '#2f9e5b' : ''; }
+      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD || isG) ? 'block' : 'none'; var gNm = suitIs('spirit') ? '그림자' : '하트'; var lab = isG ? (suitIs('spirit') ? '👥' : '❤️') + '<small>' + (S.drw ? gNm + ' 쓰는 중' : gNm) + '</small>' : isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } sk.style.background = isG && S.drw ? '#2f9e5b' : ''; }
       if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
       if (webStep(dt)) { dx = 0; dy = 0; }
       tkStep(dt, t); }
@@ -36328,8 +36327,12 @@ function ccResolveMon(name, DEX, known) {
     var ctx0 = drL ? drL.cx : shF ? S.sh.cx : px, cty0 = drL ? drL.cy : shF ? S.sh.cy : py - 10;
     if (drL || shF) S.camE = null;
     else if (S.camE) {   // ✍️ 그리기를 끝내면 카메라가 휙 튀지 않고, 보던 자리에서 내 쪽으로 부드럽게 스르륵 따라붙음 (속도는 그리기 중 고무줄 따라가기와 비슷)
-      var kE = 1 - Math.exp(-dt * 8); S.camE.x += (ctx0 - S.camE.x) * kE; S.camE.y += (cty0 - S.camE.y) * kE;
-      if (Math.hypot(ctx0 - S.camE.x, cty0 - S.camE.y) < 0.4) S.camE = null; else { ctx0 = S.camE.x; cty0 = S.camE.y; }
+      var C0 = S.camE, smT = 0.9, om = 2 / smT, xx = om * dt, ee = 1 / (1 + xx + 0.48 * xx * xx + 0.235 * xx * xx * xx), chx, chy, tmx, tmy;   // 부드럽게 출발해서(속도 0부터 서서히 빨라짐) 서서히 감속하며 도착하는 스무스 댐핑
+      if (C0.vx == null) { C0.vx = 0; C0.vy = 0; }
+      chx = C0.x - ctx0; chy = C0.y - cty0; tmx = (C0.vx + om * chx) * dt; tmy = (C0.vy + om * chy) * dt;
+      C0.vx = (C0.vx - om * tmx) * ee; C0.vy = (C0.vy - om * tmy) * ee;
+      C0.x = ctx0 + (chx + tmx) * ee; C0.y = cty0 + (chy + tmy) * ee;
+      if (Math.hypot(ctx0 - C0.x, cty0 - C0.y) < 0.3 && Math.hypot(C0.vx, C0.vy) < 4) S.camE = null; else { ctx0 = C0.x; cty0 = C0.y; }
     }
     var camx = Math.round((ctx0 - vw() / s / 2) * s) / s, camy = Math.round((cty0 - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
