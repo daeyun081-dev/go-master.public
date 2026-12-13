@@ -35270,7 +35270,7 @@ function ccResolveMon(name, DEX, known) {
       if (S.shIn || S.dash || !shOk(p) || Q.k < 1) { Q.st = 4; Q.W = 0; }   // 사라질 때와 동일: 움직이거나 대쉬하거나 수영·점프 중이거나 몸이 한 픽셀이라도 비치면 나타나기(워프) 취소 → 다시 그리기
       else { Q.W += dt; if (Q.W >= SH_IDLE) { Q.st = 5; Q.t0 = t; SND.ui('shapp'); if (S.drw) { Q.cx = S.drw.cx; Q.cy = S.drw.cy; } } }
     } else if (Q.st === 5) {
-      var k5 = Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k5; Q.cy += (p.y - 10 - Q.cy) * k5;   // 카메라가 나타나는 자리로 부드럽게 옮겨 옴
+      var k5 = Q.dw ? 0 : Math.min(1, dt * 7); Q.cx += (p.x - Q.cx) * k5; Q.cy += (p.y - 10 - Q.cy) * k5;   // 카메라가 나타나는 자리로 부드럽게 옮겨 옴
       if ((t - Q.t0) >= SH_RISE) { Q.st = 0; Q.I = 0; Q.k = 0; if (Q.dw) { Q.dw = 0; drwResume(); } }
     }
   }
@@ -35357,6 +35357,7 @@ function ccResolveMon(name, DEX, known) {
   function drwResumeSh() { if (S.sh && S.sh.dw) drwResume(); }
   function drwFollow(p) {   // ✍️ 그리기 모드: 손가락·마우스로 새로 그린 자리가 있으면 내 몸(형체가 없을 땐 보이지 않는 몸)도 그 자리로 따라감 — 잔상만 그리는 게 아니라 몸이 같이 움직임 (고스트·페어리 공통)
     var D = S.drw; if (!D || !D.pend) return; D.pend = false;
+    if (!(S.sh && (S.sh.st === 4 || S.sh.st === 6))) return;   // 형체가 보일 땐 몸은 따라가지 않음 (잔상만 그림)
     if (D.fx == null || D.fy == null || !isFinite(D.fx) || !isFinite(D.fy)) return;
     var tx = clamp(D.fx, 8, W - 8), ty = clamp(D.fy, 14, H - 6), sx = p.x, sy = p.y, fl = !!S.sh && (S.sh.st === 4 || S.sh.st === 6), k, n, nx, ny, mx, my;
     if (fl) { p.x = tx; p.y = ty; }   // 형체가 없을 땐 벽·물도 상관없이 그리는 자리를 그대로 따라감 → 그 자리에서 다시 나타남
