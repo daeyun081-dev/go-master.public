@@ -35696,16 +35696,12 @@ function ccResolveMon(name, DEX, known) {
     if (!S.gear || !S.gear.zoom) { if (b) { b.zoomOff(); b.remove(); } return; }
     if (b) return;
     b = document.createElement('div'); b.id = 'rcZoom'; b.className = 'rc-zm';
-    b.style.cssText = 'position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 228px);z-index:6;background:#1f2a3c;border:2px solid #fff;border-radius:999px;box-shadow:0 3px 0 #000;font-weight:800;font-size:11px;padding:5px 10px;cursor:pointer;touch-action:none';
+    b.style.cssText = 'position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 228px);z-index:6;background:#1f2a3c;border:2px solid #fff;border-radius:999px;box-shadow:0 3px 0 #000;font-weight:800;font-size:11px;padding:5px 10px;cursor:pointer;touch-action:none;opacity:0;pointer-events:none;transition:opacity .3s';
     root.appendChild(b); root.style.touchAction = 'none';
     var show = function () { var v = S.zoomV || 0; b.textContent = '🔭 ' + (v ? Math.pow(2, v / 100).toFixed(1) + '×' : '✔ 기본'); b.style.color = v ? '#fff' : '#4ade80'; };
-    var snapFx = function () {   // 기본 배율에 딱 맞는 순간: 화면 가운데 표시 + 살짝 진동
-      var f = document.createElement('div'); f.textContent = '✔ 기본 배율';
-      f.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(1.35);z-index:6;pointer-events:none;white-space:nowrap;padding:10px 18px;border:3px solid #4ade80;border-radius:999px;background:rgba(15,23,42,.85);color:#4ade80;font-weight:800;font-size:16px;transition:transform .18s ease-out,opacity .4s';
-      root.appendChild(f); setTimeout(function () { f.style.transform = 'translate(-50%,-50%) scale(1)'; }, 20); setTimeout(function () { f.style.opacity = 0; }, 650); setTimeout(function () { f.remove(); }, 1100);
-      try { navigator.vibrate(15); } catch (e) {}
-    };
-    var apply = function (v) { v = clamp(Math.round(v), -130, 130); if (Math.abs(v) < 10) v = 0; if (v === 0 && S.zoomV) snapFx(); S.zoomV = v; show(); };
+    var tm = 0;
+    var flash = function () { show(); b.style.opacity = '1'; b.style.pointerEvents = 'auto'; clearTimeout(tm); tm = setTimeout(function () { b.style.opacity = '0'; b.style.pointerEvents = 'none'; }, 1200); };   // 배율은 바꿀 때만 잠깐
+    var apply = function (v) { v = clamp(Math.round(v), -130, 130); if (Math.abs(v) < 10) v = 0; if (v === 0 && S.zoomV) { try { navigator.vibrate(15); } catch (e) {} } S.zoomV = v; flash(); };
     var UI = 'button,.rc-b,.rc-zm,#rcTp,#rcWd', pts = {}, pin = null, raw = null;
     var dist = function () { var a = pts[pin.a], c = pts[pin.b]; return Math.max(20, Math.hypot(a.x - c.x, a.y - c.y)); };
     var down = function (e) {
@@ -35737,8 +35733,6 @@ function ccResolveMon(name, DEX, known) {
     L.forEach(function (l) { root.addEventListener(l[0], l[1], { capture: true, passive: false }); });
     b.zoomOff = function () { L.forEach(function (l) { root.removeEventListener(l[0], l[1], { capture: true }); }); };
     b.onpointerdown = function (e) { e.preventDefault(); e.stopPropagation(); apply(0); };
-    show();
-    hint('🔭 두 손가락으로 벌리기/오므리기 · PC는 마우스 휠 (배율 표시를 누르면 기본)');
   }
   function gearTick(t, s, px, py, camx, camy) {
     zoomUI();
