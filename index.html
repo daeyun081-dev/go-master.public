@@ -33457,7 +33457,8 @@ function ccResolveMon(name, DEX, known) {
       '#rcDkBot{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.93);border-top:2px solid #fff;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 8px)}' +
       '.rcDkRow{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;overscroll-behavior:contain;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rcDkRow>button{flex:0 0 auto}#rcDkModes>button{flex:1;white-space:nowrap;padding:8px 2px!important;font-size:12px!important}' +
       '#rcDkItems>button{width:66px;height:70px;padding:3px!important;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:9px!important;white-space:nowrap;overflow:hidden}#rcDkItems img{max-width:52px;height:46px;object-fit:contain;image-rendering:pixelated;pointer-events:none}' +
-      '#rcDkTip{font-size:11px;opacity:.85;text-align:center;padding:2px 0 5px}';
+      '#rcDkTip{font-size:11px;opacity:.85;text-align:center;padding:2px 0 5px}' +
+      '#rcDk>#rcDkGrid{pointer-events:none}#rcDkTools>button{white-space:nowrap;padding:6px 9px!important;font-size:12px!important}';
     document.head.appendChild(c);
   }
   function dkEnter() {
@@ -33467,11 +33468,11 @@ function ccResolveMon(name, DEX, known) {
     var z = vw() < 700 ? 1.2 : 1.8, sel = document.createElement('div');
     sel.setAttribute('data-d', '1'); sel.style.cssText = 'display:none;border-style:dashed;border-color:#ffe033;box-sizing:border-box;z-index:99000;box-shadow:0 0 0 1px #000'; S.world.appendChild(sel);
     dkRebuild(); if (S.tr) S.tr.list.length = 0;
-    S.de = { z: z, x: S.p.x - vw() / z / 2, y: S.p.y - vh() / z / 2, mode: 'view', cat: 'new', pick: null, sel: null, box: sel, ptr: {}, act: null, undo: [], saved: dkSerialize(), small: false, snap: true, guides: [], gEnd: 0, dirty: false, ask: null };
+    S.de = { z: z, x: S.p.x - vw() / z / 2, y: S.p.y - vh() / z / 2, mode: 'view', cat: 'new', pick: null, sel: null, box: sel, ptr: {}, act: null, undo: [], saved: dkSerialize(), small: false, snap: true, grid: true, meas: true, sym: '', ax: W / 2, ay: H / 2, step: 1, skip: null, guides: [], gEnd: 0, dirty: false, ask: null };
     var ui = document.createElement('div'); ui.id = 'rcDk';
-    ui.innerHTML = '<svg id="rcDkGuide" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden"></svg><div id="rcDkTop"><button data-a="cancel">✕ 취소</button><button data-a="undo">↩ 되돌리기</button><button data-a="reset">🔄 초기화</button><button data-a="save">💾 저장</button></div>' +
+    ui.innerHTML = '<div id="rcDkGrid" style="position:absolute;left:0;top:0;right:0;bottom:0"></div><svg id="rcDkGuide" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden"></svg><div id="rcDkTop"><button data-a="cancel">✕ 취소</button><button data-a="undo">↩ 되돌리기</button><button data-a="reset">🔄 초기화</button><button data-a="save">💾 저장</button></div>' +
       '<div id="rcDkZoom"><button data-a="in">➕</button><button data-a="out">➖</button><button data-a="all" title="전체 보기">🗺</button><button data-a="me" title="내 위치">📍</button><button data-a="snap" title="정렬선" class="on">📏</button><button data-a="blend" title="자동 동화" class="on">🪄</button></div>' +
-      '<div id="rcDkBot"><div id="rcDkTip"></div><div id="rcDkSub"></div><div class="rcDkRow" id="rcDkModes"><button data-mode="view">📷 화면</button><button data-mode="move">✋ 옮기기</button><button data-mode="put">➕ 놓기</button><button data-mode="del">🗑 지우기</button></div></div>';
+      '<div id="rcDkBot"><div id="rcDkTip"></div><div id="rcDkSub"></div><div class="rcDkRow" id="rcDkTools"><button data-a="grid">▦ 격자</button><button data-a="meas">📐 간격 숫자</button><button data-a="sym">🪞 대칭 꺼짐</button><button data-a="axr">↺ 축 가운데로</button></div><div class="rcDkRow" id="rcDkModes"><button data-mode="view">📷 화면</button><button data-mode="move">✋ 옮기기</button><button data-mode="put">➕ 놓기</button><button data-mode="del">🗑 지우기</button></div></div>';
     S.root.appendChild(ui); S.root.classList.add('deco');
     ui.onclick = dkClick;
     S.de.wheel = function (e) { if (e.target.closest && e.target.closest('#rcDkBot')) return; e.preventDefault(); dkZoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); };
@@ -33505,12 +33506,14 @@ function ccResolveMon(name, DEX, known) {
     } else if (E.mode === 'view') tip = '끌면 화면만 움직여요 (구조물은 안 움직여요)';
     else if (E.mode === 'move') {
       tip = E.sel ? '끌어서 옮기기' : '구조물을 끌어서 옮기고, 빈 곳을 끌면 화면이 움직여요';
-      sub = '<div class="rcDkRow">' + (E.sel ? '<button data-a="flip">↔ 뒤집기</button><button data-a="dup">📄 복제</button><button data-a="rm">🗑 삭제</button><button data-a="unsel">선택 해제</button>' : '') + '<button data-a="small"' + (E.small ? ' class="on"' : '') + '>🌼 풀·꽃도 선택 ' + (E.small ? 'ON' : 'OFF') + '</button></div>';
+      sub = '<div class="rcDkRow">' + (E.sel ? '<button data-a="nl">◀</button><button data-a="nu">▲</button><button data-a="nd">▼</button><button data-a="nr">▶</button><button data-a="step">📐 ' + E.step + 'px씩</button><button data-a="twin">🪞 짝 만들기</button><button data-a="axis">🎯 가운데를 축으로</button><button data-a="flip">↔ 뒤집기</button><button data-a="dup">📄 복제</button><button data-a="rm">🗑 삭제</button><button data-a="unsel">선택 해제</button>' : '') + '<button data-a="small"' + (E.small ? ' class="on"' : '') + '>🌼 풀·꽃도 선택 ' + (E.small ? 'ON' : 'OFF') + '</button></div>';
     } else tip = '지울 것을 톡! (칠한 바닥도 지워져요)';
     var old = $('rcDkItems'), sl = old ? old.scrollLeft : 0, oc = $('rcDkCats'), cl = oc ? oc.scrollLeft : 0;
     $('rcDkSub').innerHTML = sub; $('rcDkTip').textContent = tip;
     if ($('rcDkItems')) { $('rcDkItems').scrollLeft = E.keep ? sl : 0; $('rcDkCats').scrollLeft = cl; } E.keep = true;
     $('rcDk').querySelector('[data-a=undo]').disabled = !E.undo.length;
+    var tg = $('rcDk').querySelector('[data-a=grid]'), tm = $('rcDk').querySelector('[data-a=meas]'), ts = $('rcDk').querySelector('[data-a=sym]');
+    if (tg) { tg.className = E.grid ? 'on' : ''; tm.className = E.meas ? 'on' : ''; ts.className = E.sym ? 'on' : ''; ts.textContent = '🪞 ' + { '': '대칭 꺼짐', lr: '좌우 대칭', tb: '상하 대칭', quad: '4방향 대칭' }[E.sym]; }
     var bl = $('rcDk').querySelector('[data-a=blend]'); if (bl) bl.className = S.dk.blend ? 'on' : '';
   }
   function dkPush(prev) { var E = S.de; E.undo.push(prev || dkSerialize()); if (E.undo.length > 60) E.undo.shift(); E.dirty = true; }
@@ -33532,12 +33535,23 @@ function ccResolveMon(name, DEX, known) {
     else if (a === 'me') { E.z = vw() < 700 ? 2 : 3; E.x = S.p.x - vw() / E.z / 2; E.y = S.p.y - vh() / E.z / 2; }
     else if (a === 'blend') { dkPush(); S.dk.blend = !S.dk.blend; E.redraw = true; b.className = S.dk.blend ? 'on' : ''; hint(S.dk.blend ? '🪄 자동 동화 ON — 바닥 경계와 물가가 자연스럽게 섞여요' : '🪄 자동 동화 OFF — 칸 그대로 보여요'); }
     else if (a === 'snap') { E.snap = !E.snap; E.guides = []; b.className = E.snap ? 'on' : ''; hint(E.snap ? '📏 정렬선 ON — 맞으면 선이 뜨고 착 붙어요' : '📏 정렬선 OFF — 자유롭게 옮겨요'); }
+    else if (a === 'grid') { E.grid = !E.grid; dkUI(); hint(E.grid ? '▦ 격자 ON — 16px 칸선이 보이고 (📏 켜져 있으면) 8px 단위로 착 맞춰져요' : '▦ 격자 OFF'); }
+    else if (a === 'meas') { E.meas = !E.meas; dkUI(); hint(E.meas ? '📐 간격 숫자 ON — 선택한 것과 주변 사이 거리가 숫자로 떠요 (양쪽이 같으면 초록색)' : '📐 간격 숫자 OFF'); }
+    else if (a === 'sym') { E.sym = { '': 'lr', lr: 'tb', tb: 'quad', quad: '' }[E.sym]; dkUI(); hint({ '': '🪞 대칭 꺼짐', lr: '🪞 좌우 대칭 — 놓거나 옮기면 반대편에도 똑같이 따라와요', tb: '🪞 상하 대칭 — 위아래로 똑같이 따라와요', quad: '🪞 4방향 대칭 — 상하좌우로 똑같이 따라와요' }[E.sym] + (E.sym ? ' (하늘색 점선이 축이에요)' : '')); }
+    else if (a === 'axr') { E.ax = W / 2; E.ay = H / 2; hint('🎯 대칭 축을 월드(광장) 가운데로 되돌렸어요'); }
+    else if (a === 'step') { E.step = E.step === 1 ? 4 : E.step === 4 ? 8 : 1; dkUI(); }
     else if (a === 'save') dkExit(true);
     else if (a === 'cancel') dkCancel();
     else if (a === 'undo') { if (E.undo.length) { dkApply(E.undo.pop()); E.sel = null; E.dirty = true; dkUI(); } }
     else if (a === 'reset') { if (dkConfirm('reset', '한 번 더 누르면 처음 월드 모습으로 돌아가요 (저장해야 확정)')) { dkPush(); dkApply(null); E.sel = null; dkUI(); hint('🔄 처음 모습이에요. 💾 저장을 눌러야 확정돼요'); } }
     else if (a === 'small') { E.small = !E.small; E.sel = null; dkUI(); }
     else if (a === 'unsel') dkSelect(null);
+    else if (it && a === 'axis') { if (E.sym === '') E.sym = 'lr'; var c0 = dkCtr(it); if (E.sym !== 'tb') E.ax = Math.round(c0.x); if (E.sym !== 'lr') E.ay = Math.round(c0.y); dkUI(); hint('🎯 선택한 것의 가운데가 대칭 축이 됐어요'); }
+    else if (it && a === 'twin') { if (E.sym === '') E.sym = 'lr'; dkPush(); var tn = dkPair(it, 80); dkRebuild(); dkUI(); hint(tn ? '🪞 대칭으로 맞췄어요 (없던 짝은 새로 만들었어요)' : '🪞 이미 축 위에 있어서 짝이 필요 없어요'); }
+    else if (it && /^n[lrud]$/.test(a)) {   // ◀▲▼▶ 미세 이동 (대칭이 켜져 있으면 짝도 같이)
+      var tw2 = dkTwins(it), now2 = Date.now(), st2 = E.step; if (!(E.nudIt === it && now2 - (E.nudT || 0) < 1500)) dkPush(); E.nudIt = it; E.nudT = now2;
+      it.ox += a === 'nl' ? -st2 : a === 'nr' ? st2 : 0; it.oy += a === 'nu' ? -st2 : a === 'nd' ? st2 : 0; dkMirror(it, tw2); dkPlace(it); if (it.paint) E.redraw = true; dkRebuild();
+    }
     else if (it && a === 'rm') dkRemove(it);
     else if (it && a === 'flip') { if (!it.parts.length) { hint('바닥에 그려진 것은 뒤집을 수 없어요'); return; } dkPush(); it.f = it.f ? 0 : 1; dkPlace(it); }
     else if (it && a === 'dup') { dkPush(); var n = dkAdd(it.def, Math.round(it.box[0] + it.box[2] / 2 + it.ox + 24), Math.round(it.box[1] + dkH(it) + it.oy + 8)); if (n) { n.f = it.f; dkPlace(n); dkRebuild(); dkSelect(n); } }
@@ -33566,7 +33580,7 @@ function ccResolveMon(name, DEX, known) {
     var E = S.de; E.guides = []; if (!E.snap) return;
     var th = 7 / E.z, vl = E.x, vt = E.y, vr = E.x + vw() / E.z, vb = E.y + vh() / E.z, zs = C * T, c = [], me = dkBox(it);
     S.dk.items.forEach(function (i) {
-      if (i === it || i.rm || (i.flat && !E.small)) return;
+      if (i === it || i.rm || (i.flat && !E.small) || (E.skip && E.skip.indexOf(i) >= 0)) return;
       var b = dkBox(i); if (Math.abs(b.l + b.w / 2 - me.l - me.w / 2) > 420 || Math.abs(b.t + b.h / 2 - me.t - me.h / 2) > 420) return; if (b.l < vr && b.l + b.w > vl && b.t < vb && b.t + b.h > vt) c.push(b);
     });
     var AX = [{ p: 'l', s: 'w', q: 't', r: 'h', key: 'ox' }, { p: 't', s: 'h', q: 'l', r: 'w', key: 'oy' }], done = [];
@@ -33580,6 +33594,7 @@ function ccResolveMon(name, DEX, known) {
       });
       var cx0 = me.l + me.w / 2, cy0 = me.t + me.h / 2; if (cx0 > PLZ.x && cx0 < PLZ.x + PLZ.w && cy0 > PLZ.y && cy0 < PLZ.y + PLZ.h) mid = A.p === 'l' ? PLZ.x + PLZ.w / 2 : PLZ.y + PLZ.h / 2;   // 광장 안에서는 광장 한가운데
       take(mid - mine[1], Math.abs(mid - mine[1]) - 2 / E.z, { k: 'zone', v: mid });
+      if (E.sym && !(E.skip && E.skip.length)) { var av = A.p === 'l' ? (E.sym === 'lr' || E.sym === 'quad' ? E.ax : null) : (E.sym === 'tb' || E.sym === 'quad' ? E.ay : null); if (av != null) take(av - mine[1], Math.abs(av - mine[1]) - 3 / E.z, { k: 'axis', v: av }); }   // 🪞 축 위에 놓으면 착
       // 간격 맞춤: 같은 줄에 있는 양옆(위아래) 구조물과의 빈틈을 똑같이
       var row = c.filter(function (b) { return Math.min(b[A.q] + b[A.r], me[A.q] + me[A.r]) - Math.max(b[A.q], me[A.q]) > Math.min(b[A.r], me[A.r]) * 0.4; });
       var end = function (b) { return b[A.p] + b[A.s]; };
@@ -33590,14 +33605,16 @@ function ccResolveMon(name, DEX, known) {
       if (L && R) { var g0 = (R[A.p] - end(L) - me[A.s]) / 2; space(end(L) + g0, g0, [[L, me], [me, R]]); }
       if (L && LL) { var g1 = L[A.p] - end(LL); space(end(L) + g1, g1, [[LL, L], [L, me]]); }
       if (R && RR) { var g2 = RR[A.p] - end(R); space(R[A.p] - g2 - me[A.s], g2, [[me, R], [R, RR]]); }
+      if (!best && E.grid) { var gp0 = A.p === 'l' ? mine[1] : mine[2], gd0 = Math.round(gp0 / 8) * 8 - gp0; if (gd0) best = { k: 'grid', d: gd0, score: 99 }; }   // ▦ 8px 격자에 맞추기
       if (best) { it[A.key] += best.d; me = dkBox(it); done.push({ A: A, hit: best }); }
     });
     done.forEach(function (o) {
-      var A = o.A, h = o.hit, X = A.p === 'l', seg = function (a0, b0, a1, b1, kind) { E.guides.push(X ? [a0, b0, a1, b1, kind] : [b0, a0, b1, a1, kind]); };
+      var A = o.A, h = o.hit, X = A.p === 'l', seg = function (a0, b0, a1, b1, kind, lab) { E.guides.push(X ? [a0, b0, a1, b1, kind, lab] : [b0, a0, b1, a1, kind, lab]); };
       if (h.k === 'gap') h.pairs.forEach(function (pr) {
         var a = pr[0], b = pr[1], y = me[A.q] + me[A.r] / 2; a = a[A.p] + a[A.s]; b = b[A.p];
-        seg(a, y, b, y, 'gap'); seg(a, y - 5 / E.z, a, y + 5 / E.z, 'gap'); seg(b, y - 5 / E.z, b, y + 5 / E.z, 'gap');
+        seg(a, y, b, y, 'gap', Math.round(b - a)); seg(a, y - 5 / E.z, a, y + 5 / E.z, 'gap'); seg(b, y - 5 / E.z, b, y + 5 / E.z, 'gap');
       });
+      else if (h.k === 'axis' || h.k === 'grid') { /* 축·격자는 따로 그려요 */ }
       else if (h.k === 'zone') seg(h.v, X ? vt : vl, h.v, X ? vb : vr, 'zone');
       else {
         var lo = me[A.q], hi = me[A.q] + me[A.r];
@@ -33606,13 +33623,90 @@ function ccResolveMon(name, DEX, known) {
       }
     });
   }
+  // ---- 🪞 대칭: 놓거나 옮기면 축 반대편에 짝이 같이 따라와요 (같은 구조물이 대칭 자리에 있으면 자동으로 짝으로 인식) ----
+  function dkCtr(i) { var b = dkBox(i); return { x: b.l + b.w / 2, y: b.t + b.h / 2 }; }
+  function dkMir() { var m = S.de.sym; return m === 'lr' ? [[1, 0]] : m === 'tb' ? [[0, 1]] : m === 'quad' ? [[1, 0], [0, 1], [1, 1]] : []; }
+  function dkTwins(it, tol) {
+    var E = S.de, out = [], c = dkCtr(it), used = [it], key = it.def.join('|');
+    dkMir().forEach(function (m) {
+      var tx = m[0] ? 2 * E.ax - c.x : c.x, ty = m[1] ? 2 * E.ay - c.y : c.y, best = null, bd = tol == null ? 6 : tol;
+      if (Math.hypot(tx - c.x, ty - c.y) < 3) return;   // 축 위에 있는 것은 짝이 없어요
+      S.dk.items.forEach(function (q) {
+        if (q.rm || used.indexOf(q) >= 0 || q.def.join('|') !== key) return;
+        var qc = dkCtr(q), d = Math.hypot(qc.x - tx, qc.y - ty); if (d < bd) { bd = d; best = q; }
+      });
+      if (best) { used.push(best); out.push({ it: best, fx: m[0], fy: m[1] }); }
+    });
+    return out;
+  }
+  function dkMirror(it, tw) {   // 짝들을 it 의 반대편 자리에 맞춰 놓기 (좌우 대칭이면 그림도 뒤집어요)
+    var E = S.de, c = dkCtr(it);
+    tw.forEach(function (o) {
+      var q = o.it, tx = o.fx ? 2 * E.ax - c.x : c.x, ty = o.fy ? 2 * E.ay - c.y : c.y;
+      q.ox = Math.round(tx - (q.box[0] + q.box[2] / 2)); q.oy = Math.round(ty - (q.box[1] + q.box[3] / 2));
+      q.f = o.fx ? (it.f ? 0 : 1) : (it.f || 0);
+      dkPlace(q); if (q.paint) E.redraw = true;
+    });
+  }
+  function dkPair(it, tol) {   // 짝이 있으면 정확한 대칭 자리로 맞추고, 없으면 새로 만들어요
+    var E = S.de, c = dkCtr(it), by = it.box[1] + dkH(it) + it.oy, got = {}, all = [];
+    dkTwins(it, tol).forEach(function (o) { got[o.fx + ',' + o.fy] = o; });
+    dkMir().forEach(function (m) {
+      var o = got[m[0] + ',' + m[1]], tx = m[0] ? 2 * E.ax - c.x : c.x, ty = m[1] ? 2 * E.ay - c.y : c.y, q;
+      if (Math.hypot(tx - c.x, ty - c.y) < 3) return;
+      if (!o) { q = dkAdd(it.def, Math.round(c.x), Math.round(by)); if (!q) return; o = { it: q, fx: m[0], fy: m[1] }; }
+      all.push(o);
+    });
+    dkMirror(it, all); return all.length;
+  }
+  // ---- 📐 간격 숫자: 선택한 구조물의 상하좌우 이웃까지 거리 (양쪽이 같으면 초록) ----
+  function dkMeasure() {
+    var E = S.de, it = E.sel, out = [];
+    if (!E.meas || !it || it.rm || E.mode !== 'move') return out;
+    var me = dkBox(it), c = dkCtr(it), bl = null, br = null, bu = null, bd = null;
+    S.dk.items.forEach(function (i) {
+      if (i === it || i.rm || (i.flat && !E.small)) return;
+      var b = dkBox(i), oy = Math.min(me.t + me.h, b.t + b.h) - Math.max(me.t, b.t), ox = Math.min(me.l + me.w, b.l + b.w) - Math.max(me.l, b.l), g;
+      if (oy > 2) {
+        g = me.l - (b.l + b.w); if (g >= 0 && g <= 360 && (!bl || g < bl.g)) bl = { g: g, b: b };
+        g = b.l - (me.l + me.w); if (g >= 0 && g <= 360 && (!br || g < br.g)) br = { g: g, b: b };
+      }
+      if (ox > 2) {
+        g = me.t - (b.t + b.h); if (g >= 0 && g <= 360 && (!bu || g < bu.g)) bu = { g: g, b: b };
+        g = b.t - (me.t + me.h); if (g >= 0 && g <= 360 && (!bd || g < bd.g)) bd = { g: g, b: b };
+      }
+    });
+    var eqH = bl && br && Math.abs(bl.g - br.g) < 1.5, eqV = bu && bd && Math.abs(bu.g - bd.g) < 1.5, no = '#ffb020', ok = '#22c55e';
+    var yy = function (b) { return (Math.max(me.t, b.t) + Math.min(me.t + me.h, b.t + b.h)) / 2; }, xx = function (b) { return (Math.max(me.l, b.l) + Math.min(me.l + me.w, b.l + b.w)) / 2; };
+    if (bl && bl.g >= 0.5) out.push({ x1: bl.b.l + bl.b.w, y1: yy(bl.b), x2: me.l, y2: yy(bl.b), v: bl.g, col: eqH ? ok : no });
+    if (br && br.g >= 0.5) out.push({ x1: me.l + me.w, y1: yy(br.b), x2: br.b.l, y2: yy(br.b), v: br.g, col: eqH ? ok : no });
+    if (bu && bu.g >= 0.5) out.push({ x1: xx(bu.b), y1: bu.b.t + bu.b.h, x2: xx(bu.b), y2: me.t, v: bu.g, col: eqV ? ok : no });
+    if (bd && bd.g >= 0.5) out.push({ x1: xx(bd.b), y1: me.t + me.h, x2: xx(bd.b), y2: bd.b.t, v: bd.g, col: eqV ? ok : no });
+    if ((E.sym === 'lr' || E.sym === 'quad') && Math.abs(c.x - E.ax) >= 0.5) out.push({ x1: c.x, y1: c.y, x2: E.ax, y2: c.y, v: Math.abs(c.x - E.ax), col: '#22d3ee' });
+    if ((E.sym === 'tb' || E.sym === 'quad') && Math.abs(c.y - E.ay) >= 0.5) out.push({ x1: c.x, y1: c.y, x2: c.x, y2: E.ay, v: Math.abs(c.y - E.ay), col: '#22d3ee' });
+    return out;
+  }
   function dkGuides() {
     var E = S.de, v = $('rcDkGuide'); if (!v) return;
     if (E.gEnd && Date.now() > E.gEnd) { E.gEnd = 0; E.guides = []; }
-    var h = (E.guides || []).map(function (g) {
-      var x1 = (g[0] - E.x) * E.z, y1 = (g[1] - E.y) * E.z, x2 = (g[2] - E.x) * E.z, y2 = (g[3] - E.y) * E.z;
-      return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#e0487f" stroke-opacity=".4" stroke-width="1"' + (g[4] === 'zone' ? ' stroke-dasharray="4 6"' : '') + '/>';
-    }).join('');
+    var VW = vw(), VH = vh(), h = '';
+    var sx = function (x) { return (x - E.x) * E.z; }, sy = function (y) { return (y - E.y) * E.z; };
+    var line = function (x1, y1, x2, y2, col, w, dash, op) { return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + col + '" stroke-opacity="' + (op || 0.9) + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
+    var label = function (x, y, t, col) { var w = String(t).length * 7 + 10; return '<rect x="' + (x - w / 2).toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" width="' + w + '" height="16" rx="4" fill="#0f172a" fill-opacity=".9" stroke="' + col + '" stroke-width="1"/><text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" fill="' + col + '" font-size="11" font-family="monospace" font-weight="800" text-anchor="middle" dominant-baseline="central">' + t + '</text>'; };
+    var ticks = function (x1, y1, x2, y2, col) { var hz = Math.abs(y2 - y1) < Math.abs(x2 - x1); return hz ? line(x1, y1 - 5, x1, y1 + 5, col, 1.5) + line(x2, y2 - 5, x2, y2 + 5, col, 1.5) : line(x1 - 5, y1, x1 + 5, y1, col, 1.5) + line(x2 - 5, y2, x2 + 5, y2, col, 1.5); };
+    if (E.sym) {   // 🪞 대칭 축 (하늘색 점선)
+      if (E.sym !== 'tb') { var ax = sx(E.ax); h += line(ax, 0, ax, VH, '#22d3ee', 1.5, '8 5', 0.85) + label(ax, 96, '🪞 축', '#22d3ee'); }
+      if (E.sym !== 'lr') { var ay = sy(E.ay); h += line(0, ay, VW, ay, '#22d3ee', 1.5, '8 5', 0.85) + label(34, ay, '🪞 축', '#22d3ee'); }
+    }
+    (E.guides || []).forEach(function (g) {   // 맞춤선 (분홍) · 간격 맞춤 (주황 + 숫자)
+      var x1 = sx(g[0]), y1 = sy(g[1]), x2 = sx(g[2]), y2 = sy(g[3]), col = g[4] === 'gap' ? '#ffb020' : '#ff3d8b';
+      h += line(x1, y1, x2, y2, col, 1.5, g[4] === 'zone' ? '4 6' : '', 0.9);
+      if (g[5] !== undefined) h += label((x1 + x2) / 2, (y1 + y2) / 2 - (Math.abs(y2 - y1) < 1 ? 14 : 0), g[5], col);
+    });
+    dkMeasure().forEach(function (m) {   // 이웃까지 거리
+      var x1 = sx(m.x1), y1 = sy(m.y1), x2 = sx(m.x2), y2 = sy(m.y2);
+      h += line(x1, y1, x2, y2, m.col, 1.5, '', 0.95) + ticks(x1, y1, x2, y2, m.col) + label((x1 + x2) / 2, (y1 + y2) / 2, Math.round(m.v), m.col);
+    });
     if (v.dataset.h !== h) { v.dataset.h = h; v.innerHTML = h; }
   }
   function dkPaint(q) {
@@ -33627,7 +33721,7 @@ function ccResolveMon(name, DEX, known) {
     var ids = Object.keys(E.ptr);
     if (ids.length >= 2) { E.guides = [];   // 두 손가락 = 확대·축소 + 이동 (하던 끌기는 취소)
       var A0 = E.act;
-      if (A0 && A0.it && A0.moved) { A0.it.ox = A0.ox; A0.it.oy = A0.oy; dkPlace(A0.it); E.redraw = true; }
+      if (A0 && A0.it && A0.moved) { A0.it.ox = A0.ox; A0.it.oy = A0.oy; dkPlace(A0.it); if (A0.tw && A0.tw.length) dkMirror(A0.it, A0.tw); E.redraw = true; }
       if (A0 && A0.painted) { S.dk.tiles = JSON.parse(A0.prev).t; E.redraw = true; }
       var a = E.ptr[ids[0]], b = E.ptr[ids[1]];
       E.act = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; return;
@@ -33636,7 +33730,7 @@ function ccResolveMon(name, DEX, known) {
     if (e.button === 1 || e.button === 2) { A.noTap = true; return; }
     if (E.mode === 'move') {
       var it = dkHit(q);
-      if (it) { A.type = 'drag'; A.it = it; A.ox = it.ox; A.oy = it.oy; if (E.sel !== it) dkSelect(it); }
+      if (it) { A.type = 'drag'; A.it = it; A.ox = it.ox; A.oy = it.oy; A.tw = dkTwins(it); if (E.sel !== it) dkSelect(it); }
     } else if (E.mode === 'put' && E.pick && E.pick[0] === 'tile') { A.type = 'paint'; A.prev = dkSerialize(); dkPaint(q); }
   }
   function dkMove(e) {
@@ -33659,7 +33753,7 @@ function ccResolveMon(name, DEX, known) {
       if (!A.moved) A.prev = dkSerialize();
       var it = A.it, hx = it.box[0] + it.box[2] / 2, hy = it.box[1] + dkH(it);
       it.ox = Math.round(clamp(A.ox + dx / E.z, 8 - hx, W - 8 - hx)); it.oy = Math.round(clamp(A.oy + dy / E.z, 14 - hy, H - 6 - hy));
-      E.gEnd = 0; dkSnap(it); dkPlace(it); if (it.paint) E.redraw = true;
+      E.gEnd = 0; E.skip = (A.tw || []).map(function (o) { return o.it; }); dkSnap(it); if (A.tw && A.tw.length) dkMirror(it, A.tw); dkPlace(it); if (it.paint) E.redraw = true;
     } else { E.x = A.cx - dx / E.z; E.y = A.cy - dy / E.z; }
     A.moved = true;
   }
@@ -33668,7 +33762,7 @@ function ccResolveMon(name, DEX, known) {
     if (!A) return;
     if (A.type === 'pinch') { if (!Object.keys(E.ptr).length) E.act = null; return; }
     if (A.id !== e.pointerId) return; E.act = null;
-    var cancel = e.type === 'pointercancel'; if (A.type === 'drag') E.guides = [];
+    var cancel = e.type === 'pointercancel'; if (A.type === 'drag') { E.guides = []; E.skip = null; }
     if (A.type === 'paint') { if (A.painted) { dkPush(A.prev); dkRebuild(); dkUI(); } return; }
     if (A.type === 'drag') { if (A.moved) { dkPush(A.prev); dkRebuild(); dkUI(); SND.ui('click'); } return; }
     if (A.moved || A.noTap || cancel) return;
@@ -33680,7 +33774,7 @@ function ccResolveMon(name, DEX, known) {
       if (q.x < 8 || q.x > W - 8 || q.y < 14 || q.y > H - 6) { hint('월드 안쪽에 놓아 주세요'); return; }
       var th = E.pick[0] === 'ring' ? 90 : +(function () { var t = E.pick; return t[0] === 'p' ? (PSZ[t[1]] || [24, 36])[1] : t[0] === 'nw' ? DK_NEW[t[1]].h * DK_NEW[t[1]].k : t[0] === 'pz' ? DK_PZ[t[1]].h : t[0] === 'lm' ? 90 : 30; })();
       var prev = dkSerialize(), n = dkAdd(E.pick, Math.round(q.x / 8) * 8, Math.round((q.y + th / 2) / 8) * 8);
-      if (n) { dkPush(prev); dkSnap(n); E.gEnd = Date.now() + 900; dkPlace(n); dkRebuild(); dkUI(); SND.ui('click'); }
+      if (n) { dkPush(prev); dkSnap(n); dkPair(n, 0); E.gEnd = Date.now() + 900; dkPlace(n); dkRebuild(); dkUI(); SND.ui('click'); }
       return;
     }
     var hitIt = dkHit(q), key = (q.x / T | 0) + ',' + (q.y / T | 0);
@@ -33701,6 +33795,16 @@ function ccResolveMon(name, DEX, known) {
     var hw = vw() / E.z / 2, hh = vh() / E.z / 2; E.x = clamp(E.x, -hw, W - hw); E.y = clamp(E.y, -hh, H - hh);
     if (E.redraw) { E.redraw = false; dkGround(); }
     dkGuides();
+    var gd = $('rcDkGrid'); if (gd) {   // ▦ 격자: 16px(1타일)마다 흐린 선, 64px마다 진한 선
+      if (!E.grid) gd.style.display = 'none';
+      else {
+        var s1 = T * E.z, s4 = s1 * 4, kk = s1 >= 6 ? 'a' : 'b';
+        gd.style.display = 'block';
+        if (gd.dataset.k !== kk) { gd.dataset.k = kk; var m1 = kk === 'a' ? '.15' : '0', ln1 = function (d, a) { return 'linear-gradient(' + d + ',rgba(255,255,255,' + a + ') 1px,transparent 1px)'; }; gd.style.backgroundImage = ln1('to right', m1) + ',' + ln1('to bottom', m1) + ',' + ln1('to right', '.34') + ',' + ln1('to bottom', '.34'); }
+        gd.style.backgroundSize = s1 + 'px ' + s1 + 'px,' + s1 + 'px ' + s1 + 'px,' + s4 + 'px ' + s4 + 'px,' + s4 + 'px ' + s4 + 'px';
+        gd.style.backgroundPosition = (-E.x * E.z) + 'px ' + (-E.y * E.z) + 'px';
+      }
+    }
     S.world.style.transform = 'scale(' + E.z + ') translate(' + -E.x + 'px,' + -E.y + 'px)';
     var it = E.sel, b = E.box.style;
     if (it && !it.rm) { b.display = 'block'; b.left = (it.box[0] + it.ox) + 'px'; b.top = (it.box[1] + it.oy) + 'px'; b.width = it.box[2] + 'px'; b.height = it.box[3] + 'px'; b.borderWidth = (2 / E.z) + 'px'; }
@@ -36526,7 +36630,7 @@ function ccResolveMon(name, DEX, known) {
     if (S.stickOn) S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
     if (S.ride && (S.ride.dead || S.ride.el.parentNode !== S.world)) S.ride = null;
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
-    if (S.drw) { if (!drwOk()) drwOff(); else if (!S.hold) { dx = 0; dy = 0; } }   // ✍️ 그리기 모드: 손가락으로 그릴 땐 안 움직이지만, 조이스틱을 잡고 있는 동안엔 그 방향으로 이동 가능 (그동안만 카메라 고정도 풀림)
+    if (S.drw) { if (!drwOk()) drwOff(); }   // ✍️ 그리기 모드: 손가락으로 그릴 땐 안 움직이지만(조이스틱·키보드 입력이 없으면 dx,dy 는 0), 조이스틱을 잡고 있거나 WASD·방향키를 누르는 동안엔 그 방향으로 이동 가능
     { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), isR = suitIs('rock'), isD = suitIs('dark'), isG = (suitIs('spirit') || suitIs('fairy') || shRiding()) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)), sk = $('rcSkill');
       if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD || isG) ? 'block' : 'none'; var gNm = suitWorn('spirit') ? '그림자' : '하트'; var lab = isG ? (suitWorn('spirit') ? '👥' : '❤️') + '<small>' + (S.drw ? gNm + ' 쓰는 중' : gNm) + '</small>' : isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } sk.style.background = isG && S.drw ? '#2f9e5b' : ''; }
       if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
