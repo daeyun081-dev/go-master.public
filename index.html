@@ -35129,7 +35129,7 @@ function ccResolveMon(name, DEX, known) {
     }
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
-    S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } S.labs = null; S.scL = null;
+    S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } try { S.zoomV = clamp(+localStorage.getItem('ranchZoomV') || 0, -130, 130); } catch (e) { S.zoomV = 0; } S.labs = null; S.scL = null;
     S.pois = 0; S.alt = 0; S.cl = 0; S.clh = 0; S.fe = 0; S.wf = 0; S.fsh = null; S.tool = null; S.stickOn = false; S.hold = null; S.htoy = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
@@ -35834,7 +35834,7 @@ function ccResolveMon(name, DEX, known) {
     { id: 'scan', e: '🔍', n: '포켓몬 스캐너', d: '가까운 친구의 이름·레벨·친밀도를 머리 위에 띄워요' },
     { id: 'radar', e: '📡', n: '레이더', d: '화면 밖 친구들이 있는 방향과 거리를 화살표로 알려줘요' },
     { id: 'scope', e: '🔭', n: '쌍안경', d: '화면을 한 단계 넓게 봐요 (멀리까지 보임)' },
-    { id: 'zoom', e: '🔭', n: '망원경', d: '두 손가락(PC는 마우스 휠)으로 마음대로 확대·축소해요' },
+    { id: 'zoom', e: '🔭', n: '망원경', d: '두 손가락(PC는 마우스 휠)으로 마음대로 확대·축소해요 (꺼도 맞춰 둔 시야는 유지돼요)' },
     { id: 'wx', e: '🌤️', n: '기상 관측기', d: '현재 시각·날씨·기온·낮/밤을 보여줘요' },
     { id: 'free', e: '🕊️', n: '프리', d: '서식지에 국한되지 않고 포켓몬들이 월드 어디든 마음껏 돌아다녀요 (끄면 3초 뒤 각자 서식지로 돌아가요)' }
   ];
@@ -35883,7 +35883,7 @@ function ccResolveMon(name, DEX, known) {
     var show = function () { var v = S.zoomV || 0; b.textContent = '🔭 ' + (v ? Math.pow(2, v / 100).toFixed(1) + '×' : '✔ 기본'); b.style.color = v ? '#fff' : '#4ade80'; };
     var tm = 0;
     var flash = function () { show(); b.style.opacity = '1'; b.style.pointerEvents = 'auto'; clearTimeout(tm); tm = setTimeout(function () { b.style.opacity = '0'; b.style.pointerEvents = 'none'; }, 1200); };   // 배율은 바꿀 때만 잠깐
-    var apply = function (v) { v = clamp(Math.round(v), -130, 130); if (Math.abs(v) < 10) v = 0; if (v === 0 && S.zoomV) { try { navigator.vibrate(15); } catch (e) {} } S.zoomV = v; flash(); };
+    var apply = function (v) { v = clamp(Math.round(v), -130, 130); if (Math.abs(v) < 10) v = 0; if (v === 0 && S.zoomV) { try { navigator.vibrate(15); } catch (e) {} } S.zoomV = v; try { localStorage.setItem('ranchZoomV', String(v)); } catch (e) {} flash(); };
     var UI = 'button,.rc-b,.rc-zm,#rcTp,#rcWd', pts = {}, pin = null, raw = null;
     var dist = function () { var a = pts[pin.a], c = pts[pin.b]; return Math.max(20, Math.hypot(a.x - c.x, a.y - c.y)); };
     var down = function (e) {
@@ -36653,7 +36653,7 @@ function ccResolveMon(name, DEX, known) {
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
     if (S.de) return dkTick(t);
-    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = ((vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0)) * (S.gear && S.gear.zoom ? Math.pow(2, (S.zoomV || 0) / 100) : 1); S.last = t;
+    var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = ((vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0)) * Math.pow(2, (S.zoomV || 0) / 100); S.last = t;   // 🔭 망원경을 꺼도 맞춰 둔 시야(배율)는 그대로 유지
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
     var power = 1, fcnt = 0; S.fq = 0;
     if (S.stickOn) S.doms.forEach(function (d0) { d0.mons.forEach(function (m0) { if (m0.fl) fcnt++; }); });
