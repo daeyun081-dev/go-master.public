@@ -35237,7 +35237,9 @@ function ccResolveMon(name, DEX, known) {
       rp.innerHTML = '<i style="position:absolute;left:50%;top:-2px;width:8px;height:9px;margin-left:-4px;background:#e2483d;border:1px solid #6b1710"></i><i style="position:absolute;left:50%;top:6px;width:6px;height:11px;margin-left:-3px;background:#e2483d;clip-path:polygon(0 0,100% 0,100% 100%,50% 65%,0 100%)"></i>';
       S.world.appendChild(rp); E.rope = rp;
     }
-    else if (k === 'concert') { E.stage = evFree(R.cx, R.t + 52, R); aud = evGrid(n - 1, R.cx, R.t + h * 0.68, w - 30, h * 0.55, 54, R); E.tg = [E.stage].concat(aud); }
+    else if (k === 'concert') { var stx = R.cx, sty = R.t + 52, fo = null; S.dk && S.dk.items.forEach(function (q) { if (q.id === 'fountain' && !q.rm) fo = q; });   // 분수대에 안 가려지게 분수대 앞쪽에 무대
+      if (fo) { stx = fo.box[0] + fo.box[2] / 2 + fo.ox; sty = Math.max(sty, fo.box[1] + fo.box[3] + fo.oy + 34); }
+      E.stage = evFree(stx, Math.min(sty, R.b - 120), R); aud = evGrid(n - 1, R.cx, R.t + h * 0.68, w - 30, h * 0.55, 54, R); E.tg = [E.stage].concat(aud); }
     else if (k === 'parade') { E.th = -1.5708; E.rx = w / 2 - 30; E.ry = h / 2 - 24; E.gap = Math.min(0.5, 6.2832 / n); }
     else if (k === 'picnic') {
       ncl = Math.ceil(n / 5); E.cl = evGrid(ncl, R.cx, R.cy, w - 90, h - 70, 120, R);
@@ -35246,7 +35248,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function evEnd(cancel) {
     var E = S.ev; if (!E) return; if (E.bn) E.bn.remove(); if (E.rope) E.rope.remove(); S.ev = null;
-    E.mons.forEach(function (m) { if (m.dead) return; m.st = 'idle'; m.dur = 0; m.t = 1 + Math.random() * 2; m.vx = m.vy = 0; m.ixCd = 2; if (!cancel) m.jump = 0.5; });
+    E.mons.forEach(function (m) { m.zb = 0; if (m.dead) return; m.st = 'idle'; m.dur = 0; m.t = 1 + Math.random() * 2; m.vx = m.vy = 0; m.ixCd = 2; if (!cancel) m.jump = 0.5; });
     if (!cancel) { evSnd('gift'); hint('🎪 ' + E.def.n + ' 끝! 오른쪽 🎪 버튼으로 또 열 수 있어요'); }
   }
   function evUI() {
@@ -35345,7 +35347,7 @@ function ccResolveMon(name, DEX, known) {
       evBn(E, over ? '🏆 ' + (E.win < 0 ? '홍팀' : '백팀') + ' 승리!' : '🪢 줄다리기! 홍팀 🔴 vs ⚪ 백팀', u < 4 ? '양쪽 팀이 줄 앞에 서요' : over ? '모두 수고했어요 👏' : '영차! 영차!');
     }
     else if (k === 'concert') {
-      var sg = E.mons[0], cheer = (u % 8) > 6.2 || u > E.def.d - 4;
+      var sg = E.mons[0], cheer = (u % 8) > 6.2 || u > E.def.d - 4; sg.zb = 1500;   // 분수대 등에 안 가려지게
       for (i = 0; i < n; i++) {
         m = E.mons[i]; if (!evAlive(m)) continue; g = E.tg[i];
         if (evGo(m, g.x, g.y, 85, dt) > 0) { evPose(m, 'walk', 1); continue; }
@@ -36863,7 +36865,7 @@ function ccResolveMon(name, DEX, known) {
           }
           S.rmo = hop + (lift - (v.hover || 0)) + bnc;   // 탄 사람이 같이 출렁이도록 기록
         }
-        e.left = Math.round((m.x + ox) * s) / s + 'px'; e.top = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px'; e.zIndex = m.y | 0;
+        e.left = Math.round((m.x + ox) * s) / s + 'px'; e.top = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px'; e.zIndex = (m.y | 0) + (m.zb || 0);
         e.transform = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + sy.toFixed(3) + ')';
         var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : '';
         if (cp !== m.cp) { m.cp = cp; e.clipPath = cp; }
