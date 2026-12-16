@@ -33480,13 +33480,13 @@ function ccResolveMon(name, DEX, known) {
   function duskGlow(g, t, W2, H2, s, px, py, rel, soft) {   // 노을: 6번 탭 '내 포켓몬' 배경처럼 남색 → 장밋빛 → 주황으로 이어지는 하늘빛 + 낮게 걸린 주황 해 빛 (뿌연 막 대신 색감 보정이라 황사처럼 안 보임)
     var warm = rel < 0 ? duskEase(1 + rel / 40) : duskEase(1 - rel / 30), A = function (a) { return (a * warm).toFixed(3); }, M = Math.max(W2, H2), gr, br = 1 + Math.sin(t / 2600) * 0.03;
     gr = g.createLinearGradient(0, 0, 0, H2);   // 위: 남색 · 가운데: 장밋빛 · 아래(지평선): 주황 (탭 6 노을 팔레트 #2b2e6a → #c75a7c → #ffb56e)
-    if (soft) { gr.addColorStop(0, 'rgba(70,64,170,' + A(0.85) + ')'); gr.addColorStop(0.5, 'rgba(226,92,132,' + A(0.7) + ')'); gr.addColorStop(1, 'rgba(255,176,96,' + A(0.9) + ')'); }
-    else { gr.addColorStop(0, 'rgba(43,46,106,' + A(0.3) + ')'); gr.addColorStop(0.5, 'rgba(199,90,124,' + A(0.1) + ')'); gr.addColorStop(1, 'rgba(255,150,100,' + A(0.1) + ')'); }
+    if (soft) { gr.addColorStop(0, 'rgba(150,80,160,' + A(0.75) + ')'); gr.addColorStop(0.5, 'rgba(255,110,70,' + A(0.75) + ')'); gr.addColorStop(1, 'rgba(255,170,70,' + A(0.95) + ')'); }
+    else { gr.addColorStop(0, 'rgba(150,70,110,' + A(0.2) + ')'); gr.addColorStop(0.5, 'rgba(245,110,60,' + A(0.3) + ')'); gr.addColorStop(1, 'rgba(255,165,60,' + A(0.38) + ')'); }   // 비·흐림 땐 주황 막을 더 짙게 (뿌연 회색이 아니라 노을 주황으로 보이게)
     g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
     var sx = W2 * 1.02, sy = H2 * 0.8;   // 해가 낮게 걸린 쪽의 따뜻한 빛 번짐 (살짝 숨 쉬듯)
     g.globalCompositeOperation = 'lighter';
     gr = g.createRadialGradient(sx, sy, 0, sx, sy, M * 0.85 * br);
-    gr.addColorStop(0, 'rgba(255,150,70,' + A(soft ? 0.55 : 0.22) + ')'); gr.addColorStop(0.4, 'rgba(255,105,80,' + A(soft ? 0.22 : 0.08) + ')'); gr.addColorStop(1, 'rgba(255,80,60,0)');
+    gr.addColorStop(0, 'rgba(255,150,60,' + A(soft ? 0.55 : 0.42) + ')'); gr.addColorStop(0.4, 'rgba(255,110,60,' + A(soft ? 0.22 : 0.18) + ')'); gr.addColorStop(1, 'rgba(255,80,60,0)');
     g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
     g.globalCompositeOperation = 'source-over';
   }
@@ -34381,10 +34381,10 @@ function ccResolveMon(name, DEX, known) {
     var dSoft = ph === 'dusk' && duskRel() <= 0 && !(k === 'cloud' || k === 'rain' || k === 'storm' || k === 'snow' || k === 'fog'), mbm = dSoft ? 'soft-light' : '';   // 해 지기 전 맑은 노을은 땅 위에 막을 씌우지 않고 색감만 보정(soft-light)
     if (c.style.mixBlendMode !== mbm) c.style.mixBlendMode = mbm;
     if (ph === 'night') nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, 1, '6,12,50');
-    if (ph === 'dusk') { var rl = duskRel(); if (rl > 0) { var tk = duskEase(rl / 40); nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, tk, [70 - 64 * tk, 34 - 22 * tk, 100 - 50 * tk].map(Math.round).join(',')); } }   // 해 진 뒤: 보랏빛 땅거미 → 밤으로 자연스럽게 (딱 끊기던 것 방지)
+    if (ph === 'dusk') { var rl = duskRel(); if (rl > 0) { var tk = duskEase(rl / 40); nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, tk, [120 - 114 * tk, 56 - 44 * tk, 40 + 10 * tk].map(Math.round).join(',')); } }   // 해 진 뒤: 보랏빛 땅거미 → 밤으로 자연스럽게 (딱 끊기던 것 방지)
     if (ph === 'dawn') { var dk = S.dawnK; nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, dk, '46,34,100'); dawnGlow(g, W2, H2, px, py, 1 - dk); }   // 새벽: 보랏빛 어둠 → 분홍빛 해돋이
-    if (k === 'cloud' || k === 'rain' || k === 'storm') all('rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');
-    if (k === 'fog') all('rgba(225,230,235,.45)');
+    if (k === 'cloud' || k === 'rain' || k === 'storm') all(ph === 'dusk' ? 'rgba(120,70,50,' + (k === 'cloud' ? 0.1 : 0.16) + ')' : 'rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');   // 🌇 황혼엔 회청색 막 대신 따뜻한 갈색 막
+    if (k === 'fog') all(ph === 'dusk' ? 'rgba(240,200,170,.36)' : 'rgba(225,230,235,.45)');
     if (ph === 'dusk') duskGlow(g, t, W2, H2, s, px, py, duskRel(), dSoft);   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
     if (k === 'rain' || k === 'storm' || k === 'snow') {
       wxFall(g, t, W2, H2, k);   // 비·눈: 방울마다 속도·길이·밝기·떨어지는 자리가 제각각이고, 바람결에 살랑 기울어요
