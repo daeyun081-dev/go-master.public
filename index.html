@@ -33012,9 +33012,22 @@ function ccResolveMon(name, DEX, known) {
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { q.drawImage(sil, d[0], d[1]); }); q.drawImage(c, 0, 0);
     return o;
   }
+  function plazaNpcDefs() {   // 🏡 광장 NPC: 한 번에 6명만 (월드를 열 때마다 랜덤), 광장 전체에 고르게 흩어 세우고 돌아다니는 반경도 넓게
+    var pool = NPCS.slice(), pick = [], N = 6, i, j, t, slots = [], box = [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h];
+    for (i = pool.length - 1; i > 0; i--) { j = Math.random() * (i + 1) | 0; t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    pick = pool.slice(0, N);
+    for (i = 0; i < N; i++) slots.push(i);
+    for (i = N - 1; i > 0; i--) { j = Math.random() * (i + 1) | 0; t = slots[i]; slots[i] = slots[j]; slots[j] = t; }
+    return pick.map(function (d, k) {
+      var c = Object.assign({}, d), sx = slots[k];
+      c.fx = Math.min(0.94, Math.max(0.06, (sx + 0.5) / N + (Math.random() - 0.5) * 0.08));   // 가로로 N칸 나눠 한 칸에 한 명씩
+      c.fy = Math.min(0.88, Math.max(0.14, (k % 2 ? 0.7 : 0.3) + (Math.random() - 0.5) * 0.24));   // 위/아래 번갈아
+      return { d: c, box: box, rad: 260 };
+    });
+  }
   function npcMake() {
     var out = [];
-    NPCS.map(function (d) { return { d: d, box: [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h], rad: 150 }; }).concat(zoneNpcDefs()).forEach(function (o) {
+    plazaNpcDefs().concat(zoneNpcDefs()).forEach(function (o) {
       var d = o.d, bx = o.box, n = Object.assign({}, d), x0 = bx[0] + (bx[2] - bx[0]) * d.fx, y0 = bx[1] + (bx[3] - bx[1]) * d.fy, x = x0, y = y0, k, a, rr;
       for (k = 0; k < 40 && solidAt(x, y); k++) { a = k * 2.4; rr = 8 + k * 4; x = x0 + Math.cos(a) * rr; y = y0 + Math.sin(a) * rr; }
       if (o.zone && solidAt(x, y)) return;   // 서 있을 자리가 없는 지역이면 건너뜀
@@ -34323,7 +34336,8 @@ function ccResolveMon(name, DEX, known) {
     var snow = k === 'snow', storm = k === 'storm', i, j, d, sp, cyc, loc, fr, x, y, len, a, n0 = snow ? 85 : storm ? 150 : 95;
     // 큰 화면(태블릿·PC)에서도 폰처럼 촘촘하고 또렷하게: 화면 넓이에 비례해 개수↑, 크기↑, 색 진하게
     var dens = Math.max(snow ? 1 : 1.6, (W2 * H2) / 330000);   // 비·폭풍은 폰도 태블릿·PC처럼 촘촘하게                 // 폰(약 390×844) 대비 화면 넓이 비율 (폰은 1 → 예전 모습 그대로)
-    var sz = Math.min(1.7, Math.max(snow ? 1 : 1.5, Math.sqrt(dens)));   // 비·폭풍은 폰도 굵고 또렷하게       // 큰 화면일수록 방울·눈송이가 조금 더 굵고 길게
+    var mob = Math.min(W2, H2) < 600;   // 📱 모바일(작은 화면)에서만 비를 조금 가늘게
+    var sz = Math.min(1.7, Math.max(snow ? 1 : (mob ? 1.22 : 1.5), Math.sqrt(dens)));   // 비·폭풍은 폰도 굵고 또렷하게       // 큰 화면일수록 방울·눈송이가 조금 더 굵고 길게
     var bst = Math.min(1, (sz - 1) / 0.5);                      // 0 = 폰 · 1 = PC/태블릿 (색 보강 정도)
     var n = Math.min(snow ? 650 : storm ? 1100 : 760, Math.round(n0 * dens));
     var gust = 0.1 + Math.sin(t / 4300) * 0.06 + Math.sin(t / 1700 + 1.3) * 0.035 + (storm ? 0.1 : 0);   // 살랑살랑 바뀌는 바람
