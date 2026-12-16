@@ -37486,7 +37486,7 @@ function ccResolveMon(name, DEX, known) {
     });
     S.vis = visN;
     if (!best && S.ride) best = S.ride;   // 주변에 다른 포켓몬이 없으면 탈것의 상태창(내리기)
-    toyTick(dt, t); var sr = S.vis > 40 ? 3 : 1; if (!(fi & sr)) social(dt * (sr + 1));   // ⚡ 많이 모이면 4프레임에 한 번 bondTick(dt, best); gearTick(t, s, px, py, camx, camy); try { npcTick(dt, t, p, s); } catch (e) { try { console.warn(e); } catch (e2) {} }
+    toyTick(dt, t); var sr = S.vis > 40 ? 3 : 1; if (!(fi & sr)) social(dt * (sr + 1)); /* ⚡ 많이 모이면 4프레임에 한 번 */ bondTick(dt, best); gearTick(t, s, px, py, camx, camy); try { npcTick(dt, t, p, s); } catch (e) { try { console.warn(e); } catch (e2) {} }
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
