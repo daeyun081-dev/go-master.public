@@ -35706,7 +35706,7 @@ function ccResolveMon(name, DEX, known) {
     var evb = document.createElement('button'); evb.id = 'rcEvt'; evb.className = 'rc-b'; evb.textContent = '🎪 이벤트'; root.appendChild(evb);
     var evm = document.createElement('div'); evm.id = 'rcEvM'; evm.className = 'rc-b'; evm.innerHTML = '<button data-i="-1">🎲 랜덤</button>' + EVN.map(function (e, i) { return '<button data-i="' + i + '">' + e.e + ' ' + e.n + '</button>'; }).join(''); root.appendChild(evm);
     evb.onpointerdown = evm.onpointerdown = function (ev) { ev.stopPropagation(); };
-    evb.onclick = function () { if (S.ev) { toast('🎪 이벤트가 진행 중이에요!'); return; } evm.style.display = evm.style.display === 'grid' ? 'none' : 'grid'; };
+    evb.onclick = function () { evm.style.display = evm.style.display === 'grid' ? 'none' : 'grid'; };
     evm.onclick = function (ev) { var b = ev.target.closest('button'); if (!b) return; evm.style.display = 'none'; evStart(+b.dataset.i); };
     var DB = (typeof POKEMON_DB !== 'undefined') ? POKEMON_DB : {}, by = {};
     S.list.forEach(function (r) { var d = DB[r.speciesId], t = d && d.types && d.types[0] ? String(d.types[0]).toLowerCase() : 'normal'; if (!TH[t]) t = 'normal'; (by[t] = by[t] || []).push(r); });
@@ -35852,7 +35852,7 @@ function ccResolveMon(name, DEX, known) {
     { k: 'dance', e: '💃', n: '댄스 타임', d: 24 }, { k: 'race', e: '🏃', n: '달리기 대회', d: 30 }, { k: 'tug', e: '🪢', n: '줄다리기', d: 24 },
     { k: 'aero', e: '🤸', n: '국민체조', d: 24 }, { k: 'concert', e: '🎤', n: '노래자랑', d: 26 }, { k: 'parade', e: '🎺', n: '퍼레이드', d: 28 },
     { k: 'fire', e: '🎆', n: '불꽃놀이', d: 24 }, { k: 'picnic', e: '🧺', n: '소풍 도시락', d: 26 }, { k: 'photo', e: '📸', n: '단체사진', d: 24 },
-    { k: 'tag', e: '😆', n: '술래잡기 놀이', d: 34 }, { k: 'bubble', e: '🫧', n: '비눗방울 놀이', d: 28 }, { k: 'frolic', e: '🤗', n: '신나게 뛰놀기', d: 32 }
+    { k: 'tag', e: '😆', n: '술래잡기 놀이', d: 34 }, { k: 'frolic', e: '🤗', n: '신나게 뛰놀기', d: 32 }
   ];
   function evName(m) { return m.r.nick || m.r.name || '포켓몬'; }
   function evAlive(m) { return !m.dead && !m.go && S.ride !== m && m.mode === 'plaza'; }
@@ -35882,7 +35882,8 @@ function ccResolveMon(name, DEX, known) {
   }
   function evSnd(k, m) { try { if (k === 'sp') SND.sparkle(m.x, m.y); else SND.ui(k); } catch (e) {} }
   function evStart(idx) {
-    if (S.ev || S.gs !== 1 || S.gD < S.gN || S.party) return;
+    if (S.gs !== 1 || S.gD < S.gN || S.party) return;
+    if (S.ev) evEnd(true);   // 진행 중인 이벤트가 있으면 중단하고 새 이벤트로 교체
     var mons = [], i, j, t0;
     S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (evAlive(m)) mons.push(m); }); });
     if (mons.length < 2) { hint('🎪 이벤트는 포켓몬이 2마리 이상 모여야 열려요'); return; }
@@ -35934,8 +35935,8 @@ function ccResolveMon(name, DEX, known) {
     var b = $('rcEvt'); if (!b) return;
     var vis = S.gs === 1 && S.gD >= S.gN && !S.party, lab = S.ev ? '🎪 ' + S.ev.def.n + ' 중' : '🎪 이벤트', key = (vis ? 1 : 0) + lab;
     if (key === S.evk) return; S.evk = key;
-    b.style.display = vis ? 'block' : 'none'; b.textContent = lab; b.classList.toggle('dis', !!S.ev);
-    if (!vis || S.ev) { var mm = $('rcEvM'); if (mm) mm.style.display = 'none'; }
+    b.style.display = vis ? 'block' : 'none'; b.textContent = lab;
+    if (!vis) { var mm = $('rcEvM'); if (mm) mm.style.display = 'none'; }
   }
   function evTick(t, dt) {
     if (S.evInit == null) { S.evInit = 1; if (S.gs === 1) S.evSeen = 1; }   // 이미 모여 있던 채로 들어오면 자동으로 열지 않음
@@ -36087,20 +36088,6 @@ function ccResolveMon(name, DEX, known) {
       if (u > 3 && evTimer(E, 'f1', t, 420)) evFx(itm, '🔴', 13);
       if (u > 3 && evTimer(E, 'f2', t, 800)) evFx(evPick(E), ['😆', '💦', '✨', '💨'][Math.random() * 4 | 0], 12);
       evBn(E, '😆 술래잡기 놀이!', u < 3 ? '준비~ 땅! 흩어져요' : '술래는 ' + evName(itm) + '! 잡아라~ 🔴');
-    }
-    else if (k === 'bubble') {   // 🫧 비눗방울 놀이: 광장 여기저기 돌아다니며 방울을 쫓고 폴짝폴짝
-      if (!E.bbI) { E.bbI = 1; E.bw = []; E.wp = []; for (i = 0; i < n; i++) { E.bw.push(0); E.wp.push(null); } }
-      for (i = 0; i < n; i++) {
-        m = E.mons[i]; if (!evAlive(m)) continue;
-        if (u < 2.5) { evPose(m, 'idle', 1); continue; }
-        if (t < E.bw[i]) { evPose(m, 'play', 1.5); continue; }
-        if (!E.wp[i]) E.wp[i] = evFree(R.l + Math.random() * (R.r - R.l), R.t + Math.random() * (R.b - R.t), R);
-        if (evGo(m, E.wp[i].x, E.wp[i].y, 42, dt) > 0) evPose(m, 'walk', 1);
-        else { E.wp[i] = null; E.bw[i] = t + 1400 + Math.random() * 1600; m.jump = 0.5; evFx(m, '🫧', 18); }
-      }
-      if (u > 2.5 && evTimer(E, 'f1', t, 230)) evFx(evPick(E), '🫧', 14 + (Math.random() * 10 | 0));
-      if (u > 2.5 && evTimer(E, 'f2', t, 1100)) evFx(evPick(E), ['😆', '✨', '💖'][Math.random() * 3 | 0], 12);
-      evBn(E, '🫧 비눗방울 놀이! 🫧', u < 2.5 ? '비눗방울이 둥실둥실~' : '방울을 쫓아 폴짝폴짝! 터뜨려라~');
     }
     else if (k === 'frolic') {   // 🤗 신나게 뛰놀기: 둘셋씩 짝지어 여기저기 우르르 달려가 마주 보며 폴짝폴짝 · 행복해서 어쩔 줄 모르는 모습
       var G = Math.max(1, n >> 1), gi, gc, mem, gsz, ia;
