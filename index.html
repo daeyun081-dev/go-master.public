@@ -32969,16 +32969,16 @@ function ccResolveMon(name, DEX, known) {
     steel: [['⚙️', '엔지니어 강철', '강철 트레이너', ['정밀함이 곧 강함이다! ⚙️', '내 포켓몬은 쉽게 녹슬지 않아.']], ['🔧', '로봇 수리공 나사', '수리공', ['나사 하나만 풀려도 큰일이에요 🔧', '이 도시의 기계는 제가 책임져요!']]],
     fairy: [['🧚', '요정 소녀 별빛', '페어리 트레이너', ['반짝반짝 마법을 보여 줄게요 🧚', '요정은 생각보다 강하답니다!']], ['💐', '꽃집 주인 하늘하늘', '꽃집 주인', ['오늘 꽃이 정말 예쁘게 피었죠 💐', '꽃향기에 포켓몬도 행복해해요.']]]
   };
-  function zoneNpcDefs() {   // 지역마다 NPC 2~4명 (타입 트레이너 + 동네 주민 + 랜덤 방문객 0~2명) · 행동반경은 자기 지역 안 전체
+  function zoneNpcDefs() {   // 지역마다 NPC 2~3명 (타입 트레이너 + 동네 주민 + 방문객 0~1명, 대부분 3명) · 행동반경은 자기 지역 안 전체
     var defs = [], SK = ['#f6c9a0', '#e8b98a', '#d9a373', '#f0c9a8'], HR = ['#3b2a1e', '#1f1a17', '#7c4a21', '#9ca3af', '#c026d3', '#0f766e', '#451a03', '#e5e7eb'], HT = ['cap', 'bandana', 'straw', 'glasses', 'beret', 'bow'];
     (S.doms || []).forEach(function (dm, zi) {
       var tbl = ZN[dm.type]; if (!tbl) return;
       var rg = seeded(zi * 31 + 5), col = TC[dm.type] || '#64748b';
       var VS = [['📷', '사진사 찰칵', '여행 사진사', ['여기 풍경 정말 멋지네요! 📷', '포켓몬이랑 한 장 찍어 드릴까요?']], ['🎒', '배낭여행객 나래', '여행객', ['여기저기 걸어 다니는 중이에요 🎒', '이 동네는 분위기가 참 좋네요!']], ['📖', '도감 수집가 책벌레', '도감 수집가', ['오늘은 몇 종류나 만날까요? 📖', '이 근처 포켓몬을 기록하는 중이에요.']], ['🍙', '도시락 장수 든든', '도시락 장수', ['배고프면 힘이 안 나요! 🍙', '갓 만든 주먹밥이 있답니다.']]];
-      var v = Math.random() * 4 | 0, extra = Math.random() * 3 | 0;
-      tbl.concat([VS[v], VS[(v + 1) % 4]].slice(0, extra)).forEach(function (z, q) {
+      var v = Math.random() * 4 | 0, extra = Math.random() < 0.8 ? 1 : 0;
+      tbl.concat([VS[v]].slice(0, extra)).forEach(function (z, q) {
       defs.push({ box: [dm.x, dm.y, dm.x + C * T, dm.y + C * T], rad: C * T, zone: dm, d: {
-        id: 'z' + zi + '_' + q, e: z[0], nm: z[1], role: z[2], lines: z[3], fx: (q % 2 ? 0.6 : 0.15) + rg() * 0.25, fy: (q < 2 ? 0.2 : 0.6) + rg() * 0.2,
+        id: 'z' + zi + '_' + q, kind: q === 2 ? ['photo', 'gift', 'record', 'food'][v] : (q === 1 ? 'admire' : ''), e: z[0], nm: z[1], role: z[2], lines: z[3], fx: (q % 2 ? 0.6 : 0.15) + rg() * 0.25, fy: (q < 2 ? 0.2 : 0.6) + rg() * 0.2,
         skin: SK[(zi + q) % 4], hair: HR[(zi * 3 + q * 5) % 8], shirt: col, pants: q ? '#475569' : '#1e293b', hat: HT[(zi + q * 2) % 6], hc: col,
         acts: q === 0 ? ['talk', 'fight'] : ['talk', ['fact', 'snack', 'care'][zi % 3]], theme: q === 0 ? dm.type : undefined,
         win: ['제 승리예요! 후후 ✨', '연습한 보람이 있네요!', '좋은 승부였어요, 다음에 또 해요!'], lose: ['아쉽게 졌네요... 정말 강하세요! 👏', '다음엔 꼭 이길게요!', '와, 완패예요! 대단해요 😮'], draw: ['무승부네요! 다음엔 결판을 내요 ⚔️']
@@ -33039,6 +33039,7 @@ function ccResolveMon(name, DEX, known) {
       n.bx0 = wb[0]; n.by0 = wb[1]; n.bx1 = wb[2]; n.by1 = wb[3]; n.rad = o.rad;   // 돌아다니는 범위는 자기 지역/광장 안
       n.x = n.hx = x; n.y = n.hy = y; n.tt = 0.3 + Math.random() * 0.8; n.mv = 0; n.ic = 4 + Math.random() * 10; n.pt = null; n.ibT = 0; n.li = Math.random() * 4 | 0; n.bt = 0; n.f = -1;
       n.fr = [npcFrame(n, 0), npcFrame(n, 1), npcFrame(n, 2)];
+      if (!n.acts || n.acts.indexOf('fight') < 0) { n.kind = n.kind || 'admire'; if (S.list && S.list.length) n.want = S.list[Math.random() * S.list.length | 0]; }   // 보고 싶어 하는 포켓몬
       var el = document.createElement('canvas'); el.width = 20; el.height = 26; el.style.cssText = 'transform:translate(-50%,-100%);image-rendering:pixelated';
       n.el = el; n.cx = el.getContext('2d'); S.world.appendChild(el); out.push(n);
     });
@@ -33111,6 +33112,42 @@ function ccResolveMon(name, DEX, known) {
     if (list.length) { var r = list[Math.random() * list.length | 0]; arr.push('오! ' + (r.nick || r.name || '포켓몬') + (r.shiny ? ' (이로치!) ' : ' ') + '정말 멋지네요 ✨'); }
     return arr;
   }
+  // ---------- 보고 싶어 하는 포켓몬을 타거나 데리고 가면 NPC가 반응해요 ----------
+  function npcWantName(n) { return String(n.want.name || n.want.nick || '포켓몬'); }
+  function npcWantLine(n) {
+    var nm = npcWantName(n);
+    return ({ photo: nm + ' 사진을 꼭 찍고 싶어요! 타거나 데리고 와 주세요 📷', gift: '여행하면서 ' + nm + '을(를) 꼭 만나 보고 싶었어요 🎒', record: '도감에 ' + nm + ' 기록이 비어 있어요. 데려와 주실래요? 📖', food: nm + '에게 특제 주먹밥을 맛보여 주고 싶어요 🍙' })[n.kind] || (nm + '을(를) 한번 보고 싶어요! 데리고 놀러 와요 ✨');
+  }
+  function npcCompanion(n) {   // 타고 있거나 따라오는 포켓몬 중 NPC가 찾는 종
+    var ok = function (m) { return m && !m.dead && m.r && m.r.speciesId === n.want.speciesId; };
+    if (ok(S.ride)) return S.ride;
+    var hit = null; (S.doms || []).forEach(function (dm) { dm.mons.forEach(function (m) { if (!hit && m.fl && ok(m)) hit = m; }); });
+    return hit;
+  }
+  function npcPhoto(n, m) {   // 📷 섬광 없이 조용히 찍은 사진 한 장 (누르면 닫힘)
+    var old = document.getElementById('rcNpcPhoto'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'rcNpcPhoto';
+    d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 80px);transform:translateX(-50%) rotate(-2deg);z-index:100050;background:#fff;color:#1e293b;padding:8px 8px 10px;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.45);text-align:center;font-weight:700;font-size:13px;cursor:pointer';
+    var u = ''; try { u = cands(m.r)[0] || ''; } catch (e) {}
+    d.innerHTML = '<div style="width:200px;height:150px;position:relative;overflow:hidden;background:linear-gradient(#bae6fd 0 60%,#86c56a 60%)"><img alt="" src="' + u + '" style="position:absolute;right:12px;bottom:10px;width:112px;height:112px;object-fit:contain"></div><div style="margin-top:6px">📷 ' + String(m.r.nick || m.r.name || '포켓몬').replace(/</g, '&lt;') + '와(과) 함께</div>';
+    var me = $('rcMe'), c = document.createElement('canvas'); c.width = me.width; c.height = me.height; c.getContext('2d').drawImage(me, 0, 0);
+    c.style.cssText = 'position:absolute;left:24px;bottom:12px;height:68px;image-rendering:pixelated'; d.firstChild.appendChild(c);
+    d.onclick = function () { d.remove(); };
+    document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 5000);
+  }
+  function npcWantAct(n, m) {
+    var f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 }), nm = String(m.r.nick || m.r.name || '포켓몬'), say, ic = '💖', d0;
+    f.f += gG(3); saveFriends();
+    if (n.kind === 'photo') { say = '와, ' + nm + '! 자, 찍을게요~ 찰칵 📷'; ic = '📷'; npcPhoto(n, m); }
+    else if (n.kind === 'food') { say = nm + ', 특제 주먹밥이야. 맛있게 먹어! 🍙'; ic = '🍙'; }
+    else if (n.kind === 'gift') { say = '드디어 ' + nm + '을(를) 만났네요! 여행 기념 리본을 드릴게요 🎀'; ic = '🎀'; }
+    else if (n.kind === 'record') { try { d0 = POKEMON_DB[m.r.speciesId]; } catch (e) {} say = '기록 완료! ' + nm + (d0 && d0.types ? ' · 타입 ' + d0.types.join(' / ') : '') + ' 📝'; ic = '📝'; }
+    else { say = '우와, ' + nm + '이다! 정말 만나고 싶었어요 ✨'; ic = '✨'; }
+    m.jump = 0.5; if (m !== S.ride) m.face = n.x > m.x ? -1 : 1;
+    try { burst(m, ic); } catch (e) {}
+    fx(n.x - 4, n.y - 36, ic, 0, -12, 10, 900);
+    n.wantSay = say; n.wantT = 4.5; n.bt = 0;
+  }
   function npcTick(dt, t, p, s) {
     if (!S.world || S.de) return;
     if (S.npcW !== S.world) { S.npcW = S.world; S.npcs = npcMake(); S.npcShown = null; }
@@ -33124,6 +33161,8 @@ function ccResolveMon(name, DEX, known) {
         if (n.mv) { n.mv = 0; n.tt = 0.15 + Math.random() * 0.5; }   // 잠깐만 멈췄다가 바로 다음 목적지로 — 계속 돌아다니는 느낌
         else { a = Math.random() * 6.28; rr = 40 + Math.random() * (n.rad || 120); n.gx = clamp(n.x + Math.cos(a) * rr, n.bx0 + 12, n.bx1 - 12); n.gy = clamp(n.y + Math.sin(a) * rr * 0.7, n.by0 + 24, n.by1 - 8); n.mv = 1; n.tt = Math.hypot(n.gx - n.x, n.gy - n.y) / 22 + 2; }   // 행동반경: 자기 지역 안을 돌아다녀요 (현재 위치 기준으로 다음 목적지를 잡아 계속 이동)
       }
+      if (n.wantT > 0) n.wantT -= dt;
+      if (n.want && d < 72 && !busy && !(n.wantAt && Date.now() - n.wantAt < 60000)) { var cm = npcCompanion(n); if (cm) { n.wantAt = Date.now(); npcWantAct(n, cm); } }   // 같은 NPC는 1분에 한 번
       npcMonStep(n, dt, d, busy);   // 🐾 가까운 포켓몬에게 다가가 말 걸기
       if (n.mv) {
         dx = n.gx - n.x; dy = n.gy - n.y; dd = Math.hypot(dx, dy);
@@ -33137,7 +33176,7 @@ function ccResolveMon(name, DEX, known) {
       if (d < 72 && !busy) {   // 가까이 가면 말풍선
         if (!n.b) { n.b = document.createElement('div'); n.b.className = 'rcn-b'; S.world.appendChild(n.b); }
         n.bt -= dt;
-        if (n.bt <= 0) { arr = npcSay(n); n.li = (n.li + 1) % arr.length; txt = arr[n.li]; n.b.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + txt.replace(/</g, '&lt;'); n.bt = 4.2; }
+        if (n.bt <= 0) { arr = npcSay(n); n.li = (n.li + 1) % arr.length; txt = n.wantT > 0 ? n.wantSay : (n.want && (n.wc = (n.wc || 0) + 1) % 2 ? npcWantLine(n) : arr[n.li]); n.b.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + txt.replace(/</g, '&lt;'); n.bt = 4.2; }
         n.b.style.display = 'block'; n.b.style.fontSize = (nfs / s).toFixed(2) + 'px'; n.b.style.maxWidth = (nmw / s).toFixed(1) + 'px'; n.b.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
         n.b.style.left = n.x.toFixed(1) + 'px'; n.b.style.top = (n.y - 30).toFixed(1) + 'px'; n.b.style.zIndex = 99991;
       } else if (n.b && n.b.style.display !== 'none') { n.b.style.display = 'none'; n.bt = 0; }
