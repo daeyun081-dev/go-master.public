@@ -32969,17 +32969,21 @@ function ccResolveMon(name, DEX, known) {
     steel: [['⚙️', '엔지니어 강철', '강철 트레이너', ['정밀함이 곧 강함이다! ⚙️', '내 포켓몬은 쉽게 녹슬지 않아.']], ['🔧', '로봇 수리공 나사', '수리공', ['나사 하나만 풀려도 큰일이에요 🔧', '이 도시의 기계는 제가 책임져요!']]],
     fairy: [['🧚', '요정 소녀 별빛', '페어리 트레이너', ['반짝반짝 마법을 보여 줄게요 🧚', '요정은 생각보다 강하답니다!']], ['💐', '꽃집 주인 하늘하늘', '꽃집 주인', ['오늘 꽃이 정말 예쁘게 피었죠 💐', '꽃향기에 포켓몬도 행복해해요.']]]
   };
-  function zoneNpcDefs() {   // 지역마다 테마에 맞는 NPC를 딱 1명만 (두 후보 중 하나를 무작위로) · 행동반경은 전체 맵
+  function zoneNpcDefs() {   // 지역마다 NPC 2~4명 (타입 트레이너 + 동네 주민 + 랜덤 방문객 0~2명) · 행동반경은 자기 지역 안 전체
     var defs = [], SK = ['#f6c9a0', '#e8b98a', '#d9a373', '#f0c9a8'], HR = ['#3b2a1e', '#1f1a17', '#7c4a21', '#9ca3af', '#c026d3', '#0f766e', '#451a03', '#e5e7eb'], HT = ['cap', 'bandana', 'straw', 'glasses', 'beret', 'bow'];
     (S.doms || []).forEach(function (dm, zi) {
       var tbl = ZN[dm.type]; if (!tbl) return;
-      var rg = seeded(zi * 31 + 5), q = rg() < 0.5 ? 0 : 1, z = tbl[q] || tbl[0], col = TC[dm.type] || '#64748b';
-      defs.push({ box: [dm.x, dm.y, dm.x + C * T, dm.y + C * T], wbox: [0, 0, W, H], rad: Math.max(W, H), zone: dm, d: {
-        id: 'z' + zi, e: z[0], nm: z[1], role: z[2], lines: z[3], fx: 0.2 + rg() * 0.6, fy: 0.25 + rg() * 0.55,
+      var rg = seeded(zi * 31 + 5), col = TC[dm.type] || '#64748b';
+      var VS = [['📷', '사진사 찰칵', '여행 사진사', ['여기 풍경 정말 멋지네요! 📷', '포켓몬이랑 한 장 찍어 드릴까요?']], ['🎒', '배낭여행객 나래', '여행객', ['여기저기 걸어 다니는 중이에요 🎒', '이 동네는 분위기가 참 좋네요!']], ['📖', '도감 수집가 책벌레', '도감 수집가', ['오늘은 몇 종류나 만날까요? 📖', '이 근처 포켓몬을 기록하는 중이에요.']], ['🍙', '도시락 장수 든든', '도시락 장수', ['배고프면 힘이 안 나요! 🍙', '갓 만든 주먹밥이 있답니다.']]];
+      var v = Math.random() * 4 | 0, extra = Math.random() * 3 | 0;
+      tbl.concat([VS[v], VS[(v + 1) % 4]].slice(0, extra)).forEach(function (z, q) {
+      defs.push({ box: [dm.x, dm.y, dm.x + C * T, dm.y + C * T], rad: C * T, zone: dm, d: {
+        id: 'z' + zi + '_' + q, e: z[0], nm: z[1], role: z[2], lines: z[3], fx: (q % 2 ? 0.6 : 0.15) + rg() * 0.25, fy: (q < 2 ? 0.2 : 0.6) + rg() * 0.2,
         skin: SK[(zi + q) % 4], hair: HR[(zi * 3 + q * 5) % 8], shirt: col, pants: q ? '#475569' : '#1e293b', hat: HT[(zi + q * 2) % 6], hc: col,
         acts: q === 0 ? ['talk', 'fight'] : ['talk', ['fact', 'snack', 'care'][zi % 3]], theme: q === 0 ? dm.type : undefined,
         win: ['제 승리예요! 후후 ✨', '연습한 보람이 있네요!', '좋은 승부였어요, 다음에 또 해요!'], lose: ['아쉽게 졌네요... 정말 강하세요! 👏', '다음엔 꼭 이길게요!', '와, 완패예요! 대단해요 😮'], draw: ['무승부네요! 다음엔 결판을 내요 ⚔️']
       } });
+      });
     });
     return defs;
   }
@@ -33019,7 +33023,7 @@ function ccResolveMon(name, DEX, known) {
       var c = Object.assign({}, d), sx = slots[k];
       c.fx = Math.min(0.94, Math.max(0.06, (sx + 0.5) / N + (Math.random() - 0.5) * 0.08));   // 가로로 N칸 나눠 한 칸에 한 명씩
       c.fy = Math.min(0.88, Math.max(0.14, (k % 2 ? 0.7 : 0.3) + (Math.random() - 0.5) * 0.24));   // 위/아래 번갈아
-      return { d: c, box: box, wbox: [0, 0, W, H], rad: Math.max(W, H) };
+      return { d: c, box: box, rad: Math.max(PLZ.w, PLZ.h) };
     });
   }
   function npcMake() {
@@ -33027,8 +33031,12 @@ function ccResolveMon(name, DEX, known) {
     plazaNpcDefs().concat(zoneNpcDefs()).forEach(function (o) {
       var d = o.d, bx = o.box, wb = o.wbox || bx, n = Object.assign({}, d), x0 = bx[0] + (bx[2] - bx[0]) * d.fx, y0 = bx[1] + (bx[3] - bx[1]) * d.fy, x = x0, y = y0, k, a, rr;
       for (k = 0; k < 40 && solidAt(x, y); k++) { a = k * 2.4; rr = 8 + k * 4; x = x0 + Math.cos(a) * rr; y = y0 + Math.sin(a) * rr; }
-      if (o.zone && solidAt(x, y)) return;   // 서 있을 자리가 없는 지역이면 건너뜀
-      n.bx0 = wb[0]; n.by0 = wb[1]; n.bx1 = wb[2]; n.by1 = wb[3]; n.rad = o.rad;   // 처음 서는 자리는 자기 지역/광장, 돌아다니는 범위는 맵 전체
+      if (x < wb[0] + 12 || x > wb[2] - 12 || y < wb[1] + 24 || y > wb[3] - 8 || solidAt(x, y)) {   // 시작 자리가 지역 밖이거나 막혀 있으면 지역 안 빈자리를 다시 찾음
+        var free = [], gx, gy;
+        for (gy = wb[1] + 24; gy <= wb[3] - 8; gy += T) for (gx = wb[0] + 12; gx <= wb[2] - 12; gx += T) if (!solidAt(gx, gy)) free.push([gx, gy]);
+        if (free.length) { a = free[Math.random() * free.length | 0]; x = a[0]; y = a[1]; }
+      }
+      n.bx0 = wb[0]; n.by0 = wb[1]; n.bx1 = wb[2]; n.by1 = wb[3]; n.rad = o.rad;   // 돌아다니는 범위는 자기 지역/광장 안
       n.x = n.hx = x; n.y = n.hy = y; n.tt = 0.3 + Math.random() * 0.8; n.mv = 0; n.ic = 4 + Math.random() * 10; n.pt = null; n.ibT = 0; n.li = Math.random() * 4 | 0; n.bt = 0; n.f = -1;
       n.fr = [npcFrame(n, 0), npcFrame(n, 1), npcFrame(n, 2)];
       var el = document.createElement('canvas'); el.width = 20; el.height = 26; el.style.cssText = 'transform:translate(-50%,-100%);image-rendering:pixelated';
@@ -33114,7 +33122,7 @@ function ccResolveMon(name, DEX, known) {
       if (d < 64 || busy) n.mv = 0;
       else if (n.tt <= 0) {
         if (n.mv) { n.mv = 0; n.tt = 0.15 + Math.random() * 0.5; }   // 잠깐만 멈췄다가 바로 다음 목적지로 — 계속 돌아다니는 느낌
-        else { a = Math.random() * 6.28; rr = 40 + Math.random() * (n.rad || 120); n.gx = clamp(n.x + Math.cos(a) * rr, n.bx0 + 12, n.bx1 - 12); n.gy = clamp(n.y + Math.sin(a) * rr * 0.7, n.by0 + 24, n.by1 - 8); n.mv = 1; n.tt = Math.hypot(n.gx - n.x, n.gy - n.y) / 22 + 2; }   // 행동반경: 맵 전체를 돌아다녀요 (현재 위치 기준으로 다음 목적지를 잡아 계속 이동)
+        else { a = Math.random() * 6.28; rr = 40 + Math.random() * (n.rad || 120); n.gx = clamp(n.x + Math.cos(a) * rr, n.bx0 + 12, n.bx1 - 12); n.gy = clamp(n.y + Math.sin(a) * rr * 0.7, n.by0 + 24, n.by1 - 8); n.mv = 1; n.tt = Math.hypot(n.gx - n.x, n.gy - n.y) / 22 + 2; }   // 행동반경: 자기 지역 안을 돌아다녀요 (현재 위치 기준으로 다음 목적지를 잡아 계속 이동)
       }
       npcMonStep(n, dt, d, busy);   // 🐾 가까운 포켓몬에게 다가가 말 걸기
       if (n.mv) {
