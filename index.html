@@ -33394,10 +33394,28 @@ function ccResolveMon(name, DEX, known) {
   }
 
   // ---------- NPC 대결 ----------
-  function npcPick(theme) {
-    var ids = [], k, d, th = theme === 'rand' ? ['normal', 'bug', 'flying', 'water', 'grass', 'fire'][Math.random() * 6 | 0] : theme;
-    try { for (k in POKEMON_DB) { d = POKEMON_DB[k]; if (!d || /[_-]/.test(k) || !d.types) continue; if (th && !d.types.some(function (t) { return String(t).toLowerCase() === th; })) continue; ids.push(k); } } catch (e) {}
-    return ids.length ? ids[Math.random() * ids.length | 0] : 'pikachu';
+  function npcCpAt(d, lv, iv) { return computeCP(d.baseAtk, d.baseDef, d.baseHp, iv[0], iv[1], iv[2], getCPM(lv)); }
+  function npcMatch(theme, mine) {   // 내 포켓몬과 체급(CP)이 비슷한 상대 고르기 (약 30%는 전설·환상 우선)
+    var me = simState['p' + mine], num = function (id) { var v = parseFloat(document.getElementById('p' + mine + '_' + id).value); return isNaN(v) ? null : v; };
+    var lv = num('lvl') || 40, iv = [num('ivAtk'), num('ivDef'), num('ivHp')].map(function (v) { return v == null ? 15 : v; });
+    var target = npcCpAt(me, lv, iv), th = theme === 'rand' ? null : theme;
+    var all = Object.keys(POKEMON_DB).filter(function (k) { var d = POKEMON_DB[k]; return d && d.types && d.baseAtk && !/[_-]/.test(k); }).map(function (k) {
+      var d = POKEMON_DB[k];
+      return { k: k, leg: !!(window.__bstIsLegend && window.__bstIsLegend(d.dex)), th: !th || d.types.some(function (t) { return String(t).toLowerCase() === th; }), r: npcCpAt(d, lv, [15, 15, 15]) / target };
+    });
+    if (!all.length) return { k: 'pikachu', target: target };
+    var near = all.filter(function (o) { return o.r >= 0.92 && o.r <= 1.15; });
+    var legs = near.filter(function (o) { return o.leg; }), themed = near.filter(function (o) { return o.th; });
+    var pool = legs.length && Math.random() < 0.3 ? legs : themed.length ? themed : near;
+    if (!pool.length) pool = all.sort(function (a, b) { return Math.abs(a.r - 1) - Math.abs(b.r - 1); }).slice(0, 12);
+    return { k: pool[Math.random() * pool.length | 0].k, target: target };
+  }
+  function npcTune(opp, target) {   // 상대 레벨을 내 CP에 가장 가깝게 맞춤 (개체값 15/15/15)
+    var p = simState['p' + opp], el = function (id) { return document.getElementById('p' + opp + '_' + id); };
+    var best = 1, max = Math.min(50, parseFloat(el('lvl').max) || 50);
+    for (var L = 1; L <= max; L += 0.5) if (Math.abs(npcCpAt(p, L, [15, 15, 15]) - target) < Math.abs(npcCpAt(p, best, [15, 15, 15]) - target)) best = L;
+    el('lvl').value = best; el('ivAtk').value = 15; el('ivDef').value = 15; el('ivHp').value = 15;
+    updatePokemonStats(opp);
   }
   function openFight(n) {
     var list = []; try { list = (window.__mp && window.__mp.getList && window.__mp.getList()) || []; } catch (e) {}
@@ -33413,21 +33431,27 @@ function ccResolveMon(name, DEX, known) {
   function npcResult(res) {   // 배틀이 끝나면 NPC가 이김/짐/비김 대사를 말풍선으로 (res: 'w' 내가 이김 · 'l' 내가 짐 · 'd' 무승부)
     var i = window.__rcNpcInfo; window.__rcNpcInfo = null; if (!i || !i.n) return;
     var n = i.n, arr = res === 'w' ? (n.lose || ['앗, 졌다! 정말 잘하네요 👏']) : res === 'l' ? (n.win || ['좋은 승부였어요! 🙌']) : (n.draw || ['무승부네요! 좋은 승부였어요 🤝']);
+    S.pendSay = { who: n.e + ' ' + n.nm, line: arr[Math.random() * arr.length | 0] };
+    npcSayFlush();
+  }
+  function npcSayFlush() {   // 월드가 화면에 떠 있을 때만 말풍선 표시
+    var q = S.pendSay; if (!q || !S.open) return; S.pendSay = null;
     var old = document.getElementById('rcNpcSay'); if (old) old.remove();
     var d = document.createElement('div'); d.id = 'rcNpcSay';
     d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:100050;max-width:min(86vw,380px);background:#fff;color:#1e293b;border:2px solid #1e293b;border-radius:10px;padding:8px 12px;font-weight:800;font-size:14px;line-height:1.4;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.55);pointer-events:none;font-family:inherit';
-    d.innerHTML = '<b style="color:#0e7490">' + n.e + ' ' + n.nm + '</b><br>' + arr[Math.random() * arr.length | 0].replace(/</g, '&lt;');
+    d.innerHTML = '<b style="color:#0e7490">' + q.who + '</b><br>' + q.line.replace(/</g, '&lt;');
     document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 5200);
   }
   function npcFight(r, n) {
-    var sp = npcPick(n.theme);
     suspend(function () {
       (async function () {
         try {
           await window.__mp.battle(r.id);
           var mine = (simState.p1 && simState.p1.mineRec && simState.p1.mineRec.id === r.id) ? 1 : 2, opp = mine === 1 ? 2 : 1;
           window.__rcNpcInfo = { n: n, mine: mine, rid: r.id };   // 배틀이 끝나면 이 NPC의 승리/패배 대사를 띄움
-          await selectPokemon(opp, sp, 'ko', { shiny: false });
+          var pick = npcMatch(n.theme, mine);
+          await selectPokemon(opp, pick.k, 'ko', { shiny: false });
+          npcTune(opp, pick.target);
           try { resetBattle(); } catch (e) {}
           var A = window.AIMODE && window.AIMODE._state;
           if (opp === 2) { window.__rcNpcFight = true; if (A && !A.bot2) window.AIMODE.toggle(2); toast(n.e + ' ' + n.nm + '이(가) 승부를 걸어왔어요!'); }
@@ -34732,7 +34756,7 @@ function ccResolveMon(name, DEX, known) {
     var sep = 'border-top:1px solid rgba(255,255,255,.25);margin-top:4px;padding-top:6px';
     var hd = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎒 들고 다니는 도구 (한 번에 최대 2개 · 공·원반·털실은 던질 수 있어요)</div>';
     var fo = toyInfo('flash'); hd += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '</button>';
-    hd += ['stick', 'ball', 'disc', 'yarn'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '</button>'; }).join('');
+    hd += ['stick', 'ball', 'disc', 'yarn', 'whistle'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '</button>'; }).join('');
     var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '</button>'; }).join('');
     var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구</div><button data-x="draw">🎨 <b>그림 그리기</b></button><div style="font-size:10px;opacity:.7;' + sep + '">🔌 켜고 끄는 도구</div>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '</button>'; });
@@ -35397,6 +35421,7 @@ function ccResolveMon(name, DEX, known) {
       var kd = T0 && T0.kind;
       if (kd === 'ball') { for (i = 0; i < 3; i++) tone(o, 'sine', 320 - i * 40, 160 - i * 20, t0 + i * (0.18 - i * 0.03), 0.12, 0.5 / (i + 1), 0.003); }
       else if (kd === 'disc') { whoosh(o, t0, 0.28, 0.4, 2600, 1200); tone(o, 'sine', 2200, 1800, t0 + 0.2, 0.1, 0.1, 0.003); }
+      else if (kd === 'whistle') { tone(o, 'sine', 2300, 2350, t0, 0.14, 0.18, 0.01); tone(o, 'sine', 2300, 2500, t0 + 0.18, 0.3, 0.2, 0.01); }
       else if (kd === 'yarn') { nz(o, t0, 0.12, 0.35, 'lowpass', 700, 250, 0.8, 0.01); tone(o, 'sine', 210, 120, t0, 0.1, 0.25, 0.005); }
       else { tone(o, 'triangle', 650, 320, t0, 0.07, 0.4, 0.002); nz(o, t0, 0.05, 0.4, 'bandpass', 1400, 900, 1.5, 0.002); }
     }
@@ -35823,7 +35848,7 @@ function ccResolveMon(name, DEX, known) {
     S.keys = {}; S.hold = null; S.last = 0;
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.raf = requestAnimationFrame(tick); SND.enter(); dkSync();
+    S.raf = requestAnimationFrame(tick); SND.enter(); dkSync(); npcSayFlush();
     return true;
   }
   function wantBack() { try { return localStorage.getItem('ranchBack') === '1'; } catch (e) { return !!S.back; } }
@@ -35851,7 +35876,7 @@ function ccResolveMon(name, DEX, known) {
     if (!list.length) { toast('먼저 내 포켓몬을 저장해 주세요.'); return; }
     setBack(false); S.sig = sigOf(list); S.open = true; S.list = list; S.uid = curUid(); S.fr = loadFriends(); pullCloud(); S.wx = null;
     try { var st = {}; for (var k in history.state) st[k] = history.state[k]; st.ranch = 1; history.pushState(st, ''); S.pushed = true; } catch (e) { S.pushed = false; }
-    start();
+    start(); npcSayFlush();
   }
   function start() {
     if (!$('rcStyle')) { var css = document.createElement('style'); css.id = 'rcStyle';
@@ -36490,6 +36515,7 @@ function ccResolveMon(name, DEX, known) {
   function warp(m) { SND.sparkle(m.x, m.y); m.x = m.gx; m.y = m.gy; fx(m.x - 4, m.y - 14, '✨', 0, -14, 9, 700); }   // 길을 못 찾거나 너무 오래 걸리면 순간이동
   function arrive(m) {
     m.go = 0; m.path = null; m.st = 'idle'; m.vx = m.vy = 0; m.dur = 0; m.t = 0.4 + Math.random() * 1.6;
+    if (m.mode === 'whistle') { m.mode = ''; m.t = 5; m.jump = 0.5; m.face = S.p.x > m.x ? -1 : 1; fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1000); SND.react(m, 'alert'); schedRet(m); return; }
     if (m.mode === 'call') { m.mode = 'plaza'; S.gD++; }
     else {
       m.mode = ''; S.gD++;
@@ -36581,7 +36607,8 @@ function ccResolveMon(name, DEX, known) {
     { id: 'flash', e: '🏮', n: '랜턴', d: '제일 먼저 오른손에 들어요 · 주변이 환해져요 · 다른 도구는 왼손에 들어요' },
     { id: 'stick', e: '🪄', n: '막대', d: '들고 있으면 근처 친구들이 따라와요 (구역 밖으로도!)' },
     { id: 'disc', e: '🥏', n: '원반', d: '낚아채서 나한테 가져와요' },
-    { id: 'yarn', e: '🧶', n: '털실', d: '이리저리 굴리며 장난쳐요' }
+    { id: 'yarn', e: '🧶', n: '털실', d: '이리저리 굴리며 장난쳐요' },
+    { id: 'whistle', e: '📯', n: '호루라기', d: '불어서 고른 친구 한 마리를 내 곁으로 불러요' }
   ];
   function toSet(a) { var o = {}; a.split(' ').forEach(function (t) { o[t] = 1; }); return o; }
   var LIKE = {
@@ -36596,11 +36623,37 @@ function ccResolveMon(name, DEX, known) {
   function toyInfo(id) { var r = null; TOYS.forEach(function (t) { if (t.id === id) r = t; }); return r; }
   function toyUI() {
     var b = $('rcThrow'); if (!b) return; var t = toyInfo(S.tool);
-    var th = t && t.id !== 'stick' && t.id !== 'flash'; b.style.display = th ? 'block' : 'none'; if (th) b.innerHTML = t.e + '<small>던지기</small>';
+    var th = t && t.id !== 'stick' && t.id !== 'flash'; b.style.display = th ? 'block' : 'none'; if (th) b.innerHTML = t.e + '<small>' + (t.id === 'whistle' ? '불기' : '던지기') + '</small>';
   }
   function clearToy() { if (S.toy) { S.toy.dead = 1; if (S.toy.el) S.toy.el.remove(); S.toy = null; } }
+  function openWhistle() {   // 📯 부를 친구 한 마리 고르기
+    if (S.gs) { hint('📣 광장 호출 중이에요. 해산한 뒤에 불어 주세요'); return; }
+    var list = S.list || []; if (!list.length || S.fpk) return;
+    S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
+    var ov = document.createElement('div'); ov.id = 'rcFight';
+    ov.innerHTML = '<div class="pn-top"><b>📯 누구를 부를까요?</b><button class="pnb" data-x="1">✕ 닫기</button></div>'
+      + list.map(function (r, i) { var u = ''; try { u = cands(r)[0] || ''; } catch (e) {} return '<button class="fp-r" data-i="' + i + '"><img loading="lazy" src="' + u + '" alt=""><span>' + String(r.nick || r.name || '포켓몬').replace(/</g, '&lt;') + (r.shiny ? ' ✨' : '') + '</span></button>'; }).join('');
+    document.body.appendChild(ov);
+    ov.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; ov.remove(); S.fpk = false; if (b.dataset.i != null) whistleCall(list[+b.dataset.i]); };
+  }
+  function whistleCall(r) {
+    var m = null, dom = null;
+    S.doms.forEach(function (d) { if (d.list.some(function (x) { return x.id === r.id; })) dom = d; });
+    if (!dom) return;
+    if (!dom.built) { dom.built = true; fill(dom); }
+    dom.mons.forEach(function (x) { if (x.r.id === r.id && !x.dead) m = x; });
+    if (!m) { m = spawn(dom, r, seeded(dom.i + 777 + dom.list.length)); m.extra = 1; dom.mons.push(m); }
+    if (S.ride === m) { hint('🏇 지금 타고 있는 친구예요'); return; }
+    if (m.ix) ixCancel(m); if (m.fl) stopFollow(m); m.tj = null; m.rt = 0;
+    var tx = S.p.x, ty = S.p.y, i, x, y;
+    for (i = 0; i < 8; i++) { x = S.p.x + Math.cos(i * 0.785) * 24; y = S.p.y + Math.sin(i * 0.785) * 24; if (!solidAt(x, y)) { tx = x; ty = y; break; } }
+    sendTo(m, tx, ty, 'whistle'); m.gsp = 170;
+    SND.toy('whistle'); fx(S.p.x - 4, S.p.y - 34, '🎵', 0, -16, 12, 900);
+    hint('📯 ' + (r.nick || r.name || '포켓몬') + ' 이리 와!');
+  }
   function throwToy() {
     var t = toyInfo(S.tool); if (!S.open || !t || t.id === 'stick' || t.id === 'flash' || Date.now() - (S.thT || 0) < 500) return;
+    if (t.id === 'whistle') { openWhistle(); return; }
     if (S.toy && S.toy.kind === t.id) { hint('🤲 ' + t.e + ' 은(는) 지금 밖에 있어요! 직접 주워 오거나 친구가 가져다줄 때까지 기다려요'); return; }
     S.thT = Date.now(); clearToy();
     var fd = TDIR[S.dir] || [0, 1], dist = 105, sx = S.p.x, sy = S.p.y, tx = sx + fd[0] * dist, ty = sy + fd[1] * dist;
@@ -36686,6 +36739,12 @@ function ccResolveMon(name, DEX, known) {
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
   // 신비한 막대 모델: 가는 파란 막대 + 색이 은은하게 흐르는 푸른 에너지 그라데이션 + 끝에서 일렁이는 푸른 불꽃 (번개 없음)
+  function whistleEl() {   // 작은 도트 호루라기
+    var c = document.createElement('canvas'); c.width = 10; c.height = 7; c.style.cssText = 'display:block;width:10px;height:7px;image-rendering:pixelated';
+    var g = c.getContext('2d'), b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    b('#1f2937', 0, 1, 10, 3); b('#1f2937', 1, 3, 6, 4); b('#e5e7eb', 1, 2, 8, 1); b('#cbd5e1', 2, 3, 4, 3); b('#1f2937', 3, 4, 2, 1); b('#ef4444', 4, 0, 2, 1);
+    return c;
+  }
   function flashEl() {   // 랜턴 (정면: 위에 고리 손잡이, 가운데 따뜻하게 빛나는 유리통)
     var c = document.createElement('canvas'); c.width = 10; c.height = 14; var g = c.getContext('2d');
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
@@ -37768,7 +37827,7 @@ function ccResolveMon(name, DEX, known) {
     {   // 공·원반·털실: 던지기 전엔 손에 들고 있어요. 손 배정: 랜턴이 오른손을 제일 먼저 차지 → 그다음 막대가 왼손 → 이 도구는 남는 손 (랜턴 없으면 오른손 / 랜턴만 있으면 왼손 / 셋 다 있으면 손이 모자라 안 보여요)
       var ht = S.tool && toyInfo(S.tool), hh = !ht ? 0 : S.torch ? (S.stickOn ? 0 : 'L') : 'R';
       if (ht && hh && !(S.toy && S.toy.kind === S.tool)) {   // 던진 같은 도구가 밖에 있으면(날아가는 중·땅에 있음·포켓몬이 물고 있음) 손은 빈손
-        if (!S.htoy || S.htoy.parentNode !== S.world || S.htoy._k !== S.tool) { if (S.htoy) S.htoy.remove(); S.htoy = document.createElement('div'); S.htoy.className = 'rc-toy'; S.htoy.textContent = ht.e; S.htoy._k = S.tool; S.htoy.style.fontSize = '10px'; S.world.appendChild(S.htoy); }
+        if (!S.htoy || S.htoy.parentNode !== S.world || S.htoy._k !== S.tool) { if (S.htoy) S.htoy.remove(); S.htoy = document.createElement('div'); S.htoy.className = 'rc-toy'; if (S.tool === 'whistle') S.htoy.appendChild(whistleEl()); else S.htoy.textContent = ht.e; S.htoy._k = S.tool; S.htoy.style.fontSize = '10px'; S.world.appendChild(S.htoy); }
         var hv = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir;
         var hq = hh === 'L' ? (hv === 'up' ? [-7, -1] : hv === 'down' ? [6, 3] : hv === 'left' ? [-5, 3] : [5, -1]) : (hv === 'up' ? [7, -1] : hv === 'down' ? [-6, 3] : hv === 'left' ? [-5, -1] : [5, 3]);   // 왼손(막대와 같은 자리) / 오른손(랜턴과 같은 자리) · [가로, 겹침 순서]
         S.htoy.style.display = ''; S.htoy.style.left = (px + hq[0]).toFixed(1) + 'px'; S.htoy.style.top = (py - 5 + bobP - S.rideH - (l ? Math.abs(Math.sin(t / 140)) * 0.8 : 0)).toFixed(1) + 'px';
