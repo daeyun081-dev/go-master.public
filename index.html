@@ -36521,7 +36521,7 @@ function ccResolveMon(name, DEX, known) {
     if (m.mode === 'whistle') { m.mode = ''; m.t = 5; m.jump = 0.5; m.face = S.p.x > m.x ? -1 : 1; fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1000); SND.react(m, 'alert'); schedRet(m); return; }
     if (m.mode === 'call') { m.mode = 'plaza'; S.gD++; }
     else {
-      m.mode = ''; S.gD++;
+      m.mode = ''; S.gD++; m.wh = 0;
       if (m.extra) { m.extra = 0; m.dead = 1; m.el.remove(); rcxDel(m); if (m.rip) m.rip.remove(); if (m.wv) m.wv.remove(); }
     }
     if (S.gs === 2 && S.gD >= S.gN) { S.gs = 0; zoneUI(); hint('🏠 모두 원래 자리로 돌아갔어요'); }
@@ -36629,13 +36629,14 @@ function ccResolveMon(name, DEX, known) {
     var th = t && t.id !== 'stick' && t.id !== 'flash'; b.style.display = th ? 'block' : 'none'; if (th) b.innerHTML = (t.id === 'whistle' ? '<span style="display:block;line-height:0;margin:0 auto 2px">' + whistleImg(26) + '</span>' : t.e) + '<small>' + (t.id === 'whistle' ? '불기' : '던지기') + '</small>';
   }
   function clearToy() { if (S.toy) { S.toy.dead = 1; if (S.toy.el) S.toy.el.remove(); S.toy = null; } }
+  function whOut(r) { var f = false; (S.doms || []).forEach(function (d) { d.mons.forEach(function (x) { if (x.r.id === r.id && x.wh && !x.dead) f = true; }); }); return f; }   // 호루라기로 불려 나와 있는 친구인지
   function openWhistle() {   // 📯 부를 친구 한 마리 고르기
     if (S.gs) { hint('📣 광장 호출 중이에요. 해산한 뒤에 불어 주세요'); return; }
     var list = S.list || []; if (!list.length || S.fpk) return;
     S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
     var ov = document.createElement('div'); ov.id = 'rcFight';
     ov.innerHTML = '<div class="pn-top"><b>누구를 부를까요?</b><button class="pnb" data-x="1">✕ 닫기</button></div>'
-      + list.map(function (r, i) { var u = ''; try { u = cands(r)[0] || ''; } catch (e) {} return '<button class="fp-r" data-i="' + i + '"><img loading="lazy" src="' + u + '" alt=""><span>' + String(r.nick || r.name || '포켓몬').replace(/</g, '&lt;') + (r.shiny ? ' ✨' : '') + '</span></button>'; }).join('');
+      + list.map(function (r, i) { var u = ''; try { u = cands(r)[0] || ''; } catch (e) {} return '<button class="fp-r" data-i="' + i + '"><img loading="lazy" src="' + u + '" alt=""><span>' + String(r.nick || r.name || '포켓몬').replace(/</g, '&lt;') + (r.shiny ? ' ✨' : '') + (whOut(r) ? ' 📯↩' : '') + '</span></button>'; }).join('');
     document.body.appendChild(ov);
     ov.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; ov.remove(); S.fpk = false; if (b.dataset.i != null) whistleCall(list[+b.dataset.i]); };
   }
@@ -36648,6 +36649,14 @@ function ccResolveMon(name, DEX, known) {
     if (!m) { m = spawn(dom, r, seeded(dom.i + 777 + dom.list.length)); m.extra = 1; dom.mons.push(m); }
     if (S.ride === m) { hint('🏇 지금 타고 있는 친구예요'); return; }
     if (m.ix) ixCancel(m); if (m.fl) stopFollow(m); m.tj = null; m.rt = 0;
+    if (m.wh) {   // 📯 같은 친구를 한 번 더 불면 → 처음 있던 원래 자리로 돌려보내기
+      var ox = m.wox, oy = m.woy; m.wh = 0;
+      SND.toy('whistle'); fx(S.p.x - 4, S.p.y - 34, '🎵', 0, -16, 12, 900);
+      if (ox != null && !solidAt(ox, oy)) { m.hx = ox; m.hy = oy; sendTo(m, ox, oy, 'return'); m.gsp = 150; } else goHome(m);
+      hint('📯 ' + (r.nick || r.name || '포켓몬') + '을(를) 원래 자리로 돌려보냈어요');
+      return;
+    }
+    m.wh = 1; m.wox = m.x; m.woy = m.y;   // 처음 불 때 원래 위치를 기억
     var tx = S.p.x, ty = S.p.y, i, x, y;
     for (i = 0; i < 8; i++) { x = S.p.x + Math.cos(i * 0.785) * 24; y = S.p.y + Math.sin(i * 0.785) * 24; if (!solidAt(x, y)) { tx = x; ty = y; break; } }
     sendTo(m, tx, ty, 'whistle'); m.gsp = 170;
@@ -38018,9 +38027,18 @@ function ccResolveMon(name, DEX, known) {
   addEventListener('pageshow', function () { SND.wake(); });
   setInterval(function () { if (S.open) saveState(); }, 5000);
   // 뒤로가기(◁) = 목장만 닫기. 다른 화면 기록 처리가 끼어들지 않게 막는다
+  function backLayer() {   // 뒤로가기 한 번 = 맨 위에 열린 창 하나만 닫기 (호루라기·대전 고르기 → 그림판 → 도구/이동/이벤트 메뉴 순). 닫았으면 true
+    var ov = document.getElementById('rcFight');
+    if (ov) { ov.remove(); S.fpk = false; return true; }
+    ov = document.getElementById('rcPaint');
+    if (ov) { var bx = ov.querySelector('#pnX'); if (bx) bx.click(); else { ov.remove(); S.paint = false; } return true; }
+    var ids = ['rcWd', 'rcTp', 'rcEvM'], i, el;
+    for (i = 0; i < ids.length; i++) { el = document.getElementById(ids[i]); if (el && el.style.display && el.style.display !== 'none') { el.style.display = 'none'; return true; } }
+    return false;
+  }
   addEventListener('popstate', function (e) {
     if (S.swallow) { e.stopImmediatePropagation(); S.swallow = false; var cb = S.after; S.after = null; if (cb) cb(); return; }
-    if (S.open && S.pushed) { e.stopImmediatePropagation(); S.pushed = false; if (S.de) { pushHist(); dkCancel(); return; } suspend(); }   // 꾸미는 중 뒤로가기 = 꾸미기 취소
+    if (S.open && S.pushed) { e.stopImmediatePropagation(); S.pushed = false; if (backLayer()) { pushHist(); return; } if (S.de) { pushHist(); dkCancel(); return; } suspend(); }   // 꾸미는 중 뒤로가기 = 꾸미기 취소
   }, true);
   function close(after) {
     if (!S.open) { if (S.sus) drop(); return; } if (S.de) dkExit(false); SND.leave(); saveState(); S.open = false; pushCloud();
