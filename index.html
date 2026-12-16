@@ -32885,6 +32885,7 @@ function ccResolveMon(name, DEX, known) {
     if (document.getElementById('npcCss')) return;
     var st = document.createElement('style'); st.id = 'npcCss';
     st.textContent = '#rcPrompt .bt{flex-wrap:wrap}#rcPrompt .bt button{flex:1 1 30%}'
+      + '@media (max-width:700px){#rcRoot #rcPrompt{max-width:244px;padding:5px 7px;box-shadow:0 2px 0 #000}#rcRoot #rcPrompt .nm{font-size:12px}#rcRoot #rcPrompt .sb{font-size:10px;margin:2px 0 5px}#rcRoot #rcPrompt .bt{gap:4px}#rcRoot #rcPrompt button{font-size:11px;padding:6px 2px}}'
       + '#rcWorld .rcn-b{position:absolute;background:#fff;color:#1e293b;border:1px solid #1e293b;border-radius:4px;padding:2px 4px;width:max-content;text-align:center;line-height:1.3;pointer-events:none;z-index:99991;transform:translate(-50%,-100%);font-weight:700;font-family:inherit;box-shadow:0 1px 0 rgba(0,0,0,.5)}'
       + '#rcWorld .rcn-b:after{content:"";position:absolute;left:50%;bottom:-4px;margin-left:-3px;width:5px;height:5px;background:#fff;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b;transform:rotate(45deg)}'
       + '#rcWorld .rcn-b b{color:#0e7490}'
@@ -32935,8 +32936,56 @@ function ccResolveMon(name, DEX, known) {
     { id: 'shop', e: '🛍️', nm: '상인 마루', role: '떠돌이 상인', fx: 0.5, fy: 0.12, skin: '#e8b98a', hair: '#451a03', shirt: '#ea580c', pants: '#1e3a8a', hat: 'bandana', hc: '#16a34a', acts: ['talk', 'snack'],
       lines: ['싱싱한 간식이 있어요! 🍎', '포켓몬이 좋아하는 맛을 알고 있죠.', '오늘만 특별 서비스! 하나 드릴게요~', '간식 받기를 누르면 가까운 친구에게 줄 수 있어요.'] },
     { id: 'dance', e: '💃', nm: '댄서 리듬', role: '거리 댄서', fx: 0.7, fy: 0.5, skin: '#f6c9a0', hair: '#c026d3', shirt: '#ec4899', pants: '#6d28d9', hat: 'bow', hc: '#fde047', acts: ['talk', 'dance'],
-      lines: ['음악이 들리면 몸이 저절로 움직여요! 🎶', '포켓몬들도 리듬을 느낀대요.', '같이 춤추면 더 친해질 수 있어요 💃', '춤추기를 누르면 친구들이 함께 춰요!'] }
+      lines: ['음악이 들리면 몸이 저절로 움직여요! 🎶', '포켓몬들도 리듬을 느낀대요.', '같이 춤추면 더 친해질 수 있어요 💃', '춤추기를 누르면 친구들이 함께 춰요!'] },
+    { id: 'ranger', e: '🌲', nm: '레인저 새봄', role: '포켓몬 레인저', fx: 0.22, fy: 0.75, skin: '#e8b98a', hair: '#14532d', shirt: '#15803d', pants: '#3f3f46', hat: 'cap', hc: '#166534', acts: ['talk', 'care'],
+      lines: ['월드 곳곳을 순찰하는 중이에요 🌲', '자연도, 포켓몬도 소중히 대해 주세요.', '다친 친구가 있으면 꼭 알려 주세요!', '지역마다 사는 포켓몬이 달라서 재미있죠.'] },
+    { id: 'icecream', e: '🍦', nm: '아이스크림 장수 보람', role: '간식 장수', fx: 0.45, fy: 0.62, skin: '#f6c9a0', hair: '#92400e', shirt: '#f472b6', pants: '#fde68a', hat: 'bandana', hc: '#38bdf8', acts: ['talk', 'snack'],
+      lines: ['달콤한 아이스크림이 왔어요~ 🍦', '포켓몬 전용 저당 아이스크림도 있어요!', '더운 날엔 역시 시원한 간식이죠.', '간식 받기를 누르면 친구에게 나눠 줄 수 있어요.'] },
+    { id: 'singer', e: '🎸', nm: '거리 가수 하랑', role: '버스커', fx: 0.3, fy: 0.2, skin: '#e8b98a', hair: '#1e1b4b', shirt: '#0ea5e9', pants: '#1e293b', hat: 'beret', hc: '#0ea5e9', acts: ['talk', 'dance'],
+      lines: ['오늘의 신곡을 불러 볼게요! 🎸', '포켓몬들이 박자를 맞추는 게 보여요.', '노래가 끝나면 앙코르 부탁해요~', '같이 춤추기를 누르면 신나게 연주할게요!'] },
+    { id: 'rival', e: '🏆', nm: '도전자 다온', role: '떠돌이 도전자', fx: 0.78, fy: 0.9, skin: '#f0c9a8', hair: '#be123c', shirt: '#f97316', pants: '#111827', hat: 'glasses', hc: '#2b2233', acts: ['talk', 'fight'], theme: 'rand',
+      lines: ['강한 트레이너를 찾아다니고 있어! 🏆', '네 포켓몬, 꽤 강해 보이는데?', '나랑 승부해 볼래? 후회 없을 거야!', '대결을 누르면 바로 시작이야!'],
+      win: ['후훗, 내가 이겼네! 다음엔 더 강해져서 와 🏆', '좋은 승부였어. 아직 갈 길이 멀구나!'], lose: ['내가 졌다니... 인정해! 정말 강해 😮', '다음엔 절대 안 져! 기억해 둬 🔥'], draw: ['무승부라니! 결판은 다음에 내자 ⚔️'] }
   ];
+  // ---------- 지역별 NPC: 지역마다 1~2명 (첫 번째는 그 타입 트레이너, 두 번째는 동네 주민) ----------
+  var TC = { normal: '#a8a29e', fire: '#ef4444', water: '#3b82f6', electric: '#facc15', grass: '#22c55e', ice: '#67e8f9', fighting: '#c2410c', poison: '#a855f7', ground: '#b45309', flying: '#7dd3fc', psychic: '#ec4899', bug: '#84cc16', rock: '#78716c', ghost: '#6d28d9', dragon: '#4f46e5', dark: '#374151', steel: '#94a3b8', fairy: '#f9a8d4' };
+  var ZN = {   // [이모지, 이름, 직업, 대사들]
+    normal: [['🐾', '노멀 트레이너 하나', '초원 트레이너', ['평범한 포켓몬이 사실 제일 든든해요! 🐾', '저랑 한 판 어때요?']], ['👵', '산책하는 할머니', '동네 주민', ['포켓몬이랑 걷는 게 건강 비결이지요~', '요즘 애들은 참 기운이 넘쳐요.']]],
+    fire: [['🔥', '불꽃 트레이너 라온', '화염 트레이너', ['내 열정은 용암보다 뜨거워! 🔥', '불꽃 타입 앞에선 방심은 금물!']], ['🔨', '대장장이 쇠돌', '용암 대장장이', ['이 열기가 최고의 화로지! 🔨', '불꽃 포켓몬 덕에 쇠가 잘 녹는다네.']]],
+    water: [['🏊', '수영 선수 파도', '수영 트레이너', ['물 위에선 내가 제일 빨라요! 🏊', '파도를 타는 포켓몬이 멋있죠.']], ['🐚', '조개 줍는 아이', '해변 꼬마', ['예쁜 조개를 주웠어요! 🐚', '바닷소리가 정말 좋아요~']]],
+    electric: [['⚡', '전기 기술자 번개', '전기 트레이너', ['찌릿찌릿! 전기는 속도가 생명! ⚡', '감전 조심하세요~ 농담이에요!']], ['💡', '발명가 찌릿', '괴짜 발명가', ['새 발명품이 거의 완성됐어요! 💡', '포켓몬 전기로 불을 밝히는 중이에요.']]],
+    grass: [['🌿', '숲 레인저 이슬', '풀 트레이너', ['숲의 기운은 언제나 상쾌해요 🌿', '풀 타입은 불을 조심해야 해요!']], ['🌻', '정원사 초록', '정원사', ['꽃이 활짝 피었네요 🌻', '포켓몬들이 정원을 잘 가꿔 줘요.']]],
+    ice: [['⛷️', '스키어 눈송이', '얼음 트레이너', ['미끄러운 건 자신 있어요! ⛷️', '차가운 승부, 받아들일래요?']], ['⛄', '눈사람 장인 솜이', '눈사람 장인', ['오늘의 작품은 눈사람 3형제 ⛄', '포켓몬이 눈사람을 밟으면 안 돼요~']]],
+    fighting: [['🥋', '가라테 사범 철권', '격투 트레이너', ['정신 통일! 한 판 붙자! 🥋', '몸과 마음을 단련해야 강해져.']], ['💪', '수련생 단단', '수련생', ['사범님처럼 강해질 거예요! 💪', '매일 천 번씩 정권 찌르기!']]],
+    poison: [['☠️', '독 연구원 보라', '독 트레이너', ['독도 잘 쓰면 약이 된답니다 ☠️', '냄새가 좀 나도 이해해 주세요~']], ['🧪', '약초꾼 쌉쌀', '약초꾼', ['이 약초는 쓰지만 몸에 좋아요 🧪', '독초와 약초는 한 끗 차이죠.']]],
+    ground: [['⛏️', '광부 단단', '땅 트레이너', ['땅속엔 보물이 가득하지! ⛏️', '땅 타입의 힘을 보여 주마!']], ['🌾', '농부 황토', '농부', ['포켓몬이 밭을 갈아 줘서 편해요 🌾', '올해도 풍년이면 좋겠네요.']]],
+    flying: [['🪂', '비행사 하늘', '비행 트레이너', ['하늘을 나는 기분, 아시나요? 🪂', '바람을 읽는 게 승부의 열쇠예요!']], ['🪁', '연날리기 소년 바람', '꼬마 연 날리기', ['연이 하늘 높이 날아요! 🪁', '바람이 불 때가 제일 신나요~']]],
+    psychic: [['🔮', '점쟁이 미래', '에스퍼 트레이너', ['당신의 다음 수가 보여요... 🔮', '미래는 이미 정해져 있을지도?']], ['🧘', '명상가 고요', '명상가', ['마음이 고요하면 길이 보여요 🧘', '숨을 깊이 들이쉬어 보세요.']]],
+    bug: [['🐛', '곤충 채집가 풀잎', '벌레 트레이너', ['오늘도 곤충 채집 중이에요! 🐛', '벌레 타입을 얕보면 큰코다쳐요!']], ['🦋', '나비 수집가 나빌', '나비 수집가', ['저 나비 좀 보세요, 정말 예쁘죠 🦋', '조용히 다가가야 날아가지 않아요.']]],
+    rock: [['🧗', '등반가 바위', '바위 트레이너', ['바위처럼 단단하게! 🧗', '산을 오르는 데는 인내가 필요해요.']], ['🦴', '화석 발굴가 돌이', '화석 발굴가', ['오늘은 화석이 나올 것 같아요 🦴', '수억 년 전 포켓몬이 잠들어 있죠.']]],
+    ghost: [['👻', '유령 사냥꾼 달빛', '고스트 트레이너', ['으스스한 분위기, 좋지 않나요? 👻', '뒤를 돌아보지 마세요... 농담이에요!']], ['🕯️', '이야기꾼 으스스', '괴담 이야기꾼', ['무서운 이야기 하나 해 줄까요? 🕯️', '이 근처엔 밤마다 불빛이 떠다녀요...']]],
+    dragon: [['🐉', '용사 청룡', '드래곤 트레이너', ['용의 위엄을 보여 주마! 🐉', '드래곤은 길들이는 게 아니라 인정받는 거야.']], ['📿', '드래곤 지킴이 여의주', '용의 수호자', ['이곳은 용들의 성지랍니다 📿', '함부로 소란 피우면 용이 화내요.']]],
+    dark: [['🌑', '밤의 트레이너 그림자', '악 트레이너', ['어둠 속에서 더 강해지지... 🌑', '반칙? 그건 전략이야.']], ['🎭', '떠돌이 상인 어둠', '수상한 상인', ['쉿, 비밀 거래는 조용히... 🎭', '이 골목은 밤이 더 활기차요.']]],
+    steel: [['⚙️', '엔지니어 강철', '강철 트레이너', ['정밀함이 곧 강함이다! ⚙️', '내 포켓몬은 쉽게 녹슬지 않아.']], ['🔧', '로봇 수리공 나사', '수리공', ['나사 하나만 풀려도 큰일이에요 🔧', '이 도시의 기계는 제가 책임져요!']]],
+    fairy: [['🧚', '요정 소녀 별빛', '페어리 트레이너', ['반짝반짝 마법을 보여 줄게요 🧚', '요정은 생각보다 강하답니다!']], ['💐', '꽃집 주인 하늘하늘', '꽃집 주인', ['오늘 꽃이 정말 예쁘게 피었죠 💐', '꽃향기에 포켓몬도 행복해해요.']]]
+  };
+  function zoneNpcDefs() {
+    var defs = [], SK = ['#f6c9a0', '#e8b98a', '#d9a373', '#f0c9a8'], HR = ['#3b2a1e', '#1f1a17', '#7c4a21', '#9ca3af', '#c026d3', '#0f766e', '#451a03', '#e5e7eb'], HT = ['cap', 'bandana', 'straw', 'glasses', 'beret', 'bow'];
+    (S.doms || []).forEach(function (dm, zi) {
+      var tbl = ZN[dm.type]; if (!tbl) return;
+      var cnt = zi % 2 === 0 ? 2 : 1, rg = seeded(zi * 31 + 5), q, z, col = TC[dm.type] || '#64748b';
+      for (q = 0; q < cnt; q++) {
+        z = tbl[q];
+        defs.push({ box: [dm.x, dm.y, dm.x + C * T, dm.y + C * T], rad: 110, zone: dm, d: {
+          id: 'z' + zi + '_' + q, e: z[0], nm: z[1], role: z[2], lines: z[3], fx: 0.2 + rg() * 0.6, fy: 0.25 + rg() * 0.55,
+          skin: SK[(zi + q) % 4], hair: HR[(zi * 3 + q * 5) % 8], shirt: col, pants: q ? '#475569' : '#1e293b', hat: HT[(zi + q * 2) % 6], hc: col,
+          acts: q === 0 ? ['talk', 'fight'] : ['talk', ['fact', 'snack', 'care'][zi % 3]], theme: q === 0 ? dm.type : undefined,
+          win: ['제 승리예요! 후후 ✨', '연습한 보람이 있네요!', '좋은 승부였어요, 다음에 또 해요!'], lose: ['아쉽게 졌네요... 정말 강하세요! 👏', '다음엔 꼭 이길게요!', '와, 완패예요! 대단해요 😮'], draw: ['무승부네요! 다음엔 결판을 내요 ⚔️']
+        } });
+      }
+    });
+    return defs;
+  }
   var NPC_BTN = { talk: '💬 대화', paint: '🎨 그림 그리기', fight: '⚔️ 대결', care: '💖 안부 챙기기', fact: '🔬 상식', snack: '🍎 간식 받기', dance: '💃 같이 춤추기' };
 
   function npcFrame(n, f) {   // 20×26 도트 (서기 / 걷기 2칸)
@@ -32965,9 +33014,11 @@ function ccResolveMon(name, DEX, known) {
   }
   function npcMake() {
     var out = [];
-    NPCS.forEach(function (d) {
-      var n = Object.assign({}, d), x = PLZ.x + PLZ.w * d.fx, y = PLZ.y + PLZ.h * d.fy, k, a, rr;
-      for (k = 0; k < 40 && solidAt(x, y); k++) { a = k * 2.4; rr = 8 + k * 4; x = PLZ.x + PLZ.w * d.fx + Math.cos(a) * rr; y = PLZ.y + PLZ.h * d.fy + Math.sin(a) * rr; }
+    NPCS.map(function (d) { return { d: d, box: [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h], rad: 150 }; }).concat(zoneNpcDefs()).forEach(function (o) {
+      var d = o.d, bx = o.box, n = Object.assign({}, d), x0 = bx[0] + (bx[2] - bx[0]) * d.fx, y0 = bx[1] + (bx[3] - bx[1]) * d.fy, x = x0, y = y0, k, a, rr;
+      for (k = 0; k < 40 && solidAt(x, y); k++) { a = k * 2.4; rr = 8 + k * 4; x = x0 + Math.cos(a) * rr; y = y0 + Math.sin(a) * rr; }
+      if (o.zone && solidAt(x, y)) return;   // 서 있을 자리가 없는 지역이면 건너뜀
+      n.bx0 = bx[0]; n.by0 = bx[1]; n.bx1 = bx[2]; n.by1 = bx[3]; n.rad = o.rad;
       n.x = n.hx = x; n.y = n.hy = y; n.tt = 1 + Math.random() * 3; n.mv = 0; n.li = Math.random() * 4 | 0; n.bt = 0; n.f = -1;
       n.fr = [npcFrame(n, 0), npcFrame(n, 1), npcFrame(n, 2)];
       var el = document.createElement('canvas'); el.width = 20; el.height = 26; el.style.cssText = 'transform:translate(-50%,-100%);image-rendering:pixelated';
@@ -32998,16 +33049,16 @@ function ccResolveMon(name, DEX, known) {
       if (d < 64 || busy) n.mv = 0;
       else if (n.tt <= 0) {
         if (n.mv) { n.mv = 0; n.tt = 1.5 + Math.random() * 3.5; }
-        else { a = Math.random() * 6.28; rr = 10 + Math.random() * 40; n.gx = n.hx + Math.cos(a) * rr; n.gy = n.hy + Math.sin(a) * rr * 0.7; n.mv = 1; n.tt = 3; }
+        else { a = Math.random() * 6.28; rr = 24 + Math.random() * (n.rad || 120); n.gx = clamp(n.hx + Math.cos(a) * rr, n.bx0 + 12, n.bx1 - 12); n.gy = clamp(n.hy + Math.sin(a) * rr * 0.7, n.by0 + 24, n.by1 - 8); n.mv = 1; n.tt = Math.hypot(n.gx - n.x, n.gy - n.y) / 22 + 2; }   // 행동반경 확대: 집 주변 최대 약 150px(광장)/110px(지역)까지
       }
       if (n.mv) {
         dx = n.gx - n.x; dy = n.gy - n.y; dd = Math.hypot(dx, dy);
         if (dd < 2) { n.mv = 0; n.tt = 1 + Math.random() * 2; }
-        else { nx = n.x + dx / dd * 14 * dt; ny = n.y + dy / dd * 14 * dt; if (!solidAt(nx, ny)) { n.x = nx; n.y = ny; } else { n.mv = 0; n.tt = 1; } }
+        else { nx = n.x + dx / dd * 22 * dt; ny = n.y + dy / dd * 22 * dt; if (!solidAt(nx, ny)) { n.x = nx; n.y = ny; } else if (!solidAt(nx, n.y)) n.x = nx; else if (!solidAt(n.x, ny)) n.y = ny; else { n.mv = 0; n.tt = 1; } }
       }
       fr = n.mv ? 1 + ((t / 180 | 0) & 1) : 0;
       if (fr !== n.f) { n.f = fr; n.cx.clearRect(0, 0, 20, 26); n.cx.drawImage(n.fr[fr], 0, 0); }
-      n.el.style.left = n.x.toFixed(1) + 'px'; n.el.style.top = n.y.toFixed(1) + 'px'; n.el.style.zIndex = n.y | 0;
+      var nlx = n.x.toFixed(1) + 'px', nly = n.y.toFixed(1) + 'px'; if (nlx !== n._l) { n._l = nlx; n.el.style.left = nlx; } if (nly !== n._t) { n._t = nly; n.el.style.top = nly; n.el.style.zIndex = n.y | 0; }
       if (d < nd) { nd = d; near = n; }
       if (d < 72 && !busy) {   // 가까이 가면 말풍선
         if (!n.b) { n.b = document.createElement('div'); n.b.className = 'rcn-b'; S.world.appendChild(n.b); }
@@ -34209,8 +34260,8 @@ function ccResolveMon(name, DEX, known) {
   function wxFall(g, t, W2, H2, k) {   // 🌧❄ 규칙 없는 비·눈 (방울마다 다른 속도·크기·투명도 · 한 바퀴 돌 때마다 다른 자리에서 다시 내려와 무늬가 반복되지 않음)
     var snow = k === 'snow', storm = k === 'storm', i, j, d, sp, cyc, loc, fr, x, y, len, a, n0 = snow ? 85 : storm ? 150 : 95;
     // 큰 화면(태블릿·PC)에서도 폰처럼 촘촘하고 또렷하게: 화면 넓이에 비례해 개수↑, 크기↑, 색 진하게
-    var dens = Math.max(1, (W2 * H2) / 330000);                 // 폰(약 390×844) 대비 화면 넓이 비율 (폰은 1 → 예전 모습 그대로)
-    var sz = Math.min(1.7, Math.max(1, Math.sqrt(dens)));       // 큰 화면일수록 방울·눈송이가 조금 더 굵고 길게
+    var dens = Math.max(snow ? 1 : 1.6, (W2 * H2) / 330000);   // 비·폭풍은 폰도 태블릿·PC처럼 촘촘하게                 // 폰(약 390×844) 대비 화면 넓이 비율 (폰은 1 → 예전 모습 그대로)
+    var sz = Math.min(1.7, Math.max(snow ? 1 : 1.5, Math.sqrt(dens)));   // 비·폭풍은 폰도 굵고 또렷하게       // 큰 화면일수록 방울·눈송이가 조금 더 굵고 길게
     var bst = Math.min(1, (sz - 1) / 0.5);                      // 0 = 폰 · 1 = PC/태블릿 (색 보강 정도)
     var n = Math.min(snow ? 650 : storm ? 1100 : 760, Math.round(n0 * dens));
     var gust = 0.1 + Math.sin(t / 4300) * 0.06 + Math.sin(t / 1700 + 1.3) * 0.035 + (storm ? 0.1 : 0);   // 살랑살랑 바뀌는 바람
@@ -35959,8 +36010,21 @@ function ccResolveMon(name, DEX, known) {
     rcxAct(k, m, f, Date.now());
     if (S.target) drawPrompt(S.target); else if (!S.npcShown) $('rcPrompt').style.display = 'none';
   }
+  function rideBtn() {   // 타고 있을 때만 보이는 작은 ⬇️ 내리기 버튼
+    var b = $('rcDown');
+    if (S.ride) {
+      if (!b && S.root) {
+        b = document.createElement('button'); b.id = 'rcDown'; b.className = 'rc-b'; b.textContent = '⬇️ 내리기';
+        b.style.cssText = 'position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:3;font-size:12px;padding:6px 10px;pointer-events:auto';
+        b.onpointerdown = function (ev) { ev.stopPropagation(); };
+        b.onclick = function () { if (S.ride) { var m0 = S.ride; dismount(); drawPrompt(S.target || m0); } };
+        S.root.appendChild(b);
+      }
+      if (b) b.style.display = 'block';
+    } else if (b) b.style.display = 'none';
+  }
   function drawPrompt(m) {
-    var p = $('rcPrompt'); if (!m) { p.style.display = 'none'; return; }
+    var p = $('rcPrompt'); if (!m || S.ride) { p.style.display = 'none'; return; }   // 타고 있을 땐 상호작용 창 없음 (내리기는 작은 버튼으로)
     var f = (S.fr[m.r.id] || { f: 0 }).f, nm = (m.r.nick ? m.r.nick + ' (' + m.r.name + ')' : m.r.name) + (m.r.shiny ? ' ✨' : '');
     p.innerHTML = '<div class="nm">' + nm.replace(/</g, '&lt;') + '</div><div class="sb">' + (m.r.level != null ? 'Lv ' + m.r.level + ' · ' : '') + hearts(f) + ' ' + mood(f) + '</div>' +
       '<div class="bt"><button data-a="pet">🤚 쓰다듬기</button><button data-a="feed">🍎 먹이</button><button class="g" data-a="battle">⚔️ 대전</button>' + (f >= RIDEF || S.ride === m ? '<button data-a="ride">' + (S.ride === m ? '⬇️ 내리기' : '🏇 타기') + '</button>' : '') + '</div>';
@@ -37518,7 +37582,7 @@ function ccResolveMon(name, DEX, known) {
     sky(t, (px - camx) * s, (py - camy - 10) * s, s, zone, camx, camy);
     var qn = 0, qm, pp, qt0 = performance.now();   // 호출/해산 길찾기는 프레임당 약 4ms 안에서만 계산 (최소 1마리)
     while (S.pq.length && (qn === 0 || (qn < 6 && performance.now() - qt0 < 4)) && ++qn) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
-    callUI(!zone);
+    rideBtn(); callUI(!zone);
     if (zone !== S.zone) { S.zone = zone; zoneUI(); SND.zone(zone); }
     if (shGone()) best = null;
     if (best !== S.target) { S.target = best; drawPrompt(best); }
