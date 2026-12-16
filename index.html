@@ -33140,14 +33140,61 @@ function ccResolveMon(name, DEX, known) {
     var hit = null; (S.doms || []).forEach(function (dm) { dm.mons.forEach(function (m) { if (!hit && m.fl && ok(m)) hit = m; }); });
     return hit;
   }
+  function npcScene(ph, wk) {   // 🏞️ 사진 배경: 지금 시간대(phase) + 날씨(S.wx.kind)
+    var P = {   // [하늘 위, 하늘 아래, 먼 언덕, 가운데 언덕, 앞 언덕 위, 앞 언덕 아래]
+      dawn:  ['#8e9fd6', '#ffd9c7', '#b9b3cf', '#9db5a6', '#a9c59a', '#7fa17c'],
+      day:   ['#6fb3ee', '#dff1fb', '#aecdd2', '#93bfa0', '#a8cd8d', '#7aa96d'],
+      dusk:  ['#5d5fa8', '#ffb48f', '#a98aa8', '#8e8c8b', '#a3a077', '#6f7858'],
+      night: ['#0b1233', '#33477c', '#2c3b64', '#243a50', '#2e4a4c', '#1b3034']
+    }[ph] || null;
+    if (!P) { ph = 'day'; P = ['#6fb3ee', '#dff1fb', '#aecdd2', '#93bfa0', '#a8cd8d', '#7aa96d']; }
+    var U = Math.random().toString(36).slice(2, 8), night = ph === 'night', wet = wk === 'rain' || wk === 'storm', snow = wk === 'snow', fog = wk === 'fog', grey = wet || snow || fog || wk === 'cloud', i, x, y, o = '';
+    var R = function (k) { var v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    o += '<svg viewBox="0 0 200 150" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><defs>'
+      + '<linearGradient id="npSky' + U + '" x2="0" y2="1"><stop stop-color="' + P[0] + '"/><stop offset=".72" stop-color="' + P[1] + '"/></linearGradient>'
+      + '<linearGradient id="npFg' + U + '" x2="0" y2="1"><stop stop-color="' + (snow ? (night ? '#8593b5' : '#f7faff') : P[4]) + '"/><stop offset="1" stop-color="' + (snow ? (night ? '#56658c' : '#cfdcee') : P[5]) + '"/></linearGradient>'
+      + '<radialGradient id="npGlow' + U + '"><stop stop-color="' + (night ? '#dfe8ff' : ph === 'day' ? '#fff6bf' : '#ffd29a') + '" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+      + '</defs><rect width="200" height="150" fill="url(#npSky' + U + ')"/>';
+    if (night && !grey) for (i = 0; i < 38; i++) o += '<circle cx="' + (R(i + 1) * 200).toFixed(1) + '" cy="' + (R(i + 50) * 72).toFixed(1) + '" r="' + (0.4 + R(i + 99) * 0.8).toFixed(2) + '" fill="#fff" opacity="' + (0.4 + R(i + 7) * 0.6).toFixed(2) + '"/>';
+    if (!wet && !snow && !fog) {   // 해·달
+      x = ph === 'dawn' ? 48 : ph === 'dusk' ? 148 : 156; y = ph === 'day' ? 30 : night ? 30 : 67;
+      o += '<circle cx="' + x + '" cy="' + y + '" r="' + (night ? 30 : 46) + '" fill="url(#npGlow' + U + ')"/><circle cx="' + x + '" cy="' + y + '" r="' + (night ? 10 : 14) + '" fill="' + (night ? '#f4f1dc' : ph === 'day' ? '#fff3a6' : '#ffc27d') + '"/>';
+      if (night) o += '<circle cx="' + (x - 3) + '" cy="' + (y - 2) + '" r="2.2" fill="#ddd9bf"/><circle cx="' + (x + 4) + '" cy="' + (y + 4) + '" r="1.5" fill="#ddd9bf"/>';
+    }
+    if (grey) o += '<rect width="200" height="150" fill="' + (night ? '#1c2233' : wk === 'storm' ? '#3b4256' : wet ? '#66758a' : '#b8c4d2') + '" opacity="' + (wk === 'storm' ? .6 : wet ? .48 : .28) + '"/>';
+    var cloud = function (cx, cy, k, c, a) { return '<g fill="' + c + '" opacity="' + a + '" transform="translate(' + cx + ' ' + cy + ') scale(' + k + ')"><ellipse rx="30" ry="9"/><circle cx="-10" cy="-6" r="13"/><circle cx="11" cy="-9" r="16"/></g>'; };
+    var cc = night ? '#53607f' : wk === 'storm' ? '#596073' : wet ? '#9aa6b7' : ph === 'dusk' ? '#ffd4c4' : ph === 'dawn' ? '#ffe7df' : '#ffffff';
+    if (grey && !fog) o += cloud(30, 25, 1.1, cc, .95) + cloud(112, 16, 1.3, cc, .9) + cloud(184, 37, 1, cc, .95) + cloud(78, 48, .7, cc, .7);
+    else if (!night && !fog) o += cloud(48, 28, .65, cc, .85) + cloud(116, 47, .48, cc, .7);
+    if (wk === 'storm') o += '<path d="M100 24l-13 25h10l-9 26 27-35h-12l11-16z" fill="#fff2a1" opacity=".9"/>';
+    var far = snow ? (night ? '#48577e' : '#dce6f3') : P[2], mid = snow ? (night ? '#66759b' : '#e9f0f9') : P[3];
+    o += '<path d="M0 88C28 62 54 66 82 84C112 58 154 54 200 80V150H0Z" fill="' + far + '"/>'
+      + '<path d="M0 101C42 80 82 88 118 102C148 86 176 84 200 94V150H0Z" fill="' + mid + '"/>'
+      + '<path d="M0 114C54 101 138 101 200 112V150H0Z" fill="url(#npFg' + U + ')"/>';
+    if (!snow) for (i = 0; i < 16; i++) {   // 풀·들꽃
+      x = R(i + 3) * 196 + 2; y = 119 + R(i + 31) * 28;
+      o += '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'l-2-6 2 3 1-5 1 5 2-3-2 6z" fill="' + P[5] + '" opacity=".75"/>';
+      if (i % 3 === 0) o += '<circle cx="' + (x + 6).toFixed(1) + '" cy="' + (y - 2).toFixed(1) + '" r="1.7" fill="' + ['#ffe27a', '#ffb3c7', '#ffffff'][i / 3 % 3] + '" opacity="' + (night ? .5 : .95) + '"/>';
+    }
+    o += '<ellipse cx="51" cy="138" rx="25" ry="4.5" fill="#000" opacity=".16"/><ellipse cx="132" cy="139" rx="47" ry="5.5" fill="#000" opacity=".16"/>';
+    if (night && !grey) for (i = 0; i < 7; i++) { x = R(i + 210) * 190 + 5; y = 88 + R(i + 230) * 50; o += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="#eaff8a" opacity=".16"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="1.2" fill="#f3ffb0"/>'; }   // 반딧불이
+    o += '</svg>';
+    var fr = '<svg viewBox="0 0 200 150" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none">';
+    if (fog) fr += '<defs><linearGradient id="npFog' + U + '" x2="0" y2="1"><stop stop-color="#eef2f6" stop-opacity=".15"/><stop offset=".6" stop-color="#eef2f6" stop-opacity="' + (night ? .22 : .42) + '"/><stop offset="1" stop-color="#eef2f6" stop-opacity=".2"/></linearGradient></defs><rect width="200" height="150" fill="url(#npFog' + U + ')"/>';
+    if (wet) for (i = 0; i < (wk === 'storm' ? 70 : 46); i++) { x = R(i + 400) * 230; y = R(i + 500) * 145; fr += '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'l-4 ' + (10 + R(i + 600) * 8).toFixed(1) + '" stroke="#d6e8ff" stroke-width=".8" stroke-linecap="round" opacity="' + (0.3 + R(i + 700) * 0.45).toFixed(2) + '"/>'; }
+    if (snow) for (i = 0; i < 55; i++) fr += '<circle cx="' + (R(i + 800) * 200).toFixed(1) + '" cy="' + (R(i + 900) * 150).toFixed(1) + '" r="' + (0.7 + R(i + 950) * 1.5).toFixed(2) + '" fill="#fff" opacity="' + (0.55 + R(i + 990) * 0.45).toFixed(2) + '"/>';
+    return { back: o, front: fr + '</svg>', tint: { dawn: 'brightness(.97) sepia(.12)', day: '', dusk: 'brightness(.92) sepia(.25)', night: 'brightness(.72) saturate(.85)' }[ph] + (grey ? ' saturate(.88)' : '') };
+  }
   function npcPhoto(n, m) {   // 📷 섬광 없이 조용히 찍은 사진 한 장 (누르면 닫힘)
     var old = document.getElementById('rcNpcPhoto'); if (old) old.remove();
     var d = document.createElement('div'); d.id = 'rcNpcPhoto';
     d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 80px);transform:translateX(-50%) rotate(-2deg);z-index:100050;background:#fff;color:#1e293b;padding:8px 8px 10px;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.45);text-align:center;font-weight:700;font-size:13px;cursor:pointer';
     var u = ''; try { u = cands(m.r)[0] || ''; } catch (e) {}
-    d.innerHTML = '<div style="width:200px;height:150px;position:relative;overflow:hidden;background:linear-gradient(#bae6fd 0 60%,#86c56a 60%)"><img alt="" src="' + u + '" style="position:absolute;right:12px;bottom:10px;width:112px;height:112px;object-fit:contain"></div><div style="margin-top:6px">📷 ' + String(m.r.nick || m.r.name || '포켓몬').replace(/</g, '&lt;') + '와(과) 함께</div>';
+    var ph = 'day'; try { ph = phase(); } catch (e) {}
+    var sc = npcScene(ph, (S.wx || {}).kind);
+    d.innerHTML = '<div style="width:200px;height:150px;position:relative;overflow:hidden;border-radius:2px;isolation:isolate">' + sc.back + '<img alt="" src="' + u + '" style="position:absolute;right:12px;bottom:10px;width:112px;height:112px;object-fit:contain;filter:' + sc.tint + '">' + sc.front + '</div><div style="margin-top:6px">📷 ' + String(m.r.nick || m.r.name || '포켓몬').replace(/</g, '&lt;') + '와(과) 함께</div>';
     var me = $('rcMe'), c = document.createElement('canvas'); c.width = me.width; c.height = me.height; c.getContext('2d').drawImage(me, 0, 0);
-    c.style.cssText = 'position:absolute;left:24px;bottom:12px;height:68px;image-rendering:pixelated'; d.firstChild.appendChild(c);
+    c.style.cssText = 'position:absolute;left:24px;bottom:12px;height:68px;image-rendering:pixelated;filter:' + sc.tint; d.firstChild.appendChild(c);
     d.onclick = function () { d.remove(); };
     document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 5000);
   }
