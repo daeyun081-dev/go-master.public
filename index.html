@@ -32969,6 +32969,22 @@ function ccResolveMon(name, DEX, known) {
     steel: [['⚙️', '엔지니어 강철', '강철 트레이너', ['정밀함이 곧 강함이다! ⚙️', '내 포켓몬은 쉽게 녹슬지 않아.']], ['🔧', '로봇 수리공 나사', '수리공', ['나사 하나만 풀려도 큰일이에요 🔧', '이 도시의 기계는 제가 책임져요!']]],
     fairy: [['🧚', '요정 소녀 별빛', '페어리 트레이너', ['반짝반짝 마법을 보여 줄게요 🧚', '요정은 생각보다 강하답니다!']], ['💐', '꽃집 주인 하늘하늘', '꽃집 주인', ['오늘 꽃이 정말 예쁘게 피었죠 💐', '꽃향기에 포켓몬도 행복해해요.']]]
   };
+  var ZN_ACT = {   // 동네 주민·방문객 버튼은 직업에 맞게 (첫 번째 타입 트레이너는 항상 대결)
+    '사진사 찰칵': 'photo', '배낭여행객 나래': 'story', '도감 수집가 책벌레': 'fact', '도시락 장수 든든': 'snack',
+    '산책하는 할머니': 'snack', '대장장이 쇠돌': 'story', '조개 줍는 아이': 'story', '발명가 찌릿': 'fact',
+    '정원사 초록': 'snack', '눈사람 장인 솜이': 'story', '수련생 단단': 'story', '약초꾼 쌉쌀': 'care',
+    '농부 황토': 'snack', '연날리기 소년 바람': 'dance', '명상가 고요': 'care', '나비 수집가 나빌': 'photo',
+    '화석 발굴가 돌이': 'fact', '이야기꾼 으스스': 'story', '드래곤 지킴이 여의주': 'fact', '떠돌이 상인 어둠': 'snack',
+    '로봇 수리공 나사': 'care', '꽃집 주인 하늘하늘': 'care'
+  };
+  var ZN_STORY = {
+    '배낭여행객 나래': ['어제는 용암 지역을 지났는데 신발 밑창이 녹을 뻔했어요 🌋', '얼음 지역에서 본 별이 제일 예뻤어요 🌌', '길을 잃었는데 포켓몬이 마을까지 데려다준 적도 있어요 🎒'],
+    '대장장이 쇠돌': ['첫 망치질 때 파이리가 불을 붙여 줬다네 🔨', '좋은 쇠는 소리부터 달라. 땅! 하고 맑게 울리지.', '마그마그가 화로에 들어가 자는 바람에 하루 쉰 적도 있어 🔥'],
+    '조개 줍는 아이': ['조개를 귀에 대면 라프라스 노랫소리가 나요! 🐚', '어제 주운 조개에 셀러가 들어 있었어요!', '백 개 모으면 목걸이 만들 거예요 🌊'],
+    '눈사람 장인 솜이': ['눈사람 코는 당근이 최고예요 🥕', '만들어 둔 눈사람 옆에 꾸꾸리가 똑같은 자세로 서 있었어요 ⛄', '제일 큰 작품은 잠만보 눈사람이었어요!'],
+    '수련생 단단': ['첫날엔 알통몬한테 팔씨름을 3초 만에 졌어요 💪', '사범님은 폭포 밑에서 한 시간을 버티신대요!', '오늘 목표는 정권 찌르기 천 한 번이에요 🥋'],
+    '이야기꾼 으스스': ['밤에 발자국을 세며 걸었는데... 하나가 더 많았대요 🕯️', '거울 속의 내가 조금 늦게 웃는다면, 그건 팬텀이에요 👻', '촛불이 따라온다고요? 불켜미가 당신이 마음에 든 거예요...']
+  };
   function zoneNpcDefs() {   // 지역마다 NPC 2~3명 (타입 트레이너 + 동네 주민 + 방문객 0~1명, 대부분 3명) · 행동반경은 자기 지역 안 전체
     var defs = [], SK = ['#f6c9a0', '#e8b98a', '#d9a373', '#f0c9a8'], HR = ['#3b2a1e', '#1f1a17', '#7c4a21', '#9ca3af', '#c026d3', '#0f766e', '#451a03', '#e5e7eb'], HT = ['cap', 'bandana', 'straw', 'glasses', 'beret', 'bow'];
     (S.doms || []).forEach(function (dm, zi) {
@@ -32980,14 +32996,14 @@ function ccResolveMon(name, DEX, known) {
       defs.push({ box: [dm.x, dm.y, dm.x + C * T, dm.y + C * T], rad: C * T, zone: dm, d: {
         id: 'z' + zi + '_' + q, kind: q === 2 ? ['photo', 'gift', 'record', 'food'][v] : (q === 1 ? 'admire' : ''), e: z[0], nm: z[1], role: z[2], lines: z[3], fx: (q % 2 ? 0.6 : 0.15) + rg() * 0.25, fy: (q < 2 ? 0.2 : 0.6) + rg() * 0.2,
         skin: SK[(zi + q) % 4], hair: HR[(zi * 3 + q * 5) % 8], shirt: col, pants: q ? '#475569' : '#1e293b', hat: HT[(zi + q * 2) % 6], hc: col,
-        acts: q === 0 ? ['talk', 'fight'] : ['talk', ['fact', 'snack', 'care'][zi % 3]], theme: q === 0 ? dm.type : undefined,
+        acts: q === 0 ? ['talk', 'fight'] : ['talk', ZN_ACT[z[1]] || 'care'], theme: q === 0 ? dm.type : undefined,
         win: ['제 승리예요! 후후 ✨', '연습한 보람이 있네요!', '좋은 승부였어요, 다음에 또 해요!'], lose: ['아쉽게 졌네요... 정말 강하세요! 👏', '다음엔 꼭 이길게요!', '와, 완패예요! 대단해요 😮'], draw: ['무승부네요! 다음엔 결판을 내요 ⚔️']
       } });
       });
     });
     return defs;
   }
-  var NPC_BTN = { talk: '💬 대화', paint: '🎨 그림 그리기', fight: '⚔️ 대결', care: '💖 안부 챙기기', fact: '🔬 상식', snack: '🍎 간식 받기', dance: '💃 같이 춤추기' };
+  var NPC_BTN = { talk: '💬 대화', paint: '🎨 그림 그리기', fight: '⚔️ 대결', care: '💖 안부 챙기기', fact: '🔬 상식', snack: '🍎 간식 받기', dance: '💃 같이 춤추기', photo: '📷 사진 찍기', story: '📖 이야기 듣기' };
 
   function npcFrame(n, f) {   // 20×26 도트 (서기 / 걷기 2칸)
     var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d');
@@ -33206,6 +33222,14 @@ function ccResolveMon(name, DEX, known) {
   function npcAct(k, n) {
     var now = Date.now(), ms, list = [], i, m, f;
     if (k === 'talk') { n.bt = 0; return; }
+    if (k === 'story') { list = ZN_STORY[n.nm] || n.lines; n.si = ((n.si == null ? -1 : n.si) + 1) % list.length; toast(n.e + ' ' + list[n.si]); return; }
+    if (k === 'photo') {
+      if (now - (S.cdPhoto || 0) < 10000) { toast('필름 갈고 있어요. 조금만 기다려 주세요 📷'); return; }
+      ms = nearMons(320);
+      m = (S.ride && !S.ride.dead) ? S.ride : (ms.filter(function (x) { return x.fl; })[0] || ms[0]);
+      if (!m) { toast('근처에 포켓몬이 없어요. 📣 호출 버튼으로 불러 보세요!'); return; }
+      S.cdPhoto = now; f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(2); burst(m, '📷'); m.jump = 0.5; saveFriends(); npcPhoto(n, m); return;
+    }
     if (k === 'paint') { var c = nearMons(260)[0]; openPaint(c || null); return; }
     if (k === 'fight') { openFight(n); return; }
     if (k === 'fact') {
@@ -33218,7 +33242,7 @@ function ccResolveMon(name, DEX, known) {
     if (k === 'care') {
       if (now - (S.cdCare || 0) < 40000) { toast('조금 있다가 다시 와 주세요 💖'); return; }
       ms = nearMons(420).slice(0, 4); if (!ms.length) { toast('근처에 포켓몬이 없어요. 📣 호출 버튼으로 불러 보세요!'); return; }
-      S.cdCare = now; ms.forEach(function (m0) { f = S.fr[m0.r.id] || (S.fr[m0.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(2); burst(m0, '💖'); m0.jump = 0.5; }); saveFriends(); toast('💖 은하 간호사가 ' + ms.length + '마리를 살펴줬어요! 친밀도 UP'); return;
+      S.cdCare = now; ms.forEach(function (m0) { f = S.fr[m0.r.id] || (S.fr[m0.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(2); burst(m0, '💖'); m0.jump = 0.5; }); saveFriends(); toast('💖 ' + n.nm + '이(가) ' + ms.length + '마리를 살펴줬어요! 친밀도 UP'); return;
     }
     if (k === 'snack') {
       if (now - (S.cdSnack || 0) < 30000) { toast('간식은 조금 있다가 또 드릴게요 🍎'); return; }
