@@ -33221,8 +33221,8 @@ function ccResolveMon(name, DEX, known) {
   }
   function npcAct(k, n) {
     var now = Date.now(), ms, list = [], i, m, f;
-    if (k === 'talk') { n.bt = 0; return; }
-    if (k === 'story') { list = ZN_STORY[n.nm] || n.lines; n.si = ((n.si == null ? -1 : n.si) + 1) % list.length; toast(n.e + ' ' + list[n.si]); return; }
+    if (k === 'talk') { n.wantT = 0; n.bt = 0; return; }
+    if (k === 'story') { list = ZN_STORY[n.nm] || n.lines; n.si = ((n.si == null ? -1 : n.si) + 1) % list.length; n.wantSay = list[n.si]; n.wantT = 6; n.bt = 0; return; }
     if (k === 'photo') {
       if (now - (S.cdPhoto || 0) < 10000) { toast('필름 갈고 있어요. 조금만 기다려 주세요 📷'); return; }
       ms = nearMons(320);
@@ -33414,7 +33414,7 @@ function ccResolveMon(name, DEX, known) {
     }
     if (solidAt(m.x, m.y) && !(v.swim && S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)] === v.swim)) { m.x = d.x + C * T / 2; m.y = d.y + C * T / 2; }
     var sv = S.saved && S.saved[r.id];   // 저장해 둔 자리 (자기 서식지 안일 때만)
-    if (sv && sv[0] > d.x && sv[0] < d.x + C * T && sv[1] > d.y && sv[1] < d.y + C * T && (!solidAt(sv[0], sv[1]) || (v.swim && S.liq[(sv[0] / T | 0) + ',' + (sv[1] / T | 0)] === v.swim))) { m.x = sv[0]; m.y = sv[1]; }
+    if (sv && sv[0] > d.x + 40 && sv[0] < d.x + C * T - 40 && sv[1] > d.y + 48 && sv[1] < d.y + C * T - 32 && (!solidAt(sv[0], sv[1]) || (v.swim && S.liq[(sv[0] / T | 0) + ',' + (sv[1] / T | 0)] === v.swim))) { m.x = sv[0]; m.y = sv[1]; }
     if (sv) delete S.saved[r.id];
     el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
     el.onload = function () { el.style.width = el.naturalWidth * 0.6 * rcxSz(r) + 'px'; el.style.visibility = ''; m.fw = el.offsetWidth; m.fh = el.offsetHeight; m.foot = /PokeAPI/.test(el.src) ? 82 : 98; el.style.transformOrigin = '50% ' + m.foot + '%'; };
@@ -37695,6 +37695,8 @@ function ccResolveMon(name, DEX, known) {
               a = Math.random() * 6.28;
               if (wet0 && v.aq && !m.land) for (i2 = 0; i2 < 8; i2++) { an = Math.random() * 6.28; tx2 = m.x + Math.cos(an) * sp * 1.2; ty2 = m.y + Math.sin(an) * sp * 0.96; if (S.liq[(tx2 / T | 0) + ',' + (ty2 / T | 0)] === v.swim) { a = an; break; } }
               m.vx = Math.cos(a) * sp; m.vy = Math.sin(a) * sp * 0.8;
+              if ((m.x < bx0 + 40 && m.vx < 0) || (m.x > bx1 - 40 && m.vx > 0)) m.vx = -m.vx;   // 경계 근처에선 안쪽으로 출발 (가장자리에 쌓이는 것 방지)
+              if ((m.y < by0 + 50 && m.vy < 0) || (m.y > by1 - 34 && m.vy > 0)) m.vy = -m.vy;
               m.t = m.soar ? 1.6 + Math.random() * 1.2 : sp > 40 ? 0.6 : 1.2 + Math.random() * (v.long ? 4 : 3); m.zt = 0;
             }
           }
@@ -37705,7 +37707,8 @@ function ccResolveMon(name, DEX, known) {
           var x = m.x + m.vx * dt, y = m.y + m.vy * dt, sv = solidAt(x, y), wall = x < 8 || y < 14 || x > W - 8 || y > H - 6, ltx = S.liq[(x / T | 0) + ',' + (y / T | 0)];
           var okm = !wall && (!sv || v.fly || (sv === 2 && v.swim && ltx === v.swim));
           if (okm && v.aq && wet0 && !m.land && ltx !== v.swim) okm = false;   // 물에 사는 종은 물가에서 돌아섬
-          if (!okm || x < bx0 + 10 || x > bx1 - 10 || y < by0 + 20 || y > by1 - 4) m.st = 'idle'; else { m.x = x; m.y = y; if (Math.abs(m.vx) > 1) m.face = m.vx > 0 ? -1 : 1; }
+          var ex = (x < bx0 + 10 && m.vx < 0) || (x > bx1 - 10 && m.vx > 0), ey = (y < by0 + 20 && m.vy < 0) || (y > by1 - 4 && m.vy > 0);   // 경계 밖으로 나가려는 축만 반대로 (이미 밖에 있어도 안쪽으로는 걸어 나올 수 있음)
+          if (!okm) m.st = 'idle'; else if (ex || ey) { if (ex) m.vx = -m.vx; if (ey) m.vy = -m.vy; } else { m.x = x; m.y = y; if (Math.abs(m.vx) > 1) m.face = m.vx > 0 ? -1 : 1; }
         }
         if (cold) { if (m.wc) { m.wc = 0; e.willChange = ''; } return; }   // ⚡ 화면 밖이면 그리지 않음
         visN++;
