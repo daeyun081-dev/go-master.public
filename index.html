@@ -8012,6 +8012,13 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 });
                 if (simState.bondArmed) {   // 목장 친밀도: 싸우는 걸 실제로 지켜본 배틀이 끝났을 때만 (저장된 끝난 상태를 불러온 경우는 제외)
                     simState.bondArmed = false;
+                    try {   // NPC 대결이었다면 NPC가 이김/짐/비김 대사를 말함
+                        const _ni = window.__rcNpcInfo;
+                        if (_ni && window.RANCH && window.RANCH.npcResult && simState['p' + _ni.mine] && simState['p' + _ni.mine].mineRec && simState['p' + _ni.mine].mineRec.id === _ni.rid) {
+                            const _m = simState['p' + _ni.mine].currentHp > 0, _o = simState['p' + (_ni.mine === 1 ? 2 : 1)].currentHp > 0;
+                            window.RANCH.npcResult(_m && !_o ? 'w' : !_m && _o ? 'l' : 'd');
+                        }
+                    } catch (e) {}
                     try {
                         const _w = (simState.p1.currentHp > 0 ? 1 : 0) - (simState.p2.currentHp > 0 ? 1 : 0), _seen = {};
                         [[simState.p1, _w], [simState.p2, -_w]].forEach(function (x) { const id = x[0] && x[0].mineId; if (!id || _seen[id]) return; _seen[id] = 1; window.RANCH && window.RANCH.bond && window.RANCH.bond(id, x[1] > 0 ? 'w' : x[1] < 0 ? 'l' : 'd'); });
@@ -32912,9 +32919,13 @@ function ccResolveMon(name, DEX, known) {
     { id: 'paint', e: '🎨', nm: '화가 모네', role: '떠돌이 화가', fx: 0.16, fy: 0.42, skin: '#f6c9a0', hair: '#3b2a1e', shirt: '#7c3aed', pants: '#334155', hat: 'beret', hc: '#e11d48', acts: ['talk', 'paint'],
       lines: ['포켓몬을 그리는 게 제 취미예요 🎨', '좋은 그림은 특징을 잡는 데서 시작해요!', '밑그림을 따라 천천히 그려 보세요~', '제 붓을 빌려 드릴까요? 그림 그리기를 눌러 보세요!'] },
     { id: 'fighter', e: '🥊', nm: '트레이너 한결', role: '배틀 트레이너', fx: 0.84, fy: 0.3, skin: '#e8b98a', hair: '#1f1a17', shirt: '#dc2626', pants: '#1e293b', hat: 'cap', hc: '#dc2626', acts: ['talk', 'fight'], theme: 'fighting',
-      lines: ['나랑 한판 붙어 볼래? ⚔️', '내 파트너는 매일 새벽 훈련을 해!', '강해지려면 친해져야 하는 법이지.', '대결을 누르면 포켓몬을 골라서 싸울 수 있어!'] },
+      lines: ['나랑 한판 붙어 볼래? ⚔️', '내 파트너는 매일 새벽 훈련을 해!', '강해지려면 친해져야 하는 법이지.', '대결을 누르면 포켓몬을 골라서 싸울 수 있어!'],
+      win: ['하하, 내 승리! 다음엔 더 강해져서 와 💪', '좋은 승부였어! 조금만 더 훈련하면 이길 수 있을 거야 🥊', '내 파트너가 오늘 컨디션이 최고였지!'],
+      lose: ['으윽... 내가 졌다! 정말 강하구나 😤', '완벽한 패배야. 다음엔 내가 이긴다!', '대단해! 네 포켓몬과 정말 호흡이 잘 맞아 👏'], draw: ['이런, 무승부라니! 다시 한 번 붙자 ⚔️'] },
     { id: 'kid', e: '🧒', nm: '꼬마 하늘', role: '꼬마 트레이너', fx: 0.62, fy: 0.78, skin: '#f6c9a0', hair: '#7c4a21', shirt: '#facc15', pants: '#2563eb', hat: 'cap', hc: '#2563eb', acts: ['talk', 'fight'], theme: 'rand',
-      lines: ['와! 포켓몬이다! 나도 대결하고 싶어요!', '저는 아직 초보지만 열심히 할게요!', '누나/형, 한 판만요~ 네? 🥺', '제 포켓몬이 제일 귀여워요!'] },
+      lines: ['와! 포켓몬이다! 나도 대결하고 싶어요!', '저는 아직 초보지만 열심히 할게요!', '누나/형, 한 판만요~ 네? 🥺', '제 포켓몬이 제일 귀여워요!'],
+      win: ['야호! 제가 이겼어요! 🎉', '헤헤, 제 포켓몬이 제일 강하죠?', '와, 이겼다! 나 천재인가 봐요 ✨'],
+      lose: ['으앙... 졌어요 😭 다음엔 안 질 거예요!', '와... 대단해요! 저도 더 열심히 할게요!', '히잉, 한 판만 더 해요! 🥺'], draw: ['어어? 비겼어요! 다시 해요 다시! 😳'] },
     { id: 'nurse', e: '💉', nm: '간호사 은하', role: '포켓몬 센터', fx: 0.36, fy: 0.2, skin: '#f6c9a0', hair: '#f472b6', shirt: '#ffffff', pants: '#f9a8d4', hat: 'nurse', hc: '#ffffff', acts: ['talk', 'care'],
       lines: ['모두 건강해 보여서 다행이에요 💖', '포켓몬은 따뜻한 말 한마디에 힘이 나요.', '다친 포켓몬이 있으면 언제든 오세요!', '안부 챙기기를 누르면 친구들이 기뻐해요~'] },
     { id: 'prof', e: '🔬', nm: '연구원 박사', role: '포켓몬 연구가', fx: 0.9, fy: 0.72, skin: '#f0c9a8', hair: '#9ca3af', shirt: '#f8fafc', pants: '#475569', hat: 'glasses', hc: '#2b2233', acts: ['talk', 'fact'],
@@ -33067,6 +33078,15 @@ function ccResolveMon(name, DEX, known) {
     var close = function () { ov.remove(); S.fpk = false; };
     ov.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { close(); return; } if (b.dataset.i != null) { var r = list[+b.dataset.i]; close(); npcFight(r, n); } };
   }
+  function npcResult(res) {   // 배틀이 끝나면 NPC가 이김/짐/비김 대사를 말풍선으로 (res: 'w' 내가 이김 · 'l' 내가 짐 · 'd' 무승부)
+    var i = window.__rcNpcInfo; window.__rcNpcInfo = null; if (!i || !i.n) return;
+    var n = i.n, arr = res === 'w' ? (n.lose || ['앗, 졌다! 정말 잘하네요 👏']) : res === 'l' ? (n.win || ['좋은 승부였어요! 🙌']) : (n.draw || ['무승부네요! 좋은 승부였어요 🤝']);
+    var old = document.getElementById('rcNpcSay'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'rcNpcSay';
+    d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:100050;max-width:min(86vw,380px);background:#fff;color:#1e293b;border:2px solid #1e293b;border-radius:10px;padding:8px 12px;font-weight:800;font-size:14px;line-height:1.4;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.55);pointer-events:none;font-family:inherit';
+    d.innerHTML = '<b style="color:#0e7490">' + n.e + ' ' + n.nm + '</b><br>' + arr[Math.random() * arr.length | 0].replace(/</g, '&lt;');
+    document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 5200);
+  }
   function npcFight(r, n) {
     var sp = npcPick(n.theme);
     suspend(function () {
@@ -33074,6 +33094,7 @@ function ccResolveMon(name, DEX, known) {
         try {
           await window.__mp.battle(r.id);
           var mine = (simState.p1 && simState.p1.mineRec && simState.p1.mineRec.id === r.id) ? 1 : 2, opp = mine === 1 ? 2 : 1;
+          window.__rcNpcInfo = { n: n, mine: mine, rid: r.id };   // 배틀이 끝나면 이 NPC의 승리/패배 대사를 띄움
           await selectPokemon(opp, sp, 'ko', { shiny: false });
           try { resetBattle(); } catch (e) {}
           var A = window.AIMODE && window.AIMODE._state;
@@ -37528,7 +37549,7 @@ function ccResolveMon(name, DEX, known) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
   var t6 = $('tab6');
   if (t6) { new MutationObserver(function () { setTimeout(function () { comeBack(0); }, 0); }).observe(t6, { attributes: true, attributeFilter: ['class'] }); setTimeout(function () { comeBack(0); }, 0); }
-  window.RANCH = { open: open, close: close, notify: notify, bond: bond, resume: resume, _state: S };
+  window.RANCH = { open: open, close: close, notify: notify, bond: bond, resume: resume, npcResult: npcResult, _state: S };
 })();
 </script>
 </body>
