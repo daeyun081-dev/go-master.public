@@ -6083,20 +6083,9 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         let LEAGUE_RANK_INFO = { great: {}, ultra: {}, master: {} };
         let LEAGUE_TOP_IDS = { great: [], ultra: [], master: [] };
         let LEAGUE_MC = { great: {}, ultra: {}, master: {} };   // speciesId → { m: 잘 이기는 상대[], c: 약한 상대[] } (조합 랭킹용)
-        // 시즌 29(2026-12-01 ~ 2027-03-02)는 오픈 리그가 전부 메가 에디션이라 랭킹 파일이 다르다(all → mega).
-        // 이 기간이 지나면 GameMaster의 formats에 메가 컵이 있는지로 판단한다.
-        function seasonRankingUrls(lg) {
-            const now = Date.now();
-            const inS29 = now >= Date.UTC(2026, 11, 1, 21) && now < Date.UTC(2027, 2, 2, 21);
-            const cp = { great: 1500, ultra: 2500, master: 10000 }[lg];
-            const mega = inS29 || (window.__goFormats || []).some(f => f && f.cup === 'mega' && Number(f.cp) === cp && !f.hideRankings);
-            if (!mega) return RANKING_URLS[lg];
-            // 메가 파일을 못 불러오면 일반 랭킹으로 대체
-            return RANKING_URLS[lg].map(u => u.replace('/rankings/all/', '/rankings/mega/')).concat(RANKING_URLS[lg]);
-        }
         async function loadLeagueRankings() {
             await Promise.all(Object.keys(RANKING_URLS).map(async lg => {
-                for (const url of seasonRankingUrls(lg)) {
+                for (const url of RANKING_URLS[lg]) {
                     try {
                         const res = await fetch(url, { cache: 'no-store' });
                         if (!res.ok) continue;
@@ -6227,7 +6216,6 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 return false;
             }
             gameMasterTimestamp = raw.timestamp || null;
-            window.__goFormats = raw.formats || [];
 
             (raw.moves || []).forEach(m => {
                 const isFast = (m.energyGain || 0) > 0;
@@ -16665,7 +16653,7 @@ var size = Math.max(11, Math.min(20, Math.round(Math.min(w, h) * 0.26)));
         //  (예전에는 약점 겹침 감점이 너무 커서, 실력이 낮아도 약점이 안 겹치는 특이한 포켓몬이 1위로 올라오는 문제가 있었음)
         var ids = ((typeof LEAGUE_TOP_IDS !== 'undefined' && LEAGUE_TOP_IDS[l]) || []).filter(function (id) { return POKEMON_DB[id]; });
         var mc = (typeof LEAGUE_MC !== 'undefined' && LEAGUE_MC[l]) || {}, info = LEAGUE_RANK_INFO[l] || {};
-        var sig = ids.length + ':' + Object.keys(mc).length + ':' + ids.slice(0, 24).join(',') + ':v2';
+        var sig = ids.length + ':' + Object.keys(mc).length + ':v2';
         if (TEAMS[l] && TEAMS[l].k === sig) return TEAMS[l].v;
         var POOL = 24;   // 그 리그 상위 24마리(같은 계열은 하나만)에서만 조합을 짠다 → 하위권 포켓몬이 끼어들 수 없음
         var pool = [], fam = {};
@@ -16684,7 +16672,6 @@ var size = Math.max(11, Math.min(20, Math.round(Math.min(w, h) * 0.26)));
         var out = [];
         for (var i = 0; i < pool.length; i++) for (var j = i + 1; j < pool.length; j++) for (var k = j + 1; k < pool.length; k++) {
             var t = [pool[i], pool[j], pool[k]], cov = 0, weak = 0, tot = 0, tcount = {}, dupe = 0;
-            if (t.filter(function (id) { return isMegaOrPrimalSpecies(id); }).length > 1) continue;   // 메가·원시는 한 팀에 1마리만
             for (var a = 0; a < 3; a++) {
                 var x = t[a], y = t[(a + 1) % 3], z = t[(a + 2) % 3];
                 Object.keys(C[x]).forEach(function (cn) { tot++; if (M[y][cn] || M[z][cn]) cov++; if (C[y][cn] || C[z][cn]) weak++; });
@@ -18138,7 +18125,7 @@ html .tb.bg-gray-800, html .type-badge.bg-gray-800{background-color:#1f2937 !imp
  *    → 이걸 적어 두면 사이트를 다시 배포하지 않아도, 깃허브에 새 데이터가 올라오는 즉시(최대 5분) 반영된다. */
 window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/daeyun081-dev/go-master.public/main/data/';
 (function () {
-  var cache = null, at = 0, GAP = 10 * 60 * 1000;
+  var cache = null, at = 0, GAP = 9 * 60 * 1000;
   function one(url) {
     return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
@@ -18435,10 +18422,13 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
   }
   // 깃허브 액션이 만들어 둔 data/game-data.json 의 패치를 먼저 깔아 둔다 (브라우저가 Showdown 을 직접 못 읽는 환경 · 새 게임 직후에도 동작).
   // 이어서 실시간 Showdown 읽기가 성공하면 그 값이 덮어쓴다(항상 최신 우선).
+  var gdDone = '';
   function gdSeed(mod) {
     if (!window.__ccGameData) return Promise.resolve();
     return window.__ccGameData().then(function (gd) {
       if (!gd || gd.mod !== mod || !gd.patch) return;
+      if (gdDone === mod + gd.updated && st.mod === mod && st.moves) return;
+      gdDone = mod + gd.updated;
       var p = gd.patch;
       if (!Object.keys(p.moves || {}).length && !Object.keys(p.abilities || {}).length && !p.learn) return;
       learnSets = {};
@@ -18468,7 +18458,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         learnSets = {};
         var keep = st.mod === mod;   // 일부 파일만 못 읽었으면 그 부분은 방금 깔아 둔 값(깃허브 데이터 · 이전 캐시)을 그대로 쓴다
         st = { mod: mod, moves: r[0] ? b.moves : ((keep && st.moves) || {}), abilities: r[1] ? b.abilities : ((keep && st.abilities) || {}), learn: lr || (keep ? st.learn : null), at: Date.now(), ok: true };
-        try { localStorage.setItem(LS, JSON.stringify({ mod: mod, moves: b.moves, abilities: b.abilities, learn: st.learn, at: st.at })); } catch (e) {}
+        try { localStorage.setItem(LS, JSON.stringify({ mod: mod, moves: st.moves, abilities: st.abilities, learn: st.learn, at: st.at })); } catch (e) {}
         try { if (window.__ccPatchChanged) window.__ccPatchChanged(); } catch (e) {}
         return true;
       });
@@ -18479,9 +18469,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
   function ready() {   // 기술 목록을 그리기 전에 한 번 기다린다(캐시가 있으면 즉시, 없으면 최대 5초)
     if (readyP) return readyP;
     var had = loadCache();
-    var fresh = had && (Date.now() - st.at < RECHECK) && (st.learn || !isChamps());   // 포챔스인데 기술 목록이 비어 있으면 캐시가 신선해도 다시 읽는다
-    if (fresh) readyP = Promise.resolve();
-    else if (had) { refresh(); readyP = Promise.resolve(); }   // 오래된 캐시는 일단 쓰고 뒤에서 갱신
+    if (had) { refresh(); readyP = Promise.resolve(); }   // 저장해 둔 값을 먼저 쓰고, 열 때마다 뒤에서 새로 확인
     else readyP = Promise.race([refresh(), new Promise(function (res) { setTimeout(res, WAIT_MS); })]).then(function () {});
     readyP = readyP.then(function () { return Promise.race([loadIdMaps().catch(function () {}), new Promise(function (res) { setTimeout(res, WAIT_MS); })]); }).then(function () {});
     return readyP;
@@ -18557,6 +18545,11 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
   };
   // 페이지가 열릴 때 미리 한 번 읽어 둔다 (랭킹 데이터가 먼저 자리잡도록 살짝 뒤에)
   setTimeout(function () { try { ready(); } catch (e) {} }, 1500);
+  // 켜 둔 동안 10분마다 기술·특성 패치를 다시 확인 (화면에 돌아왔을 때 10분이 지났으면 바로)
+  var PATCH_EVERY = 10 * 60 * 1000, patchTried = Date.now();
+  function patchTick() { if (document.hidden || Date.now() - patchTried < PATCH_EVERY - 5000) return; patchTried = Date.now(); refresh(); }
+  setInterval(patchTick, 60 * 1000);
+  document.addEventListener('visibilitychange', patchTick);
 })();
 
 </script>
@@ -18678,8 +18671,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             var ym = String(d.month || '').split('-');
             MODES[k].fmt = d.label || MODES[k].fmt;
             MODES[k].url = 'https://www.smogon.com/stats/' + d.month + '/';
-            if (d.source) { MODES[k].url = d.url; MODES[k].src = '출처: ' + d.source + ' ' + d.label + ' 사용률 (' + d.dataDate + ' 기준, 상위 ' + lists[k].length + '마리)'; return; }
-      MODES[k].src = '출처: Smogon ' + (d.label || '') + ' 래더 사용률 (' + ym[0] + '년 ' + (+ym[1]) + '월, ' + d.rating + '+ 구간, ' + Number(d.battles || 0).toLocaleString('ko-KR') + '전 집계, 전체 ' + lists[k].length + '위).';
+            MODES[k].src = '출처: Smogon ' + (d.label || '') + ' 래더 사용률 (' + ym[0] + '년 ' + (+ym[1]) + '월, ' + d.rating + '+ 구간, ' + Number(d.battles || 0).toLocaleString('ko-KR') + '전 집계, 전체 ' + lists[k].length + '위).';
         });
         var curMode = 'single', list = lists[curMode], maxUse = list[0].use;
         function artFor(e) {
@@ -30255,19 +30247,9 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
     } catch (e) { console.warn('포챔스 순위표 갱신 실패', e); }
   }
   // 더 최신(updated) 데이터일 때만 받아들인다 — 느리게 끝난 응답이 방금 받은 새 데이터를 덮어쓰는 사고 방지
-  // 더블은 '규정 → 달 → 실시간 날짜' 순으로 더 최신인 쪽, 싱글은 updated 가 최신인 쪽을 쓴다 (서로 덮어쓰지 않게)
-  function ccRank(d) { return d ? [(String(d.format).match(/reg([a-z]+)$/) || [])[1] || '', d.month, d.source ? 1 : 0, d.dataDate || ''].join('|') : ''; }
-  function mergeLive(p, o) {
-    if (!p || !((p.double && p.double.source) || (o.double && o.double.source))) return (p && p.updated && o.updated && o.updated <= p.updated) ? null : o;
-    var s = (o.single && !(p.single && p.updated > o.updated)) ? o : p;
-    var d = ccRank(o.double) > ccRank(p.double) || (ccRank(o.double) === ccRank(p.double) && o.updated > p.updated) ? o : p;
-    var ko = Object.assign({}, p.mvKo, o.mvKo), ty = Object.assign({}, p.mvType, o.mvType);
-    return { schema: 1, updated: o.updated > p.updated ? o.updated : p.updated, single: s.single, double: d.double,
-      moves: { single: (s.moves || {}).single, double: (d.moves || {}).double }, items: { single: (s.items || {}).single, double: (d.items || {}).double }, mvKo: ko, mvType: ty };
-  }
   function applyChamps(j) {
     var o = clean(j); if (!o) return false;
-    o = mergeLive(window.__CC_LIVE, o); if (!o) return false;
+    if (window.__CC_LIVE && window.__CC_LIVE.updated && o.updated && o.updated <= window.__CC_LIVE.updated) return false;
     var s = sigOf(o); if (s === sig) return false;
     var __prev = window.__CC_LIVE, __pk = __prev ? ccGameKey(__prev.single || __prev.double) : '', __nk = ccGameKey(o.single || o.double);
     sig = s; window.__CC_LIVE = o; try { if (window.__ccPatch) window.__ccPatch.onGame(); } catch (e) {} refreshChamps();
@@ -33241,6 +33223,7 @@ function ccResolveMon(name, DEX, known) {
   function npcEsc(x) { return String(x).replace(/</g, '&lt;'); }
   function npcSpeaker(p, busy) {   // 말할 NPC 한 명: 이야기·상식 말하는 중 > 버튼이 떠 있는 NPC > 제일 가까운 NPC
     if (busy) return null;
+    var e = S.npcTalk; if (e && e.endSay) { if (e.wantT > 0 && S.npcs.indexOf(e) >= 0) return e; e.endSay = false; }   // 대결 직후 대사는 거리와 상관없이 표시
     var ok = function (q) { return q && S.npcs.indexOf(q) >= 0 && Math.hypot(q.x - p.x, q.y - p.y) < 72; };
     if (ok(S.npcTalk) && S.npcTalk.wantT > 0) return S.npcTalk;
     if (ok(S.npcShown)) return S.npcShown;
@@ -33327,9 +33310,14 @@ function ccResolveMon(name, DEX, known) {
     }
     n.wantT = 7; n.bt = 0;
   }
+  function npcRestore() {   // 대결하고 돌아와 월드를 새로 만들어도 NPC는 그대로
+    var k = S.npcKeep; S.npcKeep = null; if (!k || k.uid !== S.uid) return null;
+    k.list.forEach(function (n) { n.b = n.ib = n.pt = null; n.ibT = 0; S.world.appendChild(n.el); });
+    return k.list;
+  }
   function npcTick(dt, t, p, s) {
     if (!S.world || S.de) return;
-    if (S.npcW !== S.world) { S.npcW = S.world; S.npcs = npcMake(); S.npcShown = null; }
+    if (S.npcW !== S.world) { S.npcW = S.world; S.npcs = npcRestore() || npcMake(); S.npcShown = null; }
     var near = null, nd = 1e9, busy = !!(S.paint || S.fpk);
     var nmob = Math.min(window.innerWidth, window.innerHeight) < 600, nfs = nmob ? 10 : 12, nmw = nmob ? 150 : 190;   // 📱 폰에서만 NPC 말풍선을 조금 작게
     var spk = npcSpeaker(p, busy), ibN = null;   // 💬 말풍선은 한 번에 한 명만
@@ -33458,16 +33446,7 @@ function ccResolveMon(name, DEX, known) {
   function npcResult(res) {   // 배틀이 끝나면 NPC가 이김/짐/비김 대사를 말풍선으로 (res: 'w' 내가 이김 · 'l' 내가 짐 · 'd' 무승부)
     var i = window.__rcNpcInfo; window.__rcNpcInfo = null; if (!i || !i.n) return;
     var n = i.n, arr = res === 'w' ? (n.lose || ['앗, 졌다! 정말 잘하네요 👏']) : res === 'l' ? (n.win || ['좋은 승부였어요! 🙌']) : (n.draw || ['무승부네요! 좋은 승부였어요 🤝']);
-    S.pendSay = { who: n.e + ' ' + n.nm, line: arr[Math.random() * arr.length | 0] };
-    npcSayFlush();
-  }
-  function npcSayFlush() {   // 월드가 화면에 떠 있을 때만 말풍선 표시
-    var q = S.pendSay; if (!q || !S.open) return; S.pendSay = null;
-    var old = document.getElementById('rcNpcSay'); if (old) old.remove();
-    var d = document.createElement('div'); d.id = 'rcNpcSay';
-    d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:100050;max-width:min(86vw,380px);background:#fff;color:#1e293b;border:2px solid #1e293b;border-radius:10px;padding:8px 12px;font-weight:800;font-size:14px;line-height:1.4;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.55);pointer-events:none;font-family:inherit';
-    d.innerHTML = '<b style="color:#0e7490">' + q.who + '</b><br>' + q.line.replace(/</g, '&lt;');
-    document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 5200);
+    n.wantSay = arr[Math.random() * arr.length | 0]; n.wantHtml = null; n.wantT = 7; n.bt = 0; n.endSay = true; S.npcTalk = n;
   }
   function npcFight(r, n) {
     suspend(function () {
@@ -35865,7 +35844,7 @@ function ccResolveMon(name, DEX, known) {
     var mp = window.__mp, list = (mp && mp.getList && mp.getList()) || [];
     if (!force && !list.length) return false;   // 목록이 아직 안 불러와졌으면 다음 기회에
     if (!S.root || !document.body.contains(S.root) || !list.length || sigOf(list) !== S.sig || curUid() !== S.uid) {
-      var again = !force && curUid() === S.uid; drop();
+      var again = !force && curUid() === S.uid; if (curUid() === S.uid && S.npcs && S.npcW === S.world) S.npcKeep = { uid: S.uid, list: S.npcs }; drop();
       if (again) open();   // 대전으로 포켓몬 정보가 바뀌었으면 저장해 둔 상태로 월드를 새로 만듦
       return again;
     }
@@ -35875,7 +35854,7 @@ function ccResolveMon(name, DEX, known) {
     S.keys = {}; S.hold = null; S.last = 0;
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     getWeather(); S.wxT = setInterval(getWeather, 900000);
-    S.raf = requestAnimationFrame(tick); SND.enter(); dkSync(); npcSayFlush();
+    S.raf = requestAnimationFrame(tick); SND.enter(); dkSync();
     return true;
   }
   function wantBack() { try { return localStorage.getItem('ranchBack') === '1'; } catch (e) { return !!S.back; } }
@@ -35903,7 +35882,7 @@ function ccResolveMon(name, DEX, known) {
     if (!list.length) { toast('먼저 내 포켓몬을 저장해 주세요.'); return; }
     setBack(false); S.sig = sigOf(list); S.open = true; S.list = list; S.uid = curUid(); S.fr = loadFriends(); pullCloud(); S.wx = null;
     try { var st = {}; for (var k in history.state) st[k] = history.state[k]; st.ranch = 1; history.pushState(st, ''); S.pushed = true; } catch (e) { S.pushed = false; }
-    start(); npcSayFlush();
+    start();
   }
   function start() {
     if (!$('rcStyle')) { var css = document.createElement('style'); css.id = 'rcStyle';
