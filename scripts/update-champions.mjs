@@ -236,6 +236,48 @@ async function koMoveNames(names) {
   return res;
 }
 
+/* ---------------- 시즌 중 더블 통계 (Pikalytics 공개 AI 페이지) ----------------
+ *  Smogon 은 달이 끝나야 올라오므로, 진행 중인 규정의 더블 통계는 여기서 받는다. 싱글은 Smogon 유지. */
+const PIKA = 'https://www.pikalytics.com/ai/pokedex';
+const regOf = f => (String(f || '').match(/reg([a-z]+)$/) || [])[1] || '';
+const isOlder = (c, cur) => regOf(c.format) < regOf(cur.format) || (regOf(c.format) === regOf(cur.format) && c.month < cur.month);
+const section = (md, title) => (md.split(new RegExp('^## ' + title + '[^\\n]*$', 'm'))[1] || '').split(/^## /m)[0];
+const pctList = text => [...text.matchAll(/^- \*\*(.+?)\*\*: ([\d.]+)%/gm)].map(m => [m[1], +m[2]]);
+
+async function liveDouble(next, allNew) {
+  const home = await get(PIKA);
+  const format = (home.match(/gen\d+championsvgc\d{4}reg[a-z]+(?![a-z0-9])/) || [])[0];
+  if (!format) throw new Error('현재 규정 코드를 못 찾음');
+  const index = await get(`${PIKA}/${format}`);
+  const date = (index.match(/Data Updated\*\*:?[\s|]*(\d{4}-\d{2}-\d{2})/) || [])[1];
+  if (!date) throw new Error('데이터 날짜를 못 찾음');
+  const cur = next.double || {};
+  if (regOf(format) < regOf(cur.format) || (!FORCE && cur.format === format && cur.dataDate === date)) return false;
+  const list = [...index.matchAll(/^\|\s*\d+\s*\|\s*\*\*(.+?)\*\*\s*\|\s*([\d.]+)%/gm)];
+  if (list.length < 30) throw new Error('순위표 형식이 바뀐 것 같음 (' + list.length + '줄)');
+  await loadDicts();
+  const out = [], moves = {}, items = {};
+  for (const [, name, use] of list) {
+    const m = resolveMon(name); if (!m) continue;
+    const key = m.slug || ('d' + m.dex + m.flag);
+    out.push([m.dex, m.flag, (+use).toFixed(1), m.types.join('/'), m.slug, m.ko].join(',').replace(/,+$/, ''));
+    try {
+      const page = await get(`${PIKA}/${format}/${encodeURIComponent(name)}`);
+      const mv = pctList(section(page, 'Common Moves')).slice(0, 4);
+      mv.forEach(([n]) => { allNew.add(n); const t = MOVES[toID(n)] && TYPE_ABBR[MOVES[toID(n)].type]; if (t) next.mvType[n] = t; });
+      if (mv.length) moves[key] = mv.map(([n, p]) => [n, Math.round(p * 10) / 10]);
+      const it = pctList(section(page, 'Common Items'))[0];
+      if (it && it[1] >= 20) items[key] = toSlug(it[0]);
+    } catch (e) { warn(`${name} 상세 읽기 실패: ${e.message}`); }
+    if (!FIXTURE_DIR) await sleep(700);   // 상대 서버에 부담 주지 않기
+  }
+  if (out.length < 30) throw new Error('해석된 포켓몬이 너무 적음');
+  next.double = { format, label: `VGC ${format.match(/\d{4}(?=reg)/)[0]} Reg M-${regOf(format).slice(-1).toUpperCase()}`, gen: 9, series: 'champions', month: date.slice(0, 7), dataDate: date, rating: 0, battles: 0, source: 'Pikalytics', url: `https://www.pikalytics.com/pokedex/${format}`, raw: out.join(';') };
+  next.moves.double = moves; next.items.double = items;
+  log(`[double] Pikalytics 갱신: ${format} ${date} · ${out.length}종`);
+  return true;
+}
+
 /* ---------------- 메인 ---------------- */
 async function main() {
   const next = prev ? JSON.parse(JSON.stringify(prev)) : { schema: 1, single: {}, double: {}, moves: { single: {}, double: {} }, items: { single: {}, double: {} }, mvKo: {}, mvType: {} };
@@ -251,6 +293,7 @@ async function main() {
     let done = false;
     for (const c of cands.slice(0, MAX_TRY)) {
       const cur = next[kind] || {};
+      if (cur.source && isOlder(c, cur)) { done = true; break; }   // 더 최신 실시간 데이터가 있으면 옛 달로 덮지 않음
       if (!FORCE && prev && !prev.seed && cur.format === c.format && cur.month === c.month && cur.rating === c.rating) { log(`[${kind}] 이미 최신: ${c.format} ${c.month} (${c.rating}+)`); done = true; break; }
       let json;
       try { json = await get(`${STATS}${c.month}/chaos/${c.file}`, 'json'); }
@@ -270,6 +313,9 @@ async function main() {
     }
     if (!done) warn(`[${kind}] 사용 가능한 최신 데이터를 못 찾음 — 기존 데이터 유지`);
   }
+
+  try { if (await liveDouble(next, allNew)) changed = true; }
+  catch (e) { warn(`Pikalytics 더블 통계 실패: ${e.message} — 기존 데이터 유지`); }
 
   if (!changed) { log('변경 없음 — 파일을 건드리지 않음'); return; }
 
