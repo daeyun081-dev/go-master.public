@@ -33138,6 +33138,9 @@ function ccResolveMon(name, DEX, known) {
     var ok = function (m) { return m && !m.dead && m.r && m.r.speciesId === n.want.speciesId; };
     if (ok(S.ride)) return S.ride;
     var hit = null; (S.doms || []).forEach(function (dm) { dm.mons.forEach(function (m) { if (!hit && m.fl && ok(m)) hit = m; }); });
+    if (hit) return hit;
+    // 🐾 따라오게 하지 않아도, 호루라기·광장 호출로 불러왔거나 곁에서 같이 걷는 친구가 NPC 옆에 있으면 인정
+    (S.doms || []).forEach(function (dm) { dm.mons.forEach(function (m) { if (!hit && ok(m) && !m.go && Math.hypot(m.x - n.x, m.y - n.y) < 70 && Math.hypot(m.x - S.p.x, m.y - S.p.y) < 130) hit = m; }); });
     return hit;
   }
   function npcScene(ph, wk) {   // 🏞️ 사진 배경: 지금 시간대(phase) + 날씨(S.wx.kind)
@@ -34756,7 +34759,7 @@ function ccResolveMon(name, DEX, known) {
     var sep = 'border-top:1px solid rgba(255,255,255,.25);margin-top:4px;padding-top:6px';
     var hd = '<div style="font-size:10px;opacity:.7;padding:2px 6px">🎒 들고 다니는 도구 (한 번에 최대 2개 · 공·원반·털실은 던질 수 있어요)</div>';
     var fo = toyInfo('flash'); hd += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '</button>';
-    hd += ['stick', 'ball', 'disc', 'yarn', 'whistle'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '</button>'; }).join('');
+    hd += ['stick', 'ball', 'disc', 'yarn', 'whistle'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + (o.id === 'whistle' ? whistleImg(14) : o.e) + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '</button>'; }).join('');
     var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '</button>'; }).join('');
     var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구</div><button data-x="draw">🎨 <b>그림 그리기</b></button><div style="font-size:10px;opacity:.7;' + sep + '">🔌 켜고 끄는 도구</div>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '</button>'; });
@@ -35929,7 +35932,7 @@ function ccResolveMon(name, DEX, known) {
           S.stickOn = false; S.tool = b.dataset.t; toyUI(); $('rcWd').style.display = 'none';
           return;
         }
-        if (!S.tool && handsFull()) return; S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 Q 키)으로 던져요 (다시 누르면 내려놓기)' : '도구를 내려놓았어요'); return; }
+        if (!S.tool && handsFull()) return; S.tool = S.tool === b.dataset.t ? null : b.dataset.t; toyUI(); $('rcWd').style.display = 'none'; var ti = toyInfo(S.tool); hint(ti ? (ti.id === 'whistle' ? '호루라기를 들었어요! 오른쪽 아래 버튼(또는 Q 키)으로 불어요 (다시 누르면 내려놓기)' : ti.e + ' ' + ti.n + ' 들었어요! 오른쪽 아래 버튼(또는 Q 키)으로 던져요 (다시 누르면 내려놓기)') : '도구를 내려놓았어요'); return; }
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (S.sh && S.sh.st >= 2) { hint('👻 형체가 없는 동안에는 옷을 갈아입을 수 없어요. 먼저 모습을 되찾아 주세요!'); return; }   // 사라지는 중·잔상 상태·나타나는 중에는 슈트 변경 불가
@@ -36623,7 +36626,7 @@ function ccResolveMon(name, DEX, known) {
   function toyInfo(id) { var r = null; TOYS.forEach(function (t) { if (t.id === id) r = t; }); return r; }
   function toyUI() {
     var b = $('rcThrow'); if (!b) return; var t = toyInfo(S.tool);
-    var th = t && t.id !== 'stick' && t.id !== 'flash'; b.style.display = th ? 'block' : 'none'; if (th) b.innerHTML = t.e + '<small>' + (t.id === 'whistle' ? '불기' : '던지기') + '</small>';
+    var th = t && t.id !== 'stick' && t.id !== 'flash'; b.style.display = th ? 'block' : 'none'; if (th) b.innerHTML = (t.id === 'whistle' ? '<span style="display:block;line-height:0;margin:0 auto 2px">' + whistleImg(26) + '</span>' : t.e) + '<small>' + (t.id === 'whistle' ? '불기' : '던지기') + '</small>';
   }
   function clearToy() { if (S.toy) { S.toy.dead = 1; if (S.toy.el) S.toy.el.remove(); S.toy = null; } }
   function openWhistle() {   // 📯 부를 친구 한 마리 고르기
@@ -36631,7 +36634,7 @@ function ccResolveMon(name, DEX, known) {
     var list = S.list || []; if (!list.length || S.fpk) return;
     S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
     var ov = document.createElement('div'); ov.id = 'rcFight';
-    ov.innerHTML = '<div class="pn-top"><b>📯 누구를 부를까요?</b><button class="pnb" data-x="1">✕ 닫기</button></div>'
+    ov.innerHTML = '<div class="pn-top"><b>누구를 부를까요?</b><button class="pnb" data-x="1">✕ 닫기</button></div>'
       + list.map(function (r, i) { var u = ''; try { u = cands(r)[0] || ''; } catch (e) {} return '<button class="fp-r" data-i="' + i + '"><img loading="lazy" src="' + u + '" alt=""><span>' + String(r.nick || r.name || '포켓몬').replace(/</g, '&lt;') + (r.shiny ? ' ✨' : '') + '</span></button>'; }).join('');
     document.body.appendChild(ov);
     ov.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; ov.remove(); S.fpk = false; if (b.dataset.i != null) whistleCall(list[+b.dataset.i]); };
@@ -36649,7 +36652,7 @@ function ccResolveMon(name, DEX, known) {
     for (i = 0; i < 8; i++) { x = S.p.x + Math.cos(i * 0.785) * 24; y = S.p.y + Math.sin(i * 0.785) * 24; if (!solidAt(x, y)) { tx = x; ty = y; break; } }
     sendTo(m, tx, ty, 'whistle'); m.gsp = 170;
     SND.toy('whistle'); fx(S.p.x - 4, S.p.y - 34, '🎵', 0, -16, 12, 900);
-    hint('📯 ' + (r.nick || r.name || '포켓몬') + ' 이리 와!');
+    hint('호루라기를 불었어요! ' + (r.nick || r.name || '포켓몬') + ' 이리 와! 🎵');
   }
   function throwToy() {
     var t = toyInfo(S.tool); if (!S.open || !t || t.id === 'stick' || t.id === 'flash' || Date.now() - (S.thT || 0) < 500) return;
@@ -36739,12 +36742,17 @@ function ccResolveMon(name, DEX, known) {
   // 🧰에서 막대를 고르면 '들고 있는' 상태가 돼요. 인식 범위 안에 있는 친구들은 나를 따라오고,
   // 따라오는 동안엔 자기 구역을 벗어나도 돼요. 막대를 내려놓거나 너무 멀어지면 관심이 식어서 원래 구역으로 돌아가요.
   // 신비한 막대 모델: 가는 파란 막대 + 색이 은은하게 흐르는 푸른 에너지 그라데이션 + 끝에서 일렁이는 푸른 불꽃 (번개 없음)
-  function whistleEl() {   // 작은 도트 호루라기
-    var c = document.createElement('canvas'); c.width = 10; c.height = 7; c.style.cssText = 'display:block;width:10px;height:7px;image-rendering:pixelated';
-    var g = c.getContext('2d'), b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
-    b('#1f2937', 0, 1, 10, 3); b('#1f2937', 1, 3, 6, 4); b('#e5e7eb', 1, 2, 8, 1); b('#cbd5e1', 2, 3, 4, 3); b('#1f2937', 3, 4, 2, 1); b('#ef4444', 4, 0, 2, 1);
+  function whistleEl() {   // 작은 도트 호루라기 (은빛 몸통 + 동그란 공명통 + 빨간 끈)
+    var c = document.createElement('canvas'); c.width = 16; c.height = 10; c.style.cssText = 'display:block;width:16px;height:10px;image-rendering:pixelated';
+    var g = c.getContext('2d'), b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, x, y, d;
+    for (y = 0; y < 10; y++) for (x = 0; x < 16; x++) { d = Math.hypot(x - 11, y - 6); if (d <= 3.7) b(d > 2.8 ? '#334155' : '#94a3b8', x, y, 1, 1); }
+    b('#334155', 1, 4, 7, 1); b('#334155', 1, 8, 7, 1); b('#334155', 0, 5, 1, 3); b('#e2e8f0', 1, 5, 8, 3); b('#94a3b8', 1, 7, 8, 1); b('#1e293b', 1, 5, 1, 2);
+    b('#1e293b', 6, 3, 3, 1); b('#334155', 5, 3, 1, 1); b('#e2e8f0', 9, 4, 3, 1); b('#ffffff', 9, 4, 1, 1); b('#94a3b8', 10, 5, 3, 3);
+    b('#334155', 11, 1, 3, 1); b('#334155', 10, 2, 1, 1); b('#334155', 14, 2, 1, 1); b('#ef4444', 11, 0, 4, 1); b('#ef4444', 14, 1, 1, 3);
     return c;
   }
+  var _whUrl = '';
+  function whistleImg(h) { try { if (!_whUrl) _whUrl = whistleEl().toDataURL(); } catch (e) { return '📯'; } return '<img alt="호루라기" src="' + _whUrl + '" style="height:' + h + 'px;width:auto;image-rendering:pixelated;vertical-align:middle;display:inline-block">'; }
   function flashEl() {   // 랜턴 (정면: 위에 고리 손잡이, 가운데 따뜻하게 빛나는 유리통)
     var c = document.createElement('canvas'); c.width = 10; c.height = 14; var g = c.getContext('2d');
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
