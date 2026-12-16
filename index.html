@@ -9135,7 +9135,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         // 평타 이름까지는 숨기고 싶지 않다면 아래 값을 false 로 바꾸면 스킬(차징)만 가린다.
         const HIDE_BOT_FAST_NAME = true;
         function botHidesMove(attNum) {
-            try { return !!(window.AIMODE && window.AIMODE.isAuto(attNum) && !window.AIMODE.isAuto(attNum === 1 ? 2 : 1)); } catch (e) { return false; }
+            try { if (window.__rcNpcFight) { if (window.AIMODE && window.AIMODE.isAuto(2)) return false; window.__rcNpcFight = false; }   // NPC 대결 중에는 상대 기술 이름을 그대로 보여줌 (봇이 꺼지면 자동 해제)
+            return !!(window.AIMODE && window.AIMODE.isAuto(attNum) && !window.AIMODE.isAuto(attNum === 1 ? 2 : 1)); } catch (e) { return false; }
         }
         function mvChipFor(attNum, mv, isFast) {
             if (mv && botHidesMove(attNum) && (!isFast || HIDE_BOT_FAST_NAME)) {
@@ -33076,7 +33077,7 @@ function ccResolveMon(name, DEX, known) {
           await selectPokemon(opp, sp, 'ko', { shiny: false });
           try { resetBattle(); } catch (e) {}
           var A = window.AIMODE && window.AIMODE._state;
-          if (opp === 2) { if (A && !A.bot2) window.AIMODE.toggle(2); toast(n.e + ' ' + n.nm + '이(가) 승부를 걸어왔어요!\nBot-2가 ' + n.nm + ' 대신 싸워요. 봇 대전을 시작해 보세요!'); }
+          if (opp === 2) { window.__rcNpcFight = true; if (A && !A.bot2) window.AIMODE.toggle(2); toast(n.e + ' ' + n.nm + '이(가) 승부를 걸어왔어요!'); }
           else toast(n.e + ' ' + n.nm + '과(와) 승부! 상대(P1)도 직접 조작해 보세요.');
         } catch (e) { try { console.warn(e); } catch (e2) {} }
       })();
