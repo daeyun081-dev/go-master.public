@@ -6083,9 +6083,20 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         let LEAGUE_RANK_INFO = { great: {}, ultra: {}, master: {} };
         let LEAGUE_TOP_IDS = { great: [], ultra: [], master: [] };
         let LEAGUE_MC = { great: {}, ultra: {}, master: {} };   // speciesId → { m: 잘 이기는 상대[], c: 약한 상대[] } (조합 랭킹용)
+        // 시즌 29(2026-12-01 ~ 2027-03-02)는 오픈 리그가 전부 메가 에디션이라 랭킹 파일이 다르다(all → mega).
+        // 이 기간이 지나면 GameMaster의 formats에 메가 컵이 있는지로 판단한다.
+        function seasonRankingUrls(lg) {
+            const now = Date.now();
+            const inS29 = now >= Date.UTC(2026, 11, 1, 21) && now < Date.UTC(2027, 2, 2, 21);
+            const cp = { great: 1500, ultra: 2500, master: 10000 }[lg];
+            const mega = inS29 || (window.__goFormats || []).some(f => f && f.cup === 'mega' && Number(f.cp) === cp && !f.hideRankings);
+            if (!mega) return RANKING_URLS[lg];
+            // 메가 파일을 못 불러오면 일반 랭킹으로 대체
+            return RANKING_URLS[lg].map(u => u.replace('/rankings/all/', '/rankings/mega/')).concat(RANKING_URLS[lg]);
+        }
         async function loadLeagueRankings() {
             await Promise.all(Object.keys(RANKING_URLS).map(async lg => {
-                for (const url of RANKING_URLS[lg]) {
+                for (const url of seasonRankingUrls(lg)) {
                     try {
                         const res = await fetch(url, { cache: 'no-store' });
                         if (!res.ok) continue;
@@ -6216,6 +6227,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 return false;
             }
             gameMasterTimestamp = raw.timestamp || null;
+            window.__goFormats = raw.formats || [];
 
             (raw.moves || []).forEach(m => {
                 const isFast = (m.energyGain || 0) > 0;
@@ -16653,7 +16665,7 @@ var size = Math.max(11, Math.min(20, Math.round(Math.min(w, h) * 0.26)));
         //  (예전에는 약점 겹침 감점이 너무 커서, 실력이 낮아도 약점이 안 겹치는 특이한 포켓몬이 1위로 올라오는 문제가 있었음)
         var ids = ((typeof LEAGUE_TOP_IDS !== 'undefined' && LEAGUE_TOP_IDS[l]) || []).filter(function (id) { return POKEMON_DB[id]; });
         var mc = (typeof LEAGUE_MC !== 'undefined' && LEAGUE_MC[l]) || {}, info = LEAGUE_RANK_INFO[l] || {};
-        var sig = ids.length + ':' + Object.keys(mc).length + ':v2';
+        var sig = ids.length + ':' + Object.keys(mc).length + ':' + ids.slice(0, 24).join(',') + ':v2';
         if (TEAMS[l] && TEAMS[l].k === sig) return TEAMS[l].v;
         var POOL = 24;   // 그 리그 상위 24마리(같은 계열은 하나만)에서만 조합을 짠다 → 하위권 포켓몬이 끼어들 수 없음
         var pool = [], fam = {};
@@ -16672,6 +16684,7 @@ var size = Math.max(11, Math.min(20, Math.round(Math.min(w, h) * 0.26)));
         var out = [];
         for (var i = 0; i < pool.length; i++) for (var j = i + 1; j < pool.length; j++) for (var k = j + 1; k < pool.length; k++) {
             var t = [pool[i], pool[j], pool[k]], cov = 0, weak = 0, tot = 0, tcount = {}, dupe = 0;
+            if (t.filter(function (id) { return isMegaOrPrimalSpecies(id); }).length > 1) continue;   // 메가·원시는 한 팀에 1마리만
             for (var a = 0; a < 3; a++) {
                 var x = t[a], y = t[(a + 1) % 3], z = t[(a + 2) % 3];
                 Object.keys(C[x]).forEach(function (cn) { tot++; if (M[y][cn] || M[z][cn]) cov++; if (C[y][cn] || C[z][cn]) weak++; });
@@ -18665,7 +18678,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             var ym = String(d.month || '').split('-');
             MODES[k].fmt = d.label || MODES[k].fmt;
             MODES[k].url = 'https://www.smogon.com/stats/' + d.month + '/';
-            MODES[k].src = '출처: Smogon ' + (d.label || '') + ' 래더 사용률 (' + ym[0] + '년 ' + (+ym[1]) + '월, ' + d.rating + '+ 구간, ' + Number(d.battles || 0).toLocaleString('ko-KR') + '전 집계, 전체 ' + lists[k].length + '위).';
+            if (d.source) { MODES[k].url = d.url; MODES[k].src = '출처: ' + d.source + ' ' + d.label + ' 사용률 (' + d.dataDate + ' 기준, 상위 ' + lists[k].length + '마리)'; return; }
+      MODES[k].src = '출처: Smogon ' + (d.label || '') + ' 래더 사용률 (' + ym[0] + '년 ' + (+ym[1]) + '월, ' + d.rating + '+ 구간, ' + Number(d.battles || 0).toLocaleString('ko-KR') + '전 집계, 전체 ' + lists[k].length + '위).';
         });
         var curMode = 'single', list = lists[curMode], maxUse = list[0].use;
         function artFor(e) {
@@ -30241,9 +30255,19 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
     } catch (e) { console.warn('포챔스 순위표 갱신 실패', e); }
   }
   // 더 최신(updated) 데이터일 때만 받아들인다 — 느리게 끝난 응답이 방금 받은 새 데이터를 덮어쓰는 사고 방지
+  // 더블은 '규정 → 달 → 실시간 날짜' 순으로 더 최신인 쪽, 싱글은 updated 가 최신인 쪽을 쓴다 (서로 덮어쓰지 않게)
+  function ccRank(d) { return d ? [(String(d.format).match(/reg([a-z]+)$/) || [])[1] || '', d.month, d.source ? 1 : 0, d.dataDate || ''].join('|') : ''; }
+  function mergeLive(p, o) {
+    if (!p || !((p.double && p.double.source) || (o.double && o.double.source))) return (p && p.updated && o.updated && o.updated <= p.updated) ? null : o;
+    var s = (o.single && !(p.single && p.updated > o.updated)) ? o : p;
+    var d = ccRank(o.double) > ccRank(p.double) || (ccRank(o.double) === ccRank(p.double) && o.updated > p.updated) ? o : p;
+    var ko = Object.assign({}, p.mvKo, o.mvKo), ty = Object.assign({}, p.mvType, o.mvType);
+    return { schema: 1, updated: o.updated > p.updated ? o.updated : p.updated, single: s.single, double: d.double,
+      moves: { single: (s.moves || {}).single, double: (d.moves || {}).double }, items: { single: (s.items || {}).single, double: (d.items || {}).double }, mvKo: ko, mvType: ty };
+  }
   function applyChamps(j) {
     var o = clean(j); if (!o) return false;
-    if (window.__CC_LIVE && window.__CC_LIVE.updated && o.updated && o.updated <= window.__CC_LIVE.updated) return false;
+    o = mergeLive(window.__CC_LIVE, o); if (!o) return false;
     var s = sigOf(o); if (s === sig) return false;
     var __prev = window.__CC_LIVE, __pk = __prev ? ccGameKey(__prev.single || __prev.double) : '', __nk = ccGameKey(o.single || o.double);
     sig = s; window.__CC_LIVE = o; try { if (window.__ccPatch) window.__ccPatch.onGame(); } catch (e) {} refreshChamps();
