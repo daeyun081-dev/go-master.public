@@ -16011,7 +16011,7 @@ window.__TYPE_ICONS = {"Fire": "data:image/webp;base64,UklGRngsAABXRUJQVlA4WAoAA
 
     function isShinyImg(img) {
         var u = String(img.currentSrc || img.getAttribute('src') || '');
-        return /\/shiny\//.test(u) && !img.closest('.cv-wrap, .cv-panel, #rcWorld') && !img.classList.contains('rc-mon');   // 6번 탭 월드 안 포켓몬에는 별 배지를 붙이지 않음   // 덮개(눈 가리개) 화면은 자체 반짝임이 있으니 제외
+        return /\/shiny\//.test(u) && !img.closest('.cv-wrap, .cv-panel, #rcWorld, .mp-th') && !img.classList.contains('rc-mon');   // 6번 탭 카드 그림(.mp-th)도 제외: 태블릿·PC에서도 모바일처럼 우측 상단 별 배지 없음   // 6번 탭 월드 안 포켓몬에는 별 배지를 붙이지 않음   // 덮개(눈 가리개) 화면은 자체 반짝임이 있으니 제외
     }
     function makeBadge() {
         var b = document.createElement('span');
@@ -33019,12 +33019,66 @@ function ccResolveMon(name, DEX, known) {
       for (k = 0; k < 40 && solidAt(x, y); k++) { a = k * 2.4; rr = 8 + k * 4; x = x0 + Math.cos(a) * rr; y = y0 + Math.sin(a) * rr; }
       if (o.zone && solidAt(x, y)) return;   // 서 있을 자리가 없는 지역이면 건너뜀
       n.bx0 = bx[0]; n.by0 = bx[1]; n.bx1 = bx[2]; n.by1 = bx[3]; n.rad = o.rad;
-      n.x = n.hx = x; n.y = n.hy = y; n.tt = 1 + Math.random() * 3; n.mv = 0; n.li = Math.random() * 4 | 0; n.bt = 0; n.f = -1;
+      n.x = n.hx = x; n.y = n.hy = y; n.tt = 1 + Math.random() * 3; n.mv = 0; n.ic = 4 + Math.random() * 10; n.pt = null; n.ibT = 0; n.li = Math.random() * 4 | 0; n.bt = 0; n.f = -1;
       n.fr = [npcFrame(n, 0), npcFrame(n, 1), npcFrame(n, 2)];
       var el = document.createElement('canvas'); el.width = 20; el.height = 26; el.style.cssText = 'transform:translate(-50%,-100%);image-rendering:pixelated';
       n.el = el; n.cx = el.getContext('2d'); S.world.appendChild(el); out.push(n);
     });
     return out;
+  }
+  // ---------- NPC ↔ 포켓몬 상호작용: 가까이 있는 포켓몬에게 NPC가 다가가 직업에 맞게 말을 걸고 놀아 줘요 ----------
+  var NPC_MI = {
+    nurse: { e: ['💖', '🩹', '✨'], pose: 'stretch', say: ['{p}, 건강해 보여서 다행이에요 💖', '{p}, 어디 아픈 데는 없죠? 🩹', '{p}도 잘 쉬어야 해요~ ✨'] },
+    paint: { e: ['🎨', '🖌️', '✨'], pose: 'sway', say: ['{p}를 스케치해도 될까요? 🎨', '{p}, 잠깐만 가만히 있어 줘~ 🖌️', '오, 모델이 되어 주는 거야? ✨'] },
+    fighter: { e: ['💪', '🥊', '💥'], pose: 'train', say: ['{p}, 같이 훈련해 볼까? 💪', '좋은 파트너가 되겠는걸! 🥊', '{p}, 한 수 지도해 줄게!'] },
+    kid: { e: ['🎾', '💖', '✨'], pose: 'play', say: ['와! {p}다! 같이 놀아요! 🎾', '{p}, 너 정말 멋있다! ✨', '만져 봐도 돼요? 헤헤 💖'] },
+    rival: { e: ['🏆', '🔥', '💪'], pose: 'train', say: ['{p}, 꽤 강해 보이는데? 🏆', '{p}랑 한번 겨뤄 보고 싶군! 🔥'] },
+    prof: { e: ['🔬', '📝', '❓'], pose: 'stretch', say: ['오오, {p}... 흥미로운 개체예요! 🔬', '{p}의 움직임을 기록해 둘게요 📝', '이 반응은 처음 보는데요? ❓'] },
+    fish: { e: ['🎣', '🐟', '💬'], pose: 'play', say: ['{p}야, 오늘은 뭐 좀 낚았니? 🎣', '허허, 너도 낚시 좋아하냐? 🐟'] },
+    shop: { e: ['🍎', '💖', '✨'], pose: 'play', say: ['{p}, 이거 먹어 볼래? 🍎', '{p}한테는 특별히 서비스예요~ 💖'] },
+    icecream: { e: ['🍦', '💖', '😋'], pose: 'play', say: ['{p}, 아이스크림 한 입? 🍦', '시원하지? {p}야~ 😋'] },
+    dance: { e: ['🎶', '💃', '✨'], pose: 'play', say: ['{p}, 같이 리듬 타 볼까요? 🎶', '{p}도 춤 잘 추네요! 💃'] },
+    singer: { e: ['🎸', '🎶', '✨'], pose: 'sway', say: ['{p}, 내 노래 들어 줄래? 🎸', '{p}가 박자를 맞춰 주네요! 🎶'] },
+    ranger: { e: ['🌲', '🍃', '💖'], pose: 'stretch', say: ['{p}, 순찰은 잘 돼 가니? 🌲', '{p}가 있으면 든든하죠 🍃'] },
+    _: { e: ['💬', '💖', '✨'], pose: 'play', say: ['{p}, 안녕! 오늘도 씩씩하네 💖', '{p}, 같이 놀까? ✨', '{p}, 정말 귀엽다~ 💬'] }
+  };
+  function npcMonOk(m) { return m && !m.dead && !m.go && !m.ix && !m.tj && !m.fl && S.ride !== m && m.st !== 'dig' && m.st !== 'sleep' && !S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)]; }
+  function npcMonPick(n) {   // NPC 행동 범위 안에서 가까운 포켓몬 중 하나
+    var c = [], mx = 150;
+    (S.doms || []).forEach(function (dm) { dm.mons.forEach(function (m) {
+      if (!npcMonOk(m) || m.x < n.bx0 + 8 || m.x > n.bx1 - 8 || m.y < n.by0 + 16 || m.y > n.by1 - 4) return;
+      var dd = Math.hypot(m.x - n.x, m.y - n.y); if (dd < mx) c.push([dd, m]);
+    }); });
+    if (!c.length) return null;
+    c.sort(function (a, b) { return a[0] - b[0]; });
+    return c[Math.random() * Math.min(4, c.length) | 0][1];
+  }
+  function npcMonAct(n, m) {
+    var tb = NPC_MI[n.id] || (n.acts && n.acts.indexOf('fight') >= 0 ? NPC_MI.fighter : NPC_MI._), nm = String(m.r.nick || m.r.name || '포켓몬'), say = tb.say[Math.random() * tb.say.length | 0].replace('{p}', nm);
+    m.face = n.x > m.x ? -1 : 1; m.jump = 0.4;
+    try { evPose(m, tb.pose, 2, true); } catch (e) {}
+    try { burst(m, tb.e[Math.random() * tb.e.length | 0]); } catch (e) {}
+    fx(n.x - 4, n.y - 36, tb.e[0], 0, -12, 10, 900);
+    if (Math.hypot(S.p.x - n.x, S.p.y - n.y) < 260) {   // 가까이 있는 플레이어에게만 말풍선
+      if (!n.ib) { n.ib = document.createElement('div'); n.ib.className = 'rcn-b'; S.world.appendChild(n.ib); }
+      n.ib.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + say.replace(/</g, '&lt;'); n.ibT = 3.4;
+    }
+  }
+  function npcMonStep(n, dt, d, busy) {   // NPC 한 명의 포켓몬 상호작용 진행 (매 프레임)
+    var m = n.pt, dd, sg;
+    if (busy || d < 64) { n.pt = null; return; }   // 플레이어와 대화하는 중이거나 그림 그리는 중엔 쉬어요
+    n.ic -= dt;
+    if (!m) {
+      if (n.ic > 0) return;
+      m = npcMonPick(n); if (!m) { n.ic = 5 + Math.random() * 6; return; }
+      n.pt = m; n.pT = 9;
+    }
+    if (!npcMonOk(m)) { n.pt = null; n.ic = 4 + Math.random() * 6; return; }
+    dd = Math.hypot(m.x - n.x, m.y - n.y); n.pT -= dt;
+    if (dd < 26) { npcMonAct(n, m); n.pt = null; n.ic = 16 + Math.random() * 22; n.mv = 0; n.tt = 2.5; return; }
+    if (n.pT <= 0) { n.pt = null; n.ic = 6 + Math.random() * 6; return; }
+    sg = m.x > n.x ? -1 : 1;   // 포켓몬 옆(약 14px)으로 다가감
+    n.gx = clamp(m.x + sg * 14, n.bx0 + 12, n.bx1 - 12); n.gy = clamp(m.y, n.by0 + 24, n.by1 - 8); n.mv = 1; n.tt = Math.max(n.tt, 1.5);
   }
   function npcSay(n) {   // 시간·날씨·내 포켓몬에 맞춘 말도 섞어서
     var arr = n.lines.slice(), ph = '', wk = (S.wx || {}).kind, list = [];
@@ -33051,6 +33105,7 @@ function ccResolveMon(name, DEX, known) {
         if (n.mv) { n.mv = 0; n.tt = 1.5 + Math.random() * 3.5; }
         else { a = Math.random() * 6.28; rr = 24 + Math.random() * (n.rad || 120); n.gx = clamp(n.hx + Math.cos(a) * rr, n.bx0 + 12, n.bx1 - 12); n.gy = clamp(n.hy + Math.sin(a) * rr * 0.7, n.by0 + 24, n.by1 - 8); n.mv = 1; n.tt = Math.hypot(n.gx - n.x, n.gy - n.y) / 22 + 2; }   // 행동반경 확대: 집 주변 최대 약 150px(광장)/110px(지역)까지
       }
+      npcMonStep(n, dt, d, busy);   // 🐾 가까운 포켓몬에게 다가가 말 걸기
       if (n.mv) {
         dx = n.gx - n.x; dy = n.gy - n.y; dd = Math.hypot(dx, dy);
         if (dd < 2) { n.mv = 0; n.tt = 1 + Math.random() * 2; }
@@ -33067,6 +33122,13 @@ function ccResolveMon(name, DEX, known) {
         n.b.style.display = 'block'; n.b.style.fontSize = (12 / s).toFixed(2) + 'px'; n.b.style.maxWidth = (190 / s).toFixed(1) + 'px'; n.b.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
         n.b.style.left = n.x.toFixed(1) + 'px'; n.b.style.top = (n.y - 30).toFixed(1) + 'px'; n.b.style.zIndex = 99991;
       } else if (n.b && n.b.style.display !== 'none') { n.b.style.display = 'none'; n.bt = 0; }
+      if (n.ibT > 0) {   // 포켓몬과 상호작용 중 하는 말 (대화 말풍선이 떠 있을 땐 숨김)
+        n.ibT -= dt;
+        if (n.ib && !(d < 72 && !busy) && n.ibT > 0) {
+          n.ib.style.display = 'block'; n.ib.style.fontSize = (12 / s).toFixed(2) + 'px'; n.ib.style.maxWidth = (190 / s).toFixed(1) + 'px'; n.ib.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
+          n.ib.style.left = n.x.toFixed(1) + 'px'; n.ib.style.top = (n.y - 30).toFixed(1) + 'px'; n.ib.style.zIndex = 99991;
+        } else if (n.ib) n.ib.style.display = 'none';
+      } else if (n.ib && n.ib.style.display !== 'none') n.ib.style.display = 'none';
     });
     var showN = (!S.target && !busy && near && nd < 40) ? near : null;
     if (showN) { if (S.npcShown !== showN) { S.npcShown = showN; npcPrompt(showN); } }
