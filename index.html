@@ -32863,6 +32863,8 @@ function ccResolveMon(name, DEX, known) {
   function rcxSync(m, e, hide) {
     if (!m.el.isConnected) { rcxDel(m); return; }
     var on = !!m.fw && e.visibility !== 'hidden', f = m.foot || 98, tr = 'translate(-50%,-' + f + '%)';
+    var rk = e.left + '|' + e.top + '|' + e.zIndex + '|' + (hide ? 1 : 0) + '|' + (on ? 1 : 0) + '|' + f + '|' + m.fw + '|' + m.fh + '|' + (m.fb ? 1 : 0) + (m.ff ? 1 : 0);   // ⚡ 최적화: 안 바뀌었으면 덧그림 스타일 갱신 생략
+    if (m._rk === rk) return; m._rk = rk;
     [m.fb, m.ff].forEach(function (o) {
       if (!o) return;
       if (!on) { o.style.display = 'none'; return; }
@@ -35951,18 +35953,29 @@ function ccResolveMon(name, DEX, known) {
     if (sv === 2) return v.swim && S.liq[k] === v.swim ? 1.2 : 9;   // 헤엄 못 치는 액체는 웬만하면 피함
     return 1;
   }
+  function wgrid(v) {   // ⚡ 최적화: 길찾기용 비용 격자를 한 번만 만들어 재사용 (타일마다 문자열 키를 만들던 비용 제거). 5초마다 새로 만듦
+    var NX = COLS * C, NY = ROWS * C, kd = v.swim || '', now = performance.now(), G, x, y;
+    if (!S.wgc || now - (S.wgcT || 0) > 5000) { S.wgc = {}; S.wgcT = now; }
+    G = S.wgc[kd]; if (G) return G;
+    G = new Float32Array(NX * NY);
+    for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) G[y * NX + x] = wcost(x, y, v);
+    return (S.wgc[kd] = G);
+  }
+  var AS = null;
   function astar(x0, y0, x1, y1, v) {   // 타일 격자 A* (8방향, 모서리 끼임 방지). 길이 없으면 null
     var NX = COLS * C, NY = ROWS * C, n = NX * NY;
+    if (!AS || AS.n !== n) AS = { n: n, g: new Float32Array(n), f: new Float32Array(n), fr: new Int32Array(n), cl: new Int32Array(n), sg: new Int32Array(n), gen: 0 };   // ⚡ 호출마다 새로 만들지 않고 재사용
+    var gen = ++AS.gen, g = AS.g, f = AS.f, fr = AS.fr, cl = AS.cl, sg = AS.sg, WG = wgrid(v);
     var sx = clamp(x0 / T | 0, 0, NX - 1), sy = clamp(y0 / T | 0, 0, NY - 1), gx = clamp(x1 / T | 0, 0, NX - 1), gy = clamp(y1 / T | 0, 0, NY - 1);
-    var g = new Float32Array(n).fill(1e9), f = new Float32Array(n), fr = new Int32Array(n).fill(-1), cl = new Uint8Array(n), open = [], si = sy * NX + sx, gi = gy * NX + gx, it = 0;
-    var D = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-    var hz = function (x, y) { var a = Math.abs(x - gx), b = Math.abs(y - gy); return Math.max(a, b) + 0.414 * Math.min(a, b); };
+    var open = [], si = sy * NX + sx, gi = gy * NX + gx, it = 0;
+    var DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
+    var hz = function (x, y) { var a = Math.abs(x - gx), b = Math.abs(y - gy); return (Math.max(a, b) + 0.414 * Math.min(a, b)) * 1.3; };   // 살짝 가중 → 탐색량이 크게 줄고 길은 거의 그대로
     function up(c) { while (c > 0) { var q = (c - 1) >> 1; if (f[open[q]] <= f[open[c]]) break; var t = open[q]; open[q] = open[c]; open[c] = t; c = q; } }
     function dn() { var c = 0, L = open.length; for (;;) { var a = 2 * c + 1, b = a + 1, m = c; if (a < L && f[open[a]] < f[open[m]]) m = a; if (b < L && f[open[b]] < f[open[m]]) m = b; if (m === c) break; var t = open[m]; open[m] = open[c]; open[c] = t; c = m; } }
-    g[si] = 0; f[si] = hz(sx, sy); open.push(si);
-    while (open.length && it++ < 60000) {
+    g[si] = 0; sg[si] = gen; f[si] = hz(sx, sy); open.push(si);
+    while (open.length && it++ < 25000) {
       var cur = open[0], last = open.pop(); if (open.length) { open[0] = last; dn(); }
-      if (cl[cur]) continue; cl[cur] = 1;
+      if (cl[cur] === gen) continue; cl[cur] = gen;
       var cx = cur % NX, cy = cur / NX | 0, di, nx, ny, ni, cs, ng;
       if (cur === gi) {
         var pth = [], qi = cur;
@@ -35971,30 +35984,42 @@ function ccResolveMon(name, DEX, known) {
         return pth;
       }
       for (di = 0; di < 8; di++) {
-        nx = cx + D[di][0]; ny = cy + D[di][1]; if (nx < 0 || ny < 0 || nx >= NX || ny >= NY) continue;
-        ni = ny * NX + nx; if (cl[ni]) continue;
-        cs = wcost(nx, ny, v); if (!cs && ni !== gi) continue; if (!cs) cs = 1;
-        if (di > 3 && (!wcost(cx + D[di][0], cy, v) || !wcost(cx, cy + D[di][1], v))) continue;
+        nx = cx + DX[di]; ny = cy + DY[di]; if (nx < 0 || ny < 0 || nx >= NX || ny >= NY) continue;
+        ni = ny * NX + nx; if (cl[ni] === gen) continue;
+        cs = WG[ni]; if (!cs && ni !== gi) continue; if (!cs) cs = 1;
+        if (di > 3 && (!WG[cy * NX + nx] || !WG[ny * NX + cx])) continue;
         ng = g[cur] + cs * (di > 3 ? 1.414 : 1);
-        if (ng < g[ni]) { g[ni] = ng; fr[ni] = cur; f[ni] = ng + hz(nx, ny); open.push(ni); up(open.length - 1); }
+        if (sg[ni] !== gen || ng < g[ni]) { sg[ni] = gen; g[ni] = ng; fr[ni] = cur; f[ni] = ng + hz(nx, ny); open.push(ni); up(open.length - 1); }
       }
     }
     return null;
   }
   function plazaSpread(dt) {   // 광장에 모인 친구끼리 겹치면 살살 벌려 서기 (이벤트·파티·이동·상호작용 중엔 그대로)
     if (S.gs !== 1 || S.ev || S.party) return;
-    var a = [], i, j, m, q, dx, dy, d, gap, st, k;
+    if (S.psWait > 0) { S.psWait--; return; }   // ⚡ 최적화: 다 벌려 섰으면 잠깐 쉼
+    if (S.fi & 1) return; dt *= 2;   // ⚡ 2프레임에 한 번
+    var a = [], i, j, m, q, dx, dy, d, gap, st, k, moved = 0, cs, grid = new Map(), key, gx, gy, lst, ii, jj;
     S.doms.forEach(function (dm) { dm.mons.forEach(function (o) { if (o.mode === 'plaza' && !o.dead && !o.go && !o.ix && !o.tj && !o.fl && S.ride !== o) a.push(o); }); });
     if (a.length < 2) return;
-    gap = clamp(Math.sqrt(PLZ.w * PLZ.h * 0.6 / a.length), 24, 58); st = 45 * dt;
+    gap = clamp(Math.sqrt(PLZ.w * PLZ.h * 0.6 / a.length), 24, 58); st = 45 * dt; cs = gap;
     var mv = function (o, x, y) { x = clamp(x, PLZ.x + 16, PLZ.x + PLZ.w - 16); y = clamp(y, PLZ.y + 30, PLZ.y + PLZ.h - 8); if (!solidAt(x, y)) { o.x = x; o.y = y; } };
-    for (i = 0; i < a.length; i++) for (j = i + 1; j < a.length; j++) {
-      m = a[i]; q = a[j]; dx = q.x - m.x; dy = (q.y - m.y) * 1.25; d = Math.hypot(dx, dy);
-      if (d >= gap) continue;
-      if (d < 0.5) { dx = Math.cos(i + j); dy = Math.sin(i + j); d = 1; }
-      k = Math.min(st, (gap - d) / 2);
-      mv(m, m.x - dx / d * k, m.y - dy / d * k); mv(q, q.x + dx / d * k, q.y + dy / d * k);
+    for (i = 0; i < a.length; i++) { key = ((a[i].x / cs) | 0) * 1024 + ((a[i].y / (cs / 1.25)) | 0); lst = grid.get(key); if (lst) lst.push(i); else grid.set(key, [i]); }   // 칸 크기 = 간격 → 이웃 칸만 검사 (O(n²) → O(n))
+    for (i = 0; i < a.length; i++) {
+      gx = (a[i].x / cs) | 0; gy = (a[i].y / (cs / 1.25)) | 0;
+      for (ii = -1; ii <= 1; ii++) for (jj = -1; jj <= 1; jj++) {
+        lst = grid.get((gx + ii) * 1024 + (gy + jj)); if (!lst) continue;
+        for (k = 0; k < lst.length; k++) {
+          j = lst[k]; if (j <= i) continue;
+          m = a[i]; q = a[j]; dx = q.x - m.x; dy = (q.y - m.y) * 1.25;
+          if (dx >= gap || dx <= -gap || dy >= gap || dy <= -gap) continue;
+          d = Math.hypot(dx, dy); if (d >= gap) continue;
+          if (d < 0.5) { dx = Math.cos(i + j); dy = Math.sin(i + j); d = 1; }
+          var kk = Math.min(st, (gap - d) / 2); moved = 1;
+          mv(m, m.x - dx / d * kk, m.y - dy / d * kk); mv(q, q.x + dx / d * kk, q.y + dy / d * kk);
+        }
+      }
     }
+    if (!moved) S.psWait = 20;
   }
   function plazaSpots(n) {   // 광장 안의 빈 자리 n개 (서로 너무 겹치지 않게)
     var out = [], md = clamp(Math.sqrt(PLZ.w * PLZ.h * 0.5 / n), 8, 56), i, t, x, y, j, ok, fb;
@@ -36537,14 +36562,18 @@ function ccResolveMon(name, DEX, known) {
     if (m.t <= 0) { if (K === 'spar') ixEnd(m, Math.random() < 0.5 ? m : o); else ixEnd(m); }
   }
   function social(dt) {
-    var groups = {}, k, g, i, j, a, b, dx, dy, d2;
+    var groups = {}, k, g, i, j, a, b, dx, dy, d2, ok;
     S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.dead) return; if (m.ixCd > 0) m.ixCd -= dt; (groups[m.mode === 'plaza' ? 'P' : d.i] = groups[m.mode === 'plaza' ? 'P' : d.i] || []).push(m); }); });
     for (k in groups) {
       g = groups[k]; if (g.length < 2) continue;
-      for (i = 0; i < g.length; i++) {
-        a = g[i]; if (!canIx(a)) continue;
-        for (j = i + 1; j < g.length; j++) {
-          b = g[j]; dx = b.x - a.x; dy = b.y - a.y; if (dx > 64 || dx < -64 || dy > 48 || dy < -48 || !canIx(b)) continue;
+      ok = g.filter(canIx); if (ok.length < 2) continue;   // ⚡ 최적화: 상호작용 가능한 친구만 미리 추리고, x 순서로 정렬해 가까운 이웃만 검사 (O(n²) → 거의 O(n))
+      ok.sort(function (u, v) { return u.x - v.x; });
+      for (i = 0; i < ok.length; i++) {
+        a = ok[i];
+        for (j = i + 1; j < ok.length; j++) {
+          if (a.ix) break;
+          b = ok[j]; dx = b.x - a.x; if (dx > 64) break;
+          dy = b.y - a.y; if (dy > 48 || dy < -48 || b.ix) continue;
           d2 = Math.hypot(dx, dy); if (d2 < 14 || d2 > 64 || Math.random() > dt * 0.4) continue;
           startIx(a, b); break;
         }
@@ -37323,7 +37352,7 @@ function ccResolveMon(name, DEX, known) {
     SND.walk(p, swK, S.alt > 0.35 && !S.ride ? 0 : l, t);
     S.world.style.transform = 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
     var zone = null, best = null, bd = 40;
-    var dtF = dt, vx0 = camx - 110, vx1 = camx + vw() / s + 110, vy0 = camy - 170, vy1 = camy + vh() / s + 110, fi = S.fi = ((S.fi || 0) + 1) & 1023;   // ⚡ 최적화: 화면 밖 포켓몬 판별용 영역
+    var visN = 0, thr = (S.vis || 0) > 40, dtF = dt, vx0 = camx - 110, vx1 = camx + vw() / s + 110, vy0 = camy - 170, vy1 = camy + vh() / s + 110, fi = S.fi = ((S.fi || 0) + 1) & 1023;   // ⚡ 최적화: 화면 밖 포켓몬 판별용 영역
     S.doms.forEach(function (d) {
       var inX = p.x - d.x, inY = p.y - d.y; if (inX >= 0 && inX < C * T && inY >= 0 && inY < C * T) zone = d;
       if (Math.hypot(inX - C * T / 2, inY - C * T / 2) < C * T * 1.6 && !d.built) { d.built = true; fill(d); }
@@ -37373,7 +37402,13 @@ function ccResolveMon(name, DEX, known) {
           if (okm && v.aq && wet0 && !m.land && ltx !== v.swim) okm = false;   // 물에 사는 종은 물가에서 돌아섬
           if (!okm || x < bx0 + 10 || x > bx1 - 10 || y < by0 + 20 || y > by1 - 4) m.st = 'idle'; else { m.x = x; m.y = y; if (Math.abs(m.vx) > 1) m.face = m.vx > 0 ? -1 : 1; }
         }
-        if (cold) return;   // ⚡ 화면 밖이면 그리지 않음
+        if (cold) { if (m.wc) { m.wc = 0; e.willChange = ''; } return; }   // ⚡ 화면 밖이면 그리지 않음
+        visN++;
+        var inV = m.x > vx0 && m.x < vx1 && m.y > vy0 && m.y < vy1; if (inV !== !!m.wc) { m.wc = inV ? 1 : 0; e.willChange = inV ? 'transform' : ''; }   // ⚡ 화면 안 친구만 자기 레이어로 → GIF 한 칸 넘어갈 때 월드 전체가 다시 그려지지 않음
+        if (S.ride !== m && (S.vis || 0) > 40) {   // ⚡ 많이 모였을 땐 먼 친구일수록 그림 갱신을 더 드물게 (움직임 계산은 그대로)
+          var cr = S.vis > 130 ? 3 : S.vis > 70 ? 2 : 1, pf = fi + ((m.ph * 10) | 0);
+          if (near > 150 ? pf % (cr === 1 ? 2 : cr === 2 ? 3 : 5) : near > 90 ? (cr > 1 && pf % (cr === 2 ? 2 : 3)) : (cr > 2 && near > 50 && (pf & 1))) return;
+        }
         // ---- 그리기: 상태별 자세
         var lq = S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)], swim = !!v.swim && lq === v.swim && deepAt(m.x, m.y, v.swim), st = m.st, dig = st === 'dig';
         if ((st === 'dive' || st === 'leap') && !swim) { m.st = st = 'idle'; m.dur = 0; m.t = 0.5; }   // 물 밖이면 다이브/점프 중단
@@ -37425,8 +37460,8 @@ function ccResolveMon(name, DEX, known) {
           }
           S.rmo = hop + (lift - (v.hover || 0)) + bnc;   // 탄 사람이 같이 출렁이도록 기록
         }
-        e.left = Math.round((m.x + ox) * s) / s + 'px'; e.top = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px'; e.zIndex = (m.y | 0) + (m.zb || 0);
-        e.transform = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + sy.toFixed(3) + ')';
+        var nL = Math.round((m.x + ox) * s) / s + 'px', nT = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px', nZ = (m.y | 0) + (m.zb || 0), nF = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + (st === 'idle' && (S.vis || 0) > 40 ? sy.toFixed(2) : sy.toFixed(3)) + ')';
+        if (nL !== m._l) { m._l = nL; e.left = nL; } if (nT !== m._t) { m._t = nT; e.top = nT; } if (nZ !== m._z) { m._z = nZ; e.zIndex = nZ; } if (nF !== m._f) { m._f = nF; e.transform = nF; }   // ⚡ 안 바뀐 값은 다시 쓰지 않음 (스타일 재계산 줄임)
         if (m.fb || m.ff) rcxSync(m, e, dig || (clipP > 0));
         var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : '';
         if (cp !== m.cp) { m.cp = cp; e.clipPath = cp; }
@@ -37449,8 +37484,9 @@ function ccResolveMon(name, DEX, known) {
       });
       if (d.mons.some(function (m) { return m.dead; })) d.mons = d.mons.filter(function (m) { return !m.dead; });
     });
+    S.vis = visN;
     if (!best && S.ride) best = S.ride;   // 주변에 다른 포켓몬이 없으면 탈것의 상태창(내리기)
-    toyTick(dt, t); social(dt); bondTick(dt, best); gearTick(t, s, px, py, camx, camy); try { npcTick(dt, t, p, s); } catch (e) { try { console.warn(e); } catch (e2) {} }
+    toyTick(dt, t); var sr = S.vis > 40 ? 3 : 1; if (!(fi & sr)) social(dt * (sr + 1));   // ⚡ 많이 모이면 4프레임에 한 번 bondTick(dt, best); gearTick(t, s, px, py, camx, camy); try { npcTick(dt, t, p, s); } catch (e) { try { console.warn(e); } catch (e2) {} }
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
@@ -37458,8 +37494,8 @@ function ccResolveMon(name, DEX, known) {
     }
     plazaSpread(dt);
     sky(t, (px - camx) * s, (py - camy - 10) * s, s, zone, camx, camy);
-    var qn = 0, qm, pp;   // 호출/해산 길찾기는 프레임당 3마리씩만 계산
-    while (S.pq.length && qn++ < 3) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
+    var qn = 0, qm, pp, qt0 = performance.now();   // 호출/해산 길찾기는 프레임당 약 4ms 안에서만 계산 (최소 1마리)
+    while (S.pq.length && (qn === 0 || (qn < 6 && performance.now() - qt0 < 4)) && ++qn) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
     callUI(!zone);
     if (zone !== S.zone) { S.zone = zone; zoneUI(); SND.zone(zone); }
     if (shGone()) best = null;
