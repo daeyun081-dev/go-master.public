@@ -33162,13 +33162,108 @@ function ccResolveMon(name, DEX, known) {
     m.jump = 0.5; if (m !== S.ride) m.face = n.x > m.x ? -1 : 1;
     try { burst(m, ic); } catch (e) {}
     fx(n.x - 4, n.y - 36, ic, 0, -12, 10, 900);
-    n.wantSay = say; n.wantT = 4.5; n.bt = 0;
+    n.wantSay = say; n.wantHtml = null; n.wantT = 4.5; n.bt = 0;
+  }
+  function npcEsc(x) { return String(x).replace(/</g, '&lt;'); }
+  function npcSpeaker(p, busy) {   // 말할 NPC 한 명: 이야기·상식 말하는 중 > 버튼이 떠 있는 NPC > 제일 가까운 NPC
+    if (busy) return null;
+    var ok = function (q) { return q && S.npcs.indexOf(q) >= 0 && Math.hypot(q.x - p.x, q.y - p.y) < 72; };
+    if (ok(S.npcTalk) && S.npcTalk.wantT > 0) return S.npcTalk;
+    if (ok(S.npcShown)) return S.npcShown;
+    var best = null, bd = 72;
+    S.npcs.forEach(function (q) { var d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = q; } });
+    return best;
+  }
+  var NPC_TMI = [
+    '피카츄의 "피카"는 번쩍이는 소리, "츄"는 쥐 울음소리에서 왔대요 ⚡',
+    '이브이의 진화형은 모두 8종이에요 🦊',
+    '잉어킹은 레벨 20이면 갸라도스로 진화해요 🐟',
+    '껍질몬의 HP는 아무리 키워도 1이에요 🪲',
+    '해피너스의 HP 종족값은 255나 돼요 💗',
+    '파라스 등의 버섯은 동충하초가 모티브예요 🍄',
+    '탕구리가 쓰고 있는 건 죽은 엄마의 머리뼈래요 🦴',
+    '따라큐는 사랑받고 싶어서 피카츄를 닮은 천을 뒤집어썼어요 🥺',
+    '야돈의 꼬리는 잘려도 다시 자라요 🦛',
+    '고라파덕은 늘 두통에 시달려요. 두통이 심해지면 초능력이 나와요 🦆',
+    '잠만보는 하루에 400kg을 먹어야 만족한대요 🍚',
+    '팬텀이 숨어 있는 곳은 주변 온도가 뚝 떨어진대요 🥶',
+    '이상해씨가 전국도감 1번이에요 🌱',
+    '아르세우스는 전국도감 493번이에요 ✨',
+    '안농은 알파벳 26종에 ! 와 ? 까지 28가지 모습이 있어요 🔤',
+    '캐스퐁은 날씨에 따라 모습과 타입이 변해요 🌦️',
+    '로토무는 가전제품에 들어가서 모습을 바꿔요 📺',
+    '코스모움은 키 0.1m인데 몸무게는 999.9kg이에요 🌌',
+    '고오스의 몸무게는 겨우 0.1kg! 거의 가스라서요 💨',
+    '무한다이노는 평소 모습도 키가 20m예요 🐉',
+    '게을킹은 특성 때문에 두 턴에 한 번만 움직여요 🦥',
+    '마기라스는 나오기만 해도 모래바람을 일으켜요 🏜️',
+    '찌리리공은 몬스터볼인 줄 알고 만지면 큰일 나요 💥',
+    '배루키는 능력치에 따라 시라소몬, 홍수몬, 카포에라로 갈라져요 🥊',
+    '피츄는 친해져야 피카츄로 진화해요 💛',
+    '메타몽은 거의 모든 포켓몬과 교배 짝이 될 수 있어요 🫠',
+    '리자몽은 용처럼 생겼지만 원래 타입은 불꽃/비행이에요 🔥',
+    '갸라도스도 용처럼 생겼지만 물/비행이에요 🌊',
+    '노말 기술은 고스트에게, 고스트 기술은 노말에게 안 통해요 👻',
+    '전기 기술은 땅 타입에게 전혀 안 통해요 ⛰️',
+    '땅 기술은 비행 타입에게 안 맞아요 🪽',
+    '드래곤 기술은 페어리에게 데미지가 0이에요 🧚',
+    '에스퍼 기술은 악 타입에게 안 통해요 🌑',
+    '독 기술은 강철 타입에게 안 통해요 ⚙️',
+    '격투 기술은 고스트를 그냥 통과해요 🥋',
+    '페어리 타입은 6세대에 새로 생겼어요 🎀',
+    '악 타입과 강철 타입은 2세대에 생겼어요 🌘',
+    '자기 타입과 같은 기술을 쓰면 위력이 1.5배예요 💪',
+    '두 타입 모두 약한 기술을 맞으면 4배로 아파요 😵',
+    '풀 타입에게는 가루 기술이 안 통해요 🌿',
+    '불꽃 타입은 화상을 입지 않아요 🧯',
+    '전기 타입은 마비되지 않아요 🔋',
+    '얼음 타입은 얼지 않아요 🧊',
+    '독 타입과 강철 타입은 보통 독에 걸리지 않아요 🧪',
+    '고스트 타입은 도망 못 가게 막아도 빠져나갈 수 있어요 🚪',
+    '첫 작품 적·녹은 1996년 2월 27일 일본에서 나왔어요 🎮',
+    '포켓몬을 만든 타지리 사토시는 어릴 때 곤충 채집광이었어요 🐞',
+    '1세대 포켓몬은 뮤까지 딱 151마리예요 📖',
+    '포켓몬 애니메이션은 1997년에 시작했어요 📺',
+    '6세대부터 본가의 기본 이로치 확률은 1/4096이에요 🌟',
+    '포켓몬 GO는 2016년 7월에 처음 나왔어요 📱',
+    '포고 개체값은 공격·방어·HP 각각 0부터 15까지예요 📊',
+    '포고에서 반짝반짝 포켓몬은 개체값이 각각 최소 12예요 🍀',
+    '포고 그림자 포켓몬은 공격이 1.2배지만 방어는 약해져요 😈',
+    '포고에서 정화하면 개체값이 각각 2씩 올라요 (최대 15) 🤍',
+    '포고에서 날씨 부스트를 받으면 해당 타입 기술이 1.2배예요 ☀️',
+    '포고 PvP 슈퍼리그는 CP 1500, 하이퍼리그는 CP 2500까지예요 🏟️',
+    '자시안은 검, 자마젠타는 방패를 상징해요 🛡️',
+    '루기아는 바다의 수호신, 칠색조는 무지개 날개로 유명해요 🌈',
+    '레지기가스는 대륙을 밧줄로 끌어 옮겼다는 전설이 있어요 🪢'
+  ];
+  function npcFact(n) {   // 🔬 3번에 한 번은 내 포켓몬 타입(아이콘), 나머지는 TMI (한 바퀴 돌 때까지 안 겹침)
+    var list = [], r, d0, I = window.__TYPE_ICONS || {};
+    try { list = (window.__mp && window.__mp.getList && window.__mp.getList()) || []; } catch (e) {}
+    list = list.filter(function (x) { var q = POKEMON_DB[x.speciesId]; return q && q.types; });
+    n.wantSay = null; n.wantHtml = null;
+    if (list.length && (S.factN = (S.factN || 0) + 1) % 3 === 1) {
+      r = list[Math.random() * list.length | 0]; d0 = POKEMON_DB[r.speciesId];
+      n.wantHtml = npcEsc(r.nick || r.name || '포켓몬') + '의 타입은<span style="display:flex;justify-content:center;gap:.3em;margin:.25em 0">' + d0.types.map(function (t) {
+        var k = String(t); k = k.charAt(0).toUpperCase() + k.slice(1).toLowerCase();
+        return I[k] ? '<img alt="' + k + '" src="' + I[k] + '" style="height:1.7em;width:auto;display:block">' : npcEsc(k);
+      }).join('') + '</span>상성표를 잘 보면 이길 수 있어요!';
+    } else {
+      if (!S.tmi || !S.tmi.length) S.tmi = NPC_TMI.slice();
+      n.wantSay = '💡 ' + S.tmi.splice(Math.random() * S.tmi.length | 0, 1)[0];
+    }
+    n.wantT = 7; n.bt = 0;
   }
   function npcTick(dt, t, p, s) {
     if (!S.world || S.de) return;
     if (S.npcW !== S.world) { S.npcW = S.world; S.npcs = npcMake(); S.npcShown = null; }
     var near = null, nd = 1e9, busy = !!(S.paint || S.fpk);
     var nmob = Math.min(window.innerWidth, window.innerHeight) < 600, nfs = nmob ? 10 : 12, nmw = nmob ? 150 : 190;   // 📱 폰에서만 NPC 말풍선을 조금 작게
+    var spk = npcSpeaker(p, busy), ibN = null;   // 💬 말풍선은 한 번에 한 명만
+    if (!spk && !busy) {
+      if (S.npcIb && S.npcIb.ibT > 0 && S.npcs.indexOf(S.npcIb) >= 0) ibN = S.npcIb;
+      else S.npcs.forEach(function (q) { if (q.ibT > 0 && (!ibN || Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(ibN.x - p.x, ibN.y - p.y))) ibN = q; });
+    }
+    S.npcIb = ibN;
     S.npcs.forEach(function (n) {
       var d = Math.hypot(n.x - p.x, n.y - p.y), dx, dy, dd, nx, ny, a, rr, fr, arr, txt;
       n.tt -= dt;
@@ -33189,16 +33284,16 @@ function ccResolveMon(name, DEX, known) {
       if (fr !== n.f) { n.f = fr; n.cx.clearRect(0, 0, 20, 26); n.cx.drawImage(n.fr[fr], 0, 0); }
       var nlx = n.x.toFixed(1) + 'px', nly = n.y.toFixed(1) + 'px'; if (nlx !== n._l) { n._l = nlx; n.el.style.left = nlx; } if (nly !== n._t) { n._t = nly; n.el.style.top = nly; n.el.style.zIndex = n.y | 0; }
       if (d < nd) { nd = d; near = n; }
-      if (d < 72 && !busy) {   // 가까이 가면 말풍선
+      if (n === spk) {   // 가까이 가면 말풍선 (말하는 NPC 한 명만)
         if (!n.b) { n.b = document.createElement('div'); n.b.className = 'rcn-b'; S.world.appendChild(n.b); }
         n.bt -= dt;
-        if (n.bt <= 0) { arr = npcSay(n); n.li = (n.li + 1) % arr.length; txt = n.wantT > 0 ? n.wantSay : (n.want && (n.wc = (n.wc || 0) + 1) % 2 ? npcWantLine(n) : arr[n.li]); n.b.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + txt.replace(/</g, '&lt;'); n.bt = 4.2; }
+        if (n.bt <= 0) { arr = npcSay(n); n.li = (n.li + 1) % arr.length; txt = n.wantT > 0 ? (n.wantHtml || npcEsc(n.wantSay)) : npcEsc(n.want && (n.wc = (n.wc || 0) + 1) % 2 ? npcWantLine(n) : arr[n.li]); n.b.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + txt; n.bt = 4.2; }
         n.b.style.display = 'block'; n.b.style.fontSize = (nfs / s).toFixed(2) + 'px'; n.b.style.maxWidth = (nmw / s).toFixed(1) + 'px'; n.b.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
         n.b.style.left = n.x.toFixed(1) + 'px'; n.b.style.top = (n.y - 30).toFixed(1) + 'px'; n.b.style.zIndex = 99991;
       } else if (n.b && n.b.style.display !== 'none') { n.b.style.display = 'none'; n.bt = 0; }
       if (n.ibT > 0) {   // 포켓몬과 상호작용 중 하는 말 (대화 말풍선이 떠 있을 땐 숨김)
         n.ibT -= dt;
-        if (n.ib && !(d < 72 && !busy) && n.ibT > 0) {
+        if (n.ib && n === ibN && n.ibT > 0) {
           n.ib.style.display = 'block'; n.ib.style.fontSize = (nfs / s).toFixed(2) + 'px'; n.ib.style.maxWidth = (nmw / s).toFixed(1) + 'px'; n.ib.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
           n.ib.style.left = n.x.toFixed(1) + 'px'; n.ib.style.top = (n.y - 30).toFixed(1) + 'px'; n.ib.style.zIndex = 99991;
         } else if (n.ib) n.ib.style.display = 'none';
@@ -33221,8 +33316,9 @@ function ccResolveMon(name, DEX, known) {
   }
   function npcAct(k, n) {
     var now = Date.now(), ms, list = [], i, m, f;
+    if (k === 'talk' || k === 'story' || k === 'fact') S.npcTalk = n;
     if (k === 'talk') { n.wantT = 0; n.bt = 0; return; }
-    if (k === 'story') { list = ZN_STORY[n.nm] || n.lines; n.si = ((n.si == null ? -1 : n.si) + 1) % list.length; n.wantSay = list[n.si]; n.wantT = 6; n.bt = 0; return; }
+    if (k === 'story') { list = ZN_STORY[n.nm] || n.lines; n.si = ((n.si == null ? -1 : n.si) + 1) % list.length; n.wantSay = list[n.si]; n.wantHtml = null; n.wantT = 6; n.bt = 0; return; }
     if (k === 'photo') {
       if (now - (S.cdPhoto || 0) < 10000) { toast('필름 갈고 있어요. 조금만 기다려 주세요 📷'); return; }
       ms = nearMons(320);
@@ -33232,13 +33328,7 @@ function ccResolveMon(name, DEX, known) {
     }
     if (k === 'paint') { var c = nearMons(260)[0]; openPaint(c || null); return; }
     if (k === 'fight') { openFight(n); return; }
-    if (k === 'fact') {
-      try { list = (window.__mp && window.__mp.getList && window.__mp.getList()) || []; } catch (e) {}
-      var r = list.length ? list[Math.random() * list.length | 0] : null, d0 = r && POKEMON_DB[r.speciesId];
-      if (r && d0 && d0.types) toast('🔬 ' + (r.nick || r.name) + '의 타입은 ' + d0.types.map(function (t) { return String(t); }).join(' / ') + '! 상성표를 잘 보면 이길 수 있어요.');
-      else toast('🔬 포켓몬은 타입 상성이 승부를 가른다네! 내 포켓몬을 추가하면 더 알려줄게요.');
-      return;
-    }
+    if (k === 'fact') { npcFact(n); return; }
     if (k === 'care') {
       if (now - (S.cdCare || 0) < 40000) { toast('조금 있다가 다시 와 주세요 💖'); return; }
       ms = nearMons(420).slice(0, 4); if (!ms.length) { toast('근처에 포켓몬이 없어요. 📣 호출 버튼으로 불러 보세요!'); return; }
