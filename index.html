@@ -32801,7 +32801,7 @@ function ccResolveMon(name, DEX, known) {
     } catch (e) {}
   }
   function ghostBurst(x, y, l, t, kind) { auraFx(x, y - 10, true); ghostFlash(l + 'px', t + 'px'); SND.ghost(kind); }   // 👻 연기 + 잔상 + 소리를 한 묶음으로 (연기와 소리는 항상 짝)
-  function el_h(m) { return m.el.offsetHeight || 40; }
+  function el_h(m) { return m.fh || m.el.offsetHeight || 40; }
   function isFlyer(r) {   // 비행 타입(복합 포함) 여부
     try { var e = POKEMON_DB[r.speciesId]; return !!(e && e.types && e.types.some(function (t) { return String(t).toLowerCase() === 'flying'; })); } catch (e2) { return false; }
   }
@@ -33326,18 +33326,16 @@ function ccResolveMon(name, DEX, known) {
     return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60 - (set ? set.getHours() * 60 + set.getMinutes() : 1100);
   }
   function duskEase(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
-  function duskGlow(g, t, W2, H2, s, px, py, rel) {   // 노을: 균일한 주황 막 대신 '해 지는 쪽 빛 번짐 + 분홍→보라 하늘빛 + 가장자리 어둑함' (내 캐릭터 주변은 맑게)
-    var warm = rel < 0 ? duskEase(1 + rel / 40) : duskEase(1 - rel / 30), A = function (a) { return (a * warm).toFixed(3); }, M = Math.max(W2, H2), gr;
-    gr = g.createLinearGradient(0, H2 * 0.15, W2, H2 * 0.85);   // 1) 하늘빛: 해 쪽(왼쪽) 주황 → 분홍 → 반대쪽 보라
-    gr.addColorStop(0, 'rgba(255,110,50,' + A(0.26) + ')'); gr.addColorStop(0.5, 'rgba(225,70,110,' + A(0.16) + ')'); gr.addColorStop(1, 'rgba(86,40,140,' + A(0.30) + ')');
+  function duskGlow(g, t, W2, H2, s, px, py, rel, soft) {   // 노을: 6번 탭 '내 포켓몬' 배경처럼 남색 → 장밋빛 → 주황으로 이어지는 하늘빛 + 낮게 걸린 주황 해 빛 (뿌연 막 대신 색감 보정이라 황사처럼 안 보임)
+    var warm = rel < 0 ? duskEase(1 + rel / 40) : duskEase(1 - rel / 30), A = function (a) { return (a * warm).toFixed(3); }, M = Math.max(W2, H2), gr, br = 1 + Math.sin(t / 2600) * 0.03;
+    gr = g.createLinearGradient(0, 0, 0, H2);   // 위: 남색 · 가운데: 장밋빛 · 아래(지평선): 주황 (탭 6 노을 팔레트 #2b2e6a → #c75a7c → #ffb56e)
+    if (soft) { gr.addColorStop(0, 'rgba(70,64,170,' + A(0.85) + ')'); gr.addColorStop(0.5, 'rgba(226,92,132,' + A(0.7) + ')'); gr.addColorStop(1, 'rgba(255,176,96,' + A(0.9) + ')'); }
+    else { gr.addColorStop(0, 'rgba(43,46,106,' + A(0.3) + ')'); gr.addColorStop(0.5, 'rgba(199,90,124,' + A(0.1) + ')'); gr.addColorStop(1, 'rgba(255,150,100,' + A(0.1) + ')'); }
     g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
-    gr = g.createRadialGradient(px, py, M * 0.12, px, py, M * 0.78);   // 2) 비네트: 캐릭터 주변은 선명, 바깥은 자줏빛으로 어둑하게
-    gr.addColorStop(0, 'rgba(70,20,90,0)'); gr.addColorStop(1, 'rgba(70,20,95,' + A(0.34) + ')');
-    g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
-    var br = 1 + Math.sin(t / 2600) * 0.03, sx = -W2 * 0.06, sy = H2 * 0.3;   // 3) 지평선 쪽 석양 빛 번짐 (살짝 숨 쉬듯)
+    var sx = W2 * 1.02, sy = H2 * 0.8;   // 해가 낮게 걸린 쪽의 따뜻한 빛 번짐 (살짝 숨 쉬듯)
     g.globalCompositeOperation = 'lighter';
-    gr = g.createRadialGradient(sx, sy, 0, sx, sy, M * 0.95 * br);
-    gr.addColorStop(0, 'rgba(255,170,70,' + A(0.34) + ')'); gr.addColorStop(0.35, 'rgba(255,110,60,' + A(0.15) + ')'); gr.addColorStop(1, 'rgba(255,80,60,0)');
+    gr = g.createRadialGradient(sx, sy, 0, sx, sy, M * 0.85 * br);
+    gr.addColorStop(0, 'rgba(255,150,70,' + A(soft ? 0.55 : 0.22) + ')'); gr.addColorStop(0.4, 'rgba(255,105,80,' + A(soft ? 0.22 : 0.08) + ')'); gr.addColorStop(1, 'rgba(255,80,60,0)');
     g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
     g.globalCompositeOperation = 'source-over';
   }
@@ -34224,15 +34222,18 @@ function ccResolveMon(name, DEX, known) {
     }
   }
   function sky(t, px, py, s, zn, cx0, cy0) {
-    var c = $('rcSky'), W2 = vw(), H2 = vh(); if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
+    var c = $('rcSky'), W2 = vw(), H2 = vh(), kq = (S.wx || {}).kind, Q = kq === 'rain' || kq === 'storm' || kq === 'snow' ? 0.75 : 0.5, cw = Math.ceil(W2 * Q), ch = Math.ceil(H2 * Q);   // ⚡ 최적화: 부드러운 빛·어둠 효과라 절반 해상도로 그려도 똑같이 보임 (화면 크기로 늘려서 표시)
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; c.style.width = W2 + 'px'; c.style.height = H2 + 'px'; }
     var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
-    g.clearRect(0, 0, W2, H2);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(Q, 0, 0, Q, 0, 0);
+    var dSoft = ph === 'dusk' && duskRel() <= 0 && !(k === 'cloud' || k === 'rain' || k === 'storm' || k === 'snow' || k === 'fog'), mbm = dSoft ? 'soft-light' : '';   // 해 지기 전 맑은 노을은 땅 위에 막을 씌우지 않고 색감만 보정(soft-light)
+    if (c.style.mixBlendMode !== mbm) c.style.mixBlendMode = mbm;
     if (ph === 'night') nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, 1, '6,12,50');
     if (ph === 'dusk') { var rl = duskRel(); if (rl > 0) { var tk = duskEase(rl / 40); nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, tk, [70 - 64 * tk, 34 - 22 * tk, 100 - 50 * tk].map(Math.round).join(',')); } }   // 해 진 뒤: 보랏빛 땅거미 → 밤으로 자연스럽게 (딱 끊기던 것 방지)
     if (ph === 'dawn') { var dk = S.dawnK; nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, dk, '46,34,100'); dawnGlow(g, W2, H2, px, py, 1 - dk); }   // 새벽: 보랏빛 어둠 → 분홍빛 해돋이
     if (k === 'cloud' || k === 'rain' || k === 'storm') all('rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');
     if (k === 'fog') all('rgba(225,230,235,.45)');
-    if (ph === 'dusk') duskGlow(g, t, W2, H2, s, px, py, duskRel());   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
+    if (ph === 'dusk') duskGlow(g, t, W2, H2, s, px, py, duskRel(), dSoft);   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
     if (k === 'rain' || k === 'storm' || k === 'snow') {
       wxFall(g, t, W2, H2, k);   // 비·눈: 방울마다 속도·길이·밝기·떨어지는 자리가 제각각이고, 바람결에 살랑 기울어요
     }
@@ -34373,7 +34374,7 @@ function ccResolveMon(name, DEX, known) {
     var fo = toyInfo('flash'); hd += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '</button>';
     hd += ['stick', 'ball', 'disc', 'yarn'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + o.e + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '</button>'; }).join('');
     var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '</button>'; }).join('');
-    var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구 (켜고 끄기)</div>';
+    var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구</div><button data-x="draw">🎨 <b>그림 그리기</b></button><div style="font-size:10px;opacity:.7;' + sep + '">🔌 켜고 끄는 도구</div>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '</button>'; });
     $('rcWd').innerHTML = hd + su + fl + '<button data-deco="1">🎨 <b>꾸미기 키트</b></button>';
   }
@@ -35532,6 +35533,7 @@ function ccResolveMon(name, DEX, known) {
     $('rcWd').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.deco) { dkEnter(); return; }
+      if (b.dataset.x) { toolAct(b.dataset.x); return; }
       if (b.dataset.g) { toggleGear(b.dataset.g); return; }
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
       if (b.dataset.t === 'flash') { if (!S.torch && handsFull()) return; S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구는 왼손에 들어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
@@ -35924,11 +35926,20 @@ function ccResolveMon(name, DEX, known) {
     if (a === 'feed') { if (now - f.feed < 10000) { toast('아직 배가 불러요.'); return; } f.feed = now; f.f += gG(5); burst(m, '🍎'); SND.react(m, 'feed'); dayBonus(); }
     m.jump = 0.5; saveFriends(); drawPrompt(m);
   }
+  function toolAct(k) {   // 🧰 실용 도구: 가까운 포켓몬에게 놀아주기 · 재주 · 그림 그리기
+    var m = nearMons(150)[0], f;
+    $('rcWd').style.display = 'none';
+    if (k === 'draw') { openPaint(m || null); return; }
+    if (!m) { hint('근처에 포켓몬이 없어요. 포켓몬 가까이에서 써 보세요!'); return; }
+    f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 });
+    rcxAct(k, m, f, Date.now());
+    if (S.target) drawPrompt(S.target); else if (!S.npcShown) $('rcPrompt').style.display = 'none';
+  }
   function drawPrompt(m) {
     var p = $('rcPrompt'); if (!m) { p.style.display = 'none'; return; }
     var f = (S.fr[m.r.id] || { f: 0 }).f, nm = (m.r.nick ? m.r.nick + ' (' + m.r.name + ')' : m.r.name) + (m.r.shiny ? ' ✨' : '');
     p.innerHTML = '<div class="nm">' + nm.replace(/</g, '&lt;') + '</div><div class="sb">' + (m.r.level != null ? 'Lv ' + m.r.level + ' · ' : '') + hearts(f) + ' ' + mood(f) + '</div>' +
-      '<div class="bt"><button data-a="pet">🤚 쓰다듬기</button><button data-a="feed">🍎 먹이</button><button class="g" data-a="battle">⚔️ 대전</button><button data-a="play">🎾 놀기</button><button data-a="trick">🎭 재주</button><button data-a="draw">🎨 그리기</button>' + (f >= RIDEF || S.ride === m ? '<button data-a="ride">' + (S.ride === m ? '⬇️ 내리기' : '🏇 타기') + '</button>' : '') + '</div>';
+      '<div class="bt"><button data-a="pet">🤚 쓰다듬기</button><button data-a="feed">🍎 먹이</button><button class="g" data-a="battle">⚔️ 대전</button>' + (f >= RIDEF || S.ride === m ? '<button data-a="ride">' + (S.ride === m ? '⬇️ 내리기' : '🏇 타기') + '</button>' : '') + '</div>';
     p.style.display = 'block';
   }
 
@@ -36333,7 +36344,7 @@ function ccResolveMon(name, DEX, known) {
         var f = (S.fr[m.r.id] || { f: 0 }).f, nm = String(m.r.nick || m.r.name || '').replace(/</g, '&lt;'), key = nm + '|' + m.r.level + '|' + f;
         if (key !== lb.key) { lb.key = key; lb.el.innerHTML = nm + (m.r.shiny ? ' ✨' : '') + '<br><span style="opacity:.85">' + (m.r.level != null ? 'Lv' + m.r.level + ' ' : '') + hearts(f) + '</span>'; }
         lb.el.style.display = ''; lb.el.style.fontSize = (13 / s).toFixed(2) + 'px';
-        lb.el.style.left = m.x.toFixed(1) + 'px'; lb.el.style.top = (m.y - ((m.el && m.el.offsetHeight) || 40) * ((m.foot || 98) / 100) - 5).toFixed(1) + 'px';
+        lb.el.style.left = m.x.toFixed(1) + 'px'; lb.el.style.top = (m.y - ((m.el && (m.fh || m.el.offsetHeight)) || 40) * ((m.foot || 98) / 100) - 5).toFixed(1) + 'px';
       }
     } else if (S.labs && S.labs.length) { S.labs.forEach(function (lb) { lb.el.remove(); }); S.labs = null; }
     if (G.radar) {   // 레이더: 화면 밖 친구들 방향·거리
@@ -37218,7 +37229,7 @@ function ccResolveMon(name, DEX, known) {
     var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6), ccx = shF ? S.sh.cx : ctx0, ccy = shF ? S.sh.cy : cty0;   // 👻 사라짐·그리기·나타남 동안엔 카메라가 S.sh.cx/cy를 따라감 (화면 끌기·조이스틱으로 자유 이동)
     var camx = Math.round((ccx - vw() / s / 2) * s) / s, camy = Math.round((ccy - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
-    var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp(S.ride.el.offsetHeight * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
+    var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp((S.ride.fh || S.ride.el.offsetHeight) * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
     var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0);
@@ -37312,11 +37323,16 @@ function ccResolveMon(name, DEX, known) {
     SND.walk(p, swK, S.alt > 0.35 && !S.ride ? 0 : l, t);
     S.world.style.transform = 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
     var zone = null, best = null, bd = 40;
+    var dtF = dt, vx0 = camx - 110, vx1 = camx + vw() / s + 110, vy0 = camy - 170, vy1 = camy + vh() / s + 110, fi = S.fi = ((S.fi || 0) + 1) & 1023;   // ⚡ 최적화: 화면 밖 포켓몬 판별용 영역
     S.doms.forEach(function (d) {
       var inX = p.x - d.x, inY = p.y - d.y; if (inX >= 0 && inX < C * T && inY >= 0 && inY < C * T) zone = d;
       if (Math.hypot(inX - C * T / 2, inY - C * T / 2) < C * T * 1.6 && !d.built) { d.built = true; fill(d); }
       d.mons.forEach(function (m) {
-        var near = Math.hypot(p.x - m.x, p.y - m.y), v = m.v, e = m.el.style, a, sp, i2, an, tx2, ty2, xn, dr;
+        var dt = dtF, near = Math.hypot(p.x - m.x, p.y - m.y), cold = false;
+        if (near > 330 && !m.go && !m.tj && !m.ix && !m.fl && !(m.rt > 0) && !m.dead && S.ride !== m && !(m.x > vx0 && m.x < vx1 && m.y > vy0 && m.y < vy1)) {   // ⚡ 화면 밖 + 멀리 있는 친구: 4프레임에 한 번만 몰아서 움직임 계산, 그림(DOM 갱신)은 생략
+          m._c = (m._c || 0) + dtF; if (((fi + ((m.ph * 10) | 0)) & 3) !== 0) return; dt = m._c; m._c = 0; cold = true;
+        } else m._c = 0;
+        var v = m.v, e = m.el.style, a, sp, i2, an, tx2, ty2, xn, dr;
         var lq0 = S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)], wet0 = !!v.swim && lq0 === v.swim && deepAt(m.x, m.y, v.swim);
         var pz = m.mode === 'plaza', fr0 = !pz && S.gear && S.gear.free, bx0 = pz ? PLZ.x : fr0 ? 0 : d.x, by0 = pz ? PLZ.y : fr0 ? 0 : d.y, bx1 = pz ? PLZ.x + PLZ.w : fr0 ? W : d.x + C * T, by1 = pz ? PLZ.y + PLZ.h : fr0 ? H : d.y + C * T;
         if (m.rt > 0) retTick(m, dt, near);
@@ -37357,6 +37373,7 @@ function ccResolveMon(name, DEX, known) {
           if (okm && v.aq && wet0 && !m.land && ltx !== v.swim) okm = false;   // 물에 사는 종은 물가에서 돌아섬
           if (!okm || x < bx0 + 10 || x > bx1 - 10 || y < by0 + 20 || y > by1 - 4) m.st = 'idle'; else { m.x = x; m.y = y; if (Math.abs(m.vx) > 1) m.face = m.vx > 0 ? -1 : 1; }
         }
+        if (cold) return;   // ⚡ 화면 밖이면 그리지 않음
         // ---- 그리기: 상태별 자세
         var lq = S.liq[(m.x / T | 0) + ',' + (m.y / T | 0)], swim = !!v.swim && lq === v.swim && deepAt(m.x, m.y, v.swim), st = m.st, dig = st === 'dig';
         if ((st === 'dive' || st === 'leap') && !swim) { m.st = st = 'idle'; m.dur = 0; m.t = 0.5; }   // 물 밖이면 다이브/점프 중단
@@ -37420,7 +37437,7 @@ function ccResolveMon(name, DEX, known) {
           var hh2 = el_h(m), wy = m.y - hop - lift - bnc + bob - (m.foot || 98) / 100 * hh2 + hh2 * (1 - clipP / 100);   // 수면 높이
           if (!m.wv) { m.wv = document.createElement('div'); S.world.appendChild(m.wv); }
           if (m.wvK !== v.swim) { m.wvK = v.swim; m.wv.className = 'rc-wv ' + v.swim; }
-          m.wv.style.display = ''; m.wv.style.width = Math.max(18, m.el.offsetWidth * 0.95) + 'px';
+          m.wv.style.display = ''; m.wv.style.width = Math.max(18, (m.fw || m.el.offsetWidth) * 0.95) + 'px';
           m.wv.style.left = (m.x + ox).toFixed(1) + 'px'; m.wv.style.top = wy.toFixed(1) + 'px'; m.wv.style.zIndex = (m.y | 0) + 2;
           if (!m.rip) { m.rip = document.createElement('div'); m.rip.className = 'rc-rip ' + v.swim; S.world.appendChild(m.rip); }
           if (!m.ripOn) { m.ripOn = 1; m.rip.style.display = ''; }
