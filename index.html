@@ -32885,7 +32885,7 @@ function ccResolveMon(name, DEX, known) {
     if (document.getElementById('npcCss')) return;
     var st = document.createElement('style'); st.id = 'npcCss';
     st.textContent = '#rcPrompt .bt{flex-wrap:wrap}#rcPrompt .bt button{flex:1 1 30%}'
-      + '@media (max-width:700px){#rcRoot #rcPrompt{max-width:244px;padding:5px 7px;box-shadow:0 2px 0 #000}#rcRoot #rcPrompt .nm{font-size:12px}#rcRoot #rcPrompt .sb{font-size:10px;margin:2px 0 5px}#rcRoot #rcPrompt .bt{gap:4px}#rcRoot #rcPrompt button{font-size:11px;padding:6px 2px}}'
+      + '@media (max-width:700px){#rcRoot #rcPrompt{max-width:244px;padding:5px 7px;box-shadow:0 2px 0 #000}#rcRoot #rcPrompt .nm{font-size:12px}#rcRoot #rcPrompt .sb{font-size:10px;margin:2px 0 5px}#rcRoot #rcPrompt .bt{gap:4px}#rcRoot #rcPrompt button{font-size:11px;padding:6px 2px}#rcRoot #rcPrompt:has(button[data-n]){max-width:204px;padding:4px 6px}#rcRoot #rcPrompt:has(button[data-n]) .nm{font-size:11px}#rcRoot #rcPrompt:has(button[data-n]) .sb{font-size:9px;margin:1px 0 4px}#rcRoot #rcPrompt:has(button[data-n]) button{font-size:10px;padding:5px 2px}}'
       + '#rcWorld .rcn-b{position:absolute;background:#fff;color:#1e293b;border:1px solid #1e293b;border-radius:4px;padding:2px 4px;width:max-content;text-align:center;line-height:1.3;pointer-events:none;z-index:99991;transform:translate(-50%,-100%);font-weight:700;font-family:inherit;box-shadow:0 1px 0 rgba(0,0,0,.5)}'
       + '#rcWorld .rcn-b:after{content:"";position:absolute;left:50%;bottom:-4px;margin-left:-3px;width:5px;height:5px;background:#fff;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b;transform:rotate(45deg)}'
       + '#rcWorld .rcn-b b{color:#0e7490}'
@@ -33110,6 +33110,7 @@ function ccResolveMon(name, DEX, known) {
     if (!S.world || S.de) return;
     if (S.npcW !== S.world) { S.npcW = S.world; S.npcs = npcMake(); S.npcShown = null; }
     var near = null, nd = 1e9, busy = !!(S.paint || S.fpk);
+    var nmob = Math.min(window.innerWidth, window.innerHeight) < 600, nfs = nmob ? 10 : 12, nmw = nmob ? 150 : 190;   // 📱 폰에서만 NPC 말풍선을 조금 작게
     S.npcs.forEach(function (n) {
       var d = Math.hypot(n.x - p.x, n.y - p.y), dx, dy, dd, nx, ny, a, rr, fr, arr, txt;
       n.tt -= dt;
@@ -33132,13 +33133,13 @@ function ccResolveMon(name, DEX, known) {
         if (!n.b) { n.b = document.createElement('div'); n.b.className = 'rcn-b'; S.world.appendChild(n.b); }
         n.bt -= dt;
         if (n.bt <= 0) { arr = npcSay(n); n.li = (n.li + 1) % arr.length; txt = arr[n.li]; n.b.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + txt.replace(/</g, '&lt;'); n.bt = 4.2; }
-        n.b.style.display = 'block'; n.b.style.fontSize = (12 / s).toFixed(2) + 'px'; n.b.style.maxWidth = (190 / s).toFixed(1) + 'px'; n.b.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
+        n.b.style.display = 'block'; n.b.style.fontSize = (nfs / s).toFixed(2) + 'px'; n.b.style.maxWidth = (nmw / s).toFixed(1) + 'px'; n.b.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
         n.b.style.left = n.x.toFixed(1) + 'px'; n.b.style.top = (n.y - 30).toFixed(1) + 'px'; n.b.style.zIndex = 99991;
       } else if (n.b && n.b.style.display !== 'none') { n.b.style.display = 'none'; n.bt = 0; }
       if (n.ibT > 0) {   // 포켓몬과 상호작용 중 하는 말 (대화 말풍선이 떠 있을 땐 숨김)
         n.ibT -= dt;
         if (n.ib && !(d < 72 && !busy) && n.ibT > 0) {
-          n.ib.style.display = 'block'; n.ib.style.fontSize = (12 / s).toFixed(2) + 'px'; n.ib.style.maxWidth = (190 / s).toFixed(1) + 'px'; n.ib.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
+          n.ib.style.display = 'block'; n.ib.style.fontSize = (nfs / s).toFixed(2) + 'px'; n.ib.style.maxWidth = (nmw / s).toFixed(1) + 'px'; n.ib.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
           n.ib.style.left = n.x.toFixed(1) + 'px'; n.ib.style.top = (n.y - 30).toFixed(1) + 'px'; n.ib.style.zIndex = 99991;
         } else if (n.ib) n.ib.style.display = 'none';
       } else if (n.ib && n.ib.style.display !== 'none') n.ib.style.display = 'none';
@@ -36110,28 +36111,28 @@ function ccResolveMon(name, DEX, known) {
     dt = Math.min(dt || 0.016, 0.1);
     if (!P) {
       if (t < (S.plNext || 0)) return;
-      S.plNext = t + 5000 + Math.random() * 6000;
+      S.plNext = t + 7000 + Math.random() * 8000;
       list = []; S.doms.forEach(function (dm) { dm.mons.forEach(function (q) { if (evAlive(q) && !q.ix && !q.tj && !q.fl && S.target !== q) list.push(q); }); });
       if (list.length < 2) return;
       a = list[Math.random() * list.length | 0]; b = null; bd = 170;
       for (i = 0; i < list.length; i++) { o = list[i]; if (o === a) continue; d = Math.hypot(o.x - a.x, o.y - a.y); if (d < bd) { bd = d; b = o; } }
       if (!b) return;
       sgn = a.x <= b.x ? 1 : -1;
-      S.pl = P = { a: a, b: b, s0: t, t0: 0, jt: [0, 0], fe: 0, ta: evFree((a.x + b.x) / 2 - sgn * 11, (a.y + b.y) / 2, evRect()), tb: evFree((a.x + b.x) / 2 + sgn * 11, (a.y + b.y) / 2, evRect()) };
+      S.pl = P = { a: a, b: b, s0: t, t0: 0, jt: [0, 0], fe: 0, ta: evFree((a.x + b.x) / 2 - sgn * 14, (a.y + b.y) / 2, evRect()), tb: evFree((a.x + b.x) / 2 + sgn * 14, (a.y + b.y) / 2, evRect()) };
       return;
     }
     a = P.a; b = P.b;
     var end = function () { [a, b].forEach(function (q) { if (!q.dead) { q.st = 'idle'; q.dur = 0; q.t = 1 + Math.random() * 2; q.vx = q.vy = 0; q.ixCd = 4; } }); S.pl = null; };
     if (!evAlive(a) || !evAlive(b) || a.ix || b.ix || a.tj || b.tj || a.fl || b.fl || t - P.s0 > 14000) { if (t - P.s0 > 14000 || (evAlive(a) && evAlive(b))) end(); else S.pl = null; return; }
-    var ra = evGo(a, P.ta.x, P.ta.y, 30, dt), rb = evGo(b, P.tb.x, P.tb.y, 30, dt);
+    var ra = evGo(a, P.ta.x, P.ta.y, 22, dt), rb = evGo(b, P.tb.x, P.tb.y, 22, dt);
     if (ra > 0) evPose(a, 'walk', 1); if (rb > 0) evPose(b, 'walk', 1);
     if (ra > 0 || rb > 0) { if (ra <= 0) evPose(a, 'idle', 1); if (rb <= 0) evPose(b, 'idle', 1); return; }
     if (!P.t0) P.t0 = t;
     a.face = b.x > a.x ? -1 : 1; b.face = a.x > b.x ? -1 : 1;
-    evPose(a, 'play', 1.5); evPose(b, 'play', 1.5);
-    [a, b].forEach(function (q, k) { if (t > P.jt[k]) { q.jump = 0.3; P.jt[k] = t + 900 + Math.random() * 700; } });   // 살짝만 콩콩
-    if (t - P.fe > 1500) { P.fe = t; evFx(Math.random() < 0.5 ? a : b, ['💖', '😊', '🎶'][Math.random() * 3 | 0], 12); }
-    if (t - P.t0 > 4200) end();
+    var rl = (Math.floor(t / 2600) & 1) ? 'sway' : 'play'; evPose(a, rl, 2.2); evPose(b, (Math.floor(t / 2600) & 1) ? 'play' : 'sway', 2.2);   // 가만히 몸을 흔들다 살짝 놀다 하며 느긋하게
+    [a, b].forEach(function (q, k) { if (t > P.jt[k]) { q.jump = 0.2; P.jt[k] = t + 2400 + Math.random() * 2200; } });   // 살짝만 콩콩
+    if (t - P.fe > 2400) { P.fe = t; evFx(Math.random() < 0.5 ? a : b, ['💖', '😊', '🎶'][Math.random() * 3 | 0], 12); }
+    if (t - P.t0 > 7000) end();
   }
   function burst(m, ch) { var s = document.createElement('div'); s.textContent = ch; s.style.cssText = 'left:' + (m.x - 8) + 'px;top:' + (m.y - 46) + 'px;z-index:9999;transition:all 1s'; S.world.appendChild(s); setTimeout(function () { s.style.top = m.y - 70 + 'px'; s.style.opacity = 0; }, 30); setTimeout(function () { s.remove(); }, 1100); }
   function act(a, m) {
