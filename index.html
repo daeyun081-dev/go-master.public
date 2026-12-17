@@ -33787,6 +33787,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function npcResult(res) {   // 배틀이 끝나면 NPC가 이김/짐/비김 대사를 말풍선으로 (res: 'w' 내가 이김 · 'l' 내가 짐 · 'd' 무승부)
     var i = window.__rcNpcInfo; window.__rcNpcInfo = null; if (!i || !i.n) return;
+    if (i.n.wild) { wildDone(i.n.wild, res, i.mine); return; }
     var n = i.n, arr = res === 'w' ? (n.lose || ['앗, 졌다! 정말 잘하네요 👏']) : res === 'l' ? (n.win || ['좋은 승부였어요! 🙌']) : (n.draw || ['무승부네요! 좋은 승부였어요 🤝']);
     n.wantSay = arr[Math.random() * arr.length | 0]; n.wantHtml = null; n.wantT = 7; n.bt = 0; n.endSay = true; S.npcTalk = n;
   }
@@ -33798,9 +33799,11 @@ function ccResolveMon(name, DEX, known) {
           var mine = (simState.p1 && simState.p1.mineRec && simState.p1.mineRec.id === r.id) ? 1 : 2, opp = mine === 1 ? 2 : 1;
           window.__rcNpcInfo = { n: n, mine: mine, rid: r.id };   // 배틀이 끝나면 이 NPC의 승리/패배 대사를 띄움
           var pick = npcMatch(n.theme, mine);
+          if (n.wild) pick.k = Object.keys(POKEMON_DB).filter(function (k) { return POKEMON_DB[k] && POKEMON_DB[k].dex === n.wild.dex && !/[_-]/.test(k); })[0] || pick.k;
           await selectPokemon(opp, pick.k, 'ko', { shiny: false });
           npcTune(opp, pick.target);
           try { resetBattle(); } catch (e) {}
+          if (n.wild) { wildReal(n.wild); return; }
           var A = window.AIMODE && window.AIMODE._state;
           if (opp === 2) { window.__rcNpcFight = true; if (A && !A.bot2) window.AIMODE.toggle(2); toast(n.e + ' ' + n.nm + '이(가) 승부를 걸어왔어요!'); }
           else toast(n.e + ' ' + n.nm + '과(와) 승부! 상대(P1)도 직접 조작해 보세요.');
@@ -36248,7 +36251,7 @@ function ccResolveMon(name, DEX, known) {
     root.innerHTML = '<canvas id="rcWild"></canvas><div id="rcWorld"><div id="rcOuter"></div><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">🧰</button><button class="rc-b" id="rcTpB">🧭</button><button class="rc-b" id="rcSnd">🔊</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div><button class="rc-b" id="rcCall"></button><div id="rcWd" class="rc-b"></div><div id="rcHint" class="rc-b"></div>';
     document.body.appendChild(root); S.root = root; S.world = $('rcWorld'); S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     S.wild = $('rcWild'); S.wildCx = S.wild && S.wild.getContext('2d'); S.wildDPR = 0;
-    $('rcOuter').style.cssText = 'left:-1600px;top:-1600px;width:' + (W + 3200) + 'px;height:' + (H + 3200) + 'px;z-index:-1;background:#143219 url(' + outerTile() + ') 0 0/64px 64px';
+    $('rcOuter').style.cssText = 'display:none';   // 바깥 숲 띠는 끄고 와일드 에리어 바이옴이 바로 이어지게
     drawMap(S.world.querySelector('canvas'));
     {   // 👻🎀 고스트·페어리 수트 발자취 레이어: 지면 위, 캐릭터·포켓몬 아래 (지나간 자리가 물들었다가 3초에 걸쳐 서서히 돌아옴)
       var trc = document.createElement('canvas'); trc.id = 'rcTrail'; trc.width = W; trc.height = H; trc.style.cssText = 'left:0;top:0;z-index:1;pointer-events:none';   // 칠한 바닥(꾸미기 키트 캔버스)보다 위에 보이게
@@ -37136,7 +37139,7 @@ function ccResolveMon(name, DEX, known) {
   var RET_DELAY = 3;
   function inOwnZone(m) { return m.x >= m.d.x + 10 && m.x <= m.d.x + C * T - 10 && m.y >= m.d.y + 20 && m.y <= m.d.y + C * T - 4; }
   function schedRet(m) { m.rt = (S.gear && S.gear.free) || m.mode === 'plaza' || inOwnZone(m) ? 0 : RET_DELAY; }
-  var WCELL = 320, WREG = 3, WMON = 3;   // 칸 크기(px) · 지역 한 변 칸 수 · 칸당 야생 포켓몬 수
+  var WCELL = 320, WREG = 6400, WMON = 4;   // 칸 크기(px) · 바이옴 한 지역 크기(px) · 칸당 야생 포켓몬 수
   function wildHash(a, b) { var v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453123; return v - Math.floor(v); }
   // 18타입 지형: [바닥색, 얼룩색, 장식, 도감번호]
   var WILD_B = [
@@ -37182,25 +37185,146 @@ function ccResolveMon(name, DEX, known) {
     cloud: '........|...ww...|.wwwww..|wwwwwwww|.wwwwww.',
     grave: '..RRRR..|.RRRRRR.|.RkkkkR.|.RRkkRR.|.RRkkRR.|.rrrrrr.'
   };
+  WILD_ART.pebble = '........|..RR....|.rrr..R.|......rr';
+  WILD_ART.bush = '..gg.gg.|.glgglgg|gllgggGg|ggggGGGG|.GGGGGG.';
+  WILD_ART.stump = '..ssss..|.sttttts|..tttt..|..tttt..|.tt..tt.';
+  WILD_ART.log = '........|.tttttts|tsssttts|.ttttttt';
+  WILD_ART.sign = 'ssssssss|sttttsts|ssssssss|...tt...|...tt...';
+  WILD_ART.tent = '...pp...|..pppp..|.ppkkpp.|.pkkkkp.|ppkkkkpp';
+  WILD_ART.fire = '...o....|..oyo...|.oyyoo..|..ooo...|.tt.tt..';
   var WILD_TILE = new Map();
+  var WILD_SAY = ['여긴 야생 포켓몬이 정말 많아!', '풀숲을 지날 땐 조심해.', '저쪽 너머엔 다른 지형이 있대.', '캠핑하기 딱 좋은 날이야.', '희귀한 포켓몬을 본 적 있어?', '내 파트너랑 산책 중이야.', '멀리 갈 땐 대쉬가 편해!'];
+  function wildNpc(seed) {   // 옷·머리·모자 색이 랜덤인 작은 도트 사람
+    var cv = document.createElement('canvas'), g = cv.getContext('2d'), h = function (n) { return wildHash(seed, n); }, pick = function (a, n) { return a[h(n) * a.length | 0]; };
+    var col = { H: pick(['#d94b4b', '#3f7fd9', '#3fa85a', '#e8b93a', '#8a55c8'], 1), h: pick(['#3a2a20', '#7a4a22', '#d8b45a', '#222230'], 2), f: '#f2c59a', k: '#222230', S: pick(['#e8e8f0', '#e07a3a', '#3aa6a6', '#c0507a', '#5a6ac0'], 3), p: pick(['#2f3a5a', '#5a4632', '#444444'], 4) };
+    cv.width = 20; cv.height = 26;
+    '...HHHH...|..HHHHHH..|.HHHHHHHH.|..hffffh..|..hkffkh..|...ffff...|..SSSSSS..|.fSSSSSSf.|.fSSSSSSf.|..SSSSSS..|..pppppp..|..pp..pp..|..kk..kk..'.split('|').forEach(function (row, y) { for (var x = 0; x < row.length; x++) if (col[row[x]]) { g.fillStyle = col[row[x]]; g.fillRect(x * 2, y * 2, 2, 2); } });
+    return cv;
+  }
+  function wildPeople(cx, cy, t, keep) {   // 칸 절반쯤에 NPC 한 명. 가까이 가면 말을 함
+    var k = 'n' + cx + ',' + cy, m = S.wm[k];
+    if (!m) {
+      if (wildHash(cx + 31, cy + 57) > 0.5 && !wildVil(cx, cy)) return;
+      var hx = cx * WCELL + 60 + wildHash(cx, cy + 41) * 200, hy = cy * WCELL + 60 + wildHash(cx + 43, cy) * 200, b = wildPick(hx, hy, 0.5);
+      if ((hx > -90 && hx < W + 90 && hy > -60 && hy < H + 90) || b === 1 || b === 2 || hx < WX0 || hx > WX1 || hy < WY0 || hy > WY1) return;
+      var el = document.createElement('div'), say = document.createElement('div'), seed = cx * 13 + cy * 7;
+      say.textContent = WILD_SAY[wildHash(seed, 9) * WILD_SAY.length | 0];
+      say.style.cssText = 'display:none;position:absolute;bottom:28px;left:10px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#222;font-size:8px;padding:2px 5px;border-radius:5px';
+      el.appendChild(wildNpc(seed)); el.appendChild(say); el.style.width = '20px'; S.world.appendChild(el);
+      m = S.wm[k] = { el: el, say: say, hx: hx, hy: hy, ph: wildHash(seed, 5) * 6.28 };
+    }
+    keep[k] = 1;
+    var x = m.hx + Math.sin(t / 5000 + m.ph) * 36, near = Math.hypot(S.p.x - x, S.p.y - m.hy) < 60;
+    if (near) x = m.x == null ? x : m.x;   // 가까우면 멈춰 서서 대화
+    m.x = x; m.el.style.left = (x - 10) + 'px'; m.el.style.top = (m.hy - 26) + 'px'; m.el.style.zIndex = m.hy | 0; m.say.style.display = near ? 'block' : 'none';
+  }
+  function wildMix(x, y) {   // 이 좌표에 섞이는 바이옴 [번호, 비율] 4개. 경계는 구불구불 휘고 넓게 섞임
+    var u = (x + Math.sin(y / 700) * 420 + Math.sin(y / 230 + x / 900) * 150) / WREG - 0.5, v = (y + Math.sin(x / 640) * 420 + Math.sin(x / 260 + y / 800) * 150) / WREG - 0.5;
+    var i = Math.floor(u), j = Math.floor(v), ease = function (f) { f = Math.max(0, Math.min(1, (f - 0.5) * 3 + 0.5)); return f * f * (3 - 2 * f); }, a = ease(u - i), c = ease(v - j);
+    var id = function (p, q) { return wildHash(p + 0.53, q + 0.29) * 18 | 0; };
+    return [[id(i, j), (1 - a) * (1 - c)], [id(i + 1, j), a * (1 - c)], [id(i, j + 1), (1 - a) * c], [id(i + 1, j + 1), a * c]];
+  }
+  function wildPick(x, y, r) {   // 섞인 비율대로 하나를 고름 (경계에서는 양쪽 나무·포켓몬이 섞여 나옴)
+    var m = wildMix(x, y), i; for (i = 0; i < 3; i++) { r -= m[i][1]; if (r <= 0) break; } return m[i][0];
+  }
+  function wildColor(x, y, k) {   // 바닥색(k=0) · 얼룩색(k=1)을 비율대로 부드럽게 섞음
+    var R = 0, G = 0, B = 0; wildMix(x, y).forEach(function (m) { if (!m[1]) return; var n = parseInt(WILD_B[m[0]][k].slice(1), 16); R += (n >> 16) * m[1]; G += (n >> 8 & 255) * m[1]; B += (n & 255) * m[1]; });
+    return 'rgb(' + Math.round(R) + ',' + Math.round(G) + ',' + Math.round(B) + ')';
+  }
   function wildTile(cx, cy) {   // 칸마다 좌표로 배치를 정해 전부 다르게 그림 (같은 자리는 항상 같은 모습) · 최근 80칸만 보관
     var key = cx + ',' + cy, cv = WILD_TILE.get(key);
     if (cv) { WILD_TILE.delete(key); WILD_TILE.set(key, cv); return cv; }
-    var B = WILD_B[wildBiome(cx, cy)], rng = seeded(wildHash(cx + 0.37, cy - 0.91) * 1e9 | 0), arts = B[2].split(' '), i, items = [];
+    var rng = seeded(wildHash(cx + 0.37, cy - 0.91) * 1e9 | 0), i, x, y, items = [], ox = cx * WCELL, oy = cy * WCELL;
     cv = document.createElement('canvas'); cv.width = cv.height = WCELL; var g = cv.getContext('2d');
-    g.fillStyle = B[0]; g.fillRect(0, 0, WCELL, WCELL);
-    g.fillStyle = B[1]; for (i = 60 + (rng() * 60 | 0); i > 0; i--) g.fillRect((rng() * 39 | 0) * 8, (rng() * 39 | 0) * 8, 8 + (rng() * 3 | 0) * 8, 8);
-    for (i = 7 + (rng() * 14 | 0); i > 0; i--) { var px = 3 + (rng() * 3 | 0); items.push({ a: arts[rng() * arts.length | 0], px: px, x: rng() * (WCELL - 8 * px) | 0, y: rng() * (WCELL - 8 * px) | 0 }); }
+    for (y = 0; y < WCELL; y += 16) for (x = 0; x < WCELL; x += 16) { g.fillStyle = wildColor(ox + x + 8, oy + y + 8, 0); g.fillRect(x, y, 16, 16); }
+    for (i = 60 + (rng() * 60 | 0); i > 0; i--) { x = (rng() * 39 | 0) * 8; y = (rng() * 39 | 0) * 8; g.fillStyle = wildColor(ox + x, oy + y, 1); g.fillRect(x, y, 8 + (rng() * 3 | 0) * 8, 8); }
+    var put = function (name, px, x, y) { items.push({ a: name, px: px, x: Math.max(0, Math.min(WCELL - 8 * px, x)) | 0, y: Math.max(0, Math.min(WCELL - 8 * px, y)) | 0 }); };
+    var any = function (x, y) { var l = WILD_B[wildPick(ox + x, oy + y, rng())][2].split(' '); return l[rng() * l.length | 0]; };
+    for (i = 0; i < 4; i++) {   // 군락: 같은 것끼리 모여 숲·바위밭 느낌
+      var gx = rng() * WCELL, gy = rng() * WCELL, nm = any(gx, gy), j;
+      for (j = 3 + (rng() * 5 | 0); j > 0; j--) put(nm, 4 + (rng() * 3 | 0), gx + (rng() - 0.5) * 110, gy + (rng() - 0.5) * 90);
+    }
+    for (i = 14 + (rng() * 10 | 0); i > 0; i--) { x = rng() * WCELL; y = rng() * WCELL; put(any(x, y), 3 + (rng() * 2 | 0), x, y); }
+    for (i = 22; i > 0; i--) { x = rng() * WCELL; y = rng() * WCELL; var b = wildPick(ox + x, oy + y, rng()); put(b === 2 ? 'wave' : b === 9 ? 'cloud' : b === 1 || b === 8 || b === 13 || b === 15 ? 'pebble' : rng() < 0.6 ? 'tuft' : 'pebble', 2, x, y); }
+    for (i = 4; i > 0; i--) { x = rng() * WCELL; y = rng() * WCELL; var e = wildPick(ox + x, oy + y, rng()); if (e !== 1 && e !== 2 && e !== 9) put(['bush', 'stump', 'log', 'bush', 'sign', 'tent', 'fire'][rng() * (rng() < 0.85 ? 4 : 7) | 0], 3, x, y); }
+    if (wildVil(cx, cy)) items = items.filter(function (it) { return it.px === 2; });
     items.sort(function (p, q) { return p.y - q.y; }).forEach(function (it) {
       var flip = rng() < 0.5;
       WILD_ART[it.a].split('|').forEach(function (row, y) { for (var x = 0; x < row.length; x++) { var c = WILD_PX[row[flip ? row.length - 1 - x : x]]; if (c) { g.fillStyle = c; g.fillRect(it.x + x * it.px, it.y + y * it.px, it.px, it.px); } } });
     });
+    if (wildVil(cx, cy)) wildVillage(g, rng);
     WILD_TILE.set(key, cv); if (WILD_TILE.size > 80) WILD_TILE.delete(WILD_TILE.keys().next().value);
     return cv;
   }
-  function wildBiome(cx, cy) {   // 0~17 = 타입 지형. 지역마다 랜덤, 가장자리는 살짝 들쭉날쭉하게
-    var rx = Math.floor((cx + (wildHash(cy, 3) * 2 | 0)) / WREG), ry = Math.floor((cy + (wildHash(cx, 9) * 2 | 0)) / WREG);
-    return wildHash(rx + 0.53, ry + 0.29) * 18 | 0;
+  function wildVil(cx, cy) {   // 8칸(2560px)마다 2x2칸짜리 마을 (바다·화산 위에는 없음)
+    if (((cx % 8) + 8) % 8 < 6 || ((cy % 8) + 8) % 8 < 6) return false;
+    var b = wildPick((Math.floor(cx / 8) * 8 + 7) * WCELL, (Math.floor(cy / 8) * 8 + 7) * WCELL, 0.5); return b !== 1 && b !== 2;
+  }
+  function wildVillage(g, rng) {   // 길 + 집 3채 + 우물 + 울타리
+    var r = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, i;
+    r('#c8ad7f', 0, 144, WCELL, 36); r('#c8ad7f', 142, 0, 36, WCELL);
+    [[26, 40], [206, 44], [32, 206]].forEach(function (p) {
+      var x = p[0], y = p[1], roof = ['#c0453b', '#3b6fc0', '#3f8f55', '#b0782f'][rng() * 4 | 0];
+      r('#efe2c4', x + 6, y + 32, 76, 46); for (i = 0; i < 5; i++) r(roof, x + 20 - i * 5, y + i * 7, 48 + i * 10, 8);
+      r('#6b4a2a', x + 36, y + 52, 18, 26); r('#8fd0f0', x + 14, y + 44, 14, 14); r('#8fd0f0', x + 62, y + 44, 14, 14);
+    });
+    r('#8a8784', 222, 228, 44, 30); r('#1f5f7a', 228, 232, 32, 16); r('#6b4a2a', 224, 200, 4, 30); r('#6b4a2a', 260, 200, 4, 30); r('#c0453b', 216, 194, 56, 10);
+    for (i = 196; i < 310; i += 14) { r('#8a6a42', i, 290, 4, 18); } r('#8a6a42', 196, 295, 112, 4);
+  }
+  function wildLoot(t) {   // 전리품: 가까이 가면 줍기
+    (S.loot || []).slice().forEach(function (o) {
+      if (o.el.parentNode !== S.world) S.world.appendChild(o.el);
+      if (Math.hypot(S.p.x - o.x, S.p.y - o.y) < 22) {
+        o.el.remove(); S.loot.splice(S.loot.indexOf(o), 1); var bag = {}; try { bag = JSON.parse(localStorage.getItem('rcLoot') || '{}'); } catch (e) {}
+        bag[o.item] = (bag[o.item] || 0) + 1; try { localStorage.setItem('rcLoot', JSON.stringify(bag)); } catch (e) {}
+        toast(o.item + ' 획득! (보유 ' + bag[o.item] + '개)');
+      }
+    });
+  }
+  function wildAsk(near) {   // 야생 포켓몬 곁에 가면 '대전하기' 버튼
+    var b = S.wbtn;
+    if (!b || b.parentNode !== S.root) {
+      b = S.wbtn = document.createElement('button'); b.className = 'rc-b'; b.textContent = '⚔️ 대전하기';
+      b.style.cssText = 'position:absolute;left:50%;bottom:190px;transform:translateX(-50%);z-index:20;padding:10px 18px;display:none';
+      b.onpointerdown = function (e) { e.stopPropagation(); };
+      b.onclick = function (e) { e.stopPropagation(); var w = S.wnear; if (w) openFight({ e: '⚔️', nm: '야생 포켓몬', theme: 'rand', wild: { key: w.key, dex: w.m.dex, x: w.m.x, y: w.m.y } }); };
+      S.root.appendChild(b);
+    }
+    S.wnear = near; b.style.display = near && !S.fpk ? 'block' : 'none';
+  }
+  function wildReal(w) {   // 실사 배틀을 열고, 닫히면 6번 탭으로 복귀
+    window.REALMODE.open(); var seen = false, iv = setInterval(function () {
+      var el = document.getElementById('rtRoot'), on = el && el.classList.contains('rt-on'); if (on) { seen = true; return; }
+      clearInterval(iv); window.__rcNpcInfo = null; if (seen) window.__menuSwitchTab(6);
+    }, 500);
+  }
+  function wildDone(w, res, mine) {
+    if (res === 'w') {
+      var item = ['🍬 사탕', '💎 별의모래', '🍓 열매', '🔴 몬스터볼', '🧪 상처약'][Math.random() * 5 | 0], el = document.createElement('div');
+      el.textContent = item.split(' ')[0]; el.style.cssText = 'left:' + (w.x - 8) + 'px;top:' + (w.y - 16) + 'px;font-size:16px;z-index:' + (w.y | 0);
+      (S.loot || (S.loot = [])).push({ el: el, x: w.x, y: w.y, item: item }); (S.gone || (S.gone = {}))[w.key] = 1;
+    }
+    var shut = function () { if (window.REALMODE) window.REALMODE.close(); };
+    if (res !== 'w') { setTimeout(shut, 2800); return; }
+    var el0 = document.getElementById('p' + (mine === 1 ? 2 : 1) + '_lvl'), lv = Math.min(50, Math.max(1, parseFloat(el0 && el0.value) || 20));
+    setTimeout(function () { wildCatchAsk(w, lv, shut); }, 1800);
+  }
+  function wildCatchAsk(w, lv, done) {   // 이긴 뒤 '잡는다 / 안 잡는다'
+    var id = Object.keys(POKEMON_DB).filter(function (k) { return POKEMON_DB[k] && POKEMON_DB[k].dex === w.dex && !/[_-]/.test(k); })[0];
+    var col = window.__mp && window.__mp.pokeCol(); if (!id || !col) { done(); return; }
+    var name = id; try { name = pokemonNameByLang(id, 'ko', '') || id; } catch (e) {}
+    var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)';
+    ov.innerHTML = '<div style="background:#1f2937;color:#fff;border:3px solid #fff;border-radius:14px;padding:20px;text-align:center;font-weight:800"><div style="margin-bottom:14px">야생 ' + name + '을(를) 잡을까요?</div><button data-c="1" style="background:#dc2626;border-radius:8px;padding:10px 16px;margin-right:8px">🔴 잡는다</button><button data-c="0" style="background:#4b5563;border-radius:8px;padding:10px 16px">안 잡는다</button></div>';
+    ov.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; ov.remove();
+      if (b.dataset.c === '1') {
+        var d = POKEMON_DB[id], iv = function () { return Math.random() * 16 | 0; }, a = iv(), df = iv(), h = iv(), now = Date.now();
+        var rec = { speciesId: id, dex: w.dex, name: name, nick: '', gender: '', level: lv, cp: npcCpAt(d, lv, [a, df, h]), h: null, w: null, atk: a, def: df, hp: h, shiny: false, bp: false, memo: '와일드 에리어에서 잡음', fast: '', c1: '', c2: '', photos: [], cover: -1, createdAt: now, updatedAt: now };
+        col.add(rec).catch(function (er) { alert('저장에 실패했어요 (' + (er.code || er.message) + ')'); });
+      }
+      done();
+    };
+    document.body.appendChild(ov);
   }
   function wildDraw(camx, camy, s) {   // 목장 바깥 지형 (목장 땅은 위 레이어가 덮음)
     var cv = S.wild, g = S.wildCx; if (!cv || !g) return;
@@ -37216,14 +37340,14 @@ function ccResolveMon(name, DEX, known) {
   function wildMons(camx, camy, s, t) {   // 화면에 보이는 칸에만 야생 포켓몬을 둠 (목장 S.doms와는 별개)
     if (S.wmW !== S.world) { S.wmW = S.world; S.wm = {}; }
     var P = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/', keep = {};
-    var x1 = camx + vw() / s + 80, y1 = camy + vh() / s + 80;
-    for (var cy = Math.floor((camy - 80) / WCELL); cy * WCELL < y1; cy++) for (var cx = Math.floor((camx - 80) / WCELL); cx * WCELL < x1; cx++) for (var n = 0; n < WMON; n++) {
-      var k = cx + ',' + cy + ',' + n, m = S.wm[k];
+    var near = null, best = 55; var x1 = camx + vw() / s + 80, y1 = camy + vh() / s + 80;
+    for (var cy = Math.floor((camy - 80) / WCELL); cy * WCELL < y1; cy++) for (var cx = Math.floor((camx - 80) / WCELL); cx * WCELL < x1; cx++) { wildPeople(cx, cy, t, keep); for (var n = 0; n < WMON; n++) {
+      var k = cx + ',' + cy + ',' + n, m = S.wm[k]; if (S.gone && S.gone[k]) continue;
       if (!m) {
-        var hx = cx * WCELL + 70 + wildHash(cx + n * 17, cy) * 180, hy = cy * WCELL + 60 + (n + wildHash(cx, cy + n * 31) * 0.7) * 80;
+        var hx = cx * WCELL + 70 + wildHash(cx + n * 17, cy) * 180, hy = cy * WCELL + 60 + (n + wildHash(cx, cy + n * 31) * 0.7) * 64;
         if (hx > -90 && hx < W + 90 && hy > -60 && hy < H + 90) continue;   // 목장 안·바로 옆 제외
         if (hx < WX0 || hx > WX1 || hy < WY0 || hy > WY1) continue;
-        var list = WILD_B[wildBiome(cx, cy)][3], dex = list[wildHash(cx - 11 + n, cy + 5 - n * 3) * list.length | 0], el = document.createElement('img');
+        var list = WILD_B[wildPick(hx, hy, wildHash(cx + n * 5, cy - n))][3], dex = list[wildHash(cx - 11 + n, cy + 5 - n * 3) * list.length | 0], el = document.createElement('img');
         m = S.wm[k] = { el: el, dex: dex, hx: hx, hy: hy, ph: wildHash(cx + n, cy + 9) * 6.28, w: 0, h: 0 };
         el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
         el.onload = (function (m) { return function () { m.w = this.naturalWidth * 0.6; m.h = this.naturalHeight * 0.6; this.style.width = m.w + 'px'; this.style.visibility = ''; }; })(m);
@@ -37235,7 +37359,10 @@ function ccResolveMon(name, DEX, known) {
       var a = t / 3500 + m.ph, st = m.el.style, y = m.hy + Math.sin(a * 0.7) * 25;
       st.left = (m.hx + Math.cos(a) * 50 - m.w / 2) + 'px'; st.top = (y - m.h) + 'px'; st.zIndex = y | 0;
       st.transform = Math.sin(a) > 0 ? '' : 'scaleX(-1)';
+      m.x = m.hx + Math.cos(a) * 50; m.y = y; var dd = Math.hypot(S.p.x - m.x, S.p.y - y); if (dd < best) { best = dd; near = { key: k, m: m }; }
     }
+    }
+    wildAsk(near); wildLoot(t);
     for (var key in S.wm) if (!keep[key]) { S.wm[key].el.remove(); delete S.wm[key]; }
   }
   function goHome(m) {
