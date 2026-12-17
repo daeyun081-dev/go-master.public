@@ -37461,6 +37461,38 @@ function ccResolveMon(name, DEX, known) {
     def('🌙', '달 조명', 16, 18, [[Y,5,0,7,2],[Y,3,2,6,2],[Y,1,4,6,8],[Y,3,12,6,2],[Y,5,14,8,2],[Y,11,12,4,2],[WH,3,6,2,4]], '🌙 달빛이 은은해요.', 1);
     def('⚙️', '모루', 24, 18, [[O,0,2,24,7],[GY,1,3,22,3],[GD,1,6,22,2],[O,7,9,10,5],[GD,8,9,8,5],[O,3,13,18,5],[GY,4,14,16,3]], '⚒️ 깡! 깡!');
   })();
+  // ===== 내 집: 방 여러 개 (현관·거실·주방·복도·욕실·내 방·안방·서재·게임방·베란다) =====
+  var HROOMS = [
+    { id: 'entry', n: '현관', e: '🚪', wall: '#e9dfc4', floor: '#8a6a42', doors: [{ x: 50, to: 'living' }], items: [['🟦', 50, 76], ['🪞', 20, 34], ['🗄️', 80, 38], ['🪴', 91, 56], ['🏮', 8, 58], ['🖼️', 68, 17]] },
+    { id: 'living', n: '거실', e: '🛋️', wall: '#f3e6c8', floor: '#b98a5a', doors: [{ x: 10, to: 'entry' }, { x: 30, to: 'hall' }, { x: 72, to: 'game' }, { x: 90, to: 'kitchen' }], items: [['🟥', 50, 74], ['📺', 52, 38], ['🫖', 50, 68], ['🛋️', 50, 87], ['🏮', 16, 62], ['🪴', 93, 62], ['🐾', 80, 82], ['🧸', 22, 84]] },
+    { id: 'kitchen', n: '주방', e: '🍳', wall: '#fdf0d5', floor: '#aab4bc', doors: [{ x: 10, to: 'living' }], items: [['🟦', 50, 80], ['🪟', 30, 17], ['🧊', 90, 33], ['🍳', 68, 38], ['🚰', 48, 36], ['🗄️', 30, 40], ['🍽️', 50, 76], ['🪑', 30, 78], ['🪑', 70, 78], ['🧺', 88, 62]] },
+    { id: 'hall', n: '복도', e: '🚶', wall: '#e6d9c3', floor: '#8a6a42', doors: [{ x: 10, to: 'living' }, { x: 28, to: 'mine' }, { x: 46, to: 'bath' }, { x: 64, to: 'study' }, { x: 82, to: 'master' }], items: [['🟥', 50, 80], ['🪴', 7, 64], ['🏮', 93, 60], ['🌸', 93, 82]] },
+    { id: 'bath', n: '욕실', e: '🛁', wall: '#cfe8ff', floor: '#aab4bc', doors: [{ x: 10, to: 'hall' }], items: [['🟦', 50, 80], ['🪟', 70, 16], ['🛁', 70, 40], ['🚽', 44, 40], ['🪞', 26, 35], ['🧺', 90, 64], ['🪴', 92, 40]] },
+    { id: 'mine', n: '내 방', e: '🛏️', wall: '#cfe8ff', floor: '#b98a5a', doors: [{ x: 10, to: 'hall' }, { x: 90, to: 'balcony' }], items: [['🟦', 60, 80], ['🛏️', 24, 54], ['📚', 44, 38], ['🖥️', 66, 40], ['🪑', 66, 56], ['🖼️', 28, 17], ['🌙', 54, 19], ['⚡', 76, 19], ['🧸', 8, 82], ['🎮', 62, 86]] },
+    { id: 'master', n: '안방', e: '🛌', wall: '#ffd9e8', floor: '#b98a5a', doors: [{ x: 10, to: 'hall' }], items: [['🟥', 50, 88], ['🖼️', 50, 17], ['🛏️', 38, 64], ['🛏️', 60, 64], ['🗄️', 66, 40], ['👕', 86, 36], ['🪞', 28, 35], ['🏮', 78, 62], ['🪴', 94, 84]] },
+    { id: 'study', n: '서재', e: '📚', wall: '#cfe3bd', floor: '#8a6a42', doors: [{ x: 10, to: 'hall' }], items: [['🟥', 50, 84], ['📚', 30, 38], ['📚', 52, 38], ['📚', 74, 38], ['🕰️', 93, 40], ['🖥️', 52, 62], ['🪑', 52, 76], ['🔴', 84, 62], ['🏮', 16, 60]] },
+    { id: 'game', n: '게임방', e: '🎮', wall: '#3a3458', floor: '#8a6a42', doors: [{ x: 10, to: 'living' }], items: [['🟦', 50, 72], ['⚡', 68, 16], ['🌙', 34, 18], ['📺', 50, 38], ['🎸', 24, 42], ['🎹', 84, 44], ['🎮', 50, 58], ['🛋️', 50, 86], ['🏮', 93, 70]] },
+    { id: 'balcony', n: '베란다', e: '🌿', wall: '#cfe8ff', floor: '#8a6a42', doors: [{ x: 10, to: 'mine' }], items: [['🟦', 60, 82], ['🌿', 30, 38], ['🪴', 50, 42], ['🌵', 70, 44], ['🌸', 88, 44], ['🫖', 60, 70], ['🪑', 42, 72], ['🪑', 78, 72], ['🏮', 8, 60]] }
+  ];
+  var HRMAP = {}; HROOMS.forEach(function (r) { HRMAP[r.id] = r; });
+  function houseHome(old) {   // 저장된 집(옛 한 칸짜리 or 방 여러 개)을 방 여러 개 형태로 맞춰요
+    var home, rooms = {};
+    HROOMS.forEach(function (r) { rooms[r.id] = { wall: r.wall, floor: r.floor, items: r.items.map(function (i) { return i.slice(); }) }; });
+    if (old && old.rooms) { home = old; HROOMS.forEach(function (r) { if (!home.rooms[r.id]) home.rooms[r.id] = rooms[r.id]; if (!Array.isArray(home.rooms[r.id].items)) home.rooms[r.id].items = []; }); }
+    else {
+      home = { rooms: rooms, cur: 'entry' };
+      if (old && Array.isArray(old.items)) { home.rooms.living = { wall: old.wall || rooms.living.wall, floor: old.floor || rooms.living.floor, items: old.items }; home.cur = 'living'; }   // 예전에 꾸민 방은 거실로
+    }
+    if (!home.rooms[home.cur]) home.cur = 'entry';
+    return home;
+  }
+  function houseDoor() {   // 문 도트 그림
+    var c = document.createElement('canvas'), g = c.getContext('2d'), r = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    c.width = 20; c.height = 32;
+    r('#2b1d16', 0, 0, 20, 32); r('#5f3b20', 1, 1, 18, 31); r('#b07a45', 2, 2, 16, 30); r('rgba(255,255,255,.2)', 2, 2, 16, 1);
+    r('#8a5a32', 4, 4, 5, 11); r('#8a5a32', 11, 4, 5, 11); r('#8a5a32', 4, 17, 5, 12); r('#8a5a32', 11, 17, 5, 12); r('#ffd34d', 14, 17, 2, 2);
+    return c;
+  }
   function houseSprite(k) {
     var d = HF[k]; if (!d) return null;
     var c = document.createElement('canvas'), g = c.getContext('2d'); c.width = d.w; c.height = d.h;
@@ -37484,6 +37516,7 @@ function ccResolveMon(name, DEX, known) {
   function houseEnter(h) {
     var mine = h.b < 0, T0 = mine ? ['내', '#f3e6c8', '#b98a5a', '🪴'] : HOUSE_TH[h.b], data = null, edit = false;
     if (mine) try { data = JSON.parse(localStorage.getItem('rcHouse')); } catch (e) {}
+    var home = null; if (mine) { home = houseHome(data); data = home.rooms[home.cur]; }
     var HTH = { '🌼': ['🌿', '🧺'], '🌋': ['🔥', '🕯️'], '🐚': ['🐠', '🟦'], '💡': ['🖥️', '📻'], '🌿': ['🪴', '🧺'], '⛄': ['🔥', '🧸'], '🥋': ['🏆', '🔴'], '🧪': ['📚', '🕯️'], '🌵': ['🫖', '🧺'], '🎈': ['🎈', '🧸'], '🔮': ['🌙', '📚'], '🦋': ['🦋', '🪴'], '⛏️': ['⛏️', '🗄️'], '🕯️': ['🕰️', '🪞'], '🐉': ['🏆', '🔥'], '🌙': ['🌙', '🎹'], '⚙️': ['🔥', '🗄️'], '🌸': ['🌸', '🌼'] };
     var ex = HTH[T0[3]] || ['🪴', '📚'];
     data = data || (mine
@@ -37494,14 +37527,156 @@ function ccResolveMon(name, DEX, known) {
     S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
     var ov = document.createElement('div'); ov.id = 'rcHouseOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:800;touch-action:none';
     var bs = 'color:#fff;background:#374151;border-radius:8px;padding:8px 12px;margin:3px';
-    ov.innerHTML = '<div>' + T0[0] + ' 집</div><div data-room style="position:relative;width:min(94vw,520px,53vh);aspect-ratio:160/144;flex:none;border:4px solid #fff;border-radius:6px;overflow:hidden;z-index:0"></div><div data-msg style="min-height:44px;padding:0 12px;text-align:center">조이스틱으로 움직여서 물건에 다가가 보세요.</div><div style="display:flex;width:min(94vw,520px);justify-content:space-between;align-items:center"><div style="width:120px;height:120px;flex:none"><div data-joy style="position:relative;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.28);box-sizing:border-box;pointer-events:none"><div data-knob style="position:absolute;left:31px;top:31px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85)"></div></div></div><button data-use style="background:#2f6f8f;border:3px solid #fff;border-radius:40px;padding:16px 20px;visibility:hidden">👆 사용하기</button></div><div data-bar style="text-align:center"></div>';
+    ov.innerHTML = '<div data-title>' + T0[0] + ' 집</div>' + (mine ? '<div data-tabs style="display:flex;gap:6px;max-width:min(94vw,520px);overflow-x:auto;touch-action:pan-x;flex:none;scrollbar-width:none;padding:2px"></div>' : '') + '<div data-room style="position:relative;width:min(94vw,520px,' + (mine ? 46 : 53) + 'vh);aspect-ratio:160/144;flex:none;border:4px solid #fff;border-radius:6px;overflow:hidden;z-index:0"></div><div data-msg style="min-height:44px;padding:0 12px;text-align:center">조이스틱으로 움직여서 물건에 다가가 보세요.</div><div data-ctl style="display:flex;width:min(94vw,520px);justify-content:space-between;align-items:center"><div style="width:120px;height:120px;flex:none"><div data-joy style="position:relative;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.28);box-sizing:border-box;pointer-events:none"><div data-knob style="position:absolute;left:31px;top:31px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85)"></div></div></div><button data-use style="background:#2f6f8f;border:3px solid #fff;border-radius:40px;padding:16px 20px;visibility:hidden">👆 사용하기</button></div><div data-bar style="text-align:center"></div>';
     document.body.appendChild(ov);
-    var room = ov.querySelector('[data-room]'), msg = ov.querySelector('[data-msg]'), bar = ov.querySelector('[data-bar]');
-    var save = function () { if (mine) try { localStorage.setItem('rcHouse', JSON.stringify(data)); } catch (e) {} };
+    var room = ov.querySelector('[data-room]'), msg = ov.querySelector('[data-msg]'), bar = ov.querySelector('[data-bar]'), ctl = ov.querySelector('[data-ctl]'), ttl = ov.querySelector('[data-title]'), tabsEl = ov.querySelector('[data-tabs]');
+    var save = function () { if (mine) try { localStorage.setItem('rcHouse', JSON.stringify(home)); } catch (e) {} };
     var say = function (t) { msg.textContent = t; };
-    var hint = '조이스틱으로 움직여서 물건에 다가가 보세요.';
+    var hint = '조이스틱으로 움직여서 물건에 다가가 보세요.' + (mine ? ' 벽에 있는 문 앞으로 가면 다른 방으로 가요 🚪' : '');
     var sel = null;
     var mo = null;
+    // ===== 📏 간격 맞추기 (월드 꾸미기와 같은 방식): 단위는 방 도트(160x144) =====
+    var HS = { snap: true, meas: true, grid: true }, guides = [], gsvg = null, switching = false, doorLock = false;
+    try { var so = JSON.parse(localStorage.getItem('rcHouseOpt')); if (so) { HS.snap = so.snap !== false; HS.meas = so.meas !== false; HS.grid = so.grid !== false; } } catch (e) {}
+    var FLATF = { '🟥': 1, '🟦': 1, '🐾': 1 };   // 바닥에 깔린 것(러그·방석)은 정렬 기준에서 빼요
+    var lay = function (k) { return HF[k] && HF[k].f && !FLATF[k] ? 'w' : 'f'; };   // w = 벽에 거는 것, f = 바닥에 놓는 것
+    var boxOf = function (it) { var d = HF[it[0]], cx = it[1] * 1.6, cy = it[2] * 1.44; return { l: cx - d.w / 2, t: cy - d.h / 2, w: d.w, h: d.h }; };
+    var neigh = function (it) { var L = lay(it[0]), out = []; data.items.forEach(function (i) { if (i !== it && HF[i[0]] && !FLATF[i[0]] && lay(i[0]) === L) out.push(boxOf(i)); }); return out; };
+    var walls = function (it) {   // 방 가장자리도 간격 기준
+      var B = [{ l: -1, t: -500, w: 1, h: 1000 }, { l: 160, t: -500, w: 1, h: 1000 }];
+      if (lay(it[0]) === 'w') B.push({ l: -500, t: -1, w: 1000, h: 1 }, { l: -500, t: 58, w: 1000, h: 1 }); else B.push({ l: -500, t: 57, w: 1000, h: 1 }, { l: -500, t: 144, w: 1000, h: 1 });
+      return B;
+    };
+    var snapIt = function (it) {
+      guides = []; if (!HS.snap || !edit) return;
+      var th = 3, me = boxOf(it), c = neigh(it), wl = walls(it), done = [];
+      var AX = [{ p: 'l', s: 'w', q: 't', r: 'h', i: 1, k: 1.6 }, { p: 't', s: 'h', q: 'l', r: 'w', i: 2, k: 1.44 }];
+      var pts = function (b, A) { return [b[A.p], b[A.p] + b[A.s] / 2, b[A.p] + b[A.s]]; };
+      AX.forEach(function (A) {
+        var mine = pts(me, A), best = null;
+        var take = function (dd, score, o) { if (Math.abs(dd) <= th && (!best || score < best.score)) { best = o; best.d = dd; best.score = score; } };
+        c.forEach(function (b) {
+          var his = pts(b, A), far = Math.abs(b[A.q] + b[A.r] / 2 - me[A.q] - me[A.r] / 2) * 0.02;
+          [[1, 1], [0, 0], [2, 2], [0, 2], [2, 0]].forEach(function (pr) { var dd = his[pr[1]] - mine[pr[0]]; take(dd, Math.abs(dd) + (pr[0] === 1 ? 0 : 1.5) + far, { k: 'line', v: his[pr[1]] }); });
+        });
+        if (A.p === 'l') take(80 - mine[1], Math.abs(80 - mine[1]) - 1, { k: 'zone', v: 80 });   // 방 가운데
+        var row = c.concat(wl).filter(function (b) { return Math.min(b[A.q] + b[A.r], me[A.q] + me[A.r]) - Math.max(b[A.q], me[A.q]) > Math.min(b[A.r], me[A.r]) * 0.4; });
+        var end = function (b) { return b[A.p] + b[A.s]; };
+        var before = function (x) { var r = null; row.forEach(function (b) { if (end(b) <= x && (!r || end(b) > end(r))) r = b; }); return r; };
+        var after = function (x) { var r = null; row.forEach(function (b) { if (b[A.p] >= x && (!r || b[A.p] < r[A.p])) r = b; }); return r; };
+        var L = before(mine[0] + th), R = after(mine[2] - th), LL = L && before(L[A.p]), RR = R && after(end(R));
+        var space = function (target, gap, pairs) { var dd = target - mine[0]; if (gap >= 1) take(dd, Math.abs(dd) * 0.5 + 0.1, { k: 'gap', gap: gap, pairs: pairs }); };
+        if (L && R) { var g0 = (R[A.p] - end(L) - me[A.s]) / 2; space(end(L) + g0, g0, [[L, 'me'], ['me', R]]); }   // 양옆 빈틈 똑같이
+        if (L && LL) { var g1 = L[A.p] - end(LL); space(end(L) + g1, g1, [[LL, L], [L, 'me']]); }
+        if (R && RR) { var g2 = RR[A.p] - end(R); space(R[A.p] - g2 - me[A.s], g2, [['me', R], [R, RR]]); }
+        if (!best && HS.grid) { var gp = A.p === 'l' ? mine[1] : mine[2], gd = Math.round(gp / 8) * 8 - gp; if (Math.abs(gd) > 0.01) best = { k: 'grid', d: gd, score: 99 }; }   // ▦ 8도트 격자
+        if (best) { it[A.i] += best.d / A.k; me = boxOf(it); done.push({ A: A, h: best }); }
+      });
+      done.forEach(function (o) {
+        var A = o.A, h = o.h, X = A.p === 'l', seg = function (a0, b0, a1, b1, kind, lab) { guides.push(X ? [a0, b0, a1, b1, kind, lab] : [b0, a0, b1, a1, kind, lab]); };
+        if (h.k === 'gap') h.pairs.forEach(function (pr) {
+          var a = pr[0] === 'me' ? me : pr[0], b = pr[1] === 'me' ? me : pr[1], y = me[A.q] + me[A.r] / 2; a = a[A.p] + a[A.s]; b = b[A.p];
+          seg(a, y, b, y, 'gap', Math.round(b - a)); seg(a, y - 2, a, y + 2, 'gap'); seg(b, y - 2, b, y + 2, 'gap');
+        });
+        else if (h.k === 'grid') { /* 격자는 따로 보여요 */ }
+        else if (h.k === 'zone') seg(h.v, 0, h.v, 144, 'zone');
+        else {
+          var lo = me[A.q], hi = me[A.q] + me[A.r];
+          c.forEach(function (b) { if (pts(b, A).some(function (v) { return Math.abs(v - h.v) < 0.6; })) { lo = Math.min(lo, b[A.q]); hi = Math.max(hi, b[A.q] + b[A.r]); } });
+          seg(h.v, lo - 3, h.v, hi + 3, 'line');
+        }
+      });
+    };
+    var measure = function () {   // 📐 선택한 가구의 상하좌우 이웃·벽까지 거리 (양쪽이 같으면 초록)
+      var out = []; if (!edit || !HS.meas || !sel || !HF[sel[0]]) return out;
+      var me = boxOf(sel), nb = neigh(sel).concat(walls(sel)), bl = null, br = null, bu = null, bd = null;
+      nb.forEach(function (b) {
+        var oy = Math.min(me.t + me.h, b.t + b.h) - Math.max(me.t, b.t), ox = Math.min(me.l + me.w, b.l + b.w) - Math.max(me.l, b.l), g;
+        if (oy > 2) {
+          g = me.l - (b.l + b.w); if (g >= 0 && g <= 160 && (!bl || g < bl.g)) bl = { g: g, b: b };
+          g = b.l - (me.l + me.w); if (g >= 0 && g <= 160 && (!br || g < br.g)) br = { g: g, b: b };
+        }
+        if (ox > 2) {
+          g = me.t - (b.t + b.h); if (g >= 0 && g <= 144 && (!bu || g < bu.g)) bu = { g: g, b: b };
+          g = b.t - (me.t + me.h); if (g >= 0 && g <= 144 && (!bd || g < bd.g)) bd = { g: g, b: b };
+        }
+      });
+      var eqH = bl && br && Math.abs(bl.g - br.g) < 1.5, eqV = bu && bd && Math.abs(bu.g - bd.g) < 1.5, no = '#ffb020', ok = '#22c55e';
+      var yy = function (b) { return (Math.max(me.t, b.t) + Math.min(me.t + me.h, b.t + b.h)) / 2; }, xx = function (b) { return (Math.max(me.l, b.l) + Math.min(me.l + me.w, b.l + b.w)) / 2; };
+      if (bl && bl.g >= 0.5) out.push({ x1: bl.b.l + bl.b.w, y1: yy(bl.b), x2: me.l, y2: yy(bl.b), v: bl.g, col: eqH ? ok : no });
+      if (br && br.g >= 0.5) out.push({ x1: me.l + me.w, y1: yy(br.b), x2: br.b.l, y2: yy(br.b), v: br.g, col: eqH ? ok : no });
+      if (bu && bu.g >= 0.5) out.push({ x1: xx(bu.b), y1: bu.b.t + bu.b.h, x2: xx(bu.b), y2: me.t, v: bu.g, col: eqV ? ok : no });
+      if (bd && bd.g >= 0.5) out.push({ x1: xx(bd.b), y1: me.t + me.h, x2: xx(bd.b), y2: bd.b.t, v: bd.g, col: eqV ? ok : no });
+      return out;
+    };
+    var drawGuides = function () {
+      if (!gsvg) return;
+      var s = '', txt = function (x, y, v, col) { return '<text x="' + x + '" y="' + y + '" fill="' + col + '" stroke="#0b1020" stroke-width="1.5" paint-order="stroke" stroke-linejoin="round" font-size="6" font-weight="900" text-anchor="middle" font-family="sans-serif">' + v + '</text>'; };
+      guides.forEach(function (g) {
+        var col = g[4] === 'gap' ? '#22c55e' : g[4] === 'zone' ? '#38bdf8' : '#ff4d8d';
+        s += '<line x1="' + g[0] + '" y1="' + g[1] + '" x2="' + g[2] + '" y2="' + g[3] + '" stroke="' + col + '" stroke-width="' + (g[4] === 'gap' ? 0.8 : 0.6) + '"' + (g[4] === 'gap' ? '' : ' stroke-dasharray="2 1.5"') + '/>';
+        if (g[5] != null) s += g[1] === g[3] ? txt((g[0] + g[2]) / 2, g[1] - 2, g[5], col) : txt(g[0] + 5, (g[1] + g[3]) / 2 + 2, g[5], col);
+      });
+      measure().forEach(function (m) {
+        var hz = Math.abs(m.y1 - m.y2) < 0.01, v = Math.round(m.v);
+        s += '<line x1="' + m.x1 + '" y1="' + m.y1 + '" x2="' + m.x2 + '" y2="' + m.y2 + '" stroke="' + m.col + '" stroke-width="0.8"/>';
+        s += hz ? '<line x1="' + m.x1 + '" y1="' + (m.y1 - 2) + '" x2="' + m.x1 + '" y2="' + (m.y1 + 2) + '" stroke="' + m.col + '" stroke-width="0.8"/><line x1="' + m.x2 + '" y1="' + (m.y2 - 2) + '" x2="' + m.x2 + '" y2="' + (m.y2 + 2) + '" stroke="' + m.col + '" stroke-width="0.8"/>' : '<line x1="' + (m.x1 - 2) + '" y1="' + m.y1 + '" x2="' + (m.x1 + 2) + '" y2="' + m.y1 + '" stroke="' + m.col + '" stroke-width="0.8"/><line x1="' + (m.x2 - 2) + '" y1="' + m.y2 + '" x2="' + (m.x2 + 2) + '" y2="' + m.y2 + '" stroke="' + m.col + '" stroke-width="0.8"/>';
+        s += hz ? txt((m.x1 + m.x2) / 2, m.y1 - 2, v, m.col) : txt(m.x1 + 5, (m.y1 + m.y2) / 2 + 2, v, m.col);
+      });
+      gsvg.innerHTML = s;
+    };
+    var svgMk = function (z) { var e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 160 144'); e.setAttribute('preserveAspectRatio', 'none'); e.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:' + z; return e; };
+    var gridEls = function () {   // ▦ 격자선 + 간격선 그리는 층
+      if (edit && HS.grid) {
+        var g = svgMk(900), s = '', i;
+        for (i = 16; i < 160; i += 16) s += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="144" stroke="rgba(255,255,255,.28)" stroke-width=".4"/>';
+        for (i = 16; i < 144; i += 16) s += '<line x1="0" y1="' + i + '" x2="160" y2="' + i + '" stroke="rgba(255,255,255,.28)" stroke-width=".4"/>';
+        s += '<line x1="80" y1="0" x2="80" y2="144" stroke="rgba(56,189,248,.6)" stroke-width=".5" stroke-dasharray="2 1.5"/>';
+        g.innerHTML = s; room.appendChild(g);
+      }
+      gsvg = svgMk(901); room.appendChild(gsvg); drawGuides();
+    };
+    // ===== 🚪 문 + 방 이동 =====
+    var doorEls = function () {
+      if (!home) return;
+      HRMAP[home.cur].doors.forEach(function (d0) {
+        var to = HRMAP[d0.to], box = document.createElement('div'), c = houseDoor(), lab = document.createElement('div');
+        box.dataset.door = d0.to;
+        box.style.cssText = 'position:absolute;left:' + d0.x + '%;top:18.2%;width:12.5%;transform:translateX(-50%);z-index:1;pointer-events:none';
+        c.style.cssText = 'display:block;width:100%;image-rendering:pixelated';
+        lab.textContent = to.e + ' ' + to.n;
+        lab.style.cssText = 'position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;white-space:nowrap;font:800 10px sans-serif;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:1px 4px';
+        box.appendChild(c); box.appendChild(lab); room.appendChild(box);
+      });
+    };
+    var tabs = function () {
+      if (!home || !tabsEl) return;
+      tabsEl.innerHTML = HROOMS.map(function (r) { var on = r.id === home.cur; return '<button data-room-id="' + r.id + '" style="flex:none;color:#fff;background:' + (on ? '#2563eb' : '#374151') + ';border:2px solid ' + (on ? '#fff' : 'transparent') + ';border-radius:14px;padding:4px 10px;font-size:12px;white-space:nowrap">' + r.e + ' ' + r.n + '</button>'; }).join('');
+      var cur = tabsEl.querySelector('[data-room-id="' + home.cur + '"]'); if (cur) tabsEl.scrollLeft = cur.offsetLeft - tabsEl.clientWidth / 2 + cur.offsetWidth / 2;
+      ttl.textContent = '내 집 · ' + HRMAP[home.cur].n;
+    };
+    var freeSpot = function () {
+      var ys = [90, 84, 76, 68, 60, 52], xs = [50, 40, 60, 30, 70, 20, 80], i, j;
+      for (i = 0; i < ys.length; i++) for (j = 0; j < xs.length; j++) if (!solid(xs[j], ys[i])) return { x: xs[j], y: ys[i] };
+      return { x: 50, y: 90 };
+    };
+    var goRoom = function (id, via) {
+      if (!home || switching || !home.rooms[id] || (id === home.cur && !via)) return;
+      switching = true; endMo(); joy.x = joy.y = 0;
+      var fd = document.createElement('div'); fd.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;transition:opacity .14s;z-index:2000;pointer-events:none';
+      room.appendChild(fd); fd.getBoundingClientRect(); fd.style.opacity = '1';
+      setTimeout(function () {
+        if (!ov.isConnected) return;
+        home.cur = id; data = home.rooms[id]; sel = null; guides = [];
+        var d0 = null; HRMAP[id].doors.forEach(function (q) { if (q.to === via) d0 = q; });
+        if (d0) { pos.x = d0.x; pos.y = 54; } else { var f = freeSpot(); pos.x = f.x; pos.y = f.y; }
+        dir = 'down'; doorLock = true; save(); draw(); tabs(); menu(); say('📍 ' + HRMAP[id].n + '에 왔어요.');
+        var f2 = document.createElement('div'); f2.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:1;transition:opacity .14s;z-index:2000;pointer-events:none';
+        room.appendChild(f2); f2.getBoundingClientRect(); f2.style.opacity = '0';
+        setTimeout(function () { f2.remove(); switching = false; }, 170);
+      }, 150);
+    };
+    if (tabsEl) tabsEl.onclick = function (e) { var t = e.target.closest('[data-room-id]'); if (t) goRoom(t.dataset.roomId, null); };
     var MK = { '🛏️': 'bed', '🛁': 'bath', '🪑': 'sit', '🛋️': 'sit', '🚽': 'sit', '🐾': 'sit', '📺': 'watch', '🖥️': 'type', '🎮': 'type', '🎹': 'play', '🎸': 'play', '📻': 'play', '🍽️': 'eat', '🫖': 'eat', '🚰': 'eat', '🧊': 'eat', '🧺': 'eat', '🍳': 'cook', '🧪': 'cook', '📚': 'read', '🥋': 'punch', '⚙️': 'punch', '🪴': 'water', '🌼': 'water', '🌸': 'water', '🌵': 'water', '🌿': 'water', '🔥': 'warm', '🕯️': 'warm', '🌋': 'warm', '🪞': 'pose' };
     var FX = { bed: ['Z', '#cfe0ff'], bath: ['○', '#ffffff'], sit: ['♨', '#ffffff'], watch: ['!', '#ffe27a'], type: ['▪', '#7dffb0'], play: ['♪', '#ffe27a'], eat: ['♥', '#ff7b9c'], cook: ['●', '#f1f5f9'], read: ['?', '#ffffff'], punch: ['✶', '#ffd34d'], water: ['●', '#6cc4ee'], warm: ['▴', '#ff9a3c'], pose: ['✦', '#fff3a0'], look: ['✦', '#fff3a0'], talk: ['♥', '#ff7b9c'] };
     var endMo = function () {
@@ -37567,14 +37742,20 @@ function ccResolveMon(name, DEX, known) {
         el.style.cssText = 'position:absolute;left:' + it[1] + '%;top:' + it[2] + '%;width:' + (d.w / 1.6) + '%;transform:translate(-50%,-50%);image-rendering:pixelated;cursor:pointer;touch-action:none;z-index:' + z() + (edit ? ';outline:' + (sel === it ? '3px solid #e11d48' : '1px dashed #111') : '');
         el.onpointerdown = function (e) {
           e.preventDefault(); if (!edit) return;
-          if (sel !== it) { sel = it; Array.prototype.forEach.call(room.children, function (c) { if (c !== bgC && c !== me) c.style.outline = '1px dashed #111'; }); el.style.outline = '3px solid #e11d48'; say(d.n + ' 선택됨 · 끌어서 옮기거나 삭제할 수 있어요.'); }
+          if (sel !== it) { sel = it; Array.prototype.forEach.call(room.children, function (c) { if (c !== bgC && c !== me && c.tagName === 'CANVAS') c.style.outline = '1px dashed #111'; }); el.style.outline = '3px solid #e11d48'; say(d.n + ' 선택됨 · 끌어서 옮기면 줄이 맞을 때 선이 떠요.'); }
+          drawGuides();
           el.setPointerCapture(e.pointerId);
-          el.onpointermove = function (ev) { var r = room.getBoundingClientRect(); it[1] = Math.max(6, Math.min(94, (ev.clientX - r.left) / r.width * 100)); it[2] = Math.max(8, Math.min(94, (ev.clientY - r.top) / r.height * 100)); el.style.left = it[1] + '%'; el.style.top = it[2] + '%'; el.style.zIndex = z(); };
-          el.onpointerup = el.onpointercancel = function () { el.onpointermove = null; save(); };
+          el.onpointermove = function (ev) {
+            var r = room.getBoundingClientRect(); it[1] = Math.max(6, Math.min(94, (ev.clientX - r.left) / r.width * 100)); it[2] = Math.max(8, Math.min(94, (ev.clientY - r.top) / r.height * 100));
+            snapIt(it); it[1] = Math.max(6, Math.min(94, it[1])); it[2] = Math.max(8, Math.min(94, it[2]));
+            el.style.left = it[1] + '%'; el.style.top = it[2] + '%'; el.style.zIndex = z(); drawGuides();
+          };
+          el.onpointerup = el.onpointercancel = function () { el.onpointermove = null; guides = []; save(); drawGuides(); };
         };
         room.appendChild(el);
       });
       room.appendChild(me);
+      doorEls(); gridEls();
     };
     // 방 안을 직접 걸어다니기
     var me = document.createElement('canvas'), pos = { x: 50, y: 85 }, joy = { x: 0, y: 0 }, keys = {}, near = null, dir = 'up', last = 0, raf = 0;
@@ -37589,7 +37770,7 @@ function ccResolveMon(name, DEX, known) {
     };
     var loose = function (e) { if (!held || e.pointerId !== held.id) return; held = null; joy.x = joy.y = 0; knob.style.transform = ''; pad.style.cssText = idleCss; };
     ov.addEventListener('pointerdown', function (e) {
-      if (held || e.target.closest('button,[data-pal]') || (edit && e.target.style.cursor === 'pointer')) return;   // 버튼·가구 옮기기는 제외
+      if (held || edit || e.target.closest('button,[data-pal],[data-tabs]')) return;   // 버튼·가구 옮기기는 제외
       e.preventDefault(); held = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
       pad.style.cssText = idleCss + ';position:fixed;left:' + (e.clientX - 60) + 'px;top:' + (e.clientY - 60) + 'px';
       try { ov.setPointerCapture(e.pointerId); } catch (x) {}
@@ -37614,6 +37795,7 @@ function ccResolveMon(name, DEX, known) {
     var rw = 0, rh = 0, useKey = '';
     var walk = function (t) {
       if (!ov.isConnected) { quit(); return; }
+      if (switching) { last = t; raf = requestAnimationFrame(walk); return; }
       var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
       var vx = joy.x + (keys.r ? 1 : 0) - (keys.l ? 1 : 0), vy = joy.y + (keys.d ? 1 : 0) - (keys.u ? 1 : 0), len = Math.hypot(vx, vy); if (!rw) { rw = room.clientWidth; rh = room.clientHeight; } var W0 = rw, H0 = rh;
       var ride = S.ride, car = S.car; S.ride = null; S.car = 0;   // 집 안에선 항상 걷는 모습 전체를 그림
@@ -37625,6 +37807,8 @@ function ccResolveMon(name, DEX, known) {
         me.style.zIndex = Math.round(pos.y) + 1;
       }
       S.ride = ride; S.car = car;
+      if (len <= 0.15) doorLock = false;   // 조이스틱을 한 번 놓아야 다시 문이 열려요 (문 앞에서 왔다갔다 방지)
+      if (home && !edit && !mo && !doorLock && pos.y < 47) { var dl = HRMAP[home.cur].doors; for (var di = 0; di < dl.length; di++) if (Math.abs(pos.x - dl[di].x) < 6.5) { goRoom(dl[di].to, home.cur); break; } }
       me.style.left = pos.x + '%'; me.style.top = pos.y + '%';
       var best = W0 * 0.11; near = null;
       if (!edit && !mo) data.items.forEach(function (it) { if (!HF[it[0]] || it[0] === '🟥' || it[0] === '🟦') return; var f = HF[it[0]], bot = it[2] + f.h / 2.88, d = f.f ? Math.hypot((it[1] - pos.x) * W0 / 100, (Math.max(42, it[2]) - pos.y) * H0 / 100) : Math.hypot(Math.max(0, Math.abs(it[1] - pos.x) - f.w / 3.2) * W0 / 100, Math.max(0, bot - f.h * 0.55 / 1.44 - pos.y, pos.y - bot) * H0 / 100); if (d < best) { best = d; near = it; } });
@@ -37634,7 +37818,8 @@ function ccResolveMon(name, DEX, known) {
     var menu = function () {
       var old = bar.querySelector('[data-pal]'), top = old ? old.scrollTop : 0;
       bar.style.cssText += ';text-align:center';
-      bar.innerHTML = (mine ? '<button data-a="edit" style="' + bs + '">' + (edit ? '✔ 완료' : '🛠 꾸미기') + '</button>' : '') + '<button data-a="out" style="' + bs + '">🚪 나가기</button>' + (edit ? '<button data-a="wall" style="' + bs + '">벽지</button><button data-a="floor" style="' + bs + '">바닥</button><button data-a="del" style="' + bs + '">🗑 삭제</button><div data-pal style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-height:20vh;overflow-y:auto;touch-action:pan-y;max-width:520px"></div>' : '');
+      var tb = function (a, label, on) { return '<button data-a="' + a + '" style="color:#fff;background:' + (on ? '#2563eb' : '#374151') + ';border-radius:8px;padding:6px 9px;margin:2px;font-size:12px">' + label + '</button>'; };
+      bar.innerHTML = (mine ? '<button data-a="edit" style="' + bs + '">' + (edit ? '✔ 완료' : '🛠 꾸미기') + '</button>' : '') + '<button data-a="out" style="' + bs + '">🚪 나가기</button>' + (edit ? '<button data-a="wall" style="' + bs + '">벽지</button><button data-a="floor" style="' + bs + '">바닥</button><button data-a="del" style="' + bs + '">🗑 삭제</button><div style="display:flex;flex-wrap:wrap;justify-content:center;max-width:520px;margin:0 auto 2px">' + tb('snap', '📏 정렬선', HS.snap) + tb('meas', '📐 간격 숫자', HS.meas) + tb('grid', '▦ 격자', HS.grid) + tb('nl', '◀') + tb('nu', '▲') + tb('nd', '▼') + tb('nr', '▶') + tb('ctr', '⇔ 가운데') + '</div><div data-pal style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-height:16vh;overflow-y:auto;touch-action:pan-y;max-width:520px"></div>' : '');
       var pal = bar.querySelector('[data-pal]'); if (!pal) return;
       Object.keys(HF).forEach(function (k) {
         if (k === '🧑') return;
@@ -37648,13 +37833,28 @@ function ccResolveMon(name, DEX, known) {
     bar.onclick = function (e) {
       var t = e.target.closest('button'); if (!t) return; var a = t.dataset.a, cols = ['#f3e6c8', '#cfe8ff', '#ffd9e8', '#cfe3bd', '#3a3458', '#b98a5a', '#8a6a42', '#aab4bc'];
       if (a === 'out') { quit(); return; }
-      if (a === 'edit') { edit = !edit; sel = null; say(edit ? '가구를 끌어서 옮겨 보세요.' : hint); }
+      if (a === 'edit') {
+        edit = !edit; sel = null; guides = []; say(edit ? '가구를 끌어서 옮겨 보세요. 줄이 맞거나 간격이 같아지면 선이 떠요.' : hint);
+        ctl.style.display = edit ? 'none' : 'flex'; room.style.width = 'min(94vw,520px,' + (edit ? 38 : 46) + 'vh)'; rw = 0;   // 꾸밀 땐 조이스틱 줄을 접어 공간 확보
+      }
+      if (a === 'snap' || a === 'meas' || a === 'grid') {
+        HS[a] = !HS[a]; try { localStorage.setItem('rcHouseOpt', JSON.stringify(HS)); } catch (e) {}
+        say(a === 'snap' ? (HS.snap ? '📏 정렬선 ON — 줄이 맞거나 간격이 똑같아지면 선이 뜨고 착 붙어요' : '📏 정렬선 OFF — 자유롭게 옮겨요')
+          : a === 'meas' ? (HS.meas ? '📐 간격 숫자 ON — 선택한 가구와 이웃·벽 사이 거리가 떠요 (양쪽이 같으면 초록색)' : '📐 간격 숫자 OFF')
+          : (HS.grid ? '▦ 격자 ON — 칸선이 보이고 (📏 켜져 있으면) 8칸 단위로 착 맞춰져요' : '▦ 격자 OFF'));
+      }
+      var mv = { nl: [-1, 0], nr: [1, 0], nu: [0, -1], nd: [0, 1] }[a];
+      if (mv || a === 'ctr') {
+        if (!sel) say('먼저 가구를 눌러 선택해 주세요.');
+        else if (mv) { sel[1] = Math.max(6, Math.min(94, Math.round(sel[1] * 1.6 + mv[0]) / 1.6)); sel[2] = Math.max(8, Math.min(94, Math.round(sel[2] * 1.44 + mv[1]) / 1.44)); }
+        else sel[1] = 50;
+      }
       if (a === 'wall' || a === 'floor') data[a] = cols[(cols.indexOf(data[a]) + 1) % cols.length];
       if (a === 'del') { var di = data.items.indexOf(sel); if (di >= 0) data.items.splice(di, 1); else data.items.pop(); sel = null; }
       if (t.dataset.add) { if (data.items.length < 60) { sel = [t.dataset.add, 50, HF[t.dataset.add].f && /🖼️|⚡|🪟|🦋|🌙/.test(t.dataset.add) ? 20 : 68]; data.items.push(sel); } else say('가구는 60개까지 놓을 수 있어요.'); }
       save(); draw(); menu();
     };
-    draw(); menu(); raf = requestAnimationFrame(walk);
+    say(hint); draw(); menu(); tabs(); raf = requestAnimationFrame(walk);
   }
   function wildDraw(camx, camy, s) {   // 목장 바깥 지형 (목장 땅은 위 레이어가 덮음)
     var cv = S.wild, g = S.wildCx; if (!cv || !g) return;
