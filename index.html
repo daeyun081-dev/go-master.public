@@ -33800,7 +33800,7 @@ function ccResolveMon(name, DEX, known) {
           window.__rcNpcInfo = { n: n, mine: mine, rid: r.id };   // 배틀이 끝나면 이 NPC의 승리/패배 대사를 띄움
           var pick = npcMatch(n.theme, mine);
           if (n.wild) pick.k = Object.keys(POKEMON_DB).filter(function (k) { return POKEMON_DB[k] && POKEMON_DB[k].dex === n.wild.dex && !/[_-]/.test(k); })[0] || pick.k;
-          await selectPokemon(opp, pick.k, 'ko', { shiny: false });
+          await selectPokemon(opp, pick.k, 'ko', { shiny: !!(n.wild && n.wild.shiny) });
           npcTune(opp, pick.target);
           try { resetBattle(); } catch (e) {}
           if (n.wild) { wildReal(n.wild); return; }
@@ -34027,9 +34027,10 @@ function ccResolveMon(name, DEX, known) {
     var hole = function (x, y, rr, a) { var gr = g.createRadialGradient(x, y, rr * 0.08, x, y, rr); gr.addColorStop(0, 'rgba(0,0,0,' + a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
     g.fillStyle = 'rgba(' + col + ',' + (0.7 * k).toFixed(3) + ')'; g.fillRect(0, 0, W2, H2);
     g.globalCompositeOperation = 'destination-out';
-    hole(px, py, 56 * s, 0.5);   // 내 작은 랜턴
+    var ls = s * Math.max(1, (vw() < 700 ? 2 : 3) / (S.sc || 2));   // 시야를 넓혀도 랜턴 빛은 화면에서 기본 크기 유지
+    hole(px, py, 56 * ls, 0.5);   // 내 작은 랜턴
     if (S.torch) {   // 랜턴: 내 주변이 동그랗게 부드럽게 밝아져요 (방향 없이 사방으로)
-      hole(px, py, 125 * s, 0.9); hole(px, py, 80 * s, 0.55);
+      hole(px, py, 125 * ls, 0.9); hole(px, py, 80 * ls, 0.55);
     }
     for (i = 0; i < L.length; i++) {
       o = L[i]; r = o.r * s * (1 + Math.sin(t / 230 + i * 1.7) * 0.04); sx = (o.x - cx) * s; sy = (o.y - cy) * s;
@@ -37287,10 +37288,11 @@ function ccResolveMon(name, DEX, known) {
       b = S.wbtn = document.createElement('button'); b.className = 'rc-b'; b.textContent = '⚔️ 대전하기';
       b.style.cssText = 'position:absolute;left:50%;bottom:190px;transform:translateX(-50%);z-index:20;padding:10px 18px;display:none';
       b.onpointerdown = function (e) { e.stopPropagation(); };
-      b.onclick = function (e) { e.stopPropagation(); var w = S.wnear; if (w) openFight({ e: '⚔️', nm: '야생 포켓몬', theme: 'rand', wild: { key: w.key, dex: w.m.dex, x: w.m.x, y: w.m.y } }); };
+      b.onclick = function (e) { e.stopPropagation(); var w = S.wnear; if (w) openFight({ e: '⚔️', nm: '야생 포켓몬', theme: 'rand', wild: { key: w.key, dex: w.m.dex, shiny: w.m.shiny, x: w.m.x, y: w.m.y } }); };
       S.root.appendChild(b);
     }
-    S.wnear = near; b.style.display = near && !S.fpk ? 'block' : 'none';
+    S.wnear = near; if (near) b.textContent = near.m.shiny ? '✨ 이로치 대전하기' : '⚔️ 대전하기';
+    b.style.display = near && !S.fpk ? 'block' : 'none';
   }
   function wildReal(w) {   // 실사 배틀을 열고, 닫히면 6번 탭으로 복귀
     window.REALMODE.open(); var seen = false, iv = setInterval(function () {
@@ -37307,24 +37309,120 @@ function ccResolveMon(name, DEX, known) {
     var shut = function () { if (window.REALMODE) window.REALMODE.close(); };
     if (res !== 'w') { setTimeout(shut, 2800); return; }
     var el0 = document.getElementById('p' + (mine === 1 ? 2 : 1) + '_lvl'), lv = Math.min(50, Math.max(1, parseFloat(el0 && el0.value) || 20));
-    setTimeout(function () { wildCatchAsk(w, lv, shut); }, 1800);
+    setTimeout(function () {   // 배틀을 닫고 월드로 돌아온 다음에 물어봄
+      shut(); var n = 0, iv = setInterval(function () {
+        if (!S.open && ++n < 50) return;
+        clearInterval(iv); setTimeout(function () { wildCatchAsk(w, lv, function () {}); }, 300);
+      }, 200);
+    }, 2200);
   }
   function wildCatchAsk(w, lv, done) {   // 이긴 뒤 '잡는다 / 안 잡는다'
     var id = Object.keys(POKEMON_DB).filter(function (k) { return POKEMON_DB[k] && POKEMON_DB[k].dex === w.dex && !/[_-]/.test(k); })[0];
     var col = window.__mp && window.__mp.pokeCol(); if (!id || !col) { done(); return; }
     var name = id; try { name = pokemonNameByLang(id, 'ko', '') || id; } catch (e) {}
     var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)';
-    ov.innerHTML = '<div style="background:#1f2937;color:#fff;border:3px solid #fff;border-radius:14px;padding:20px;text-align:center;font-weight:800"><div style="margin-bottom:14px">야생 ' + name + '을(를) 잡을까요?</div><button data-c="1" style="background:#dc2626;border-radius:8px;padding:10px 16px;margin-right:8px">🔴 잡는다</button><button data-c="0" style="background:#4b5563;border-radius:8px;padding:10px 16px">안 잡는다</button></div>';
+    ov.innerHTML = '<div style="background:#1f2937;color:#fff;border:3px solid #fff;border-radius:14px;padding:20px;text-align:center;font-weight:800"><div style="margin-bottom:14px">야생 ' + name + '을(를) 잡을까요?</div><button data-c="1" style="background:#a4585a;border-radius:8px;padding:10px 16px;margin-right:8px">🔴 잡는다</button><button data-c="0" style="background:#4b5563;border-radius:8px;padding:10px 16px">안 잡는다</button></div>';
     ov.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return; ov.remove();
       if (b.dataset.c === '1') {
         var d = POKEMON_DB[id], iv = function () { return Math.random() * 16 | 0; }, a = iv(), df = iv(), h = iv(), now = Date.now();
-        var rec = { speciesId: id, dex: w.dex, name: name, nick: '', gender: '', level: lv, cp: npcCpAt(d, lv, [a, df, h]), h: null, w: null, atk: a, def: df, hp: h, shiny: false, bp: false, memo: '와일드 에리어에서 잡음', fast: '', c1: '', c2: '', photos: [], cover: -1, createdAt: now, updatedAt: now };
+        var rec = { speciesId: id, dex: w.dex, name: name, nick: '', gender: '', level: lv, cp: npcCpAt(d, lv, [a, df, h]), h: null, w: null, atk: a, def: df, hp: h, shiny: !!w.shiny, bp: false, memo: '와일드 에리어에서 잡음', fast: '', c1: '', c2: '', photos: [], cover: -1, createdAt: now, updatedAt: now };
         col.add(rec).catch(function (er) { alert('저장에 실패했어요 (' + (er.code || er.message) + ')'); });
       }
       done();
     };
     document.body.appendChild(ov);
+  }
+  var WILD_TY = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'], WILD_ALL = [];
+  function wildList(b) {   // 그 타입의 모든 포켓몬 (진화체 포함, 전설·환상 제외)
+    if (WILD_ALL[b]) return WILD_ALL[b];
+    var seen = {}, out = [];
+    Object.keys(POKEMON_DB).forEach(function (k) {
+      var d = POKEMON_DB[k]; if (!d || !d.dex || !d.types || /[_-]/.test(k) || seen[d.dex]) return;
+      if (window.__bstIsLegend && window.__bstIsLegend(d.dex)) return;
+      if (d.types.some(function (t) { return String(t).toLowerCase() === WILD_TY[b]; })) { seen[d.dex] = 1; out.push(d.dex); }
+    });
+    return out.length ? (WILD_ALL[b] = out) : WILD_B[b][3];
+  }
+  // ===== 집: 광장의 내 집 + 바이옴 지역마다 NPC 집 =====
+  var HOUSE_TH = [['초원','#e9dfc4','#b98a5a','🌼'],['화산','#5a2e28','#3a1f1c','🌋'],['바닷가','#bfe3ee','#d8c08a','🐚'],['발전소','#f3e7a0','#77705a','💡'],['숲속','#cfe3bd','#8a6a42','🌿'],['얼음','#dff2fb','#b8d4e4','⛄'],['도장','#e6d3ad','#9a6b3f','🥋'],['늪지','#6f5a80','#4a4230','🧪'],['사막','#e8c98a','#c29a5c','🌵'],['하늘','#cfe8ff','#e8eef5','🎈'],['신비','#c9a8d8','#6c4a80','🔮'],['벌레잡이','#dce3a8','#8a7a3a','🦋'],['광부','#a89c8e','#6a5f54','⛏️'],['으스스한','#3a3458','#24203a','🕯️'],['용의','#4a5598','#2c3260','🐉'],['밤그늘','#2e323c','#1c1e24','🌙'],['대장간','#aab4bc','#5c666e','⚙️'],['꽃','#ffd9e8','#d89ab0','🌸']];
+  function houseArt(roof, wall) {   // 월드에 세우는 집 그림
+    var c = document.createElement('canvas'), g = c.getContext('2d'), i, r = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    c.width = 96; c.height = 84; r(wall, 8, 36, 80, 48); for (i = 0; i < 6; i++) r(roof, 30 - i * 6, i * 7, 36 + i * 12, 8);
+    r('#5a3a20', 38, 54, 20, 30); r('#ffd93d', 52, 68, 3, 3); r('#8fd0f0', 16, 50, 14, 14); r('#8fd0f0', 66, 50, 14, 14); return c;
+  }
+  function wildHouses(camx, camy, s) {
+    if (S.hsW !== S.world) { S.hsW = S.world; S.hs = {}; }
+    var want = [{ k: 'me', x: PLZ.x + 70, y: PLZ.y + 100, b: -1 }], R = WREG, i, j;
+    for (i = Math.floor(camx / R) - 1; i <= Math.floor((camx + vw() / s) / R); i++) for (j = Math.floor(camy / R) - 1; j <= Math.floor((camy + vh() / s) / R); j++) {
+      var hx = (i + 0.5) * R, hy = (j + 0.5) * R; if (hx > camx - 100 && hx < camx + vw() / s + 100 && hy > camy - 100 && hy < camy + vh() / s + 100) want.push({ k: i + ',' + j, x: hx, y: hy, b: wildPick(hx, hy, 0.5) });
+    }
+    var near = null, keep = {};
+    want.forEach(function (h) {
+      keep[h.k] = 1; var el = S.hs[h.k];
+      if (!el) {
+        el = S.hs[h.k] = houseArt(h.b < 0 ? '#c0453b' : WILD_B[h.b][1], h.b < 0 ? '#f3e6c8' : HOUSE_TH[h.b][1]);
+        el.style.cssText = 'left:' + (h.x - 48) + 'px;top:' + (h.y - 84) + 'px;z-index:' + (h.y | 0); S.world.appendChild(el);
+      }
+      if (Math.hypot(S.p.x - h.x, S.p.y - h.y) < 40) near = h;
+    });
+    for (var k in S.hs) if (!keep[k]) { S.hs[k].remove(); delete S.hs[k]; }
+    var b = S.dbtn;
+    if (!b || b.parentNode !== S.root) {
+      b = S.dbtn = document.createElement('button'); b.className = 'rc-b'; b.style.cssText = 'position:absolute;left:50%;bottom:250px;transform:translateX(-50%);z-index:20;padding:10px 18px;display:none';
+      b.onpointerdown = function (e) { e.stopPropagation(); }; b.onclick = function (e) { e.stopPropagation(); if (S.dnear) houseEnter(S.dnear); }; S.root.appendChild(b);
+    }
+    S.dnear = near; b.textContent = near && near.b < 0 ? '🚪 내 집 들어가기' : '🚪 문 열기'; b.style.display = near && !S.fpk ? 'block' : 'none';
+  }
+  function houseEnter(h) {
+    var mine = h.b < 0, T0 = mine ? ['내', '#f3e6c8', '#b98a5a', '🪴'] : HOUSE_TH[h.b], data = null, edit = false;
+    if (mine) try { data = JSON.parse(localStorage.getItem('rcHouse')); } catch (e) {}
+    data = data || { wall: T0[1], floor: T0[2], items: [['🛏️', 18, 62], ['🖼️', 50, 18], ['🚰', 84, 48], [T0[3], 80, 80], [T0[3], 18, 24]] };
+    if (!mine) data.items.push(['🧑', 52, 60]);
+    S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
+    var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:800;touch-action:none';
+    var bs = 'background:#374151;border-radius:8px;padding:8px 12px;margin:3px';
+    ov.innerHTML = '<div>' + T0[0] + ' 집</div><div data-room style="position:relative;width:min(94vw,520px);height:min(60vh,520px);border:4px solid #fff;border-radius:10px;overflow:hidden"></div><div data-msg style="min-height:44px;padding:0 12px;text-align:center">물건을 눌러 보세요.</div><div data-bar style="text-align:center"></div>';
+    document.body.appendChild(ov);
+    var room = ov.querySelector('[data-room]'), msg = ov.querySelector('[data-msg]'), bar = ov.querySelector('[data-bar]');
+    var save = function () { if (mine) try { localStorage.setItem('rcHouse', JSON.stringify(data)); } catch (e) {} };
+    var say = function (t) { msg.textContent = t; };
+    var act = function (ic) {
+      if (ic === '🛏️') { var z = document.createElement('div'); z.textContent = '💤 쿨쿨…'; z.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,25,.94);font-size:28px;z-index:9'; room.appendChild(z); say('잠을 자는 중…'); setTimeout(function () { z.remove(); say('☀️ 푹 자고 일어났어요!'); }, 2800); }
+      else if (ic === '🖼️') say(['우와… 색감이 정말 멋져요! 😍', '한참을 바라보며 감탄했어요 ✨', '이 그림, 피카츄를 닮은 것 같기도?'][Math.random() * 3 | 0]);
+      else if (ic === '🚰') say('💧 꿀꺽꿀꺽… 시원하다!');
+      else if (ic === '🧑') say(T0[0] + ' 집에 온 걸 환영해! ' + WILD_SAY[Math.random() * WILD_SAY.length | 0]);
+      else if (ic === '🪑') say('의자에 앉아 잠깐 쉬었어요 😌');
+      else if (ic === '📚') say('📖 포켓몬 도감을 읽었어요.');
+      else if (ic === '📺') say('📺 포켓몬 리그 중계를 봤어요.');
+      else say(ic + ' 구경했어요. 기분이 좋아져요!');
+    };
+    var draw = function () {
+      room.style.background = 'linear-gradient(' + data.wall + ' 0 40%,' + data.floor + ' 40%)'; room.innerHTML = '';
+      data.items.forEach(function (it, i) {
+        var el = document.createElement('div'); el.textContent = it[0]; el.style.cssText = 'position:absolute;left:' + it[1] + '%;top:' + it[2] + '%;transform:translate(-50%,-50%);font-size:44px;cursor:pointer;touch-action:none' + (edit ? ';outline:2px dashed #111' : '');
+        el.onpointerdown = function (e) {
+          e.preventDefault(); if (!edit) { act(it[0]); return; }
+          el.setPointerCapture(e.pointerId);
+          el.onpointermove = function (ev) { var r = room.getBoundingClientRect(); it[1] = Math.max(6, Math.min(94, (ev.clientX - r.left) / r.width * 100)); it[2] = Math.max(6, Math.min(94, (ev.clientY - r.top) / r.height * 100)); el.style.left = it[1] + '%'; el.style.top = it[2] + '%'; };
+          el.onpointerup = function () { el.onpointermove = null; save(); };
+        };
+        room.appendChild(el);
+      });
+    };
+    var menu = function () {
+      bar.innerHTML = (mine ? '<button data-a="edit" style="' + bs + '">' + (edit ? '✔ 완료' : '🛠 꾸미기') + '</button>' : '') + '<button data-a="out" style="' + bs + '">🚪 나가기</button>' + (edit ? '<br>' + ['🛏️', '🖼️', '🚰', '🪑', '📚', '📺', '🪴', '🧸', '🕰️'].map(function (x) { return '<button data-add="' + x + '" style="' + bs + '">' + x + '</button>'; }).join('') + '<br><button data-a="wall" style="' + bs + '">벽지</button><button data-a="floor" style="' + bs + '">바닥</button><button data-a="del" style="' + bs + '">마지막 가구 빼기</button>' : '');
+    };
+    bar.onclick = function (e) {
+      var t = e.target.closest('button'); if (!t) return; var a = t.dataset.a, cols = ['#f3e6c8', '#cfe8ff', '#ffd9e8', '#cfe3bd', '#3a3458', '#b98a5a', '#8a6a42', '#aab4bc'];
+      if (a === 'out') { ov.remove(); S.fpk = false; return; }
+      if (a === 'edit') { edit = !edit; say(edit ? '가구를 끌어서 옮겨 보세요.' : '물건을 눌러 보세요.'); }
+      if (a === 'wall' || a === 'floor') data[a] = cols[(cols.indexOf(data[a]) + 1) % cols.length];
+      if (a === 'del') data.items.pop();
+      if (t.dataset.add && data.items.length < 30) data.items.push([t.dataset.add, 50, 70]);
+      save(); draw(); menu();
+    };
+    draw(); menu();
   }
   function wildDraw(camx, camy, s) {   // 목장 바깥 지형 (목장 땅은 위 레이어가 덮음)
     var cv = S.wild, g = S.wildCx; if (!cv || !g) return;
@@ -37347,12 +37445,13 @@ function ccResolveMon(name, DEX, known) {
         var hx = cx * WCELL + 70 + wildHash(cx + n * 17, cy) * 180, hy = cy * WCELL + 60 + (n + wildHash(cx, cy + n * 31) * 0.7) * 64;
         if (hx > -90 && hx < W + 90 && hy > -60 && hy < H + 90) continue;   // 목장 안·바로 옆 제외
         if (hx < WX0 || hx > WX1 || hy < WY0 || hy > WY1) continue;
-        var list = WILD_B[wildPick(hx, hy, wildHash(cx + n * 5, cy - n))][3], dex = list[wildHash(cx - 11 + n, cy + 5 - n * 3) * list.length | 0], el = document.createElement('img');
-        m = S.wm[k] = { el: el, dex: dex, hx: hx, hy: hy, ph: wildHash(cx + n, cy + 9) * 6.28, w: 0, h: 0 };
+        var list = wildList(wildPick(hx, hy, wildHash(cx + n * 5, cy - n))), shiny = wildHash(cx * 3 + n + 0.7, cy * 5 - n + 0.3) < 0.04, sd = shiny ? 'shiny/' : '', dex = list[wildHash(cx - 11 + n, cy + 5 - n * 3) * list.length | 0], el = document.createElement('img');
+        m = S.wm[k] = { el: el, dex: dex, shiny: shiny, hx: hx, hy: hy, ph: wildHash(cx + n, cy + 9) * 6.28, w: 0, h: 0 };
         el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
         el.onload = (function (m) { return function () { m.w = this.naturalWidth * 0.6; m.h = this.naturalHeight * 0.6; this.style.width = m.w + 'px'; this.style.visibility = ''; }; })(m);
-        el.onerror = (function (d) { return function () { this.onerror = null; this.src = P + d + '.png'; }; })(dex);
-        el.src = P + 'versions/generation-v/black-white/animated/' + dex + '.gif';
+        el.onerror = (function (d) { return function () { this.onerror = null; this.src = P + d + '.png'; }; })(sd + dex);
+        el.src = P + 'versions/generation-v/black-white/animated/' + sd + dex + '.gif';
+        if (shiny) el.style.filter = 'drop-shadow(0 0 3px #ffe066) drop-shadow(0 0 6px #ffe066)';
         S.world.appendChild(el);
       }
       keep[k] = 1;
@@ -37362,7 +37461,7 @@ function ccResolveMon(name, DEX, known) {
       m.x = m.hx + Math.cos(a) * 50; m.y = y; var dd = Math.hypot(S.p.x - m.x, S.p.y - y); if (dd < best) { best = dd; near = { key: k, m: m }; }
     }
     }
-    wildAsk(near); wildLoot(t);
+    wildAsk(near); wildLoot(t); wildHouses(camx, camy, s);
     for (var key in S.wm) if (!keep[key]) { S.wm[key].el.remove(); delete S.wm[key]; }
   }
   function goHome(m) {
