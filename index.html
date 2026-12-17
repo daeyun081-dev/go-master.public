@@ -35050,6 +35050,7 @@ function ccResolveMon(name, DEX, known) {
     var oob = x < WX0 || y < WY0 || x > WX1 || y > WY1, su = S.ride ? null : SUITS[S.suit | 0], ck = su && su.climb, tk = (x / T | 0) + ',' + (y / T | 0);
     if (S.jair && !S.ride && !oob && S.solid[tk] === 1 && smallObj(x / T | 0, y / T | 0)) return 0;   // 🥊 점프 중이면 작은 지형지물(나무·바위 등 주변에 붙은 덩어리가 작은 것)은 넘어감
     if (su && su.ghost && !oob && S.solid[tk] === 1) return 0;   // 👻 유령 수트: 물체(나무·바위·건물…)를 그대로 통과
+    if (!oob && !(S.ride && S.ride.v.fly) && !(S.jair && !S.ride) && wildSolid(x, y) && !wildSolid(S.p.x, S.p.y)) return 1;   // 야생 구조물 (이미 겹쳐 있으면 빠져나올 수 있게 통과)
     if (ck && !oob) {   // 🌳⛰ 정글/바위 수트: 올라가 있으면 나무·산 위를 걸어 다니고, 나무·산 밑동은 걸어 들어가면 올라감
       if ((S.cl || 0) > 0.35 && S.top && S.top[tk] && S.top[tk][ck]) return 0;
       if (S.climb && S.climb[tk] === ck) return 0;
@@ -37250,12 +37251,29 @@ function ccResolveMon(name, DEX, known) {
     for (i = 4; i > 0; i--) { x = rng() * WCELL; y = rng() * WCELL; var e = wildPick(ox + x, oy + y, rng()); if (e !== 1 && e !== 2 && e !== 9) put(['bush', 'stump', 'log', 'bush', 'sign', 'tent', 'fire'][rng() * (rng() < 0.85 ? 4 : 7) | 0], 3, x, y); }
     if (wildVil(cx, cy)) items = items.filter(function (it) { return it.px === 2; });
     items.sort(function (p, q) { return p.y - q.y; }).forEach(function (it) {
-      var flip = rng() < 0.5;
+      var flip = it.flip = rng() < 0.5;
       WILD_ART[it.a].split('|').forEach(function (row, y) { for (var x = 0; x < row.length; x++) { var c = WILD_PX[row[flip ? row.length - 1 - x : x]]; if (c) { g.fillStyle = c; g.fillRect(it.x + x * it.px, it.y + y * it.px, it.px, it.px); } } });
     });
     if (wildVil(cx, cy)) wildVillage(g, rng);
+    cv.items = items.filter(function (it) { return it.px > 2 && WILD_HARD[it.a]; }); cv.vil = wildVil(cx, cy);   // 막히는 구조물 목록
     WILD_TILE.set(key, cv); if (WILD_TILE.size > 80) WILD_TILE.delete(WILD_TILE.keys().next().value);
     return cv;
+  }
+  var WILD_HARD = { tree: 1, pine: 1, rock: 1, coral: 1, pylon: 1, crystal: 1, pillar: 1, volcano: 1, cactus: 1, dead: 1, grave: 1, mush: 1, bush: 1, stump: 1, log: 1, sign: 1, tent: 1, fire: 1 };
+  function wildSolid(x, y) {   // 목장 바깥의 나무·바위·집 등에 부딪히는지 (풀·꽃·물결 같은 바닥 무늬는 통과)
+    if (x >= 0 && x <= W && y >= 0 && y <= H) return false;
+    var hx = (Math.floor(x / WREG) + 0.5) * WREG, hy = (Math.floor(y / WREG) + 0.5) * WREG;
+    if (Math.abs(x - hx) < 28 && y >= hy - 2 && y < hy + 44) return false;   // 집 문 앞은 항상 비워 둠
+    if (Math.abs(x - hx) < 44 && y > hy - 62 && y < hy - 2) return true;
+    var cx = Math.floor(x / WCELL), cy = Math.floor(y / WCELL), tile = wildTile(cx, cy), lx = x - cx * WCELL, ly = y - cy * WCELL;
+    var inR = function (a, b, w, h) { return lx >= a && lx < a + w && ly >= b && ly < b + h; };
+    if (tile.vil && (inR(32, 50, 76, 68) || inR(212, 54, 76, 68) || inR(38, 216, 76, 68) || inR(216, 194, 56, 64) || inR(196, 290, 112, 18))) return true;
+    return tile.items.some(function (it) {
+      var row = WILD_ART[it.a].split('|')[Math.floor((ly - it.y) / it.px)]; if (!row) return false;
+      var c = Math.floor((lx - it.x) / it.px); if (it.flip) c = row.length - 1 - c;
+      var a = row.search(/[^.]/), b = row.replace(/\.+$/, '').length;
+      return a >= 0 && c >= a && c < b;
+    });
   }
   function wildVil(cx, cy) {   // 8칸(2560px)마다 2x2칸짜리 마을 (바다·화산 위에는 없음)
     if (((cx % 8) + 8) % 8 < 6 || ((cy % 8) + 8) % 8 < 6) return false;
@@ -37469,7 +37487,7 @@ function ccResolveMon(name, DEX, known) {
     S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
     var ov = document.createElement('div'); ov.id = 'rcHouseOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:800;touch-action:none';
     var bs = 'color:#fff;background:#374151;border-radius:8px;padding:8px 12px;margin:3px';
-    ov.innerHTML = '<div>' + T0[0] + ' 집</div><div data-room style="position:relative;width:min(94vw,520px,53vh);aspect-ratio:160/144;flex:none;border:4px solid #fff;border-radius:6px;overflow:hidden;z-index:0"></div><div data-msg style="min-height:44px;padding:0 12px;text-align:center">조이스틱으로 움직여서 물건에 다가가 보세요.</div><div style="display:flex;width:min(94vw,520px);justify-content:space-between;align-items:center"><div data-joy style="width:100px;height:100px;border-radius:50%;border:3px solid #aaa;position:relative;touch-action:none"><div data-knob style="position:absolute;left:32px;top:32px;width:30px;height:30px;border-radius:50%;background:#eee;pointer-events:none"></div></div><button data-use style="background:#2f6f8f;border:3px solid #fff;border-radius:40px;padding:16px 20px;visibility:hidden">👆 사용하기</button></div><div data-bar style="text-align:center"></div>';
+    ov.innerHTML = '<div>' + T0[0] + ' 집</div><div data-room style="position:relative;width:min(94vw,520px,53vh);aspect-ratio:160/144;flex:none;border:4px solid #fff;border-radius:6px;overflow:hidden;z-index:0"></div><div data-msg style="min-height:44px;padding:0 12px;text-align:center">조이스틱으로 움직여서 물건에 다가가 보세요.</div><div style="display:flex;width:min(94vw,520px);justify-content:space-between;align-items:center"><div style="width:120px;height:120px;flex:none"><div data-joy style="position:relative;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.28);box-sizing:border-box;pointer-events:none"><div data-knob style="position:absolute;left:31px;top:31px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85)"></div></div></div><button data-use style="background:#2f6f8f;border:3px solid #fff;border-radius:40px;padding:16px 20px;visibility:hidden">👆 사용하기</button></div><div data-bar style="text-align:center"></div>';
     document.body.appendChild(ov);
     var room = ov.querySelector('[data-room]'), msg = ov.querySelector('[data-msg]'), bar = ov.querySelector('[data-bar]');
     var save = function () { if (mine) try { localStorage.setItem('rcHouse', JSON.stringify(data)); } catch (e) {} };
@@ -37555,9 +37573,21 @@ function ccResolveMon(name, DEX, known) {
     var me = document.createElement('canvas'), pos = { x: 50, y: 85 }, joy = { x: 0, y: 0 }, keys = {}, near = null, dir = 'up', last = 0, raf = 0;
     me.width = 20; me.height = 26; me.style.cssText = 'position:absolute;image-rendering:pixelated;transform:translate(-50%,-92%);pointer-events:none';
     var pad = ov.querySelector('[data-joy]'), knob = ov.querySelector('[data-knob]'), use = ov.querySelector('[data-use]');
-    var steer = function (e) { var r = pad.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 40, y = (e.clientY - r.top - r.height / 2) / 40, d = Math.max(1, Math.hypot(x, y)); joy.x = x / d; joy.y = y / d; knob.style.transform = 'translate(' + joy.x * 32 + 'px,' + joy.y * 32 + 'px)'; };
-    pad.onpointerdown = function (e) { pad.setPointerCapture(e.pointerId); steer(e); pad.onpointermove = steer; };
-    pad.onpointerup = pad.onpointercancel = function () { pad.onpointermove = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+    // 월드처럼: 화면 아무 데나 누르면 그 자리에 조이스틱이 생기고, 떼면 왼쪽 아래로 돌아감
+    var held = null, idleCss = pad.style.cssText;
+    var steer = function (e) {
+      if (!held || e.pointerId !== held.id) return;
+      var x = e.clientX - held.ox, y = e.clientY - held.oy, l = Math.hypot(x, y); if (l > 46) { x *= 46 / l; y *= 46 / l; }
+      joy.x = x / 46; joy.y = y / 46; knob.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    };
+    var loose = function (e) { if (!held || e.pointerId !== held.id) return; held = null; joy.x = joy.y = 0; knob.style.transform = ''; pad.style.cssText = idleCss; };
+    ov.addEventListener('pointerdown', function (e) {
+      if (held || e.target.closest('button,[data-pal]') || (edit && e.target.style.cursor === 'pointer')) return;   // 버튼·가구 옮기기는 제외
+      e.preventDefault(); held = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
+      pad.style.cssText = idleCss + ';position:fixed;left:' + (e.clientX - 60) + 'px;top:' + (e.clientY - 60) + 'px';
+      try { ov.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    ov.addEventListener('pointermove', steer); ov.addEventListener('pointerup', loose); ov.addEventListener('pointercancel', loose);
     use.onclick = function () { if (near) act(near); };
     var onKey = function (e) {
       var k = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' }[e.code];
