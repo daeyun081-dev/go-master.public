@@ -6431,7 +6431,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             const info = { oldName: p.name, oldCp: p.cp, oldAtk: p.atk, oldDef: p.def, oldLv: lvOf() };
             const hp0 = p.currentHp, max0 = p.maxHp;
             p.formId = newFormId;
-            if (newFormId === 'aegislash_blade') {
+            if (newFormId === 'aegislash_blade' || newFormId === 'minior_core') {   // 블레이드폼·코어폼: 리그 CP 제한에 맞춰 레벨 보정 (아래 aegislashBladeLevel 재사용)
                 const iA = parseIvInput(`p${pNum}_ivAtk`, 15), iD = parseIvInput(`p${pNum}_ivDef`, 15), iH = parseIvInput(`p${pNum}_ivHp`, 15);
                 const inLv = normalizeLevel(parseFloat(document.getElementById(`p${pNum}_lvl`).value));
                 const bl = aegislashBladeLevel(inLv, iA, iD, iH, d);
@@ -6639,13 +6639,13 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 const d = POKEMON_DB[fid];
                 const fake = { formFamily: p.formFamily, formId: fid };
                 const ivHp = parseIvInput(`p${pNum}_ivHp`, 15);
-                const fl = (fid === 'aegislash_blade') ? aegislashBladeLevel(lvl, ivAtk, ivDef, ivHp, d) : lvl;   // 블레이드폼은 현재 리그 CP 제한(슈퍼 1500 / 하이퍼 2500 / 마스터 없음)에 맞춰 레벨 조정
+                const fl = (fid === 'aegislash_blade' || fid === 'minior_core') ? aegislashBladeLevel(lvl, ivAtk, ivDef, ivHp, d) : lvl;   // 블레이드폼·코어폼은 현재 리그 CP 제한(슈퍼 1500 / 하이퍼 2500 / 마스터 없음)에 맞춰 레벨 조정
                 const fcpm = getCPM(fl);
                 return {
                     formId: fid,
                     atk: (d.baseAtk + ivAtk) * fcpm * (p.isShadow ? SHADOW_ATK_MULT : 1),
                     def: (d.baseDef + ivDef) * fcpm * (p.isShadow ? SHADOW_DEF_MULT : 1),
-                    maxHp: Math.max(10, Math.floor((d.baseHp + ivHp) * ((fid === 'aegislash_blade') ? cpm : fcpm))),   // 블레이드폼 HP = 실드폼 HP
+                    maxHp: Math.max(10, Math.floor((d.baseHp + ivHp) * ((fid === 'aegislash_blade' || fid === 'minior_core') ? cpm : fcpm))),   // 블레이드폼·코어폼 HP는 변신 전 레벨 기준 그대로
                     types: d.types,
                     fast: mapMoveForForm(fake, p.fastMove),
                     charges: [p.charge1, p.charge2, p.charge3].map(m => m ? mapMoveForForm(fake, m) : m)
@@ -7749,7 +7749,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             const ivHp = parseIvInput(`p${pNum}_ivHp`, 15);
             // 킬가르도 블레이드폼: 현재 리그 CP 제한(슈퍼 1500 / 하이퍼 2500 / 마스터 없음)에 맞춰 레벨이 자동으로 내려간 상태면 그 레벨로 계산 (입력칸은 실드폼 레벨 그대로)
             // 리그/개체값/레벨이 바뀌어도 맞도록 블레이드폼일 때는 매번 다시 계산한다.
-            if (p.formFamily === 'aegislash' && p.formId === 'aegislash_blade') {
+            if ((p.formFamily === 'aegislash' && p.formId === 'aegislash_blade') || (p.formFamily === 'minior' && p.formId === 'minior_core') || p.speciesId === 'palafin_hero') {
                 const bl = aegislashBladeLevel(inputLvl, ivAtk, ivDef, ivHp, p);
                 p.formLvlOverride = (bl !== inputLvl) ? bl : null;
             }
@@ -7773,7 +7773,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             const oldMaxHp = p.maxHp;
             const oldCurrentHp = p.currentHp;
             // 킬가르도 블레이드폼: 레벨이 내려가도 HP는 실드폼(입력 레벨) HP를 그대로 물려받는다
-            const hpCpm = (p.formFamily === 'aegislash' && p.formId === 'aegislash_blade') ? getCPM(inputLvl) : cpm;
+            const hpCpm = (p.formLvlOverride != null) ? getCPM(inputLvl) : cpm;   // 리그 CP 제한으로 레벨이 내려간 상태여도 HP는 변신 전(입력) 레벨 기준 그대로
             const newMaxHp = Math.max(10, Math.floor((p.baseHp + ivHp) * hpCpm));
 
             if (oldMaxHp === undefined || oldMaxHp === null || oldCurrentHp === undefined || oldCurrentHp === null) {
@@ -27074,6 +27074,7 @@ welcome();
             unsub = db.collection('users').doc(u.uid).collection('pokemon').onSnapshot(function (snap) {
                 list = snap.docs.map(function (d) { var o = d.data(); o.id = d.id; return purNorm(o); });
                 render();
+                try { formToolSync(); } catch (e) {}   // 합체할 상대가 생기거나 사라지면 합체 체크박스도 바로 뜨고/사라짐
                 try { reapplyAll(); } catch (e) {}
             }, function (err) { toast('저장된 포켓몬을 불러오지 못했어요 (' + (err.code || err.message) + '). Firestore 규칙/설정을 확인해 주세요.'); });
             loginAsked = false;   // 로그인해도 보던 화면 그대로 유지 (내 포켓몬 탭은 메뉴에 추가만 됨)
@@ -27935,7 +27936,8 @@ function formsCollect() {
         if (!pick) { toast('먼저 포켓몬을 검색해서 골라 주세요.'); return; }
         if (saving) return;
         var fu = formToolFind(pick.speciesId), old = editId && list.filter(function (r) { return r.id === editId; })[0];
-        if (fu && fu.ft.boxes && fu.cur > 0 && !(old && old.speciesId === pick.speciesId) && !fusionFree(fu, fu.list[fu.cur].k)) { toast(fusionHint(fu, fu.list[fu.cur].k)); return; }
+        var fPlan = null;
+        if ((fu && fu.ft.boxes) || (old && old.fused && old.fused.length)) { fPlan = fusePlan(fu, old); if (!fPlan) { toast(fusionHint(fu, fu.list[fu.cur].k)); return; } }   // 합체: 상대가 없으면 막고, 있으면 저장할 때 한 마리로 합친다
         var rec = {
             speciesId: pick.speciesId, dex: pick.dex, name: pick.name,
             nick: $('mpNick').value.trim(), gender: $('mpGender').value,
@@ -27947,6 +27949,7 @@ function formsCollect() {
             fast: $('mpMvFast').value || '', c1: $('mpMvC1').value || '', c2: $('mpMvC2').value || '',
             photos: photos.slice(), cover: (cover <= -10 ? (megaOn() ? cover : -1) : (cover === -2 ? -2 : ((cover === -3 || cover === -4) ? (cover === -4 ? -2 : -1) : (photos.length ? Math.min(cover, photos.length - 1) : -1)))), updatedAt: Date.now()
         };
+        if (fPlan) rec.fused = fPlan.fused;   // 합체하면서 품게 된 상대 (합체를 풀면 돌려줌)
         formStash(pick.speciesId);   // 지금 보이는 폼의 값도 폼별 기록에 반영
         phStash(); rec.altPh = phAltJson(); rec.phv = 1;   // 일반/메가 폼마다 따로 붙인 사진 (지금 보이는 폼의 사진은 photos 에 그대로)
         rec.forms = formsCollect();   // 폼마다 따로 적은 키·몸무게·기술 배치
@@ -27980,13 +27983,19 @@ function formsCollect() {
         var release = setTimeout(function () { saving = false; }, 6000);
         var slow = setTimeout(function () { toast('저장 중이에요… 네트워크가 연결되면 자동으로 반영돼요.'); }, 1500);
         try {
-            if (wasEdit) p = col.doc(wasEdit).set(rec, { merge: true });
+            if (fPlan && (fPlan.del.length || fPlan.restore.length)) {   // 합체/합체 해제: 저장 + 상대 삭제/복구를 한 번에 (둘 중 하나만 반영되는 일 없게)
+                var fRef = wasEdit ? col.doc(wasEdit) : col.doc(), fBt = db.batch();
+                if (wasEdit) fBt.set(fRef, rec, { merge: true }); else { rec.createdAt = Date.now(); fBt.set(fRef, rec); }
+                fPlan.del.forEach(function (id) { fBt.delete(col.doc(id)); });
+                fPlan.restore.forEach(function (r0) { var c0 = Object.assign({}, r0); c0.updatedAt = Date.now(); fBt.set(col.doc(), c0); });
+                p = fBt.commit();
+            } else if (wasEdit) p = col.doc(wasEdit).set(rec, { merge: true });
             else { rec.createdAt = Date.now(); p = col.add(rec); }
         } catch (e) { p = Promise.reject(e); }
         // Firestore 는 내 화면엔 바로 반영하므로 서버 응답을 기다리지 않고 바로 닫는다 (실패하면 입력값을 되살려 줌)
         resetForm();
         Promise.resolve(p)
-            .then(function () { toast(wasEdit ? '정보를 저장했어요.' : '내 포켓몬에 저장했어요.'); })
+            .then(function () { toast(fPlan && fPlan.del.length ? '✨ 합체했어요! 두 마리가 한 마리가 됐어요.' : fPlan && fPlan.restore.length ? '합체를 풀었어요. 상대가 내 포켓몬으로 돌아왔어요.' : (wasEdit ? '정보를 저장했어요.' : '내 포켓몬에 저장했어요.')); })
             .catch(function (e) { toast('저장에 실패했어요 (' + (e.code || e.message) + '). 입력한 내용을 다시 불러왔어요.'); fillForm(rec, wasEdit); })
             .then(function () { clearTimeout(slow); clearTimeout(release); saving = false; });
     }
@@ -28919,7 +28928,8 @@ function formsCollect() {
         { icon: '✂️', name: '트리밍', forms: [FF('야생의 모습', 'furfrou'), FF('하트컷', 'furfrou_heart'), FF('스타컷', 'furfrou_star'), FF('다이아컷', 'furfrou_diamond'), FF('레이디컷', 'furfrou_debutante'), FF('마담컷', 'furfrou_matron'), FF('젠틀컷', 'furfrou_dandy'), FF('퀸컷', 'furfrou_la_reine'), FF('가부키컷', 'furfrou_kabuki'), FF('킹덤컷', 'furfrou_pharaoh')] },
         { icon: '🧩', name: '지가르데 셀', forms: [FF('50%폼', 'zygarde_50', 'zygarde'), FF('10%폼', 'zygarde_10'), FF('퍼펙트폼', 'zygarde_complete')] },
         { icon: '🧬', name: '유전자쐐기', boxes: true, partners: [null, ['zekrom'], ['reshiram']], partnerKo: [null, '제크로무', '레시라무'], sm: ['', 'freeze_shock', 'ice_burn'], baseMove: 'glaciate', forms: [FF('큐레무', 'kyurem', 'kyurem_normal'), FF('블랙큐레무', 'kyurem_black'), FF('화이트큐레무', 'kyurem_white')] },
-        { icon: '🌌', name: '네크로플러스', boxes: true, partners: [null, ['solgaleo'], ['lunala'], ['solgaleo', 'lunala']], partnerKo: [null, '솔가레오', '루나아라', '솔가레오 또는 루나아라'], forms: [FF('네크로즈마', 'necrozma'), FF('황혼의 갈기', 'necrozma_dusk_mane'), FF('새벽의 날개', 'necrozma_dawn_wings'), FF('울트라', 'necrozma_ultra')] }
+        { icon: '🌌', name: '네크로플러스', boxes: true, partners: [null, ['solgaleo'], ['lunala'], ['solgaleo', 'lunala']], partnerKo: [null, '솔가레오', '루나아라', '솔가레오 또는 루나아라'], forms: [FF('네크로즈마', 'necrozma'), FF('황혼의 갈기', 'necrozma_dusk_mane'), FF('새벽의 날개', 'necrozma_dawn_wings'), FF('울트라', 'necrozma_ultra')] },
+        { icon: '🦄', name: '하나로 잇는 고삐', boxes: true, partners: [null, ['glastrier'], ['spectrier']], partnerKo: [null, '블리자포스', '레이스포스'], forms: [FF('버드렉스', 'calyrex'), FF('백마 버드렉스', 'calyrex_ice_rider'), FF('흑마 버드렉스', 'calyrex_shadow_rider')] }
     ];
     function formNeedOf(sid) {   // 이 폼(도구를 안 쓴 폼)이 도구를 쓰려면 배워야 하는 기술 id (없으면 '')
         sid = String(sid || '').toLowerCase();
@@ -28944,31 +28954,56 @@ function formsCollect() {
         }
         return null;
     }
-    // 합체: 상대 포켓몬이 '내 포켓몬'에 있어야 가능. 이미 다른 개체와 합체 중인 상대는 다시 쓸 수 없다 (그림자는 합체 불가)
-    function fusionFree(f, k) {
-        var count = function (ids) { return list.filter(function (r) { return r.id !== editId && ids.indexOf(String(r.speciesId).replace(/_purified$/, '')) >= 0; }).length; };
-        var need = f.ft.partners[k];
-        var free = function (p) { var n = 0; f.ft.partners.forEach(function (q, j) { if (q && q.length === 1 && q[0] === p) n = count([p]) - count(f.ft.forms[j].ids); }); return Math.max(0, n); };
-        var both = 0; f.ft.partners.forEach(function (q, j) { if (q && q.length > 1) both += count(f.ft.forms[j].ids); });   // 울트라는 둘 중 하나를 씀
-        var total = 0; f.ft.partners.forEach(function (q) { if (q && q.length === 1) total += free(q[0]); });
-        if (need.length > 1) return total - both > 0;
-        return free(need[0]) > 0 && total - both > 0;
+    // 합체: 합체할 상대 포켓몬이 '내 포켓몬'에 있어야 한다 (그림자는 합체 불가). 합체하면 상대는 목록에서 사라지고 한 마리로 합쳐지며,
+    // 합체를 풀면 (기록에 보관해 둔) 상대가 다시 돌아온다. 합체 체크박스는 합체할 수 있을 때만 뜬다.
+    function fuseSid(r) { return String((r && r.speciesId) || '').replace(/_purified$/, ''); }
+    function fuseStrip(r) {   // 흡수한 상대 기록을 보관용으로 복사 (id 제외, 너무 크면 사진 제외)
+        var c = Object.assign({}, r); delete c.id;
+        Object.keys(c).forEach(function (k) { if (k.charAt(0) === '_' || c[k] === undefined) delete c[k]; });
+        try { if (JSON.stringify(c).length > 250000) { c.photos = []; c.altPh = ''; c.cover = -1; } } catch (e) {}
+        return c;
     }
-    function fusionHint(f, k) { return f.ft.partnerKo[k] + '이(가) 내 포켓몬에 있어야 합체할 수 있어요 (이미 합체 중이면 한 마리 더 필요)'; }
-    function fusionRender(f) {   // 메가 X/Y 처럼 폼마다 체크박스 하나씩
+    function fusePool(f) {   // 합체에 쓸 수 있는 상대: 내 포켓몬(지금 고치는 기록 제외) + 지금 고치는 기록이 이미 흡수해 둔 상대
+        var old = editId && list.filter(function (r) { return r.id === editId; })[0];
+        var pool = list.filter(function (r) { return r.id !== editId; }).map(function (r) { return { id: fuseSid(r) }; });
+        ((old && old.fused) || []).forEach(function (a) { pool.unshift({ id: fuseSid(a) }); });
+        return pool;
+    }
+    function fusionFree(f, k) {
+        var need = f.ft.partners[k]; if (!need) return false;
+        return fusePool(f).some(function (p) { return need.indexOf(p.id) >= 0; });
+    }
+    function fusionHint(f, k) { return f.ft.partnerKo[k] + '이(가) 내 포켓몬에 있어야 합체할 수 있어요'; }
+    // 저장할 때의 합체 계획: fused = 이 기록이 품고 있을 상대들, del = 목록에서 지울 상대 id, restore = 합체를 풀어 되돌려 놓을 상대 기록. 합체할 수 없으면 null
+    function fusePlan(fu, old) {
+        var oldAbs = (old && old.fused) || [], plan = { fused: [], del: [], restore: [] };
+        var k = (fu && fu.ft.boxes) ? fu.list[fu.cur].k : 0;
+        if (!k) { plan.restore = oldAbs.slice(); return plan; }   // 합체 안 한 폼 (합체를 풀었거나 원래부터 안 함)
+        if (old && old.speciesId === pick.speciesId) { plan.fused = oldAbs.slice(); return plan; }   // 합체한 폼 그대로
+        var need = fu.ft.partners[k], ai = -1;
+        oldAbs.forEach(function (a, i) { if (ai < 0 && need.indexOf(fuseSid(a)) >= 0) ai = i; });
+        if (ai >= 0) { plan.fused = [oldAbs[ai]]; plan.restore = oldAbs.filter(function (a, i) { return i !== ai; }); return plan; }
+        var cand = null;
+        need.forEach(function (id) { if (!cand) cand = list.filter(function (r) { return r.id !== editId && fuseSid(r) === id; })[0] || null; });
+        if (!cand) return null;
+        plan.fused = [fuseStrip(cand)]; plan.del = [cand.id]; plan.restore = oldAbs.slice();
+        return plan;
+    }
+    function fusionRender(f) {   // 메가 X/Y 처럼 폼마다 체크박스 하나씩 — 합체할 수 있는 폼(또는 지금 합체한 폼)만 뜬다
         var box = $('mpFusionWrap'); if (!box) return;
-        var on = !!(f && f.ft.boxes);
-        box.classList.toggle('hidden', !on); box.innerHTML = '';
-        if (!on) return;
-        f.list.forEach(function (x, i) {
+        box.innerHTML = '';
+        var shown = 0;
+        if (f && f.ft.boxes) f.list.forEach(function (x, i) {
             if (!i) return;
-            var lab = document.createElement('label'), cb = document.createElement('input'), checked = f.cur === i, lock = !checked && !fusionFree(f, x.k);
+            var checked = f.cur === i; if (!checked && !fusionFree(f, x.k)) return;
+            var lab = document.createElement('label'), cb = document.createElement('input');
             lab.className = 'flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer';
-            cb.type = 'checkbox'; cb.className = 'accent-cyan-500'; cb.checked = checked; cb.disabled = lock;
-            if (lock) { lab.style.opacity = '0.5'; lab.style.cursor = 'not-allowed'; lab.title = fusionHint(f, x.k); lab.onclick = function () { toast(fusionHint(f, x.k)); }; }
+            cb.type = 'checkbox'; cb.className = 'accent-cyan-500'; cb.checked = checked;
+            lab.title = checked ? '체크를 풀면 합체가 풀리고 상대가 내 포켓몬으로 돌아와요' : fusionHint(f, x.k).replace('합체할 수 있어요', '합체할 수 있고, 저장하면 한 마리로 합쳐져요');
             cb.onchange = function () { formToolToggle(cb.checked ? x.id : f.offId); };
-            lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + f.ft.icon + ' ' + x.label)); box.appendChild(lab);
+            lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + f.ft.icon + ' ' + x.label)); box.appendChild(lab); shown++;
         });
+        box.classList.toggle('hidden', !shown);
     }
     // 폼을 바꿀 때 폼 전용 기술도 함께 바꿔 준다
     function formMoveSwap(f, fromId, toId, mv) {
@@ -31858,7 +31893,7 @@ function ccResolveMon(name, DEX, known) {
       var d = POKEMON_DB[newId], n = f.n, iv = function (k) { return parseIvInput('p' + n + '_iv' + k, 15); };
       var iA = iv('Atk'), iD = iv('Def'), iH = iv('Hp'), inLv = normalizeLevel(parseFloat(($('p' + n + '_lvl') || {}).value));
       var oldLv = f.formLvlOverride != null ? f.formLvlOverride : inLv, newOv = null;
-      if (newId === 'aegislash_blade') { var bl = aegislashBladeLevel(inLv, iA, iD, iH, d); if (bl !== inLv) newOv = bl; }   // 블레이드폼은 리그 CP 제한에 맞춰 레벨이 내려갈 수 있음
+      if (newId === 'aegislash_blade' || newId === 'minior_core') { var bl = aegislashBladeLevel(inLv, iA, iD, iH, d); if (bl !== inLv) newOv = bl; }   // 블레이드폼·코어폼은 리그 CP 제한에 맞춰 레벨이 내려갈 수 있음
       var oc = getCPM(oldLv), nc = getCPM(newOv != null ? newOv : inLv);
       var oldCands = rtSpriteCands(f, f.side === 'me'), before = [f.fast && f.fast.id].concat(f.ch.map(function (m) { return m.id; })).join(',');
       // 공격·방어: 폼의 종족값과 레벨만 바꿔서 다시 계산 (그림자·내 포켓몬 보정 등 이미 곱해진 값은 그대로 유지), 체력 비율은 유지
