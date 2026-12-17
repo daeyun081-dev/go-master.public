@@ -37265,15 +37265,22 @@ function ccResolveMon(name, DEX, known) {
     var hx = (Math.floor(x / WREG) + 0.5) * WREG, hy = (Math.floor(y / WREG) + 0.5) * WREG;
     if (Math.abs(x - hx) < 28 && y >= hy - 2 && y < hy + 44) return false;   // 집 문 앞은 항상 비워 둠
     if (Math.abs(x - hx) < 44 && y > hy - 62 && y < hy - 2) return true;
-    var cx = Math.floor(x / WCELL), cy = Math.floor(y / WCELL), tile = wildTile(cx, cy), lx = x - cx * WCELL, ly = y - cy * WCELL;
-    var inR = function (a, b, w, h) { return lx >= a && lx < a + w && ly >= b && ly < b + h; };
-    if (tile.vil && (inR(32, 50, 76, 68) || inR(212, 54, 76, 68) || inR(38, 216, 76, 68) || inR(216, 194, 56, 64) || inR(196, 290, 112, 18))) return true;
-    return tile.items.some(function (it) {
-      var row = WILD_ART[it.a].split('|')[Math.floor((ly - it.y) / it.px)]; if (!row) return false;
-      var c = Math.floor((lx - it.x) / it.px); if (it.flip) c = row.length - 1 - c;
-      var a = row.search(/[^.]/), b = row.replace(/\.+$/, '').length;
-      return a >= 0 && c >= a && c < b;
+    var cx = Math.floor(x / WCELL), cy = Math.floor(y / WCELL), tile = wildTile(cx, cy), n = WCELL / 4;
+    var grid = tile.grid || (tile.grid = wildGrid(tile, n));
+    return grid[((y - cy * WCELL) / 4 | 0) * n + ((x - cx * WCELL) / 4 | 0)] === 1;
+  }
+  function wildGrid(tile, n) {
+    var g = new Uint8Array(n * n);
+    var fill = function (a, b, w, h) { for (var y = Math.ceil((b - 2) / 4); y * 4 + 2 < b + h && y < n; y++) for (var x = Math.ceil((a - 2) / 4); x * 4 + 2 < a + w && x < n; x++) if (x >= 0 && y >= 0) g[y * n + x] = 1; };
+    if (tile.vil) [[32, 50, 76, 68], [212, 54, 76, 68], [38, 216, 76, 68], [216, 194, 56, 64], [196, 290, 112, 18]].forEach(function (q) { fill(q[0], q[1], q[2], q[3]); });
+    tile.items.forEach(function (it) {
+      WILD_ART[it.a].split('|').forEach(function (row, y) {
+        var a = row.search(/[^.]/), b = row.replace(/\.+$/, '').length; if (a < 0) return;
+        if (it.flip) { var t = a; a = row.length - b; b = row.length - t; }
+        fill(it.x + a * it.px, it.y + y * it.px, (b - a) * it.px, it.px);
+      });
     });
+    return g;
   }
   function wildVil(cx, cy) {   // 8칸(2560px)마다 2x2칸짜리 마을 (바다·화산 위에는 없음)
     if (((cx % 8) + 8) % 8 < 6 || ((cy % 8) + 8) % 8 < 6) return false;
@@ -37544,7 +37551,7 @@ function ccResolveMon(name, DEX, known) {
       else if (k === 'warm') { dx = Math.sin(q / 90) * 0.7; }
       else if (k === 'pose') { face = ['down', 'left', 'up', 'right'][(q / 320 | 0) % 4]; }
       else { dy = -Math.abs(Math.sin(q / 220)) * 6; if (k === 'talk') face = it[1] < mo.back.x ? 'left' : 'right'; }
-      pos.x = x; pos.y = y; dir = face; drawMe(face, fr, me);
+      pos.x = x; pos.y = y; dir = face; paint(face, fr);
       me.style.transform = 'translate(-50%,-92%) translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg)';
       me.style.zIndex = z;
       if (t > mo.next) { mo.next = t + (k === 'bed' ? 650 : 380); particle(k === 'water' || k === 'punch' || k === 'warm' || k === 'cook' ? it[1] : x, k === 'water' ? it[2] - d.h / 2.88 - 6 : k === 'punch' || k === 'warm' || k === 'cook' ? it[2] - 4 : y - hp); }
@@ -37596,24 +37603,32 @@ function ccResolveMon(name, DEX, known) {
     };
     addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true);
     var quit = ov.quit = function () { cancelAnimationFrame(raf); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); ov.remove(); S.fpk = false; };
+    var meKey = '', paint = function (d, f) { var k = d + f + '|' + S.suit + '|' + (S.wf | 0); if (k !== meKey) { meKey = k; drawMe(d, f, me); me.style.width = (me.width / 1.6) + '%'; } };
+    var solid = function (x, y) {   // 가구 발밑은 못 지나감 (벽 장식·러그·방석은 통과)
+      return data.items.some(function (it) {
+        var d = HF[it[0]]; if (!d || d.f) return false;
+        var bot = it[2] + d.h / 2.88;
+        return Math.abs(x - it[1]) < (d.w / 2 + 4) / 1.6 && y < bot + 1 && y > bot - d.h * 0.55 / 1.44;
+      });
+    };
+    var rw = 0, rh = 0, useKey = '';
     var walk = function (t) {
       if (!ov.isConnected) { quit(); return; }
       var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-      var vx = joy.x + (keys.r ? 1 : 0) - (keys.l ? 1 : 0), vy = joy.y + (keys.d ? 1 : 0) - (keys.u ? 1 : 0), len = Math.hypot(vx, vy), W0 = room.clientWidth, H0 = room.clientHeight;
+      var vx = joy.x + (keys.r ? 1 : 0) - (keys.l ? 1 : 0), vy = joy.y + (keys.d ? 1 : 0) - (keys.u ? 1 : 0), len = Math.hypot(vx, vy); if (!rw) { rw = room.clientWidth; rh = room.clientHeight; } var W0 = rw, H0 = rh;
       var ride = S.ride, car = S.car; S.ride = null; S.car = 0;   // 집 안에선 항상 걷는 모습 전체를 그림
       if (mo && len > 0.5 && t - mo.t0 > 300) endMo();   // 조이스틱을 밀면 동작 중단
       if (mo) motion(t);
       else {
-        if (len > 0.15) { var sp = 170 * dt / Math.max(1, len); pos.x = Math.max(7, Math.min(93, pos.x + vx * sp / W0 * 100)); pos.y = Math.max(42, Math.min(96, pos.y + vy * sp / H0 * 100)); dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down'); }
-        drawMe(dir, len > 0.15 ? (dir === 'left' || dir === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1)) : 0, me);
+        if (len > 0.15) { var sp = 170 * dt / Math.max(1, len); var nx = Math.max(7, Math.min(93, pos.x + vx * sp / W0 * 100)), ny = Math.max(42, Math.min(96, pos.y + vy * sp / H0 * 100)), stuck = solid(pos.x, pos.y); if (stuck || !solid(nx, pos.y)) pos.x = nx; if (stuck || !solid(pos.x, ny)) pos.y = ny; dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down'); }
+        paint(dir, len > 0.15 ? (dir === 'left' || dir === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1)) : 0);
         me.style.zIndex = Math.round(pos.y) + 1;
       }
       S.ride = ride; S.car = car;
-      me.style.width = (me.width / 1.6) + '%';   // 수트마다 그림 크기가 달라서 실제 크기에 맞춤
       me.style.left = pos.x + '%'; me.style.top = pos.y + '%';
-      var best = W0 * 0.19; near = null;
-      if (!edit && !mo) data.items.forEach(function (it) { if (!HF[it[0]] || it[0] === '🟥' || it[0] === '🟦') return; var d = Math.hypot((it[1] - pos.x) * W0 / 100, (Math.max(42, it[2]) - pos.y) * H0 / 100); if (d < best) { best = d; near = it; } });
-      use.style.visibility = near ? 'visible' : 'hidden'; if (near) use.textContent = HF[near[0]].n + ' 사용하기';
+      var best = W0 * 0.11; near = null;
+      if (!edit && !mo) data.items.forEach(function (it) { if (!HF[it[0]] || it[0] === '🟥' || it[0] === '🟦') return; var f = HF[it[0]], bot = it[2] + f.h / 2.88, d = f.f ? Math.hypot((it[1] - pos.x) * W0 / 100, (Math.max(42, it[2]) - pos.y) * H0 / 100) : Math.hypot(Math.max(0, Math.abs(it[1] - pos.x) - f.w / 3.2) * W0 / 100, Math.max(0, bot - f.h * 0.55 / 1.44 - pos.y, pos.y - bot) * H0 / 100); if (d < best) { best = d; near = it; } });
+      var uk = near ? HF[near[0]].n : ''; if (uk !== useKey) { useKey = uk; use.style.visibility = uk ? 'visible' : 'hidden'; if (uk) use.textContent = uk + ' 사용하기'; }
       raf = requestAnimationFrame(walk);
     };
     var menu = function () {
@@ -38495,6 +38510,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
+    if (S.fpk && $('rcHouseOv')) { S.last = t; return; }   // 집 화면이 덮고 있는 동안 월드는 쉼 (렉 방지)
     if (S.de) return dkTick(t);
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = ((vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0)) * Math.pow(2, (S.zoomV || 0) / 100); S.last = t;   // 🔭 망원경을 꺼도 맞춰 둔 시야(배율)는 그대로 유지
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
