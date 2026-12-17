@@ -32390,7 +32390,7 @@ function ccResolveMon(name, DEX, known) {
   'use strict';
   if (window.RANCH) return;
   var T = 16, C = 22, COLS = 4, ROWS = 5, W = T * C * COLS, H = T * C * ROWS, FKEY = 'ranchFriend_v1', MAXMON = 20;
-  var WB = 60000, WX0 = -WB, WY0 = -WB, WX1 = W + WB, WY1 = H + WB;   // wild-area margin outside the editable ranch (W x H) - movement/collision bound is effectively huge now
+  var WB = 2000000, WX0 = -WB, WY0 = -WB, WX1 = W + WB, WY1 = H + WB;   // wild-area margin outside the editable ranch (W x H) - movement/collision bound is effectively huge now
   var ORDER = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
   // k 타입이름 · e 이모지 · h 서식지 이름 · g 바닥색 · s 하늘/안개색 · a 포인트색 · p 소품 종류 · n 소품 개수
   var TH = {
@@ -37136,53 +37136,107 @@ function ccResolveMon(name, DEX, known) {
   var RET_DELAY = 3;
   function inOwnZone(m) { return m.x >= m.d.x + 10 && m.x <= m.d.x + C * T - 10 && m.y >= m.d.y + 20 && m.y <= m.d.y + C * T - 4; }
   function schedRet(m) { m.rt = (S.gear && S.gear.free) || m.mode === 'plaza' || inOwnZone(m) ? 0 : RET_DELAY; }
-  var WCELL = 320;   // 와일드 에리어 바이옴 한 칸 크기(px)
+  var WCELL = 320, WREG = 3, WMON = 3;   // 칸 크기(px) · 지역 한 변 칸 수 · 칸당 야생 포켓몬 수
   function wildHash(a, b) { var v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453123; return v - Math.floor(v); }
-  function wildBiome(cx, cy) {   // 0=바다 1=호수 2=정글 3=평원 - 셀 좌표 기준이라 같은 자리는 항상 같은 바이옴
-    var h = wildHash(cx, cy), d = Math.sin(cx * 0.04 + cy * 0.03) + Math.sin(cx * 0.018 - cy * 0.05);
-    if (d > 1.05) return 0; if (d > 0.55) return 1; return h > 0.6 ? 2 : 3;
+  // 18타입 지형: [바닥색, 얼룩색, 장식, 도감번호]
+  var WILD_B = [
+    ['#8fae5a', '#9cbc66', 'tuft flower tree', [16, 19, 133, 161, 263, 399]],   // 노말 초원
+    ['#4a2a26', '#5a302a', 'lava volcano rock', [4, 37, 58, 77, 155, 218]],   // 불꽃 화산
+    ['#1f5f7a', '#246a86', 'wave wave coral', [7, 72, 120, 129, 170, 320]],   // 물 바다
+    ['#6e7440', '#7a8148', 'pylon bolt tuft', [25, 81, 100, 179, 403, 522]],   // 전기 평원
+    ['#2c6b3a', '#327541', 'tree tree tuft', [1, 43, 46, 191, 270, 315]],   // 풀 숲
+    ['#cfe4ee', '#dcedf5', 'pine crystal rock', [220, 225, 361, 363, 459, 582]],   // 얼음 설원
+    ['#96704a', '#a27b52', 'rock pillar tuft', [56, 66, 296, 307, 447, 532]],   // 격투 수련장
+    ['#4b3a5c', '#564269', 'bog mush dead', [23, 41, 88, 109, 316, 453]],   // 독 늪
+    ['#c9a562', '#d4b16e', 'cactus rock dune', [27, 50, 104, 328, 449, 551]],   // 땅 사막
+    ['#93c4e0', '#a3cfe8', 'cloud cloud tuft', [21, 84, 276, 396, 580, 16]],   // 비행 하늘언덕
+    ['#7c4a78', '#875483', 'crystal pillar flower', [63, 96, 177, 280, 325, 574]],   // 에스퍼 신비의 뜰
+    ['#566b28', '#607630', 'mush tree tuft', [10, 13, 165, 167, 265, 540]],   // 벌레 수풀
+    ['#6f665c', '#7a7167', 'rock rock pillar', [74, 95, 299, 304, 524, 557]],   // 바위 산지
+    ['#2a2640', '#322d4b', 'grave dead grave', [92, 200, 353, 355, 562, 607]],   // 고스트 묘지
+    ['#34407a', '#3c4988', 'crystal volcano pillar', [147, 371, 443, 610, 621, 633]],   // 드래곤 계곡
+    ['#1f2229', '#282c34', 'dead rock tuft', [198, 215, 228, 261, 509, 570]],   // 악 어둠숲
+    ['#77848e', '#828f99', 'pylon pillar crystal', [81, 304, 374, 436, 597, 599]],   // 강철 폐공장
+    ['#dba6bd', '#e5b3c8', 'flower flower mush', [35, 39, 173, 175, 209, 546]]   // 페어리 꽃밭
+  ];
+  var WILD_PX = { G: '#1d5a2c', g: '#3f9a4a', l: '#7fd06a', t: '#6b4a2a', r: '#6d6a68', R: '#a9a5a0', w: '#e8f6ff', b: '#7cc4e8', o: '#ff7a1a', y: '#ffd93d', p: '#ff7fb0', m: '#a259c4', k: '#262330', s: '#8a7a5c', c: '#8ff0ff' };
+  var WILD_ART = {
+    tree: '...gg...|..glgg..|.glgggg.|gllggggG|ggggggGG|.gGGGGG.|...tt...|...tt...',
+    pine: '...w....|..wgw...|...G....|..wwGw..|..gGGG..|.wwgGwG.|.gGGGGG.|...tt...',
+    rock: '........|...RR...|..RRRr..|.RRRrrr.|.RRrrrrr|RRrrrrrr|.rrrrrr.',
+    tuft: '........|.l...l..|.lg.lg..|..gggg.l|..ggggg.',
+    flower: '.pp.....|pyyp....|.pp..ww.|.g..wyyw|.g...ww.|......g.',
+    lava: '..kkkk..|.koooook|kooyyook|koyyyook|.koooook|..kkkk..',
+    volcano: '...oo...|..oyyo..|..roor..|.rrorrr.|.rrorrr.|rrrrorrr|rrrrrrrr',
+    wave: '........|.ww.....|w..w..w.|....ww..',
+    coral: '.p...p..|.p.p.p..|.ppp.p.p|...p.ppp|...ppp..',
+    pylon: '..RRRR..|...rr...|.RRRRRR.|...rr...|..r..r..|..r..r..|.r....r.',
+    bolt: '....yy..|...yy...|..yyyy..|....yy..|...yy...|...y....',
+    crystal: '...w....|..wcc...|..ccc..w|.wcccb.c|.cccbbcb|.ccbbbbb',
+    pillar: '.RRRRR..|..Rrr...|..Rrr...|..Rrr...|..Rrr...|.RRRRR..',
+    bog: '........|..mmmm..|.mmkmmm.|mmmmmkmm|.mkmmmm.|..mmmm..',
+    mush: '..pppp..|.pwppwp.|pppppppp|...ww...|...ww...',
+    dead: 's...s...|.s..s..s|..s.s.s.|...sss..|....s...|...ss...|...ss...',
+    cactus: '...g....|g..g....|g..g..g.|gggg..g.|...ggggg|...g....|...g....',
+    dune: '........|...yy...|.yy..yy.|y......y',
+    cloud: '........|...ww...|.wwwww..|wwwwwwww|.wwwwww.',
+    grave: '..RRRR..|.RRRRRR.|.RkkkkR.|.RRkkRR.|.RRkkRR.|.rrrrrr.'
+  };
+  var WILD_TILE = new Map();
+  function wildTile(cx, cy) {   // 칸마다 좌표로 배치를 정해 전부 다르게 그림 (같은 자리는 항상 같은 모습) · 최근 80칸만 보관
+    var key = cx + ',' + cy, cv = WILD_TILE.get(key);
+    if (cv) { WILD_TILE.delete(key); WILD_TILE.set(key, cv); return cv; }
+    var B = WILD_B[wildBiome(cx, cy)], rng = seeded(wildHash(cx + 0.37, cy - 0.91) * 1e9 | 0), arts = B[2].split(' '), i, items = [];
+    cv = document.createElement('canvas'); cv.width = cv.height = WCELL; var g = cv.getContext('2d');
+    g.fillStyle = B[0]; g.fillRect(0, 0, WCELL, WCELL);
+    g.fillStyle = B[1]; for (i = 60 + (rng() * 60 | 0); i > 0; i--) g.fillRect((rng() * 39 | 0) * 8, (rng() * 39 | 0) * 8, 8 + (rng() * 3 | 0) * 8, 8);
+    for (i = 7 + (rng() * 14 | 0); i > 0; i--) { var px = 3 + (rng() * 3 | 0); items.push({ a: arts[rng() * arts.length | 0], px: px, x: rng() * (WCELL - 8 * px) | 0, y: rng() * (WCELL - 8 * px) | 0 }); }
+    items.sort(function (p, q) { return p.y - q.y; }).forEach(function (it) {
+      var flip = rng() < 0.5;
+      WILD_ART[it.a].split('|').forEach(function (row, y) { for (var x = 0; x < row.length; x++) { var c = WILD_PX[row[flip ? row.length - 1 - x : x]]; if (c) { g.fillStyle = c; g.fillRect(it.x + x * it.px, it.y + y * it.px, it.px, it.px); } } });
+    });
+    WILD_TILE.set(key, cv); if (WILD_TILE.size > 80) WILD_TILE.delete(WILD_TILE.keys().next().value);
+    return cv;
   }
-  var WILD_COL = ['#123a52', '#1f5f7a', '#1f5c34', '#2c6b3a'], WILD_COL2 = ['#0f3047', '#1a5269', '#1a512c', '#275f33'];
-  var WILD_DEX = [[72, 120, 129, 170, 320], [54, 60, 118, 183, 270], [10, 43, 46, 114, 285], [16, 19, 161, 263, 504]];   // 바이옴별 야생 포켓몬 도감번호 (0=바다 1=호수 2=정글 3=평원)
-  function wildMons(camx, camy, s, t, dt) {   // 화면 근처 칸에만 야생 포켓몬을 두고, 멀어지면 지움 (목장 S.doms와는 완전히 별개)
-    if (S.wmW !== S.world) { S.wmW = S.world; S.wm = {}; }
-    var P = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/', keep = {};
-    var cx0 = Math.floor(camx / WCELL) - 1, cx1 = Math.floor((camx + vw() / s) / WCELL) + 1, cy0 = Math.floor(camy / WCELL) - 1, cy1 = Math.floor((camy + vh() / s) / WCELL) + 1;
-    for (var cy = cy0; cy <= cy1; cy++) for (var cx = cx0; cx <= cx1; cx++) {
-      var x = cx * WCELL, y = cy * WCELL, k = cx + ',' + cy;
-      if (x + WCELL > 0 && x < W && y + WCELL > 0 && y < H) continue;   // 목장과 겹치는 칸 제외
-      if (x < WX0 || x + WCELL > WX1 || y < WY0 || y + WCELL > WY1 || wildHash(cx + 7, cy - 3) > 0.6) continue;
-      keep[k] = 1;
-      if (!S.wm[k]) {
-        var list = WILD_DEX[wildBiome(cx, cy)], dex = list[wildHash(cx - 11, cy + 5) * list.length | 0], el = document.createElement('img');
-        el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
-        el.onload = function () { this.style.width = this.naturalWidth * 0.6 + 'px'; this.style.visibility = ''; };
-        el.onerror = function () { this.onerror = null; this.src = P + this.dataset.dex + '.png'; };
-        el.dataset.dex = dex; el.src = P + 'versions/generation-v/black-white/animated/' + dex + '.gif';
-        S.world.appendChild(el);
-        S.wm[k] = { el: el, dex: dex, hx: x + WCELL / 2, hy: y + WCELL / 2, ph: wildHash(cx, cy + 9) * 6.28 };
-      }
-      var m = S.wm[k], a = t / 4000 + m.ph, st = m.el.style;
-      m.x = m.hx + Math.cos(a) * 60; m.y = m.hy + Math.sin(a * 0.7) * 40;   // 제자리 주변을 천천히 배회
-      st.left = (m.x - m.el.offsetWidth / 2) + 'px'; st.top = (m.y - m.el.offsetHeight) + 'px'; st.zIndex = m.y | 0;
-      st.transform = Math.sin(a) > 0 ? '' : 'scaleX(-1)';
-    }
-    for (var key in S.wm) if (!keep[key]) { S.wm[key].el.remove(); delete S.wm[key]; }
+  function wildBiome(cx, cy) {   // 0~17 = 타입 지형. 지역마다 랜덤, 가장자리는 살짝 들쭉날쭉하게
+    var rx = Math.floor((cx + (wildHash(cy, 3) * 2 | 0)) / WREG), ry = Math.floor((cy + (wildHash(cx, 9) * 2 | 0)) / WREG);
+    return wildHash(rx + 0.53, ry + 0.29) * 18 | 0;
   }
-  function wildDraw(camx, camy, s) {   // 목장(0,0)-(W,H) 바깥쪽만 칠해서, 걸어 나가면 끝없이 넓은 자연이 펼쳐지는 느낌을 줌 (장식용 - 아직 충돌/스폰 없음)
+  function wildDraw(camx, camy, s) {   // 목장 바깥 지형 (목장 땅은 위 레이어가 덮음)
     var cv = S.wild, g = S.wildCx; if (!cv || !g) return;
     var pw = Math.ceil(vw()), ph = Math.ceil(vh());
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
-    g.clearRect(0, 0, pw, ph);
-    var vx0 = camx, vy0 = camy, vx1 = camx + pw / s, vy1 = camy + ph / s;
-    var cx0 = Math.floor(vx0 / WCELL) - 1, cx1 = Math.ceil(vx1 / WCELL) + 1, cy0 = Math.floor(vy0 / WCELL) - 1, cy1 = Math.ceil(vy1 / WCELL) + 1;
-    for (var cy = cy0; cy <= cy1; cy++) for (var cx = cx0; cx <= cx1; cx++) {
-      var wx0 = cx * WCELL, wy0 = cy * WCELL, wx1 = wx0 + WCELL, wy1 = wy0 + WCELL;
-      if (wx1 > 0 && wx0 < W && wy1 > 0 && wy0 < H) continue;   // 목장 영역은 그대로 (기존 그라운드가 그림)
-      var b = wildBiome(cx, cy), dark = ((cx + cy) & 1) === 0;
-      g.fillStyle = dark ? WILD_COL2[b] : WILD_COL[b];
-      g.fillRect((wx0 - camx) * s - 1, (wy0 - camy) * s - 1, WCELL * s + 2, WCELL * s + 2);
+    g.clearRect(0, 0, pw, ph); g.imageSmoothingEnabled = false;
+    for (var cy = Math.floor(camy / WCELL); cy * WCELL < camy + ph / s; cy++) for (var cx = Math.floor(camx / WCELL); cx * WCELL < camx + pw / s; cx++) {
+      var x = cx * WCELL, y = cy * WCELL;
+      if (x >= 0 && x + WCELL <= W && y >= 0 && y + WCELL <= H) continue;
+      g.drawImage(wildTile(cx, cy), (x - camx) * s, (y - camy) * s, WCELL * s + 1, WCELL * s + 1);
     }
+  }
+  function wildMons(camx, camy, s, t) {   // 화면에 보이는 칸에만 야생 포켓몬을 둠 (목장 S.doms와는 별개)
+    if (S.wmW !== S.world) { S.wmW = S.world; S.wm = {}; }
+    var P = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/', keep = {};
+    var x1 = camx + vw() / s + 80, y1 = camy + vh() / s + 80;
+    for (var cy = Math.floor((camy - 80) / WCELL); cy * WCELL < y1; cy++) for (var cx = Math.floor((camx - 80) / WCELL); cx * WCELL < x1; cx++) for (var n = 0; n < WMON; n++) {
+      var k = cx + ',' + cy + ',' + n, m = S.wm[k];
+      if (!m) {
+        var hx = cx * WCELL + 70 + wildHash(cx + n * 17, cy) * 180, hy = cy * WCELL + 60 + (n + wildHash(cx, cy + n * 31) * 0.7) * 80;
+        if (hx > -90 && hx < W + 90 && hy > -60 && hy < H + 90) continue;   // 목장 안·바로 옆 제외
+        if (hx < WX0 || hx > WX1 || hy < WY0 || hy > WY1) continue;
+        var list = WILD_B[wildBiome(cx, cy)][3], dex = list[wildHash(cx - 11 + n, cy + 5 - n * 3) * list.length | 0], el = document.createElement('img');
+        m = S.wm[k] = { el: el, dex: dex, hx: hx, hy: hy, ph: wildHash(cx + n, cy + 9) * 6.28, w: 0, h: 0 };
+        el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
+        el.onload = (function (m) { return function () { m.w = this.naturalWidth * 0.6; m.h = this.naturalHeight * 0.6; this.style.width = m.w + 'px'; this.style.visibility = ''; }; })(m);
+        el.onerror = (function (d) { return function () { this.onerror = null; this.src = P + d + '.png'; }; })(dex);
+        el.src = P + 'versions/generation-v/black-white/animated/' + dex + '.gif';
+        S.world.appendChild(el);
+      }
+      keep[k] = 1;
+      var a = t / 3500 + m.ph, st = m.el.style, y = m.hy + Math.sin(a * 0.7) * 25;
+      st.left = (m.hx + Math.cos(a) * 50 - m.w / 2) + 'px'; st.top = (y - m.h) + 'px'; st.zIndex = y | 0;
+      st.transform = Math.sin(a) > 0 ? '' : 'scaleX(-1)';
+    }
+    for (var key in S.wm) if (!keep[key]) { S.wm[key].el.remove(); delete S.wm[key]; }
   }
   function goHome(m) {
     var i, x, y; m.rt = 0;
