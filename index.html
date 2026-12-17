@@ -4707,7 +4707,8 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         <label class="flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer"><input id="mpXxs" type="checkbox" onchange="__mp.sizeSync(this)" class="accent-cyan-500"> 🔬 XXS</label>
                         <label class="flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer"><input id="mpXxl" type="checkbox" onchange="__mp.sizeSync(this)" class="accent-cyan-500"> 🔭 XXL</label>
                         <label class="flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer"><input id="mpPurified" type="checkbox" onchange="__mp.shadowSync(this)" class="accent-cyan-500"> 🌕 정화</label>
-                        <label id="mpFormToolWrap" onclick="__mp.formToolLockHint()" class="hidden flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer" title="체크하면 이 도구로 폼체인지한 모습으로 바뀌고, 체크를 풀면 원래 폼으로 돌아가요. 검색에서 폼을 직접 골라도 자동으로 체크돼요"><input id="mpFormTool" type="checkbox" onchange="__mp.formToolToggle()" class="accent-cyan-500"> <span id="mpFormToolName">폼체인지 도구</span></label>
+                        <label id="mpFormToolWrap" onclick="__mp.formToolLockHint()" class="hidden flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer" title="체크하면 이 도구로 폼체인지한 모습으로 바뀌고, 체크를 풀면 원래 폼으로 돌아가요. 검색에서 폼을 직접 골라도 자동으로 체크돼요"><input id="mpFormTool" type="checkbox" onchange="__mp.formToolToggle()" class="accent-cyan-500"> <select id="mpFormSel" onchange="__mp.formToolToggle()" style="display:none;background:#1f2937;color:#fff;border:1px solid #4b5563;border-radius:6px;padding:2px 4px;font-size:12px"></select><span id="mpFormToolName">폼체인지 도구</span></label>
+                        <div id="mpFusionWrap" class="hidden flex flex-wrap items-center gap-x-3 gap-y-1"></div>
                         <label id="mpMegaWrap" class="hidden flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer" title="메가진화/원시회귀가 있는 포켓몬만 보여요. 체크하면 메가(원시) 폼으로 바뀌고, 풀면 원래 폼으로 돌아가요"><input id="mpMega" type="checkbox" onchange="__mp.megaToggle()" class="accent-cyan-500"> <span id="mpMegaName">💠 메가</span></label>
                         <label id="mpMegaWrap2" class="hidden flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer" title="메가 폼이 둘인 포켓몬(X/Y)만 보여요. 체크하면 이 메가 폼으로 바뀌고, 풀면 원래 폼으로 돌아가요"><input id="mpMega2" type="checkbox" onchange="__mp.megaToggle(1)" class="accent-cyan-500"> <span id="mpMegaName2">💠 메가 Y</span></label>
                     </div>
@@ -6293,6 +6294,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             registerApexForms();
             registerMiniorForms();   // 메테노 (메테오 폼 / 코어 폼)
             fixPalafinForms();       // 돌핀맨 마이티폼 (종족값·일러스트)
+            registerLookForms();     // 트리미앙 컷·체리꼬·윽우지 등 모습만 다른 폼
             classifyEliteMoves();    // 전용 세트(eliteSet)를 전용기(◆)/레거시(★)로 분류
             return true;
         }
@@ -6360,6 +6362,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         // 어떤 폼을 골라도 "배틀 시작 폼"으로 통일 (블레이드/배고픈/들킨 모습으로 직접 시작 불가)
         function formStartIdOf(id) {
             id = String(id || '');
+            if (/^cramorant_(gulping|gorging)$/.test(id)) return 'cramorant';
             const fam = formFamilyOf(id);
             if (!fam || !formFamilyEnabled(fam)) return id;
             if (fam === 'aegislash') return 'aegislash_shield';
@@ -6371,6 +6374,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
         // 배틀 탭 검색 목록에서 숨길 "두 번째 폼" (한 마리로 합쳐서 보여준다)
         function isSecondaryForm(id) {
             id = String(id || '').toLowerCase();
+            if (POKEMON_DB[id] && POKEMON_DB[id].formClone) return true;
             if (id === 'aegislash_blade') return formFamilyEnabled('aegislash');
             if (id === 'morpeko_hangry') return formFamilyEnabled('morpeko');
             if (id === 'mimikyu_busted') return !!POKEMON_DB['mimikyu'];
@@ -6526,6 +6530,23 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                 h.dex = 964; h.types = [capType('water')];
                 h.baseAtk = PALAFIN_HERO_BASE.atk; h.baseDef = PALAFIN_HERO_BASE.def; h.baseHp = PALAFIN_HERO_BASE.hp;
             } catch (e) { console.warn('[돌핀맨] 마이티폼 보정 실패', e); }
+        }
+        function registerLookForms() {
+            const add = (id, baseIds, art, label) => {
+                FORM_ID_MAP[id] = art;
+                const b = baseIds.map(x => POKEMON_DB[x]).find(Boolean);
+                if (POKEMON_DB[id] || !b) return;
+                POKEMON_DB[id] = Object.assign({}, b, { speciesId: id, displayName: b.displayName + ' (' + label + ')', formClone: true });
+            };
+            ['heart', 'star', 'diamond', 'debutante', 'matron', 'dandy', 'la_reine', 'kabuki', 'pharaoh'].forEach(t => add('furfrou_' + t, ['furfrou'], '676-' + t.replace('_', '-'), t));
+            add('cherrim_sunshine', ['cherrim_overcast', 'cherrim'], '421-sunshine', 'Sunshine');
+            add('cramorant_gulping', ['cramorant'], 10182, 'Gulping');
+            add('cramorant_gorging', ['cramorant'], 10183, 'Gorging');
+            add('keldeo_resolute', ['keldeo_ordinary', 'keldeo'], 10024, 'Resolute');
+            add('mimikyu_busted', ['mimikyu', 'mimikyu_disguised'], 10143, 'Busted');
+            const hadUltra = !!POKEMON_DB['necrozma_ultra'];
+            add('necrozma_ultra', ['necrozma'], 10157, 'Ultra');
+            if (!hadUltra && POKEMON_DB['necrozma_ultra']) Object.assign(POKEMON_DB['necrozma_ultra'], { baseAtk: 337, baseDef: 196, baseHp: 200, types: [capType('psychic'), capType('dragon')] });   // 포고 환산식(CP 4000 초과 보정 포함)으로 계산한 추정치
         }
         function registerMiniorForms() {
             // 게임마스터에 (이름이 다른) 메테노가 이미 있으면 충돌하므로 지우고 아래 정의로 통일
@@ -27414,7 +27435,7 @@ function formsCollect() {
     function setPick(identifier) {
         // 메가/원시회귀 폼을 직접 고르면: 메가 체크가 켜진 채로 시작하고, 아래에는 기본폼 정보 칸이 뜬다 (기본폼으로 시작하면 반대로 아래에 메가 정보 칸)
         var isM = isMegaId(identifier), wasMS = !!(pick && pick.megaStart), phSame = false, phOld = null;
-        var id = isM ? String(identifier) : formStartIdOf(identifier), d = POKEMON_DB[id];
+        var id = (isM || (formToolFind(identifier) && POKEMON_DB[identifier])) ? String(identifier) : formStartIdOf(identifier), d = POKEMON_DB[id];
         if (!d) return false;
         { var nk0 = formGroupOf(id), pk0 = pick ? formGroupOf(pick.megaStart ? pick.baseId : pick.speciesId) : null; phSame = (nk0 === pk0 && !!pick); phOld = pick ? phKey() : null; if (phSame) phStash(); else formPh = {}; if (nk0 !== pk0) { formHW = {}; formMV = {}; formLv = {}; formLvl = {}; } }   // 같은 포켓몬의 폼 바꾸기가 아니면 폼별 키·몸무게 기억을 비움
         if (!purifySwap) purifyFrom = null;
@@ -27446,6 +27467,7 @@ function formsCollect() {
         var dmR = { speciesId: pick.speciesId, dex: pick.dex, shiny: !!$('mpShiny').checked, dmax: !!($('mpDmax') && $('mpDmax').checked), gmax: !!($('mpGmax') && $('mpGmax').checked), mega: megaOn() };
         im.onerror = function () { altErr(im); };
         if (dmxOn(dmR)) { var dic = dmxIllCands(dmR); im.setAttribute('data-alts', JSON.stringify(dic.slice(1))); im.src = dic[0]; return; }   // 다이/거다이 체크: 미리보기도 그 모습으로
+        if (formToolFind(pick.speciesId)) { var fc = threeDCands(dmR); if (fc.length) { im.setAttribute('data-alts', JSON.stringify(fc.slice(1))); im.src = fc[0]; return; } }   // 폼 체인지 포켓몬: 고른 폼 그림이 바로 보이게
         im.setAttribute('data-alts', '[]');
         im.src = resolveSpriteSrc(spriteUrl(pick.dex, pick.speciesId, $('mpShiny').checked ? 1 : Infinity));
     }
@@ -27551,7 +27573,7 @@ function formsCollect() {
         var gen6 = dex >= 1 && dex <= (window.__SD_NAMES || []).length;
         var folders = gen6 ? ['xyani', 'ani'] : ['ani', 'xyani'];
         var names = sdNames(r.speciesId, dex), out = [];
-        var trivialForm = (function () { var ft = sdNames.lastForm || []; return ft.length > 0 && ft.every(function (t) { return SD_TRIVIAL[t]; }); })();
+        var trivialForm = (function () { var ft = sdNames.lastForm || []; return !/^palafin_hero/.test(r.speciesId) && ft.length > 0 && ft.every(function (t) { return SD_TRIVIAL[t]; }); })();   // 돌핀맨 마이티폼은 기본 모습과 생김새가 다름
         var baseNm = names[names.length - 1], formNms = names.slice(0, -1);
         function sd(f, n) { return SD3 + f + (r.shiny ? '-shiny' : '') + '/' + n + '.gif'; }
         var home = [], pa = [];
@@ -27912,6 +27934,8 @@ function formsCollect() {
         if (!user || !db) { toast('먼저 구글 로그인을 해 주세요.'); return; }
         if (!pick) { toast('먼저 포켓몬을 검색해서 골라 주세요.'); return; }
         if (saving) return;
+        var fu = formToolFind(pick.speciesId), old = editId && list.filter(function (r) { return r.id === editId; })[0];
+        if (fu && fu.ft.boxes && fu.cur > 0 && !(old && old.speciesId === pick.speciesId) && !fusionFree(fu, fu.list[fu.cur].k)) { toast(fusionHint(fu, fu.list[fu.cur].k)); return; }
         var rec = {
             speciesId: pick.speciesId, dex: pick.dex, name: pick.name,
             nick: $('mpNick').value.trim(), gender: $('mpGender').value,
@@ -28876,31 +28900,88 @@ function formsCollect() {
 
     // ---- 폼체인지 도구 체크박스: 도구로 직접 폼을 바꿀 수 있는 포켓몬(합체 전설 제외) ----
     // 폼은 검색에서 각각 따로 뜨는 그대로 두고, 고른 폼이 '도구를 쓴 폼'이면 체크가 켜져 있고 원래 폼이면 꺼져 있다. 체크를 누르면 폼이 서로 바뀐다.
-    // off = 도구를 안 쓴 폼 / on = 도구를 쓴 폼 (뒤에 있는 id 는 데이터에 앞 id 가 없을 때를 위한 대체)
+    // forms[0] = 기본 폼, 나머지 = 바뀌는 폼. ids 뒤쪽은 데이터에 앞 id 가 없을 때를 위한 대체. 폼이 2개면 체크박스, 3개 이상이면 고르기 칸
+    // 기라티나처럼 포고에서 폼을 못 바꾸는 포켓몬은 넣지 않는다
+    function FF(label) { return { label: label, ids: [].slice.call(arguments, 1) }; }
     var FORM_TOOLS = [
-        { icon: '🌸', name: '그라시데아 꽃', off: ['shaymin_land', 'shaymin'], on: ['shaymin_sky'] },
-        { icon: '🏺', name: '봉인의 항아리', off: ['hoopa_confined', 'hoopa'], on: ['hoopa_unbound'] },
-        { icon: '🗡️', name: '녹슨 검', need: 'iron_head', sig: 'behemoth_blade', off: ['zacian_hero', 'zacian'], on: ['zacian_crowned_sword', 'zacian_crowned'] },
-        { icon: '🛡️', name: '녹슨 방패', need: 'iron_head', sig: 'behemoth_bash', off: ['zamazenta_hero', 'zamazenta'], on: ['zamazenta_crowned_shield', 'zamazenta_crowned'] }
+        { icon: '🌸', name: '그라시데아 꽃', forms: [FF('랜드폼', 'shaymin_land', 'shaymin'), FF('스카이폼', 'shaymin_sky')] },
+        { icon: '🏺', name: '봉인의 항아리', forms: [FF('굴레에 빠진 모습', 'hoopa_confined', 'hoopa'), FF('굴레를 벗어난 모습', 'hoopa_unbound')] },
+        { icon: '🗡️', name: '녹슨 검', need: 'iron_head', sig: 'behemoth_blade', forms: [FF('역전의 용사', 'zacian_hero', 'zacian'), FF('검왕', 'zacian_crowned_sword', 'zacian_crowned')] },
+        { icon: '🛡️', name: '녹슨 방패', need: 'iron_head', sig: 'behemoth_bash', forms: [FF('역전의 용사', 'zamazenta_hero', 'zamazenta'), FF('방패왕', 'zamazenta_crowned_shield', 'zamazenta_crowned')] },
+        { icon: '⚔️', name: '각오의 모습', forms: [FF('평상시', 'keldeo_ordinary', 'keldeo'), FF('각오', 'keldeo_resolute')] },
+        { icon: '🛡️', name: '블레이드폼', forms: [FF('실드폼', 'aegislash_shield'), FF('블레이드폼', 'aegislash_blade')] },
+        { icon: '🎭', name: '들킨 모습', forms: [FF('둔갑', 'mimikyu', 'mimikyu_disguised'), FF('들킨 모습', 'mimikyu_busted')] },
+        { icon: '🍘', name: '배고픈 모양', forms: [FF('배부른 모양', 'morpeko_full_belly', 'morpeko'), FF('배고픈 모양', 'morpeko_hangry')] },
+        { icon: '🦸', name: '마이티폼', forms: [FF('나이브폼', 'palafin_zero', 'palafin'), FF('마이티폼', 'palafin_hero')] },
+        { icon: '☄️', name: '코어폼', forms: [FF('유성의 모습', 'minior_meteor', 'minior'), FF('코어폼', 'minior_core')] },
+        { icon: '☀️', name: '포지폼', forms: [FF('네거폼', 'cherrim_overcast', 'cherrim'), FF('포지폼', 'cherrim_sunshine', 'cherrim_sunny')] },
+        { icon: '🐟', name: '그대로꿀꺽', forms: [FF('보통', 'cramorant'), FF('꿀꺽(화살꼬치어)', 'cramorant_gulping'), FF('꿀꺽(피카츄)', 'cramorant_gorging')] },
+        { icon: '✂️', name: '트리밍', forms: [FF('야생의 모습', 'furfrou'), FF('하트컷', 'furfrou_heart'), FF('스타컷', 'furfrou_star'), FF('다이아컷', 'furfrou_diamond'), FF('레이디컷', 'furfrou_debutante'), FF('마담컷', 'furfrou_matron'), FF('젠틀컷', 'furfrou_dandy'), FF('퀸컷', 'furfrou_la_reine'), FF('가부키컷', 'furfrou_kabuki'), FF('킹덤컷', 'furfrou_pharaoh')] },
+        { icon: '🧩', name: '지가르데 셀', forms: [FF('50%폼', 'zygarde_50', 'zygarde'), FF('10%폼', 'zygarde_10'), FF('퍼펙트폼', 'zygarde_complete')] },
+        { icon: '🧬', name: '유전자쐐기', boxes: true, partners: [null, ['zekrom'], ['reshiram']], partnerKo: [null, '제크로무', '레시라무'], sm: ['', 'freeze_shock', 'ice_burn'], baseMove: 'glaciate', forms: [FF('큐레무', 'kyurem', 'kyurem_normal'), FF('블랙큐레무', 'kyurem_black'), FF('화이트큐레무', 'kyurem_white')] },
+        { icon: '🌌', name: '네크로플러스', boxes: true, partners: [null, ['solgaleo'], ['lunala'], ['solgaleo', 'lunala']], partnerKo: [null, '솔가레오', '루나아라', '솔가레오 또는 루나아라'], forms: [FF('네크로즈마', 'necrozma'), FF('황혼의 갈기', 'necrozma_dusk_mane'), FF('새벽의 날개', 'necrozma_dawn_wings'), FF('울트라', 'necrozma_ultra')] }
     ];
     function formNeedOf(sid) {   // 이 폼(도구를 안 쓴 폼)이 도구를 쓰려면 배워야 하는 기술 id (없으면 '')
         sid = String(sid || '').toLowerCase();
-        for (var i = 0; i < FORM_TOOLS.length; i++) if (FORM_TOOLS[i].need && FORM_TOOLS[i].off.indexOf(sid) >= 0) return FORM_TOOLS[i].need;
+        for (var i = 0; i < FORM_TOOLS.length; i++) if (FORM_TOOLS[i].need && FORM_TOOLS[i].forms[0].ids.indexOf(sid) >= 0) return FORM_TOOLS[i].need;
         return '';
     }
     function formToolFind(sid) {
         sid = String(sid || '').toLowerCase();
         if (!sid || typeof POKEMON_DB === 'undefined' || !POKEMON_DB) return null;
-        var has = function (id) { return !!POKEMON_DB[id]; };
         for (var i = 0; i < FORM_TOOLS.length; i++) {
             var ft = FORM_TOOLS[i];
-            var isOn = ft.on.indexOf(sid) >= 0, isOff = ft.off.indexOf(sid) >= 0;
-            if (!isOn && !isOff) continue;
-            var offId = ft.off.filter(has)[0], onId = ft.on.filter(has)[0];
-            if (!offId || !onId) continue;
-            return { ft: ft, offId: offId, onId: onId, isOn: isOn };
+            if (!ft.forms.some(function (f) { return f.ids.indexOf(sid) >= 0; })) continue;
+            var list = [], cur = -1;
+            ft.forms.forEach(function (f, k) {
+                var mine = f.ids.indexOf(sid) >= 0, id = (mine && POKEMON_DB[sid]) ? sid : f.ids.filter(function (x) { return !!POKEMON_DB[x]; })[0];
+                if (!id) return;
+                if (mine) cur = list.length;
+                list.push({ id: id, label: f.label, k: k });
+            });
+            if (cur < 0 || list.length < 2 || list[0].k !== 0) return null;
+            return { ft: ft, list: list, cur: cur, offId: list[0].id, onId: list[cur || 1].id, isOn: cur > 0 };
         }
         return null;
+    }
+    // 합체: 상대 포켓몬이 '내 포켓몬'에 있어야 가능. 이미 다른 개체와 합체 중인 상대는 다시 쓸 수 없다 (그림자는 합체 불가)
+    function fusionFree(f, k) {
+        var count = function (ids) { return list.filter(function (r) { return r.id !== editId && ids.indexOf(String(r.speciesId).replace(/_purified$/, '')) >= 0; }).length; };
+        var need = f.ft.partners[k];
+        var free = function (p) { var n = 0; f.ft.partners.forEach(function (q, j) { if (q && q.length === 1 && q[0] === p) n = count([p]) - count(f.ft.forms[j].ids); }); return Math.max(0, n); };
+        var both = 0; f.ft.partners.forEach(function (q, j) { if (q && q.length > 1) both += count(f.ft.forms[j].ids); });   // 울트라는 둘 중 하나를 씀
+        var total = 0; f.ft.partners.forEach(function (q) { if (q && q.length === 1) total += free(q[0]); });
+        if (need.length > 1) return total - both > 0;
+        return free(need[0]) > 0 && total - both > 0;
+    }
+    function fusionHint(f, k) { return f.ft.partnerKo[k] + '이(가) 내 포켓몬에 있어야 합체할 수 있어요 (이미 합체 중이면 한 마리 더 필요)'; }
+    function fusionRender(f) {   // 메가 X/Y 처럼 폼마다 체크박스 하나씩
+        var box = $('mpFusionWrap'); if (!box) return;
+        var on = !!(f && f.ft.boxes);
+        box.classList.toggle('hidden', !on); box.innerHTML = '';
+        if (!on) return;
+        f.list.forEach(function (x, i) {
+            if (!i) return;
+            var lab = document.createElement('label'), cb = document.createElement('input'), checked = f.cur === i, lock = !checked && !fusionFree(f, x.k);
+            lab.className = 'flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer';
+            cb.type = 'checkbox'; cb.className = 'accent-cyan-500'; cb.checked = checked; cb.disabled = lock;
+            if (lock) { lab.style.opacity = '0.5'; lab.style.cursor = 'not-allowed'; lab.title = fusionHint(f, x.k); lab.onclick = function () { toast(fusionHint(f, x.k)); }; }
+            cb.onchange = function () { formToolToggle(cb.checked ? x.id : f.offId); };
+            lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + f.ft.icon + ' ' + x.label)); box.appendChild(lab);
+        });
+    }
+    // 폼을 바꿀 때 폼 전용 기술도 함께 바꿔 준다
+    function formMoveSwap(f, fromId, toId, mv) {
+        var idx = function (id) { var k = 0; f.list.forEach(function (x) { if (x.id === id) k = x.k; }); return k; }, a = idx(fromId), b = idx(toId);
+        var sm = f.ft.sm || (f.ft.sig ? ['', f.ft.sig] : null), base = f.ft.baseMove || f.ft.need;
+        ['fast', 'f', 'c1', 'c2'].forEach(function (k) {
+            var v = mv[k]; if (!v) return;
+            if (sm && (k === 'c1' || k === 'c2')) { if (sm[a] && v === sm[a]) v = sm[b] || base; else if (v === base && sm[b]) v = sm[b]; }
+            if (/^aegislash_/.test(toId)) { v = String(v).replace(/^aegislash_charge_/, ''); if (toId === 'aegislash_shield' && (k === 'fast' || k === 'f') && MOVES_DATA['aegislash_charge_' + v]) v = 'aegislash_charge_' + v; }
+            if (/^morpeko/.test(toId) && /^aura_wheel_(electric|dark)$/.test(v)) v = 'aura_wheel_' + (toId === 'morpeko_hangry' ? 'dark' : 'electric');
+            mv[k] = v;
+        });
+        return mv;
     }
     // 폼체인지 도구 체크박스: 폼 바꾸는 포켓몬이면 맨 앞(이로치 앞)에 놓고, 밀려난 반짝반짝은 더보기 칸 맨 앞으로 보내서
     // 접힌 줄에는 계속 3개만 보이게 한다 (폼 안 바꾸는 포켓몬이면 원래 자리로 되돌림)
@@ -28912,7 +28993,7 @@ function formsCollect() {
         var shL = sh.closest('label'), bgL = bg.closest('label'), glL = gl.closest('label');
         if (!shL || !bgL || !glL || !shL.parentNode) return;
         var row = shL.parentNode;
-        var wraps = ['mpFormToolWrap', 'mpMegaWrap', 'mpMegaWrap2'].map(function (id) { return $(id); }).filter(Boolean);
+        var wraps = ['mpFormToolWrap', 'mpFusionWrap', 'mpMegaWrap', 'mpMegaWrap2'].map(function (id) { return $(id); }).filter(Boolean);
         var front = wraps.filter(function (e) { return !e.classList.contains('hidden'); });
         var back = wraps.filter(function (e) { return front.indexOf(e) < 0; });
         var base = [shL, bgL, glL], keep = base.slice(0, Math.max(0, 3 - front.length)), out = base.slice(keep.length);
@@ -28950,12 +29031,19 @@ function formsCollect() {
     function formToolSync() {
         var w = $('mpFormToolWrap'), cb = $('mpFormTool'); if (!w || !cb) return;
         var f = pick ? formToolFind(pick.speciesId) : null;
-        w.classList.toggle('hidden', !f);
+        w.classList.toggle('hidden', !f || !!f.ft.boxes);
+        fusionRender(f);
         formToolPlace(!!f);
         if (!f) { cb.checked = false; cb.disabled = false; formBoxRender(null); return; }
         cb.checked = f.isOn;
         formToolLockSync();
-        var nm = $('mpFormToolName'); if (nm) nm.textContent = f.ft.icon + ' ' + f.ft.name;
+        var multi = f.list.length > 2, sel = $('mpFormSel');
+        cb.style.display = multi ? 'none' : '';
+        if (sel) {
+            sel.style.display = multi ? '' : 'none';
+            if (multi) { sel.innerHTML = f.list.map(function (x) { return '<option value="' + x.id + '">' + x.label + '</option>'; }).join(''); sel.value = f.list[f.cur].id; }
+        }
+        var nm = $('mpFormToolName'); if (nm) nm.textContent = f.ft.icon + (multi ? '' : ' ' + f.ft.name);
         formBoxRender(f.isOn ? f.offId : f.onId);
     }
     // 폼체인지 도구 포켓몬: 체크 상태와 반대인 "다른 폼"의 키 · 몸무게 입력 칸 (메가 정보 칸처럼 아래에 뜬다)
@@ -28986,15 +29074,15 @@ function formsCollect() {
         var nv = function (el) { var v = String(el.value).trim(); if (v === '') return null; var n = parseFloat(v); return isNaN(n) ? null : n; };
         return { id: blk.getAttribute('data-fm'), h: nv(blk.querySelector('.fm-h')), w: nv(blk.querySelector('.fm-w')) };
     }
-    function formToolToggle() {
+    function formToolToggle(target) {
         var cb = $('mpFormTool'); if (!cb || !pick) return;
         var f = formToolFind(pick.speciesId);
         if (!f) { formToolSync(); return; }
         if (cb.checked && formToolLocked(f)) { cb.checked = false; formToolLockHint(); return; }
-        var to = cb.checked ? f.onId : f.offId;
+        var sel = $('mpFormSel'), to = typeof target === 'string' ? target : (f.list.length > 2 && sel) ? sel.value : (cb.checked ? f.onId : f.offId);
         if (to !== pick.speciesId) {
             var mv = mvVals();   // 기술 배치는 새 폼에도 있는 기술이면 그대로 유지
-            try { var sg = f.ft.sig; if (sg) { var fa = cb.checked ? f.ft.need : sg, fb = cb.checked ? sg : f.ft.need; ['c1', 'c2'].forEach(function (k) { if (mv[k] === fa) mv[k] = fb; }); } } catch (e) {}   // 아이언헤드 ↔ 거수참/거수탄 (왕 폼이 되면 아이언헤드 자리가 전용기로, 풀면 다시 아이언헤드)
+            try { mv = formMoveSwap(f, pick.speciesId, to, mv); } catch (e) {}   // 아이언헤드 ↔ 거수참/거수탄 (왕 폼이 되면 아이언헤드 자리가 전용기로, 풀면 다시 아이언헤드)
             formPending = null;
             var typedCp = num('mpCp', true), wasAuto = !!autoSet['mpCp'], dF0 = POKEMON_DB[pick.speciesId], dF1 = POKEMON_DB[to];
             formStash(pick.speciesId);   // 지금 폼의 키·몸무게·기술 배치를 그 폼 몫으로 보관
@@ -31659,6 +31747,7 @@ function ccResolveMon(name, DEX, known) {
     [s.charge1, s.charge2, s.charge3].forEach(function (m) { if (m && m.id !== 'struggle' && !f.ch.some(function (x) { return x.id === m.id; })) f.ch.push(m); });
     f.types = (s.types || []).map(cap);
     f.cd = 0; f.q = null; f.fq = false; f.alive = true; f.dealt = 0; f.human = false; f.lt = null; f.ls = false; f.hl = false;
+    f.n = n; if (f.formFamily && f.formId !== f.startFormId) rtSetSp(f);   // 2D 배틀에서 이미 폼이 바뀐 채로 열면 그 폼의 그림으로
     return f;
   }
   function ctr(f) { var sr = $('rtStage').getBoundingClientRect(), r = f.body.getBoundingClientRect(); return { x: r.left - sr.left + r.width / 2, y: r.top - sr.top + r.height * 0.5 }; }
@@ -31738,8 +31827,83 @@ function ccResolveMon(name, DEX, known) {
   function cast(f) { if (!f.body.animate) return; f.body.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-8px,2px) scale(1.06)', offset: 0.45 }, { transform: 'translate(0,0) scale(1)' }], { duration: 260, easing: 'ease-out', composite: 'add' }); }
   function shoot(f, o) { var a = ctr(f), b = ctr(o); cast(f); projectile(a, b, cap(f.fast.type), 0.2, 0.45); }
   function ctr0(f) { var sr = $('rtStage').getBoundingClientRect(), er = f.el.getBoundingClientRect(); return { x: er.left - sr.left + f.body.offsetLeft + f.body.offsetWidth / 2, y: er.top - sr.top + f.body.offsetTop + f.body.offsetHeight * 0.5 }; }   // 움직이는 중이어도 제자리 좌표
+  /* ---------- 폼 체인지 (킬가르도 / 모르페코 / 따라큐 / 메테노) ----------
+     1번 탭 2D 배틀과 같은 규칙을 실사 모드의 "배틀용 복사본(f)"에만 적용한다 (원본 simState 는 건드리지 않음 → 배틀 초기화하면 처음 폼으로 돌아옴)
+     - 킬가르도: 차징 기술을 쓰는 순간(기술이 나가기 전) 블레이드폼 → 실드를 쓰고 나면 실드폼 복귀 (종족값·타입·평타·그림이 바뀜)
+     - 모르페코: 오라휠을 쓸 때마다 배부른 모양 ↔ 배고픈 모양 (오라휠 타입도 전기 ↔ 악)
+     - 따라큐:   탈 상태에서 쉴드 없이 차징을 맞으면 피해 0 → 들킨 모습 + 방어 ▼1
+     - 메테노:   체력이 50% 미만이 되면 코어 폼 (공격↑ 방어↓), 코어 색은 개체마다 고정 */
+  function rtSetSp(f) {   // 지금 폼에 맞는 그림 찾기용 정보 (시작 폼으로 돌아오면 원래 방식 그대로)
+    var id = f.formId;
+    if (!f.formFamily || (id === f.startFormId && id !== 'minior_core')) { f.rtSp = null; return; }
+    var d = POKEMON_DB[id] || {}, sp = (f.formFamily === 'minior' && id === 'minior_core') ? 'minior_core_' + (f.coreColor || 'green') : id;
+    f.rtSp = { speciesId: sp, dex: d.dex, shiny: !!f.shiny, sprite: f.sprite };
+  }
+  function rtSpriteCands(f, back) {
+    var list = spriteCands(f.rtSp || simState['p' + f.n], back);
+    if (f.rtSp && f.formFamily === 'minior' && f.formId === 'minior_core') {   // 메테노 코어: 색깔별 움직이는 그림이 있으면 그걸 먼저
+      list.unshift({ u: SDU + (back ? 'ani-back' : 'ani') + (f.shiny ? '-shiny' : '') + '/minior-' + (f.coreColor || 'green') + '.gif', flip: false, px: false });
+    }
+    return list;
+  }
+  function rtHudForm(f) {
+    if (!f.hud) return;
+    var b = f.hud.querySelector('.rt-hn b'); if (b) b.textContent = f.name;
+    var t = f.hud.querySelector('.rt-types'); if (t) t.innerHTML = f.types.map(function (x) { return '<em style="background:' + (TCOL[x] || '#777') + '">' + (TKO[x] || x) + '</em>'; }).join('');
+    hudUpdate(f, true);
+  }
+  function rtFormSwitch(f, newId, text) {
+    try {
+      if (!f || !f.formFamily || f.formId === newId || !POKEMON_DB[newId]) return false;
+      var d = POKEMON_DB[newId], n = f.n, iv = function (k) { return parseIvInput('p' + n + '_iv' + k, 15); };
+      var iA = iv('Atk'), iD = iv('Def'), iH = iv('Hp'), inLv = normalizeLevel(parseFloat(($('p' + n + '_lvl') || {}).value));
+      var oldLv = f.formLvlOverride != null ? f.formLvlOverride : inLv, newOv = null;
+      if (newId === 'aegislash_blade') { var bl = aegislashBladeLevel(inLv, iA, iD, iH, d); if (bl !== inLv) newOv = bl; }   // 블레이드폼은 리그 CP 제한에 맞춰 레벨이 내려갈 수 있음
+      var oc = getCPM(oldLv), nc = getCPM(newOv != null ? newOv : inLv);
+      var oldCands = rtSpriteCands(f, f.side === 'me'), before = [f.fast && f.fast.id].concat(f.ch.map(function (m) { return m.id; })).join(',');
+      // 공격·방어: 폼의 종족값과 레벨만 바꿔서 다시 계산 (그림자·내 포켓몬 보정 등 이미 곱해진 값은 그대로 유지), 체력 비율은 유지
+      f.atk = f.atk * (d.baseAtk + iA) * nc / ((f.baseAtk + iA) * oc);
+      f.def = f.def * (d.baseDef + iD) * nc / ((f.baseDef + iD) * oc);
+      if (d.baseHp !== f.baseHp) { var ratio = f.maxHp > 0 ? f.hp / f.maxHp : 1; f.maxHp = Math.max(10, Math.round(f.maxHp * (d.baseHp + iH) / (f.baseHp + iH))); f.hp = f.hp > 0 ? Math.max(1, Math.min(f.maxHp, Math.round(f.maxHp * ratio))) : 0; }
+      f.baseAtk = d.baseAtk; f.baseDef = d.baseDef; f.baseHp = d.baseHp; f.types = (d.types || []).map(cap);
+      f.formId = newId; f.formLvlOverride = newOv;
+      var keepShiny = !!f.shiny || /\/shiny\//.test(f.sprite || ''); f.shiny = keepShiny;
+      var spId = (f.formFamily === 'minior' && newId === 'minior_core') ? 'minior_core_' + (f.coreColor || 'green') : newId;
+      f.sprite = spriteUrl(d.dex, spId, keepShiny ? 1 : Infinity);
+      f.name = formDisplayName(f, newId);
+      f.fast = mapMoveForForm(f, f.fast); f.ch = f.ch.map(function (m) { return mapMoveForForm(f, m); }); if (f.q) f.q = mapMoveForForm(f, f.q);   // 킬가르도 평타 / 모르페코 오라휠 타입
+      [R.me, R.foe].forEach(function (x) { if (x) x.dmMemo = {}; });   // 봇이 기억해 둔 데미지 계산 초기화
+      rtSetSp(f); rtHudForm(f);
+      if (before !== [f.fast && f.fast.id].concat(f.ch.map(function (m) { return m.id; })).join(',') && f.side === 'me') ctrlBuild();
+      var c = ctr(f), col = TCOL[f.types[0]] || '#fff', tok = R.token;
+      flash(f, 3.4); ring(c.x, c.y, col, 120, 0.6, 6); burst(c.x, c.y, col, 24, 260, 5); fxKick(); sfx('ready');
+      if (text) pop(f, text, 'rt-sh', '');
+      loadSprite(f.img, rtSpriteCands(f, f.side === 'me')).then(function (ok) {
+        if (tok !== R.token) return;
+        if (ok === false) { loadSprite(f.img, oldCands).then(function () { sizeSprites(); }); return; }   // 새 그림을 못 찾으면 원래 그림 유지
+        sizeSprites();
+      });
+      dbg('폼 체인지: ' + f.name + ' → ' + newId);
+      return true;
+    } catch (err) { try { dbg('폼 체인지 오류: ' + err); } catch (e2) {} return false; }
+  }
+  function rtFormChargeStart(f) { if (f.formFamily === 'aegislash' && f.formId === 'aegislash_shield') rtFormSwitch(f, 'aegislash_blade', '🗡️ 블레이드폼!'); }
+  function rtFormShield(f) { if (f.formFamily === 'aegislash' && f.formId === 'aegislash_blade') rtFormSwitch(f, 'aegislash_shield', '🛡️ 실드폼'); }
+  function rtFormChargeEnd(f, mv) {
+    if (f.formFamily !== 'morpeko' || !mv) return;
+    var any = (typeof MORPEKO_FLIP_ON_ANY_CHARGED !== 'undefined') && MORPEKO_FLIP_ON_ANY_CHARGED;
+    if (!any && !/^aura_wheel/.test(mv.id)) return;
+    var hungry = f.formId === 'morpeko_hangry';
+    rtFormSwitch(f, hungry ? 'morpeko_full_belly' : 'morpeko_hangry', hungry ? '😋 배부른 모양' : '😈 배고픈 모양');
+  }
+  function rtMinior(f) {
+    if (!f || f.formFamily !== 'minior' || !(f.hp > 0) || R.over) return;
+    var th = (typeof MINIOR_CORE_BELOW === 'number') ? MINIOR_CORE_BELOW : 0.5, core = f.hp < f.maxHp * th;
+    if (core && f.formId !== 'minior_core') rtFormSwitch(f, 'minior_core', '💎 코어 폼!');
+    else if (!core && f.formId === 'minior_core') rtFormSwitch(f, 'minior_meteor', null);
+  }
   function foeOf(f) { return f === R.me ? R.foe : R.me; }
-  function setHp(f, d) { f.hp = Math.max(0, f.hp - d); hudUpdate(f); }
+  function setHp(f, d) { f.hp = Math.max(0, f.hp - d); hudUpdate(f); rtMinior(f); }
 
   /* ---------- 봇 ---------- */
   function botPick(f, o) {
@@ -31795,6 +31959,7 @@ function ccResolveMon(name, DEX, known) {
     var keep = !!(disc && def.alive && def.hl && def.cd > 0);   // 할인 평타가 될 수 있는 상대 평타는 끊지 않고 보류
     cancelFastFx(att); if (keep) holdFast(def); else cancelFastFx(def);
     att.en -= mv.energy; att.cd = 0; att.q = null; R.st.charge[att.side]++; hudUpdate(att);
+    rtFormChargeStart(att);   // 킬가르도: 차징을 쓰는 순간 블레이드폼 (이 기술은 블레이드폼 공격력으로 나감)
     dim(true); banner(att.side === 'me' ? mv.name + '!' : '상대의 기술!', col);
     var ac = ctr(att); FX.emit.push({ x: ac.x, y: ac.y, t: 0, d: 0.9, ty: ty }); fxKick(); var au = att.el.querySelector('.rt-aura'); au.style.background = 'radial-gradient(circle,#fff 0%,' + col + ' 40%,transparent 70%)'; au.classList.remove('rt-on'); void au.offsetWidth; au.classList.add('rt-on'); sfx('charge');
     var q = 'excellent'; await sleep(att.human ? 600 : 900);   // 2D 배틀과 같이 항상 엑설런트
@@ -31806,7 +31971,7 @@ function ccResolveMon(name, DEX, known) {
     // ★ 평타 할인 (2D 배틀 stepBattleTurn 과 동일): 차징이 상대를 쓰러뜨리지 않을 때만, 상대의 평타가 즉시 1번 들어가고(에너지·데미지)
     //   상대의 진행 중이던 평타는 처음부터 다시. 할인 평타에 던진 쪽이 쓰러져도 차징 기술은 그대로 들어간다.
     if (disc && def.alive) {
-      var potD = shield ? 1 : (def.disguise ? 0 : calc(att, def, mv, q).dmg);
+      var potD = shield ? 1 : (def.formFamily === 'mimikyu' && def.disguise ? 0 : calc(att, def, mv, q).dmg);
       if (shield || def.hp - potD > 0) {
         def.cd = 0; def.fq = false;
         if (keep) { finishFast(def, att); await sleep(300); if (tok !== R.token) return; } else cancelFastFx(def);
@@ -31819,8 +31984,9 @@ function ccResolveMon(name, DEX, known) {
     if (shield) {
       def.sh--; R.st.shield[def.side]++; setHp(def, 1); var b = def.el.querySelector('.rt-bub'); b.classList.remove('rt-on'); void b.offsetWidth; b.classList.add('rt-on'); sfx('shield');
       impact(dc.x, dc.y, 'Steel', false); ring(dc.x, dc.y, '#9fe0ff', 90, 0.5, 5); pop(def, '🛡️ 쉴드!', 'rt-sh', ''); shake(5, 220);
+      rtFormShield(def);   // 킬가르도: 실드를 쓰면 실드폼 복귀
     } else if (def.formFamily === 'mimikyu' && def.disguise) {
-      def.disguise = false; def.defRank = Math.max(-4, def.defRank - 1); hudUpdate(def); pop(def, '🎭 탈이 대신 맞음', 'rt-sh', '');
+      def.disguise = false; def.defRank = Math.max(-4, def.defRank - 1); rtFormSwitch(def, 'mimikyu_busted', null); hudUpdate(def); pop(def, '🎭 탈이 대신 맞음', 'rt-sh', '');
     } else {
       var r = calc(att, def, mv, q); setHp(def, r.dmg); att.dealt += r.dmg; impact(dc.x, dc.y, ty, true); flash(def, 2.8); recoil(def, att, true); sfx('big'); shake(13, 380);
       pop(def, '-' + r.dmg, 'rt-big ' + (r.eff > 1.05 ? 'rt-eff' : r.eff < 0.95 ? 'rt-res' : ''), effLabel(r.eff));
@@ -31831,6 +31997,7 @@ function ccResolveMon(name, DEX, known) {
       if (mv.buffs[1]) { tg.defRank = clamp(tg.defRank + mv.buffs[1], -4, 4); msg.push('방어 ' + (mv.buffs[1] > 0 ? '▲' : '▼') + Math.abs(mv.buffs[1])); }
       if (msg.length) { setTimeout(function () { pop(tg, msg.join(' '), (mv.buffs[0] > 0 || mv.buffs[1] > 0) && tg === att ? 'rt-sh' : 'rt-res', ''); }, 350); hudUpdate(tg); }
     }
+    rtFormChargeEnd(att, mv);   // 모르페코: 오라휠을 쓴 뒤 배부른 모양 ↔ 배고픈 모양
     dim(false); hudUpdate(att); hudUpdate(def); await sleep(300);
   }
   /* 평타 이펙트 = 시전 시간 전체에 걸쳐 진행 (예: 2.5초 평타 → 이펙트가 2.5초 뒤에 상대에게 닿음) */
@@ -31930,6 +32097,11 @@ function ccResolveMon(name, DEX, known) {
       var bs = window.simState || simState, b1 = bs && bs.p1, b2 = bs && bs.p2, rb = window.RANCH && window.RANCH.bond;
       if (rb) { if (b1 && b1.mineId) rb(b1.mineId, out); if (b2 && b2.mineId && b2.mineId !== (b1 && b1.mineId)) rb(b2.mineId, out === 'w' ? 'l' : out === 'l' ? 'w' : 'd'); }
     } catch (e) {}
+    try {   // 6번 탭 NPC 대결을 실사 모드로 끝낸 경우에도 NPC가 이김/짐/비김 대사를 말함
+      var ni = window.__rcNpcInfo, sm = ni && (window.simState || simState)['p' + ni.mine];
+      if (ni && window.RANCH && window.RANCH.npcResult && sm && sm.mineRec && sm.mineRec.id === ni.rid)
+        window.RANCH.npcResult(ni.mine === 1 || out === 'd' ? out : out === 'w' ? 'l' : 'w');   // out은 P1 기준
+    } catch (e) {}
     sfx(out === 'w' ? 'win' : 'faint'); banner(out === 'w' ? '🏆 승리!' : out === 'l' ? '쓰러졌다…' : '무승부', out === 'w' ? '#fde047' : '#fda4af');
     setTimeout(function () { if (tok === R.token) showResult(out, timeUp); }, 1500);
   }
@@ -31958,7 +32130,7 @@ function ccResolveMon(name, DEX, known) {
     [me, foe].forEach(function (f) { try { f.body.getAnimations().forEach(function (a) { a.cancel(); }); f.img.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) {} f.img.classList.add('rt-hide'); });
     $('rtClock').textContent = '0.0s'; $('rtResult').classList.remove('rt-on'); fxResize(); hudInit(me); hudInit(foe); ctrlBuild(); intro(true);
     var tok = R.token;
-    await Promise.all([loadSprite(me.img, spriteCands(simState.p1, true)), loadSprite(foe.img, spriteCands(simState.p2, false))]);
+    await Promise.all([loadSprite(me.img, rtSpriteCands(me, true)), loadSprite(foe.img, rtSpriteCands(foe, false))]);
     if (tok !== R.token) return;
     me.img.classList.remove('rt-hide'); foe.img.classList.remove('rt-hide'); sizeSprites(); intro(false);
   }
@@ -33011,6 +33183,134 @@ function ccResolveMon(name, DEX, known) {
   }
   var NPC_BTN = { talk: '💬 대화', paint: '🎨 그림 그리기', fight: '⚔️ 대결', care: '💖 안부 챙기기', fact: '🔬 상식', snack: '🍎 간식 받기', dance: '💃 같이 춤추기', photo: '📷 사진 찍기', story: '📖 이야기 듣기' };
 
+  // ---------- 🎲 NPC 놀이: NPC마다 다른 놀이를 하나씩 맡아요 ----------
+  var NPC_GAME = {
+    g_rps: ['✊ 가위바위보', '심심한데 가위바위보 한 판 어때요? ✊'],
+    g_sil: ['❓ 그림자 퀴즈', '그림자만 보고 누군지 맞힐 수 있어요? ❓'],
+    g_cup: ['🔴 볼 찾기', '컵 속에 몬스터볼을 숨겼어요. 찾아볼래요? 🔴'],
+    g_type: ['🧠 상성 퀴즈', '상성 퀴즈 도전! 자신 있어요? 🧠'],
+    g_mem: ['🧩 순서 외우기', '기억력 좋아요? 순서 외우기 해 봐요 🧩'],
+    g_time: ['🎯 타이밍 잡기', '딱 맞춰 멈추기! 손이 빠른지 볼까요? 🎯'],
+    g_luck: ['🔮 오늘의 운세', '오늘 운세가 궁금하지 않아요? 🔮'],
+    g_pose: ['🤸 단체 포즈', '친구들이랑 포즈 맞춰 보지 않을래요? 🤸']
+  };
+  Object.keys(NPC_GAME).forEach(function (k) { NPC_BTN[k] = NPC_GAME[k][0]; });
+  function npcShuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.random() * (i + 1) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function npcTalkSay(n, text) { S.npcTalk = n; n.wantSay = text; n.wantHtml = null; n.wantT = 7; n.bt = 0; }
+  function npcReward(n, pt) {   // 같은 NPC의 친밀도 보상은 1분에 한 번 (놀이는 계속 할 수 있어요)
+    if (n.gameAt && Date.now() - n.gameAt < 60000) return '';
+    var ms = nearMons(420).slice(0, 3); if (!ms.length) return '';
+    n.gameAt = Date.now();
+    ms.forEach(function (m) { var f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(pt); burst(m, '💖'); m.jump = 0.5; }); saveFriends();
+    return ' 곁의 친구 ' + ms.length + '마리 친밀도 UP 💖';
+  }
+  function npcPanel(n, title) {
+    S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
+    var ov = document.createElement('div'); ov.id = 'rcFight';
+    ov.innerHTML = '<div class="pn-top"><b>' + n.e + ' ' + n.nm + ' · ' + title + '</b><button class="pnb" data-x="1">✕ 닫기</button></div><div class="gm-body" style="width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;margin-top:24px"></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('[data-x]').onclick = function () { ov.remove(); S.fpk = false; };
+    return ov.querySelector('.gm-body');
+  }
+  function gmText(body, text, size) { var d = document.createElement('div'); d.style.cssText = 'font-weight:800;line-height:1.5;font-size:' + (size || 16) + 'px'; d.textContent = text; body.appendChild(d); return d; }
+  function gmButtons(body, labels, fn) {
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%';
+    labels.forEach(function (label, i) { var b = document.createElement('button'); b.className = 'pnb'; b.style.cssText = 'min-width:88px;font-size:16px;padding:12px 10px'; b.textContent = label; b.onclick = function () { fn(i, b, row); }; row.appendChild(b); });
+    body.appendChild(row); return row;
+  }
+  function gmEnd(n, body, text, pt, again) {
+    gmText(body, text + (pt ? npcReward(n, pt) : ''));
+    gmButtons(body, ['🔁 한 번 더'], function () { body.innerHTML = ''; again(n, body); });
+  }
+  var NPC_TQ = [['물', '불꽃'], ['불꽃', '풀'], ['풀', '물'], ['전기', '물'], ['땅', '전기'], ['얼음', '드래곤'], ['격투', '노말'], ['고스트', '에스퍼'], ['페어리', '드래곤'], ['강철', '페어리'], ['바위', '비행'], ['비행', '벌레'], ['벌레', '악'], ['악', '고스트'], ['에스퍼', '독'], ['독', '풀']];
+  var NPC_PLAY = {
+    g_rps: function rps(n, body) {
+      var H = ['✌️ 가위', '✊ 바위', '✋ 보']; gmText(body, '안 내면 진 거! 가위, 바위...');
+      gmButtons(body, H, function (i, b, row) {
+        row.remove(); var j = Math.random() * 3 | 0, r = (i - j + 3) % 3;
+        gmText(body, H[i] + '  vs  ' + H[j], 24);
+        gmEnd(n, body, r === 0 ? '비겼다! 마음이 통했네요 🤝' : r === 1 ? '이겼어요! 손이 매운데요? 🎉' : '제가 이겼지롱~ 😝', r === 1 ? 3 : r === 0 ? 1 : 0, rps);
+      });
+    },
+    g_sil: function sil(n, body) {
+      var seen = {}, list = [];
+      npcShuffle(S.list || []).forEach(function (r) { var nm = String(r.name || r.nick || ''), u = ''; try { u = cands(r)[0] || ''; } catch (e) {} if (nm && u && !seen[nm]) { seen[nm] = 1; list.push({ nm: nm, u: u }); } });
+      if (list.length < 3) { gmText(body, '내 포켓몬이 3종 이상 있어야 낼 수 있어요 🥲'); return; }
+      var opts = list.slice(0, 4), ans = opts[Math.random() * opts.length | 0];
+      gmText(body, '이 그림자는 누구일까요?');
+      var img = document.createElement('img'); img.alt = ''; img.src = ans.u; img.style.cssText = 'width:150px;height:150px;object-fit:contain;filter:brightness(0);background:#fde047;border-radius:16px;padding:8px'; body.appendChild(img);
+      gmButtons(body, opts.map(function (o) { return o.nm; }), function (i, b, row) {
+        row.remove(); img.style.filter = 'none';
+        var ok = opts[i] === ans; gmEnd(n, body, ok ? '정답! ' + ans.nm + ' 맞아요 🎉' : '땡! 정답은 ' + ans.nm + '이었어요 😆', ok ? 3 : 0, sil);
+      });
+    },
+    g_cup: function cup(n, body) {
+      var at = Math.random() * 3 | 0; gmText(body, '몬스터볼은 어느 컵에 있을까요?');
+      gmButtons(body, ['🥤', '🥤', '🥤'], function (i, b, row) {
+        [].forEach.call(row.children, function (c, k) { c.disabled = true; c.textContent = k === at ? '🔴' : '💨'; });
+        gmEnd(n, body, i === at ? '찾았다! 눈썰미가 대단해요 👀' : '아쉽다! 거긴 비어 있었어요 🫢', i === at ? 3 : 0, cup);
+      });
+    },
+    g_type: function quiz(n, body) {
+      var q = NPC_TQ[Math.random() * NPC_TQ.length | 0], all = NPC_TQ.map(function (x) { return x[0]; });
+      var wrong = npcShuffle(all.filter(function (t) { return t !== q[0] && !NPC_TQ.some(function (x) { return x[0] === t && x[1] === q[1]; }); }));
+      // 오답에 섞이면 안 되는 다른 약점들
+      var weak = { '불꽃': ['물', '땅', '바위'], '풀': ['불꽃', '얼음', '독', '비행', '벌레'], '물': ['풀', '전기'], '전기': ['땅'], '드래곤': ['얼음', '드래곤', '페어리'], '노말': ['격투'], '에스퍼': ['벌레', '고스트', '악'], '페어리': ['독', '강철'], '비행': ['전기', '얼음', '바위'], '벌레': ['불꽃', '비행', '바위'], '악': ['격투', '벌레', '페어리'], '고스트': ['고스트', '악'], '독': ['땅', '에스퍼'] };
+      wrong = wrong.filter(function (t) { return (weak[q[1]] || []).indexOf(t) < 0; });
+      var opts = npcShuffle([q[0]].concat(wrong.slice(0, 3)));
+      gmText(body, q[1] + ' 타입에게 효과가 굉장한 건?', 18);
+      gmButtons(body, opts, function (i, b, row) {
+        row.remove(); var ok = opts[i] === q[0];
+        gmEnd(n, body, ok ? '정답! 배틀 박사네요 🎓' : '땡! 정답은 ' + q[0] + ' 타입이에요 📚', ok ? 3 : 0, quiz);
+      });
+    },
+    g_mem: function mem(n, body) {
+      var E = ['🔥', '💧', '🌿', '⚡'], seq = [], at = 0, i; for (i = 0; i < 5; i++) seq.push(Math.random() * 4 | 0);
+      var info = gmText(body, '3초 동안 순서를 외워요!'), show = gmText(body, seq.map(function (k) { return E[k]; }).join(' '), 30);
+      setTimeout(function () {
+        if (!body.isConnected || !show.isConnected) return;
+        info.textContent = '순서대로 눌러 주세요'; show.textContent = '❔ ❔ ❔ ❔ ❔';
+        gmButtons(body, E, function (k, b, row) {
+          if (k !== seq[at]) { row.remove(); show.textContent = seq.map(function (x) { return E[x]; }).join(' '); gmEnd(n, body, '앗, 틀렸어요! ' + at + '개까지 맞혔네요 😅', 0, mem); return; }
+          at++; show.textContent = seq.map(function (x, j) { return j < at ? E[x] : '❔'; }).join(' ');
+          if (at === seq.length) { row.remove(); gmEnd(n, body, '완벽해요! 기억력이 야도란급은 아니네요 🧠✨', 4, mem); }
+        });
+      }, 3000);
+    },
+    g_time: function timing(n, body) {
+      gmText(body, '⭐가 가운데 초록 칸에 왔을 때 멈춰요!');
+      var bar = document.createElement('div'); bar.style.cssText = 'position:relative;width:90%;height:40px;background:#334155;border-radius:8px';
+      bar.innerHTML = '<div style="position:absolute;left:41%;width:18%;top:0;bottom:0;background:#22c55e"></div><div style="position:absolute;top:6px;font-size:22px;transform:translateX(-50%);left:0">⭐</div>';
+      body.appendChild(bar);
+      var star = bar.lastChild, x = 0, t0 = performance.now(), on = true;
+      (function run(t) { if (!on || !bar.isConnected) return; var v = (Math.max(0, t - t0) / 900) % 2; x = v < 1 ? v : 2 - v; star.style.left = (x * 100) + '%'; requestAnimationFrame(run); })(t0);
+      gmButtons(body, ['✋ 멈춰!'], function (i, b, row) {
+        on = false; row.remove(); var ok = x >= 0.41 && x <= 0.59;
+        gmEnd(n, body, ok ? '나이스 타이밍! 🎯' : '아깝다! 조금 ' + (x < 0.5 ? '왼쪽' : '오른쪽') + '이었어요 😵', ok ? 3 : 0, timing);
+      });
+    },
+    g_pose: function pose(n, body) {
+      var P = [['🙆 기지개', 'stretch', '✨'], ['💪 훈련', 'train', '🔥'], ['🌊 살랑살랑', 'sway', '🎶'], ['🎾 신나게', 'play', '💖']];
+      gmText(body, '어떤 포즈를 시켜 볼까요?');
+      gmButtons(body, P.map(function (p) { return p[0]; }), function (i) {
+        var ms = nearMons(320).slice(0, 8); body.parentNode.remove(); S.fpk = false;
+        if (!ms.length) { npcTalkSay(n, '어라, 근처에 친구가 없네요. 📣 호출해서 데려와 볼까요?'); return; }
+        ms.forEach(function (m) { evPose(m, P[i][1], 3, true); burst(m, P[i][2]); m.jump = 0.4; });
+        npcTalkSay(n, '하나, 둘, 셋! ' + ms.length + '마리가 척척 맞네요 ' + P[i][2] + npcReward(n, 2));
+      });
+    }
+  };
+  function npcGame(k, n) {
+    if (S.fpk) return;
+    if (k === 'g_luck') {   // 하루 동안 같은 NPC는 같은 운세
+      var seed = 0, key = new Date().toDateString() + n.id, i; for (i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
+      var L = ['대길! 이로치를 만날 것 같은 예감이 들어요 🌟', '길! 새 친구와 금방 친해질 거예요 🤝', '중길! 간식을 나누면 좋은 일이 생겨요 🍎', '소길! 평소 안 가던 지역에 가 보세요 🧭', '평! 낮잠 자기 좋은 날이에요 😴', '주의! 잠만보가 길을 막을 수도 있어요 😪'];
+      var C2 = ['빨강', '파랑', '노랑', '초록', '보라', '분홍'], r = (S.list || [])[seed % ((S.list || []).length || 1)];
+      npcTalkSay(n, L[seed % L.length] + ' 행운의 색은 ' + C2[(seed >>> 3) % C2.length] + (r ? ', 행운의 친구는 ' + (r.nick || r.name) : '') + '!'); return;
+    }
+    var play = NPC_PLAY[k]; if (play) play(n, npcPanel(n, NPC_GAME[k][0]));
+  }
+
   function npcFrame(n, f) {   // 20×26 도트 (서기 / 걷기 2칸)
     var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d');
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0;
@@ -33061,10 +33361,14 @@ function ccResolveMon(name, DEX, known) {
       n.bx0 = wb[0]; n.by0 = wb[1]; n.bx1 = wb[2]; n.by1 = wb[3]; n.rad = o.rad;   // 돌아다니는 범위는 자기 지역/광장 안
       n.x = n.hx = x; n.y = n.hy = y; n.tt = 0.3 + Math.random() * 0.8; n.mv = 0; n.ic = 4 + Math.random() * 10; n.pt = null; n.ibT = 0; n.li = Math.random() * 4 | 0; n.bt = 0; n.f = -1;
       n.fr = [npcFrame(n, 0), npcFrame(n, 1), npcFrame(n, 2)];
-      if (!n.acts || n.acts.indexOf('fight') < 0) { n.kind = n.kind || 'admire'; if (S.list && S.list.length) n.want = S.list[Math.random() * S.list.length | 0]; }   // 보고 싶어 하는 포켓몬
+      if (!n.acts || n.acts.indexOf('fight') < 0) { n.kind = n.kind || 'admire'; }
       var el = document.createElement('canvas'); el.width = 20; el.height = 26; el.style.cssText = 'transform:translate(-50%,-100%);image-rendering:pixelated';
       n.el = el; n.cx = el.getContext('2d'); S.world.appendChild(el); out.push(n);
     });
+    var games = npcShuffle(Object.keys(NPC_GAME));
+    out.forEach(function (n, i) { n.acts = (n.acts || ['talk']).concat(games[i % games.length]); });
+    if (S.list && S.list.length) npcShuffle(out.filter(function (n) { return n.acts.indexOf('fight') < 0; })).slice(0, 2)
+      .forEach(function (n) { n.want = S.list[Math.random() * S.list.length | 0]; });   // 보고 싶어 하는 포켓몬은 월드에 2명만
     return out;
   }
   // ---------- NPC ↔ 포켓몬 상호작용: 가까이 있는 포켓몬에게 NPC가 다가가 직업에 맞게 말을 걸고 놀아 줘요 ----------
@@ -33132,6 +33436,7 @@ function ccResolveMon(name, DEX, known) {
     if (wk === 'snow') arr.push('눈이다! 포켓몬들도 신나 보여요 ❄️');
     try { list = (window.__mp && window.__mp.getList && window.__mp.getList()) || []; } catch (e) {}
     if (list.length) { var r = list[Math.random() * list.length | 0]; arr.push('오! ' + (r.nick || r.name || '포켓몬') + (r.shiny ? ' (이로치!) ' : ' ') + '정말 멋지네요 ✨'); }
+    (n.acts || []).forEach(function (k) { if (NPC_GAME[k]) arr.push(NPC_GAME[k][1]); });
     return arr;
   }
   // ---------- 보고 싶어 하는 포켓몬을 타거나 데리고 가면 NPC가 반응해요 ----------
@@ -33349,7 +33654,7 @@ function ccResolveMon(name, DEX, known) {
       if (n === spk) {   // 가까이 가면 말풍선 (말하는 NPC 한 명만)
         if (!n.b) { n.b = document.createElement('div'); n.b.className = 'rcn-b'; S.world.appendChild(n.b); }
         n.bt -= dt;
-        if (n.bt <= 0) { arr = npcSay(n); n.li = (n.li + 1) % arr.length; txt = n.wantT > 0 ? (n.wantHtml || npcEsc(n.wantSay)) : npcEsc(n.want && (n.wc = (n.wc || 0) + 1) % 2 ? npcWantLine(n) : arr[n.li]); n.b.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + txt; n.bt = 4.2; }
+        if (n.bt <= 0) { arr = npcSay(n); n.li = (n.li + 1) % arr.length; txt = n.wantT > 0 ? (n.wantHtml || npcEsc(n.wantSay)) : npcEsc(n.want && (n.wc = (n.wc || 0) + 1) % 5 === 2 ? npcWantLine(n) : arr[n.li]); n.b.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + txt; n.bt = 4.2; }
         n.b.style.display = 'block'; n.b.style.fontSize = (nfs / s).toFixed(2) + 'px'; n.b.style.maxWidth = (nmw / s).toFixed(1) + 'px'; n.b.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
         n.b.style.left = n.x.toFixed(1) + 'px'; n.b.style.top = (n.y - 30).toFixed(1) + 'px'; n.b.style.zIndex = 99991;
       } else if (n.b && n.b.style.display !== 'none') { n.b.style.display = 'none'; n.bt = 0; }
@@ -33380,6 +33685,7 @@ function ccResolveMon(name, DEX, known) {
     var now = Date.now(), ms, list = [], i, m, f;
     if (k === 'talk' || k === 'story' || k === 'fact') S.npcTalk = n;
     if (k === 'talk') { n.wantT = 0; n.bt = 0; return; }
+    if (k.indexOf('g_') === 0) { npcGame(k, n); return; }
     if (k === 'story') { list = ZN_STORY[n.nm] || n.lines; n.si = ((n.si == null ? -1 : n.si) + 1) % list.length; n.wantSay = list[n.si]; n.wantHtml = null; n.wantT = 6; n.bt = 0; return; }
     if (k === 'photo') {
       if (now - (S.cdPhoto || 0) < 10000) { toast('필름 갈고 있어요. 조금만 기다려 주세요 📷'); return; }
