@@ -34074,6 +34074,57 @@ function ccResolveMon(name, DEX, known) {
     g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
     g.globalCompositeOperation = 'source-over';
   }
+  // ===================== 🧊 3D 방향 보기 (가구·구조물 공용) =====================
+  // 도트 그림을 '앞면 그림 + 두께'가 있는 블록으로 보고, 보는 각도(yaw)에 맞춰 다시 그려요.
+  // yaw 0 = 앞면 · 2 = 오른쪽 옆면 · 4 = 뒷면 · 6 = 왼쪽 옆면 (사이사이는 45도)
+  window.rcYawName = ['앞면', '오른쪽 앞', '오른쪽 옆면', '오른쪽 뒤', '뒷면', '왼쪽 뒤', '왼쪽 옆면', '왼쪽 앞'];
+  window.rcYawW = function (w, D, yaw) { var t = yaw * Math.PI / 4; return Math.abs(Math.cos(t)) * w + Math.abs(Math.sin(t)) * D; };
+  window.rcYawCanvas = (function () {
+    var cache = {};
+    return function (c, yaw, D, key) {
+      var ck = key ? key + '|' + yaw + '|' + D : null; if (ck && cache[ck]) return cache[ck];
+      var w = c.width, h = c.height, src = c.getContext('2d').getImageData(0, 0, w, h).data, t = yaw * Math.PI / 4, cs = Math.cos(t), sn = Math.sin(t);
+      if (Math.abs(cs) < 1e-9) cs = 0; if (Math.abs(sn) < 1e-9) sn = 0;
+      var W2 = Math.ceil(Math.abs(cs) * w + Math.abs(sn) * D) + 2, out = document.createElement('canvas'), zb = new Float32Array(W2), ou = W2 / 2, cx = w / 2, cz = D / 2, ext = 0.5 * (Math.abs(cs) + Math.abs(sn));
+      var od, o, x, y, z, i, a, u, v, px, pz, fz, fx, f, sh, c0, c1, k, le, re;
+      var A = function (xx, yy) { return xx >= 0 && xx < w && src[(yy * w + xx) * 4 + 3] >= 40; };
+      out.width = W2; out.height = h; od = out.getContext('2d').createImageData(W2, h); o = od.data;
+      for (y = 0; y < h; y++) {
+        zb.fill(1e9);
+        for (x = 0; x < w; x++) {
+          if (!A(x, y)) continue;
+          i = (y * w + x) * 4; le = !A(x - 1, y); re = !A(x + 1, y);
+          for (z = 0; z < D; z++) {
+            fz = cs > 0 ? (z === 0 ? 1 : 0) : cs < 0 ? (z === D - 1 ? 2 : 0) : 0;   // 1 앞면 · 2 뒷면
+            fx = sn > 0 ? (re ? 3 : 0) : sn < 0 ? (le ? 4 : 0) : 0;                 // 3 오른쪽 옆 · 4 왼쪽 옆
+            if (!fz && !fx) continue;
+            if (fz && fx) { if (Math.abs(cs) >= Math.abs(sn)) fx = 0; else fz = 0; }
+            f = fz || fx; sh = f === 1 ? 1 : f === 2 ? 0.62 : f === 3 ? 0.84 : 0.72;
+            px = x + 0.5 - cx; pz = z + 0.5 - cz; u = ou + px * cs + pz * sn; v = -px * sn + pz * cs;
+            c0 = Math.round(u - ext); c1 = Math.round(u + ext) - 1; if (c1 < c0) c1 = c0;
+            for (k = c0; k <= c1; k++) {
+              if (k < 0 || k >= W2 || v >= zb[k]) continue;
+              zb[k] = v; a = (y * W2 + k) * 4; o[a] = src[i] * sh | 0; o[a + 1] = src[i + 1] * sh | 0; o[a + 2] = src[i + 2] * sh | 0; o[a + 3] = src[i + 3];
+            }
+          }
+        }
+      }
+      out.getContext('2d').putImageData(od, 0, 0);
+      var r = { cv: out, W: W2, w: w, h: h, D: D }; if (ck) cache[ck] = r; return r;
+    };
+  })();
+  window.rcRot3d = (function () {   // 그림 주소(dataURL) → 돌린 그림 (불러오는 동안은 잠깐 기다려요)
+    var imgs = {}, hash = function (t) { var h = 5381, i; for (i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h + ':' + t.length; };
+    return function (url, yaw, D, cb) {
+      var st = imgs[url] || (imgs[url] = { im: new Image(), ok: false, cbs: [], h: hash(url), go: false });
+      var run = function () {
+        var c = document.createElement('canvas'), dd = D || Math.max(4, Math.min(24, Math.round(st.im.naturalWidth * 0.45)));
+        c.width = st.im.naturalWidth; c.height = st.im.naturalHeight; c.getContext('2d').drawImage(st.im, 0, 0);
+        var r = window.rcYawCanvas(c, yaw, dd, st.h); if (!r.url) r.url = r.cv.toDataURL(); cb(r);
+      };
+      if (st.ok) run(); else { st.cbs.push(run); if (!st.go) { st.go = true; st.im.onload = function () { st.ok = true; st.cbs.splice(0).forEach(function (fn) { fn(); }); }; st.im.src = url; } }
+    };
+  })();
   // ===================== 🎨 꾸미기 키트 (내 월드 직접 꾸미기) =====================
   // 월드의 모든 구조물을 '물건(item)'으로 등록해 두고 옮기기·놓기·지우기를 해요. 💾 저장을 눌러야 확정되고 이 기기와 계정(Firestore)에 남아요.
   // 좌표 규칙: 물건은 처음 자리 기준으로 만들고, 옮긴 거리(ox, oy)만 더해요.
@@ -34333,7 +34384,7 @@ function ccResolveMon(name, DEX, known) {
   function dkCache(k, fn) { var c = S.dk.cache; return c[k] || (c[k] = fn()); }
   function dkRect(x, y, w, h) { return [x + 6, y + h * 0.6, x + w - 6, y + h - 4]; }
   function dkPart(it, el, x, y, z, w, h, tall) { it.parts.push({ el: el, x: x, y: y, z: z, w: w, h: h, tall: tall }); }
-  function dkItem(id, def, box, z) { return { id: id, def: def, box: box, z: z, ox: 0, oy: 0, f: 0, rm: false, parts: [], lights: [], solid: null, climb: null, paint: null, flat: false }; }
+  function dkItem(id, def, box, z) { return { id: id, def: def, box: box, z: z, ox: 0, oy: 0, f: 0, rz: 0, yw: 0, rm: false, parts: [], lights: [], solid: null, climb: null, paint: null, flat: false }; }
   function dkRgb(hx) { var n = parseInt(hx.slice(1), 16); return (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255); }
   function dkColor(k) { for (var i = 0; i < ORDER.length; i++) { var th = TH[ORDER[i]]; if (th.p.indexOf(k) >= 0 || (th.cv && th.cv.indexOf(k) >= 0)) return hex(th.a); } return '#4caf50'; }
   function dkPed(g, type, cx, cy, spots) {   // 심볼(대표 건물) 받침대
@@ -34428,8 +34479,8 @@ function ccResolveMon(name, DEX, known) {
     var o = { v: 1, m: {}, x: [], a: [], t: S.dk.tiles };
     if (!S.dk.blend) o.nb = 1;   // 🪄 자동 동화를 끈 상태
     S.dk.items.forEach(function (it) {
-      if (it.added) { if (!it.rm) o.a.push([it.def, it.ax, it.ay, it.ox, it.oy, it.f]); return; }
-      if (it.rm) o.x.push(it.id); else if (it.ox || it.oy || it.f) o.m[it.id] = [it.ox, it.oy, it.f];
+      if (it.added) { if (!it.rm) o.a.push([it.def, it.ax, it.ay, it.ox, it.oy, it.f, it.rz || 0, it.yw || 0]); return; }
+      if (it.rm) o.x.push(it.id); else if (it.ox || it.oy || it.f || it.rz || it.yw) o.m[it.id] = [it.ox, it.oy, it.f, it.rz || 0, it.yw || 0];
     });
     return JSON.stringify(o);
   }
@@ -34439,15 +34490,28 @@ function ccResolveMon(name, DEX, known) {
     L = typeof L === 'string' ? JSON.parse(L) : L || {};
     (L.x || []).forEach(function (id) { gone[id] = 1; });
     D.items = D.items.filter(function (it) { if (!it.added) return true; it.parts.forEach(function (p) { p.el.remove(); }); return false; });
-    D.items.forEach(function (it) { var m = L.m && L.m[it.id]; it.rm = !!gone[it.id]; it.ox = m ? m[0] : 0; it.oy = m ? m[1] : 0; it.f = m ? m[2] : 0; });
-    (L.a || []).forEach(function (q) { var it = dkAdd(q[0], q[1], q[2]); if (it) { it.ox = q[3]; it.oy = q[4]; it.f = q[5]; } });
+    D.items.forEach(function (it) { var m = L.m && L.m[it.id]; it.rm = !!gone[it.id]; it.ox = m ? m[0] : 0; it.oy = m ? m[1] : 0; it.f = m ? m[2] : 0; it.rz = m ? m[3] || 0 : 0; it.yw = m ? m[4] || 0 : 0; });
+    (L.a || []).forEach(function (q) { var it = dkAdd(q[0], q[1], q[2]); if (it) { it.ox = q[3]; it.oy = q[4]; it.f = q[5]; it.rz = q[6] || 0; it.yw = q[7] || 0; } });
     D.tiles = Object.assign({}, L.t); D.blend = !L.nb;
     D.items.forEach(dkPlace); dkRebuild();
   }
+  function dkYaw(it, p, yw) {   // 🧊 3D 방향: 그림을 보는 각도에 맞춰 다시 그려요 (yw 0 = 앞면 = 원래 그림)
+    var el = p.el; if (!p.s0) p.s0 = el.getAttribute('src'); if (!p.s0) return;
+    if (!yw) { if (p.cur) { el.src = p.s0; el.style.width = p.w + 'px'; p.yo = 0; } p.cur = 0; return; }
+    if (p.cur === yw) return; p.cur = yw;
+    var nw = it.def[0] === 'nw' ? DK_NEW[it.def[1]] : null, flat = it.flat || (nw && nw.flat);
+    window.rcRot3d(p.s0, yw, flat ? 3 : 0, function (r) {
+      if (p.cur !== yw) return;
+      var sc = p.w / r.w; el.src = r.url; el.style.width = (r.W * sc) + 'px'; p.yo = (r.W - r.w) / 2 * sc; el.style.left = (p.x + it.ox - p.yo) + 'px';
+    });
+  }
   function dkPlace(it) {   // 화면에 그림 위치 반영
+    var yw = it.yw | 0, rz = it.rz || 0;
     it.parts.forEach(function (p) {
-      var e = p.el.style; e.display = it.rm ? 'none' : ''; e.left = (p.x + it.ox) + 'px'; e.top = (p.y + it.oy) + 'px'; e.zIndex = Math.max(1, (p.z + it.oy) | 0);
-      if (p.el.tagName === 'IMG') e.scale = it.f ? '-1 1' : '';
+      var e = p.el.style, img = p.el.tagName === 'IMG'; if (img) dkYaw(it, p, yw);
+      e.display = it.rm ? 'none' : ''; e.left = (p.x + it.ox - (yw && img ? p.yo || 0 : 0)) + 'px'; e.top = (p.y + it.oy) + 'px'; e.zIndex = Math.max(1, (p.z + it.oy) | 0);
+      e.rotate = rz ? rz + 'deg' : '';
+      if (img) e.scale = it.f ? '-1 1' : '';
     });
   }
   function dkGround() {   // 바닥 칠 + 바닥에 그려지는 것들(풀·꽃·받침대·링)
@@ -34611,8 +34675,8 @@ function ccResolveMon(name, DEX, known) {
       tip = !E.pick ? '놓을 것을 고르세요' : E.pick[0] === 'tile' ? '손가락으로 문지르면 바닥이 칠해져요 (두 손가락: 이동·확대)' : '원하는 곳을 톡! 끌면 화면 이동';
     } else if (E.mode === 'view') tip = '끌면 화면만 움직여요 (구조물은 안 움직여요)';
     else if (E.mode === 'move') {
-      tip = E.sel ? '끌어서 옮기기' : '구조물을 끌어서 옮기고, 빈 곳을 끌면 화면이 움직여요';
-      sub = '<div class="rcDkRow">' + (E.sel ? '<button data-a="nl">◀</button><button data-a="nu">▲</button><button data-a="nd">▼</button><button data-a="nr">▶</button><button data-a="step">📐 ' + E.step + 'px씩</button><button data-a="twin">🪞 짝 만들기</button><button data-a="axis">🎯 가운데를 축으로</button><button data-a="flip">↔ 뒤집기</button><button data-a="dup">📄 복제</button><button data-a="rm">🗑 삭제</button><button data-a="unsel">선택 해제</button>' : '') + '<button data-a="small"' + (E.small ? ' class="on"' : '') + '>🌼 풀·꽃도 선택 ' + (E.small ? 'ON' : 'OFF') + '</button></div>';
+      tip = E.sel ? '끌어서 옮기기 · 🧊 ' + window.rcYawName[E.sel.yw | 0] + (E.sel.rz ? ' · 기울기 ' + E.sel.rz + '°' : '') : '구조물을 끌어서 옮기고, 빈 곳을 끌면 화면이 움직여요';
+      sub = '<div class="rcDkRow">' + (E.sel ? '<button data-a="nl">◀</button><button data-a="nu">▲</button><button data-a="nd">▼</button><button data-a="nr">▶</button><button data-a="step">📐 ' + E.step + 'px씩</button><button data-a="twin">🪞 짝 만들기</button><button data-a="axis">🎯 가운데를 축으로</button><button data-a="flip">↔ 뒤집기</button><button data-a="dup">📄 복제</button><button data-a="rm">🗑 삭제</button><button data-a="unsel">선택 해제</button>' : '') + '<button data-a="small"' + (E.small ? ' class="on"' : '') + '>🌼 풀·꽃도 선택 ' + (E.small ? 'ON' : 'OFF') + '</button></div>' + (E.sel ? '<div class="rcDkRow"><button data-a="rl">↺ 15°</button><button data-a="rr">↻ 15°</button><button data-a="rz0">⟲ 기울기 0</button><button data-a="y0">🧊 앞면</button><button data-a="yr">🧊 오른쪽 옆면</button><button data-a="yb">🧊 뒷면</button><button data-a="yl">🧊 왼쪽 옆면</button><button data-a="yp">◀ 45°</button><button data-a="yn">45° ▶</button></div>' : '');
     } else tip = '지울 것을 톡! (칠한 바닥도 지워져요)';
     var old = $('rcDkItems'), sl = old ? old.scrollLeft : 0, oc = $('rcDkCats'), cl = oc ? oc.scrollLeft : 0;
     $('rcDkSub').innerHTML = sub; $('rcDkTip').textContent = tip;
@@ -34660,7 +34724,14 @@ function ccResolveMon(name, DEX, known) {
     }
     else if (it && a === 'rm') dkRemove(it);
     else if (it && a === 'flip') { if (!it.parts.length) { hint('바닥에 그려진 것은 뒤집을 수 없어요'); return; } dkPush(); it.f = it.f ? 0 : 1; dkPlace(it); }
-    else if (it && a === 'dup') { dkPush(); var n = dkAdd(it.def, Math.round(it.box[0] + it.box[2] / 2 + it.ox + 24), Math.round(it.box[1] + dkH(it) + it.oy + 8)); if (n) { n.f = it.f; dkPlace(n); dkRebuild(); dkSelect(n); } }
+    else if (it && /^(rl|rr|rz0|y0|yr|yb|yl|yp|yn)$/.test(a)) {   // ↺↻ 기울이기 · 🧊 3D 방향 돌리기
+      if (!it.parts.length) { hint('바닥에 그려진 것은 돌릴 수 없어요'); return; }
+      dkPush();
+      if (a === 'rl') it.rz = ((it.rz || 0) + 345) % 360; else if (a === 'rr') it.rz = ((it.rz || 0) + 15) % 360; else if (a === 'rz0') it.rz = 0;
+      else it.yw = a === 'y0' ? 0 : a === 'yr' ? 2 : a === 'yb' ? 4 : a === 'yl' ? 6 : a === 'yp' ? ((it.yw | 0) + 7) % 8 : ((it.yw | 0) + 1) % 8;
+      dkMirror(it, dkTwins(it)); dkPlace(it); dkUI(); hint('🧊 ' + window.rcYawName[it.yw | 0] + (it.rz ? ' · 기울기 ' + it.rz + '°' : ''));
+    }
+    else if (it && a === 'dup') { dkPush(); var n = dkAdd(it.def, Math.round(it.box[0] + it.box[2] / 2 + it.ox + 24), Math.round(it.box[1] + dkH(it) + it.oy + 8)); if (n) { n.f = it.f; n.rz = it.rz || 0; n.yw = it.yw | 0; dkPlace(n); dkRebuild(); dkSelect(n); } }
   }
   function dkH(it) { return it.def[0] === 'ring' ? 90 : it.box[3]; }
   function dkMinZ() { return Math.min(vw() / (W + 60), (vh() - 200) / (H + 60)); }
@@ -34750,7 +34821,7 @@ function ccResolveMon(name, DEX, known) {
     tw.forEach(function (o) {
       var q = o.it, tx = o.fx ? 2 * E.ax - c.x : c.x, ty = o.fy ? 2 * E.ay - c.y : c.y;
       q.ox = Math.round(tx - (q.box[0] + q.box[2] / 2)); q.oy = Math.round(ty - (q.box[1] + q.box[3] / 2));
-      q.f = o.fx ? (it.f ? 0 : 1) : (it.f || 0);
+      q.f = o.fx ? (it.f ? 0 : 1) : (it.f || 0); q.rz = o.fx ? (360 - (it.rz || 0)) % 360 : (it.rz || 0); q.yw = o.fx ? (8 - (it.yw | 0)) % 8 : (it.yw | 0);
       dkPlace(q); if (q.paint) E.redraw = true;
     });
   }
@@ -34957,6 +35028,26 @@ function ccResolveMon(name, DEX, known) {
       g.lineWidth = (dm > 0.7 ? 1.6 : 1) * sz; g.stroke(paths[j]);
     }
   }
+  function cloudShadows(g, t, W2, H2, s) {   // ☁️ 머리 위를 지나가는 구름 그림자: 탑뷰 월드 위에 '하늘이 있다'는 입체감을 더해줌
+    var n = 6, i, a, b, cx, cy, r, tt = t / 1000, wind = 10 * s, span = W2 + 400 * s;
+    g.save();
+    for (i = 0; i < n; i++) {
+      a = hsh(i * 3 + 1, 11); b = hsh(i * 5 + 2, 7);
+      r = (76 + b * 86) * s;
+      cx = ((a * span + tt * wind * (0.55 + b * 0.9)) % (span + r * 2)) - r;
+      cy = (b * H2 * 1.1 - r * 0.4);
+      var grd = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      grd.addColorStop(0, 'rgba(8,16,30,.14)'); grd.addColorStop(.65, 'rgba(8,16,30,.07)'); grd.addColorStop(1, 'rgba(8,16,30,0)');
+      g.fillStyle = grd; g.beginPath(); g.ellipse(cx, cy, r, r * 0.52, 0, 0, 6.2832); g.fill();
+    }
+    g.restore();
+  }
+  function skyVignette(g, W2, H2) {   // 화면 가장자리를 살짝 눌러줘서 입체적인 '초점감'을 준다 (사진 비네팅과 같은 원리)
+    var cx = W2 / 2, cy = H2 / 2, r0 = Math.min(W2, H2) * 0.38, r1 = Math.max(W2, H2) * 0.78;
+    var grd = g.createRadialGradient(cx, cy, r0, cx, cy, r1);
+    grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,.24)');
+    g.fillStyle = grd; g.fillRect(0, 0, W2, H2);
+  }
   function sky(t, px, py, s, zn, cx0, cy0) {
     var c = $('rcSky'), W2 = vw(), H2 = vh(), kq = (S.wx || {}).kind, Q = kq === 'rain' || kq === 'storm' || kq === 'snow' ? 0.75 : 0.5, cw = Math.ceil(W2 * Q), ch = Math.ceil(H2 * Q);   // ⚡ 최적화: 부드러운 빛·어둠 효과라 절반 해상도로 그려도 똑같이 보임 (화면 크기로 늘려서 표시)
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; c.style.width = W2 + 'px'; c.style.height = H2 + 'px'; }
@@ -34970,11 +35061,13 @@ function ccResolveMon(name, DEX, known) {
     if (k === 'cloud' || k === 'rain' || k === 'storm') all(ph === 'dusk' ? 'rgba(120,70,50,' + (k === 'cloud' ? 0.1 : 0.16) + ')' : 'rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');   // 🌇 황혼엔 회청색 막 대신 따뜻한 갈색 막
     if (k === 'fog') all(ph === 'dusk' ? 'rgba(240,200,170,.36)' : 'rgba(225,230,235,.45)');
     if (ph === 'dusk') duskGlow(g, t, W2, H2, s, px, py, duskRel(), dSoft);   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
+    if (ph !== 'night' && k !== 'storm') cloudShadows(g, t, W2, H2, s);   // ☁️ 낮에는 구름 그림자가 지나가며 '하늘이 있다'는 입체감을 더함
     if (k === 'rain' || k === 'storm' || k === 'snow') {
       wxFall(g, t, W2, H2, k);   // 비·눈: 방울마다 속도·길이·밝기·떨어지는 자리가 제각각이고, 바람결에 살랑 기울어요
     }
     if (k === 'storm' && t % 7000 < 90) all('rgba(255,255,255,.3)');
     if (zn) amb(g, t, zn.type, W2, H2, s);
+    skyVignette(g, W2, H2);   // 🌄 화면 가장자리를 살짝 어둡게 눌러 입체적인 초점감
   }
   function stick(h) {   // h 가 없으면 왼쪽 아래 대기 위치
     var j = $('rcJoy'), n = $('rcKnob'); if (!j) return;
@@ -37538,9 +37631,10 @@ function ccResolveMon(name, DEX, known) {
     // ===== 📏 간격 맞추기 (월드 꾸미기와 같은 방식): 단위는 방 도트(160x144) =====
     var HS = { snap: true, meas: true, grid: true }, guides = [], gsvg = null, switching = false, doorLock = false;
     try { var so = JSON.parse(localStorage.getItem('rcHouseOpt')); if (so) { HS.snap = so.snap !== false; HS.meas = so.meas !== false; HS.grid = so.grid !== false; } } catch (e) {}
+    var yawD = function (k) { return HF[k].f ? 3 : Math.max(5, Math.min(18, Math.round(HF[k].w * 0.5))); };   // 🧊 가구 두께(도트)
     var FLATF = { '🟥': 1, '🟦': 1, '🐾': 1 };   // 바닥에 깔린 것(러그·방석)은 정렬 기준에서 빼요
     var lay = function (k) { return HF[k] && HF[k].f && !FLATF[k] ? 'w' : 'f'; };   // w = 벽에 거는 것, f = 바닥에 놓는 것
-    var boxOf = function (it) { var d = HF[it[0]], cx = it[1] * 1.6, cy = it[2] * 1.44; return { l: cx - d.w / 2, t: cy - d.h / 2, w: d.w, h: d.h }; };
+    var boxOf = function (it) { var d = HF[it[0]], cx = it[1] * 1.6, cy = it[2] * 1.44, w = (it[3] | 0) ? window.rcYawW(d.w, yawD(it[0]), it[3] | 0) : d.w; return { l: cx - w / 2, t: cy - d.h / 2, w: w, h: d.h }; };
     var neigh = function (it) { var L = lay(it[0]), out = []; data.items.forEach(function (i) { if (i !== it && HF[i[0]] && !FLATF[i[0]] && lay(i[0]) === L) out.push(boxOf(i)); }); return out; };
     var walls = function (it) {   // 방 가장자리도 간격 기준
       var B = [{ l: -1, t: -500, w: 1, h: 1000 }, { l: 160, t: -500, w: 1, h: 1000 }];
@@ -37738,8 +37832,10 @@ function ccResolveMon(name, DEX, known) {
       endMo(); room.innerHTML = ''; room.appendChild(bgC);
       data.items.forEach(function (it) {
         var d = HF[it[0]], el = houseSprite(it[0]); if (!el) return;
+        var yw = it[3] | 0, rot = it[4] | 0, ew = d.w;
+        if (yw) { var rr = window.rcYawCanvas(el, yw, yawD(it[0]), 'h' + it[0]); el = document.createElement('canvas'); el.width = rr.W; el.height = rr.h; el.getContext('2d').drawImage(rr.cv, 0, 0); ew = rr.W; }
         var z = function () { return d.f ? (it[2] < 40 ? 2 : 1) : Math.max(3, Math.round(it[2] + d.h / 2.88)); };
-        el.style.cssText = 'position:absolute;left:' + it[1] + '%;top:' + it[2] + '%;width:' + (d.w / 1.6) + '%;transform:translate(-50%,-50%);image-rendering:pixelated;cursor:pointer;touch-action:none;z-index:' + z() + (edit ? ';outline:' + (sel === it ? '3px solid #e11d48' : '1px dashed #111') : '');
+        el.style.cssText = 'position:absolute;left:' + it[1] + '%;top:' + it[2] + '%;width:' + (ew / 1.6) + '%;transform:translate(-50%,-50%)' + (rot ? ' rotate(' + rot + 'deg)' : '') + ';image-rendering:pixelated;cursor:pointer;touch-action:none;z-index:' + z() + (edit ? ';outline:' + (sel === it ? '3px solid #e11d48' : '1px dashed #111') : '');
         el.onpointerdown = function (e) {
           e.preventDefault(); if (!edit) return;
           if (sel !== it) { sel = it; Array.prototype.forEach.call(room.children, function (c) { if (c !== bgC && c !== me && c.tagName === 'CANVAS') c.style.outline = '1px dashed #111'; }); el.style.outline = '3px solid #e11d48'; say(d.n + ' 선택됨 · 끌어서 옮기면 줄이 맞을 때 선이 떠요.'); }
@@ -37819,7 +37915,7 @@ function ccResolveMon(name, DEX, known) {
       var old = bar.querySelector('[data-pal]'), top = old ? old.scrollTop : 0;
       bar.style.cssText += ';text-align:center';
       var tb = function (a, label, on) { return '<button data-a="' + a + '" style="color:#fff;background:' + (on ? '#2563eb' : '#374151') + ';border-radius:8px;padding:6px 9px;margin:2px;font-size:12px">' + label + '</button>'; };
-      bar.innerHTML = (mine ? '<button data-a="edit" style="' + bs + '">' + (edit ? '✔ 완료' : '🛠 꾸미기') + '</button>' : '') + '<button data-a="out" style="' + bs + '">🚪 나가기</button>' + (edit ? '<button data-a="wall" style="' + bs + '">벽지</button><button data-a="floor" style="' + bs + '">바닥</button><button data-a="del" style="' + bs + '">🗑 삭제</button><div style="display:flex;flex-wrap:wrap;justify-content:center;max-width:520px;margin:0 auto 2px">' + tb('snap', '📏 정렬선', HS.snap) + tb('meas', '📐 간격 숫자', HS.meas) + tb('grid', '▦ 격자', HS.grid) + tb('nl', '◀') + tb('nu', '▲') + tb('nd', '▼') + tb('nr', '▶') + tb('ctr', '⇔ 가운데') + '</div><div data-pal style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-height:16vh;overflow-y:auto;touch-action:pan-y;max-width:520px"></div>' : '');
+      bar.innerHTML = (mine ? '<button data-a="edit" style="' + bs + '">' + (edit ? '✔ 완료' : '🛠 꾸미기') + '</button>' : '') + '<button data-a="out" style="' + bs + '">🚪 나가기</button>' + (edit ? '<button data-a="wall" style="' + bs + '">벽지</button><button data-a="floor" style="' + bs + '">바닥</button><button data-a="del" style="' + bs + '">🗑 삭제</button><div style="display:flex;flex-wrap:wrap;justify-content:center;max-width:520px;margin:0 auto 2px">' + tb('snap', '📏 정렬선', HS.snap) + tb('meas', '📐 간격 숫자', HS.meas) + tb('grid', '▦ 격자', HS.grid) + tb('nl', '◀') + tb('nu', '▲') + tb('nd', '▼') + tb('nr', '▶') + tb('ctr', '⇔ 가운데') + '</div><div style="display:flex;flex-wrap:wrap;justify-content:center;max-width:520px;margin:0 auto 2px">' + tb('rl', '↺ 15°') + tb('rr', '↻ 15°') + tb('y0', '🧊 앞면') + tb('yr', '🧊 오른쪽 옆') + tb('yb', '🧊 뒷면') + tb('yl', '🧊 왼쪽 옆') + tb('yp', '◀45°') + tb('yn', '45°▶') + '</div><div data-pal style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-height:13vh;overflow-y:auto;touch-action:pan-y;max-width:520px"></div>' : '');
       var pal = bar.querySelector('[data-pal]'); if (!pal) return;
       Object.keys(HF).forEach(function (k) {
         if (k === '🧑') return;
@@ -37835,13 +37931,22 @@ function ccResolveMon(name, DEX, known) {
       if (a === 'out') { quit(); return; }
       if (a === 'edit') {
         edit = !edit; sel = null; guides = []; say(edit ? '가구를 끌어서 옮겨 보세요. 줄이 맞거나 간격이 같아지면 선이 떠요.' : hint);
-        ctl.style.display = edit ? 'none' : 'flex'; room.style.width = 'min(94vw,520px,' + (edit ? 38 : 46) + 'vh)'; rw = 0;   // 꾸밀 땐 조이스틱 줄을 접어 공간 확보
+        ctl.style.display = edit ? 'none' : 'flex'; room.style.width = 'min(94vw,520px,' + (edit ? 35 : 46) + 'vh)'; rw = 0;   // 꾸밀 땐 조이스틱 줄을 접어 공간 확보
       }
       if (a === 'snap' || a === 'meas' || a === 'grid') {
         HS[a] = !HS[a]; try { localStorage.setItem('rcHouseOpt', JSON.stringify(HS)); } catch (e) {}
         say(a === 'snap' ? (HS.snap ? '📏 정렬선 ON — 줄이 맞거나 간격이 똑같아지면 선이 뜨고 착 붙어요' : '📏 정렬선 OFF — 자유롭게 옮겨요')
           : a === 'meas' ? (HS.meas ? '📐 간격 숫자 ON — 선택한 가구와 이웃·벽 사이 거리가 떠요 (양쪽이 같으면 초록색)' : '📐 간격 숫자 OFF')
           : (HS.grid ? '▦ 격자 ON — 칸선이 보이고 (📏 켜져 있으면) 8칸 단위로 착 맞춰져요' : '▦ 격자 OFF'));
+      }
+      if (/^(rl|rr|y0|yr|yb|yl|yp|yn)$/.test(a)) {   // ↺↻ 기울이기 · 🧊 3D 방향 돌리기
+        if (!sel) say('먼저 가구를 눌러 선택해 주세요.');
+        else {
+          var yw0 = sel[3] | 0, rt0 = sel[4] | 0; sel[3] = yw0; sel[4] = rt0;
+          if (a === 'rl') sel[4] = (rt0 + 345) % 360; else if (a === 'rr') sel[4] = (rt0 + 15) % 360;
+          else sel[3] = a === 'y0' ? 0 : a === 'yr' ? 2 : a === 'yb' ? 4 : a === 'yl' ? 6 : a === 'yp' ? (yw0 + 7) % 8 : (yw0 + 1) % 8;
+          say('🧊 ' + window.rcYawName[sel[3]] + (sel[4] ? ' · 기울기 ' + sel[4] + '°' : ''));
+        }
       }
       var mv = { nl: [-1, 0], nr: [1, 0], nu: [0, -1], nd: [0, 1] }[a];
       if (mv || a === 'ctr') {
