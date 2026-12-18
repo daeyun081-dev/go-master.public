@@ -33685,14 +33685,17 @@ function ccResolveMon(name, DEX, known) {
       }
       fr = n.mv ? 1 + ((t / 180 | 0) & 1) : 0;
       if (fr !== n.f) { n.f = fr; n.cx.clearRect(0, 0, 20, 26); n.cx.drawImage(n.fr[fr], 0, 0); }
-      var nlx = n.x.toFixed(1) + 'px', nly = n.y.toFixed(1) + 'px'; if (nlx !== n._l) { n._l = nlx; n.el.style.left = nlx; } if (nly !== n._t) { n._t = nly; n.el.style.top = nly; n.el.style.zIndex = n.y | 0; }
+      var pjn = S.cb && S.proj && S.ccx != null ? S.proj(n.x, n.y, 0, S.ccx, S.ccy) : null;   // 📷 비하인드뷰: 발 위치·크기 투영 (기준점 발)
+      var nlx = (pjn ? pjn.X : n.x).toFixed(1) + 'px', nly = (pjn ? pjn.Y : n.y).toFixed(1) + 'px', npf = pjn ? 'translate(-50%,-100%) scale(' + pjn.sc.toFixed(3) + ')' : 'translate(-50%,-100%)'; if (npf !== n._pf) { n._pf = npf; n.el.style.transformOrigin = pjn ? '50% 100%' : ''; n.el.style.transform = npf; }
+      if (nlx !== n._l) { n._l = nlx; n.el.style.left = nlx; } if (nly !== n._t) { n._t = nly; n.el.style.top = nly; n.el.style.zIndex = n.y | 0; }
       if (d < nd) { nd = d; near = n; }
       if (n === spk) {   // 가까이 가면 말풍선 (말하는 NPC 한 명만)
         if (!n.b) { n.b = document.createElement('div'); n.b.className = 'rcn-b'; S.world.appendChild(n.b); }
         n.bt -= dt;
         if (n.bt <= 0) { arr = npcSay(n); n.li = (n.li + 1) % arr.length; txt = n.wantT > 0 ? (n.wantHtml || npcEsc(n.wantSay)) : npcEsc(n.want && (n.wc = (n.wc || 0) + 1) % 5 === 2 ? npcWantLine(n) : arr[n.li]); n.b.innerHTML = '<b>' + n.e + ' ' + n.nm + '</b><br>' + txt; n.bt = 4.2; }
         n.b.style.display = 'block'; n.b.style.fontSize = (nfs / s).toFixed(2) + 'px'; n.b.style.maxWidth = (nmw / s).toFixed(1) + 'px'; n.b.style.padding = (2 / s) + 'px ' + (4 / s) + 'px';
-        n.b.style.left = n.x.toFixed(1) + 'px'; n.b.style.top = (n.y - 30).toFixed(1) + 'px'; n.b.style.zIndex = 99991;
+        n.b.style.left = (pjn ? pjn.X : n.x).toFixed(1) + 'px'; n.b.style.top = (pjn ? pjn.Y - 30 * pjn.sc : n.y - 30).toFixed(1) + 'px';   // 📷 비하인드뷰: 투영된 머리 위로 (글자 크기는 그대로)
+         n.b.style.zIndex = 99991;
       } else if (n.b && n.b.style.display !== 'none') { n.b.style.display = 'none'; n.bt = 0; }
       if (n.ibT > 0) {   // 포켓몬과 상호작용 중 하는 말 (대화 말풍선이 떠 있을 땐 숨김)
         n.ibT -= dt;
@@ -34466,7 +34469,7 @@ function ccResolveMon(name, DEX, known) {
       var N = DK_NEW[def[1]]; if (!N) return null;
       w = Math.round(N.w * N.k); h = Math.round(N.h * N.k); x = cx - w / 2; y = by - h;
       it = dkItem(id, def, [x, y, w, h], by - 2);
-      if (N.low) it.z = by - h;
+      if (N.low) it.z = by - h; if (N.flat) it.nflat = 1;   // 📷 비하인드뷰에서 눕혀 그리려고 표시
       dkPart(it, dkImg(dkCache('nw' + def[1], function () { return art(N.w, N.h, N.d); }), x, y, it.z, w, h), x, y, it.z, w, h, !N.flat && h >= 50);
       if (!N.flat) { it.solid = w <= 40 ? [cx, by - 8, cx, by - 8] : dkRect(x, y, w, h); it.climb = N.climb || null; it.psz = [w, h]; it.single = w <= 40; }
       if (N.lit) it.lights.push({ x: cx, y: by - h * 0.55, r: Math.max(40, w * 0.9), a: 0.85, c: N.lit });
@@ -35221,6 +35224,7 @@ function ccResolveMon(name, DEX, known) {
     var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '</button>'; }).join('');
     var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구</div><button data-x="draw">🎨 <b>그림 그리기</b></button><div style="font-size:10px;opacity:.7;' + sep + '">🔌 켜고 끄는 도구</div>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '</button>'; });
+    fl += '<button data-cam="1"' + (S.cbU ? ' class="on"' : '') + '>📷 <b>3D 리모컨 (비하인드뷰)</b> ' + (S.cbU ? 'ON ✔' : 'OFF') + '</button>';   // 카메라를 탑뷰 ↔ 비하인드뷰로
     $('rcWd').innerHTML = hd + su + fl + '<button data-deco="1">🎨 <b>꾸미기 키트</b></button>';
   }
   // 🐉 드래곤 수트: 입으면 날카로운 청룡(서양 드래곤 체형)으로 변신 (64×48 도트 · 뿔 · 박쥐 날개 · 긴 목과 꼬리)
@@ -36345,6 +36349,7 @@ function ccResolveMon(name, DEX, known) {
         '#rcRoot{-webkit-touch-callout:none}#rcWild{position:absolute;left:0;top:0;pointer-events:none;z-index:0}#rcSky{position:absolute;left:0;top:0;pointer-events:none;z-index:1}#rcWx{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:2;font-size:11px;pointer-events:none}' +
         '#rcSkyBand{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none;z-index:1;opacity:0;transition:height .45s ease,opacity .45s ease;overflow:hidden}' +
         '.rc3d #rcSkyBand{height:min(16vh,96px);opacity:1}#rcSkyBand::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,var(--rc3d-sky,#8ec9f2) 0%,rgba(142,201,242,0) 100%)}' +
+        '#rcRoot.rc-cb #rcSkyBand::before{background:linear-gradient(to bottom,var(--rc3d-sky,#8ec9f2) 0%,var(--rc3d-hz,#d6ecfa) 100%)}' +
         '#rcSkyBand span{position:absolute;top:14%;border-radius:50%;background:#fff;opacity:.85;filter:blur(1px)}' +
         '.rc3d #rcWorld{will-change:transform}#rcRoot.rc3d #rcWorld canvas,.rc3d .rc-mon,.rc3d #rcMe{filter:brightness(1.015)}' +
         '#rcJoy{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.28);box-sizing:border-box;z-index:2;display:none;pointer-events:none}#rcKnob{position:absolute;left:31px;top:31px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85)}' +
@@ -36386,6 +36391,7 @@ function ccResolveMon(name, DEX, known) {
       if (b.dataset.deco) { dkEnter(); return; }
       if (b.dataset.x) { toolAct(b.dataset.x); return; }
       if (b.dataset.g) { toggleGear(b.dataset.g); return; }
+      if (b.dataset.cam) { var cbOn = S.camToggle && S.camToggle(); wdRender(); hint(cbOn ? '📷 3D 리모컨 ON — 캐릭터 뒤에서 보는 시점이에요 (꾸미기·그리기·형체없음·염동력 중엔 잠시 탑뷰)' : '📷 3D 리모컨 OFF — 탑뷰로 돌아왔어요'); return; }
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
       if (b.dataset.t === 'flash') { if (!S.torch && handsFull()) return; S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구는 왼손에 들어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
       if (b.dataset.t === 'stick') { if (!S.stickOn && heldN() >= 2 && S.torch && S.tool) { S.tool = null; S.stickOn = true; toyUI(); $('rcWd').style.display = 'none'; return; }   // 랜턴이 1순위: 손이 가득 차면 랜턴은 두고 다른 도구끼리 교체
@@ -36433,10 +36439,84 @@ function ccResolveMon(name, DEX, known) {
       function apply3d() {
         root.classList.toggle('rc3d', !!S.m3); b3.classList.toggle('on', !!S.m3);
         var ph0 = phase(), sky0 = ph0 === 'night' ? '#0b1430' : ph0 === 'dusk' || ph0 === 'dawn' ? '#f7b98a' : '#8ec9f2';
-        sb.style.setProperty('--rc3d-sky', sky0);
+        sb.style.setProperty('--rc3d-sky', sky0); sb.style.setProperty('--rc3d-hz', ph0 === 'night' ? '#26396f' : ph0 === 'dusk' || ph0 === 'dawn' ? '#ffd9a8' : '#d6ecfa');
       }
       b3.onclick = function () { S.m3 = !S.m3; try { localStorage.setItem('rc3dMode', S.m3 ? '1' : '0'); } catch (e) {} apply3d(); };
       apply3d(); S.apply3d = apply3d;
+    })();
+    (function () {   // 📷 카메라 모드(탑뷰/비하인드뷰) — 기획서 A안: 좌표는 2D 그대로, 그림만 의사-3D 투영 (고정 yaw). 1단계: 플레이어 1명만
+      if (!$('rc3dBtn')) return;   // 📷 켜고 끄는 건 상단 버튼이 아니라 🧰 도구 탭 > 🔌 켜고 끄는 도구 안의 '3D 리모컨' 항목 (S.camToggle)
+      try { S.cbU = localStorage.getItem('rcCamMode') === 'behind'; } catch (e) { S.cbU = false; } S.cb = S.cbU;   // S.cbU = 사용자가 고른 모드 · S.cb = 실제 적용 중 (꾸미기·그리기·형체없음·염동력 중엔 화면↔월드 좌표가 필요해 자동으로 탑뷰)
+      S.cam = { pitch: 40, K: 0.0016, D: 90 };   // pitch(도·카메라가 아래를 보는 각) · K(원근 계수, 클수록 멀리 작아짐) · D(시선 중심이 플레이어보다 북쪽으로 떨어진 거리 px) — 튜닝용
+      S.proj = function (x, y, h, fx, fy) {   // 월드 (x,y,키h) → 월드 레이어 위 투영 좌표 {X,Y,sc,depth}. (fx,fy)=화면 중앙(카메라 기준점). n>0 이면 카메라에 가까움
+        var C = S.cam, r = C.pitch * Math.PI / 180, n = y - (fy - C.D), sc = 1 / (1 - Math.min(n * C.K, 0.8));
+        return { X: fx + (x - fx) * sc, Y: fy + (n * Math.cos(r) - (h || 0) * Math.sin(r)) * sc, sc: sc, depth: n };
+      };
+      S.pjShift = function (el, dx, dy) {   // 이미 놓인 요소(left/top)를 투영 오프셋만큼 이동. 안 다시 쓰인 값이면 원래 값(_ol/_ot)에서 계산 → 누적 없음
+        var st = el.style, l = st.left, t = st.top; if (el._sl === l) l = el._ol; if (el._st === t) t = el._ot;
+        el._ol = l; el._ot = t; st.left = (parseFloat(l) + dx) + 'px'; st.top = (parseFloat(t) + dy) + 'px'; el._sl = st.left; el._st = st.top;
+      };
+      S.tiltTf = function (cx, cy, k) {   // 바닥을 S.proj 와 똑같이 보이게 하는 CSS: rotateX(pitch)+perspective(sin(pitch)/K). (cx,cy)=화면 중앙 기준점, k=월드→화면 배율(월드 레이어 안이면 1)
+        var C = S.cam, p = Math.sin(C.pitch * Math.PI / 180) / C.K * k;
+        return 'translate(' + cx.toFixed(2) + 'px,' + cy.toFixed(2) + 'px) perspective(' + p.toFixed(1) + 'px) rotateX(' + C.pitch + 'deg) translate(' + (-cx).toFixed(2) + 'px,' + (-(cy - C.D * k)).toFixed(2) + 'px)';
+      };
+      S.camCover = function (s) {   // 비하인드뷰에서 화면에 보이는 월드 영역 (화면 중앙=ccx,ccy 기준 상대 px) — 와일드 바닥을 이만큼 그려야 기울여도 빈틈이 안 생김
+        var C = S.cam, cp = Math.cos(C.pitch * Math.PI / 180), K = C.K, hx = vw() / s / 2, hy = vh() / s / 2;
+        var nf = Math.max(-hy / Math.max(cp - K * hy, 0.25), -hy * 3.2), nb = hy / (cp + K * hy), hw = Math.min(hx * (1 - nf * K), hx * 3);
+        return { x0: -hw, x1: hw, y0: -C.D + nf, y1: -C.D + nb };
+      };
+      S.tiltGround = function (ccx, ccy) {   // 목장 바닥(미리 구운 캔버스)을 기울임 (캔버스 좌표 = 월드 좌표)
+        var mc = S.mapCv; if (!mc || mc.parentNode !== S.world) { mc = S.mapCv = S.world.children[1]; if (!mc || mc.tagName !== 'CANVAS' || mc.id) { S.mapCv = null; return; } }
+        var tg = S.tiltTf(ccx, ccy, 1); if (mc._tg !== tg) { mc._tg = tg; mc.style.transformOrigin = '0 0'; mc.style.transform = tg; } S.tgOn = 1;   // 같은 문자열이면 style 을 다시 쓰지 않음
+      };
+      S.tiltOff = function () {   // 탑뷰로 돌아가면 바닥 변형 제거
+        var mc = S.mapCv; if (mc) { mc.style.transform = ''; mc.style.transformOrigin = ''; mc._tg = null; }
+        if (S.wild) { S.wild.style.transform = ''; S.wild.style.transformOrigin = ''; S.wild._tk = S.wild._dk = null; S.wild._tg = 0; } S.tgOn = 0; S.projPartsOff();
+        [S.stk, S.fl, S.htoy, S.pwv, S.prip, S.fsh].forEach(function (e2) { if (e2 && e2._sl != null) { if (e2.style.left === e2._sl) e2.style.left = e2._ol; if (e2.style.top === e2._st) e2.style.top = e2._ot; e2._sl = e2._st = null; } });   // pjShift 로 옮겨 둔 left/top 원복
+      };
+      S.skyUpdate = function (s) {   // 📷 비하인드뷰: 하늘 띠 = 화면 맨 위 ~ 바닥의 먼 끝(지평선). 지평선이 화면 위로 나가면 하늘 없음
+        var sb = $('rcSkyBand'); if (!sb) return;
+        if (S.cb) {
+          var C = S.cam, cp = Math.cos(C.pitch * Math.PI / 180), hy = vh() / s / 2, nf = Math.max(-hy / Math.max(cp - C.K * hy, 0.25), -hy * 3.2);
+          var ys = Math.round(vh() / 2 + s * cp * nf / (1 - C.K * nf)), h = Math.max(0, ys);   // 바닥 먼 끝의 화면 y (S.camCover 와 같은 계산)
+          if (!S.sbOn) { S.sbOn = 1; sb.style.transition = 'none'; root.classList.add('rc-cb'); }
+          if (h !== S.sbH) { S.sbH = h; sb.style.height = h + 'px'; sb.style.opacity = h > 2 ? 1 : 0; }
+        } else if (S.sbOn) { S.sbOn = 0; S.sbH = -1; sb.style.transition = ''; sb.style.height = ''; sb.style.opacity = ''; root.classList.remove('rc-cb'); }
+      };
+      S.projParts = function (ccx, ccy, s) {   // 📷 놓인 물건(D.items 의 부품 이미지)을 발 위치 기준으로 투영: transform = translate+scale (기준점=발). 화면 밖은 건너뜀
+        var D = S.dk; if (!D || !D.items) return; var C0 = S.cam, pk = ccx + ',' + ccy + ',' + s + ',' + C0.pitch + ',' + C0.K + ',' + C0.D + ',' + vw() + ',' + vh() + ',' + D.items.length;
+        if (pk === S._ppK && S._ppD === D && ++S._ppN < 30) return; S._ppK = pk; S._ppD = D; S._ppN = 0;   // 카메라·배율이 그대로면 건너뜀 (30프레임마다 안전 재계산)
+        var cv = S.camCover(s), x0 = ccx + cv.x0 - 160, x1 = ccx + cv.x1 + 160, y0 = ccy + cv.y0 - 220, y1 = ccy + cv.y1 + 80;
+        D.items.forEach(function (it) {
+          if (it.rm) return;
+          it.parts.forEach(function (p) {
+            var cx = p.x + it.ox + p.w / 2, fy = p.z + it.oy; if (cx < x0 || cx > x1 || fy < y0 || fy > y1 && !((it.flat || it.nflat) && p.y + it.oy <= y1)) return;
+            var e = p.el.style;
+            if (it.flat || it.nflat) {   // 납작한 물건(깔개·바닥 장식): 세우지 않고 바닥과 똑같은 식으로 기울여 눕힘 (회전·좌우반전은 기울이기 안쪽에서 적용)
+              var bx = parseFloat(e.left) || 0, by = parseFloat(e.top) || 0, fw = parseFloat(e.width) || p.w, fh = p.h, rz = it.rz || 0,
+                ftf = 'translate(' + (-bx) + 'px,' + (-by) + 'px) ' + S.tiltTf(ccx, ccy, 1) + ' translate(' + bx + 'px,' + by + 'px)' + (rz || it.f ? ' translate(' + (fw / 2) + 'px,' + (fh / 2) + 'px)' + (rz ? ' rotate(' + rz + 'deg)' : '') + (it.f ? ' scale(-1,1)' : '') + ' translate(' + (-fw / 2) + 'px,' + (-fh / 2) + 'px)' : '');
+              if (p._po !== '0 0') { p._po = '0 0'; e.transformOrigin = '0 0'; } if (ftf !== p._pt) { p._pt = ftf; e.transform = ftf; e.rotate = ''; e.scale = ''; } p._pj = 1; p._fl = 1; return;
+            }
+            var pj = S.proj(cx, fy, 0, ccx, ccy), po = (p.w / 2) + 'px ' + (fy - (p.y + it.oy)) + 'px', tf = 'translate(' + (pj.X - cx).toFixed(2) + 'px,' + (pj.Y - fy).toFixed(2) + 'px) scale(' + pj.sc.toFixed(3) + ')';
+            if (po !== p._po) { p._po = po; e.transformOrigin = po; } if (tf !== p._pt) { p._pt = tf; e.transform = tf; } p._pj = 1;
+          });
+        });
+      };
+      S.projPartsOff = function () {   // 탑뷰 복귀: 부품의 투영 transform 제거
+        S._ppK = null; var D = S.dk; if (!D || !D.items) return;
+        D.items.forEach(function (it) { it.parts.forEach(function (p) { if (p._pj) { p._pj = 0; p._po = p._pt = null; p.el.style.transform = ''; p.el.style.transformOrigin = ''; if (p._fl) { p._fl = 0; if (p.el.tagName === 'IMG') { p.el.style.rotate = it.rz ? it.rz + 'deg' : ''; p.el.style.scale = it.f ? '-1 1' : ''; } } } }); });
+      };
+      S.cbSync = function () {   // 매 틱(꾸미기 중에도) S.cb 를 정함: 화면 좌표를 월드 좌표로 바꾸는 모드에선 탑뷰 강제 → 해제 시 바닥·하늘·부품 변형 원복
+        var f = !!S.cbU && !S.de && !S.cbHold && !S.drw && !(S.sh && S.sh.st >= 3 && S.sh.st <= 6) && !S.tkOn && !S.grab;
+        if (f !== S.cb) { S.cb = f; if (!f) { if (S.tiltOff) S.tiltOff(); if (S.skyUpdate) S.skyUpdate(S.sc || 2); } }
+      };
+      S.unproj = function (cx, cy) {   // 화면 좌표(clientX/Y) → 바닥 월드 좌표. 탑뷰면 기존 식과 동일. (서 있는 물체의 발이 아니라 땅 위 점 기준)
+        var rr = root.getBoundingClientRect(), s = S.sc || 2, X = S.camx + (cx - rr.left) / s, Y = S.camy + (cy - rr.top) / s;
+        if (!S.cb || S.ccx == null) return { x: X, y: Y };
+        var C = S.cam, cp = Math.cos(C.pitch * Math.PI / 180), yy = Y - S.ccy, n = yy / (cp + C.K * yy), sc = 1 / (1 - Math.min(n * C.K, 0.8));
+        return { x: S.ccx + (X - S.ccx) / sc, y: S.ccy - C.D + n };
+      };
+      S.camToggle = function () { S.cbU = !S.cbU; try { localStorage.setItem('rcCamMode', S.cbU ? 'behind' : 'top'); } catch (e) {} S.cbSync(); return S.cbU; };
     })();
     $('rcMore').onclick = function () { var d = S.zone; if (!d) return; d.page = (d.page + 1) % Math.ceil(d.list.length / MAXMON); fill(d); S.target = null; drawPrompt(null); zoneUI(); };
     $('rcPrompt').onclick = function (e) { var b = e.target.closest('button'); if (b && b.dataset.n && S.npcShown) { npcAct(b.dataset.n, S.npcShown); return; } if (b && S.target) act(b.dataset.a, S.target); };
@@ -37342,7 +37422,8 @@ function ccResolveMon(name, DEX, known) {
     keep[k] = 1;
     var x = m.hx + Math.sin(t / 5000 + m.ph) * 36, near = Math.hypot(S.p.x - x, S.p.y - m.hy) < 60;
     if (near) x = m.x == null ? x : m.x;   // 가까우면 멈춰 서서 대화
-    m.x = x; m.el.style.left = (x - 10) + 'px'; m.el.style.top = (m.hy - 26) + 'px'; m.el.style.zIndex = m.hy | 0; m.say.style.display = near ? 'block' : 'none';
+    m.x = x; var pjp = S.cb && S.proj && S.ccx != null ? S.proj(x, m.hy, 0, S.ccx, S.ccy) : null;   // 📷 비하인드뷰: 발(아래 가운데) 기준 투영
+    m.el.style.left = ((pjp ? pjp.X : x) - 10) + 'px'; m.el.style.top = ((pjp ? pjp.Y : m.hy) - 26) + 'px'; m.el.style.transformOrigin = pjp ? '10px 26px' : ''; m.el.style.transform = pjp ? 'scale(' + pjp.sc.toFixed(3) + ')' : ''; m.el.style.zIndex = m.hy | 0; m.say.style.display = near ? 'block' : 'none';
   }
   function wildMix(x, y) {   // 이 좌표에 섞이는 바이옴 [번호, 비율] 4개. 경계는 구불구불 휘고 넓게 섞임
     var u = (x + Math.sin(y / 700) * 420 + Math.sin(y / 230 + x / 900) * 150) / WREG - 0.5, v = (y + Math.sin(x / 640) * 420 + Math.sin(x / 260 + y / 800) * 150) / WREG - 0.5;
@@ -37513,6 +37594,8 @@ function ccResolveMon(name, DEX, known) {
         el = S.hs[h.k] = houseArt(h.b < 0 ? '#c0453b' : WILD_B[h.b][1], h.b < 0 ? '#f3e6c8' : HOUSE_TH[h.b][1]);
         el.style.cssText = 'left:' + (h.x - 48) + 'px;top:' + (h.y - 84) + 'px;z-index:' + (h.y | 0); S.world.appendChild(el);
       }
+      if (S.cb && S.proj && S.ccx != null) { var pjh = S.proj(h.x, h.y, 0, S.ccx, S.ccy); el._pj = 1; el.style.transformOrigin = '48px 84px'; el.style.transform = 'translate(' + (pjh.X - h.x).toFixed(2) + 'px,' + (pjh.Y - h.y).toFixed(2) + 'px) scale(' + pjh.sc.toFixed(3) + ')'; }   // 📷 비하인드뷰: 집을 발(아래 가운데) 기준으로 투영
+      else if (el._pj) { el._pj = 0; el.style.transform = ''; el.style.transformOrigin = ''; }
       if (Math.hypot(S.p.x - h.x, S.p.y - h.y) < 40) near = h;
     });
     for (var k in S.hs) if (!keep[k]) { S.hs[k].remove(); delete S.hs[k]; }
@@ -37994,13 +38077,20 @@ function ccResolveMon(name, DEX, known) {
   }
   function wildDraw(camx, camy, s) {   // 목장 바깥 지형 (목장 땅은 위 레이어가 덮음)
     var cv = S.wild, g = S.wildCx; if (!cv || !g) return;
-    var pw = Math.ceil(vw()), ph = Math.ceil(vh());
+    var pw = Math.ceil(vw()), ph = Math.ceil(vh()), wx0 = camx, wy0 = camy, sr = s, cvr = S.cb && S.camCover && S.ccx != null ? S.camCover(s) : null;
+    if (cvr) {   // 📷 비하인드뷰: 기울였을 때 보이는 넓은 영역을 그리고 같은 투영식으로 기울임 · 16px 격자에 맞춰 그려 두고 격자를 넘을 때만 다시 그림 · 큰 캔버스는 해상도를 줄이고 CSS 로 되키움
+      var WQ = 16, cw = cvr.x1 - cvr.x0 + WQ, chh = cvr.y1 - cvr.y0 + WQ, rr = Math.min(1, 2048 / Math.max(cw * s, chh * s));
+      sr = s * rr; wx0 = Math.floor((S.ccx + cvr.x0) / WQ) * WQ; wy0 = Math.floor((S.ccy + cvr.y0) / WQ) * WQ; pw = Math.ceil(cw * sr); ph = Math.ceil(chh * sr);
+      var wtf = S.tiltTf((S.ccx - camx) * s, (S.ccy - camy) * s, s) + ' translate(' + ((wx0 - camx) * s).toFixed(2) + 'px,' + ((wy0 - camy) * s).toFixed(2) + 'px)' + (rr < 1 ? ' scale(' + (1 / rr).toFixed(4) + ')' : '');
+      if (cv._tk !== wtf) { cv._tk = wtf; cv.style.transformOrigin = '0 0'; cv.style.transform = wtf; } cv._tg = 1;
+      var wdk = wx0 + ',' + wy0 + ',' + sr + ',' + pw + ',' + ph; if (cv._dk === wdk && cv._dn++ < 24) return; cv._dk = wdk; cv._dn = 0;   // 같은 격자·배율이면 다시 안 그림 (24프레임마다 안전 재그림)
+    } else if (cv._tg) { cv._tg = 0; cv._tk = cv._dk = null; cv.style.transform = ''; cv.style.transformOrigin = ''; }
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     g.clearRect(0, 0, pw, ph); g.imageSmoothingEnabled = false;
-    for (var cy = Math.floor(camy / WCELL); cy * WCELL < camy + ph / s; cy++) for (var cx = Math.floor(camx / WCELL); cx * WCELL < camx + pw / s; cx++) {
+    for (var cy = Math.floor(wy0 / WCELL); cy * WCELL < wy0 + ph / sr; cy++) for (var cx = Math.floor(wx0 / WCELL); cx * WCELL < wx0 + pw / sr; cx++) {
       var x = cx * WCELL, y = cy * WCELL;
       if (x >= 0 && x + WCELL <= W && y >= 0 && y + WCELL <= H) continue;
-      g.drawImage(wildTile(cx, cy), (x - camx) * s, (y - camy) * s, WCELL * s + 1, WCELL * s + 1);
+      g.drawImage(wildTile(cx, cy), (x - wx0) * sr, (y - wy0) * sr, WCELL * sr + 1, WCELL * sr + 1);
     }
   }
   function wildMons(camx, camy, s, t) {   // 화면에 보이는 칸에만 야생 포켓몬을 둠 (목장 S.doms와는 별개)
@@ -38024,8 +38114,9 @@ function ccResolveMon(name, DEX, known) {
       }
       keep[k] = 1;
       var a = t / 3500 + m.ph, st = m.el.style, y = m.hy + Math.sin(a * 0.7) * 25;
-      st.left = (m.hx + Math.cos(a) * 50 - m.w / 2) + 'px'; st.top = (y - m.h) + 'px'; st.zIndex = y | 0;
-      st.transform = Math.sin(a) > 0 ? '' : 'scaleX(-1)';
+      var wxx = m.hx + Math.cos(a) * 50, pjw = S.cb && S.proj && S.ccx != null ? S.proj(wxx, y, 0, S.ccx, S.ccy) : null;   // 📷 비하인드뷰: 발 위치·크기 투영
+      st.left = ((pjw ? pjw.X : wxx) - m.w / 2) + 'px'; st.top = ((pjw ? pjw.Y : y) - m.h) + 'px'; st.zIndex = y | 0;
+      st.transformOrigin = pjw ? '50% 100%' : ''; st.transform = (pjw ? 'scale(' + pjw.sc.toFixed(3) + ') ' : '') + (Math.sin(a) > 0 ? '' : 'scaleX(-1)');
       m.x = m.hx + Math.cos(a) * 50; m.y = y; var dd = Math.hypot(S.p.x - m.x, S.p.y - y); if (dd < best) { best = dd; near = { key: k, m: m }; }
     }
     }
@@ -38847,6 +38938,11 @@ function ccResolveMon(name, DEX, known) {
   function tick(t) {
     if (!S.open) return; S.raf = requestAnimationFrame(tick);
     if (S.fpk && $('rcHouseOv')) { S.last = t; return; }   // 집 화면이 덮고 있는 동안 월드는 쉼 (렉 방지)
+    var cb0 = S.cb; if (S.cbSync) S.cbSync();   // 📷 비하인드뷰 적용 여부 갱신 (꾸미기 등에선 탑뷰 강제)
+    if (S.de && cb0 && !S.cb && !S.cbHold) {   // 📷 꾸미기 진입 첫 프레임: dkTick 은 포켓몬·NPC 를 다시 안 그려서 투영된 채 얼어붙으므로, 같은 프레임 안에서 탑뷰로 한 번 더 그림 (꾸미기 카메라는 바로 아래 dkTick 이 되돌림)
+      var de1 = S.de; S.cbHold = 1; S.de = null; cancelAnimationFrame(S.raf);
+      try { tick(t); } finally { S.de = de1; S.cbHold = 0; }
+    }
     if (S.de) return dkTick(t);
     var dt = Math.min(0.05, (t - S.last) / 1000 || 0.016), K = S.keys, p = S.p, s = ((vw() < 700 ? 2 : 3) - (S.gear && S.gear.scope ? 1 : 0)) * Math.pow(2, (S.zoomV || 0) / 100); S.last = t;   // 🔭 망원경을 꺼도 맞춰 둔 시야(배율)는 그대로 유지
     var dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
@@ -39017,7 +39113,7 @@ function ccResolveMon(name, DEX, known) {
     var ctx0 = px, cty0 = py - 10;
     if (S.drw && S.ride) { S.drw.cx = ctx0; S.drw.cy = cty0; }   // 타고 있는 동안 그리기용 고정 자리를 지금 카메라 자리로 계속 맞춰 둬서, 내리면 그 자리에서 바로 고정
     var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6), ccx = shF ? S.sh.cx : ctx0, ccy = shF ? S.sh.cy : cty0;   // 👻 사라짐·그리기·나타남 동안엔 카메라가 S.sh.cx/cy를 따라감 (화면 끌기·조이스틱으로 자유 이동)
-    var camx = Math.round((ccx - vw() / s / 2) * s) / s, camy = Math.round((ccy - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
+    var camx = Math.round((ccx - vw() / s / 2) * s) / s, camy = Math.round((ccy - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s; S.ccx = ccx; S.ccy = ccy;
     wildDraw(camx, camy, s); wildMons(camx, camy, s, t, dt);
     var swK = swimKind(p.x, p.y), bobP = swK ? 3 + Math.sin(t / 300) * 1.2 : 0;
     var me = $('rcMe').style; me.left = (px - $('rcMe').width / 2) + 'px'; S.rideH = (S.ride ? clamp((S.ride.fh || S.ride.el.offsetHeight) * ((S.ride.foot || 98) / 100 - seatOf(S.ride)) + (S.ride.v.hover || 0) - 4, 2, 90) : 0) + (S.ride ? 0 : (S.alt || 0) * 20 + (S.alt > 0.35 ? Math.sin(t / 260) * 1.2 : 0) + (S.cl || 0) * (S.clh || 0) + (S.jh || 0));   // 날 땐 높이만큼 떠오름
@@ -39058,6 +39154,7 @@ function ccResolveMon(name, DEX, known) {
     var wjTilt = ''; if (S.wj && (S.dir === 'left' || S.dir === 'right')) wjTilt = 'rotate(' + ((S.dir === 'right' ? -1 : 1) * (S.wjr || 0) * 32).toFixed(1) + 'deg)';   // 🐬 점프: 올라갈 땐 코가 위로 · 내려올 땐 아래로
     me.transformOrigin = S.wj ? '50% 55%' : '50% 100%';
     me.transform = S.wj ? wjTilt : S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
+    if (S.cb && S.proj) { var pj = S.proj(px, py, 0, ccx, ccy); me.left = (parseFloat(me.left) + pj.X - px) + 'px'; me.top = (parseFloat(me.top) + pj.Y - py) + 'px'; me.transform = (me.transform ? me.transform + ' ' : '') + 'scale(' + pj.sc.toFixed(3) + ')'; }   // 📷 비하인드뷰: 플레이어만 투영 위치·크기로 (1단계 · 바닥·포켓몬은 아직 탑뷰라 어긋나 보이는 게 정상)
     if (S.stickOn) {   // 막대를 들고 있는 모습
       if (!S.stk || S.stk.parentNode !== S.world) { S.stk = wandEl(); S.world.appendChild(S.stk); }
       // 항상 캐릭터의 왼손에 쥠(방향이 바뀌어도 같은 손): 앞모습=화면 오른쪽 · 뒷모습=화면 왼쪽(몸 뒤) · 왼쪽을 볼 땐 가까운 손이라 앞 · 오른쪽을 볼 땐 먼 손이라 몸 뒤
@@ -39112,7 +39209,10 @@ function ccResolveMon(name, DEX, known) {
     if (swK !== S.psw) { SND.liq(S.psw, swK); S.psw = swK; fx(px - 4, py - 14, swK === 'lava' ? '🔥' : swK === 'poison' ? '☠️' : swK === 'spirit' ? '✨' : '💦', 0, -12, 10, 800); }
     SND.space(!!S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 6) && suitIs('spirit'));   // 👻 형체 없이 화면 옮길 때도, 잔상을 그릴 때도 똑같이 배경음이 다른 공간처럼
     SND.walk(p, swK, S.alt > 0.35 && !S.ride ? 0 : l, t);
-    S.world.style.transform = (S.m3 ? 'perspective(1400px) rotateX(7deg) scale(1.06) ' : '') + 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
+    if (S.cb && S.proj) { var pj2 = S.proj(px, py, 0, ccx, ccy); [S.stk, S.fl, S.htoy, S.pwv, S.prip, S.fsh].forEach(function (e2) { if (e2 && e2.parentNode === S.world && e2.style.display !== 'none') S.pjShift(e2, pj2.X - px, pj2.Y - py); }); }   // 📷 비하인드뷰: 손에 든 도구·그림자·물결을 플레이어와 같이 이동
+    if (S.cb && S.tiltGround) { S.tiltGround(ccx, ccy); S.projParts(ccx, ccy, s); } else if (S.tgOn && S.tiltOff) S.tiltOff();
+    if (S.skyUpdate) S.skyUpdate(s);   // 📷 하늘 띠 높이 = 지평선 위치   // 📷 바닥 기울이기 (탑뷰로 돌아오면 원상복구)
+    S.world.style.transform = (S.m3 && !S.cb ? 'perspective(1400px) rotateX(7deg) scale(1.06) ' : '') + 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
     var zone = null, best = null, bd = 40;
     var visN = 0, thr = (S.vis || 0) > 40, dtF = dt, vx0 = camx - 110, vx1 = camx + vw() / s + 110, vy0 = camy - 170, vy1 = camy + vh() / s + 110, fi = S.fi = ((S.fi || 0) + 1) & 1023;   // ⚡ 최적화: 화면 밖 포켓몬 판별용 영역
     S.doms.forEach(function (d) {
@@ -39225,7 +39325,8 @@ function ccResolveMon(name, DEX, known) {
           }
           S.rmo = hop + (lift - (v.hover || 0)) + bnc;   // 탄 사람이 같이 출렁이도록 기록
         }
-        var nL = Math.round((m.x + ox) * s) / s + 'px', nT = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px', nZ = (m.y | 0) + (m.zb || 0), nF = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + (st === 'idle' && (S.vis || 0) > 40 ? sy.toFixed(2) : sy.toFixed(3)) + ')';
+        var pjm = S.cb && S.proj ? S.proj(m.x + ox, m.y, 0, ccx, ccy) : null;   // 📷 비하인드뷰: 발 위치·크기 투영 (높이 오프셋은 크기배율만큼)
+        var nL = Math.round((pjm ? pjm.X : m.x + ox) * s) / s + 'px', nT = Math.round((pjm ? pjm.Y - (hop + lift + bnc - bob) * pjm.sc : m.y - hop - lift - bnc + bob) * s) / s + 'px', nZ = (m.y | 0) + (m.zb || 0), nF = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + (st === 'idle' && (S.vis || 0) > 40 ? sy.toFixed(2) : sy.toFixed(3)) + ')' + (pjm ? ' scale(' + pjm.sc.toFixed(3) + ')' : '');
         if (nL !== m._l) { m._l = nL; e.left = nL; } if (nT !== m._t) { m._t = nT; e.top = nT; } if (nZ !== m._z) { m._z = nZ; e.zIndex = nZ; } if (nF !== m._f) { m._f = nF; e.transform = nF; }   // ⚡ 안 바뀐 값은 다시 쓰지 않음 (스타일 재계산 줄임)
         if (m.fb || m.ff) rcxSync(m, e, dig || (clipP > 0));
         var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : '';
@@ -39237,12 +39338,12 @@ function ccResolveMon(name, DEX, known) {
           var hh2 = el_h(m), wy = m.y - hop - lift - bnc + bob - (m.foot || 98) / 100 * hh2 + hh2 * (1 - clipP / 100);   // 수면 높이
           if (!m.wv) { m.wv = document.createElement('div'); S.world.appendChild(m.wv); }
           if (m.wvK !== v.swim) { m.wvK = v.swim; m.wv.className = 'rc-wv ' + v.swim; }
-          m.wv.style.display = ''; m.wv.style.width = Math.max(18, (m.fw || m.el.offsetWidth) * 0.95) + 'px';
-          m.wv.style.left = (m.x + ox).toFixed(1) + 'px'; m.wv.style.top = wy.toFixed(1) + 'px'; m.wv.style.zIndex = (m.y | 0) + 2;
+          m.wv.style.display = ''; m.wv.style.width = Math.max(18, (m.fw || m.el.offsetWidth) * 0.95) * (pjm ? pjm.sc : 1) + 'px';
+          m.wv.style.left = (pjm ? pjm.X : m.x + ox).toFixed(1) + 'px'; m.wv.style.top = (pjm ? pjm.Y - (m.y - wy) * pjm.sc : wy).toFixed(1) + 'px';   // 📷 비하인드뷰: 투영 위치·크기 m.wv.style.zIndex = (m.y | 0) + 2;
           if (!m.rip) { m.rip = document.createElement('div'); m.rip.className = 'rc-rip ' + v.swim; S.world.appendChild(m.rip); }
           if (!m.ripOn) { m.ripOn = 1; m.rip.style.display = ''; }
           if (v.swim === 'lava' && near < 280 && t - (m.fxL || 0) > 520) { m.fxL = t; fx(m.x + Math.random() * 14 - 7, m.y - 10, Math.random() < 0.5 ? '🔥' : '✨', Math.random() * 10 - 5, -16, 7, 750); }   // 용암 튀김
-          m.rip.style.left = m.x.toFixed(1) + 'px'; m.rip.style.top = (m.y + 1).toFixed(1) + 'px'; m.rip.style.zIndex = (m.y | 0) + 1;
+          m.rip.style.left = (pjm ? pjm.X - ox * pjm.sc : m.x).toFixed(1) + 'px'; m.rip.style.top = (pjm ? pjm.Y + pjm.sc : m.y + 1).toFixed(1) + 'px'; m.rip.style.zIndex = (m.y | 0) + 1;
         } else { if (m.ripOn) { m.ripOn = 0; m.rip.style.display = 'none'; } if (m.wv) m.wv.style.display = 'none'; }
         if (S.ride === m) return;   // 탄 포켓몬은 후보에서 제외 (아래에서 주변에 아무도 없을 때만 대신 띄움)
         if (near < bd) { bd = near; best = m; }
