@@ -34032,12 +34032,14 @@ function ccResolveMon(name, DEX, known) {
     g.fillStyle = 'rgba(' + col + ',' + (0.7 * k).toFixed(3) + ')'; g.fillRect(0, 0, W2, H2);
     g.globalCompositeOperation = 'destination-out';
     var ls = s * Math.max(1, (vw() < 700 ? 2 : 3) / (S.sc || 2));   // 시야를 넓혀도 랜턴 빛은 화면에서 기본 크기 유지
+    if (S.cb && S.proj && S.ccx != null && S.p) { var ppj = S.proj(S.p.x, S.p.y, 0, S.ccx, S.ccy); px = (ppj.X - cx) * s; py = (ppj.Y - cy - 10 * ppj.sc) * s; }   // 📷 비하인드뷰: 랜턴도 투영된 내 몸 위치에
     hole(px, py, 56 * ls, 0.5);   // 내 작은 랜턴
     if (S.torch) {   // 랜턴: 내 주변이 동그랗게 부드럽게 밝아져요 (방향 없이 사방으로)
       hole(px, py, 125 * ls, 0.9); hole(px, py, 80 * ls, 0.55);
     }
     for (i = 0; i < L.length; i++) {
-      o = L[i]; r = o.r * s * (1 + Math.sin(t / 230 + i * 1.7) * 0.04); sx = (o.x - cx) * s; sy = (o.y - cy) * s;
+      o = L[i]; var lpj = S.cb && S.proj && S.ccx != null ? S.proj(o.x, o.y, 0, S.ccx, S.ccy) : null;   // 📷 비하인드뷰: 용암·가로등 불빛도 투영된 자리·크기로
+      r = o.r * s * (lpj ? lpj.sc : 1) * (1 + Math.sin(t / 230 + i * 1.7) * 0.04); sx = ((lpj ? lpj.X : o.x) - cx) * s; sy = ((lpj ? lpj.Y : o.y) - cy) * s;
       if (sx < -r || sx > W2 + r || sy < -r || sy > H2 + r) continue;
       hole(sx, sy, r, (o.a || 0.8) * 0.78); vis.push([sx, sy, r, o.c]);
     }
@@ -36468,10 +36470,11 @@ function ccResolveMon(name, DEX, known) {
       };
       S.tiltGround = function (ccx, ccy) {   // 목장 바닥(미리 구운 캔버스)을 기울임 (캔버스 좌표 = 월드 좌표)
         var mc = S.mapCv; if (!mc || mc.parentNode !== S.world) { mc = S.mapCv = S.world.children[1]; if (!mc || mc.tagName !== 'CANVAS' || mc.id) { S.mapCv = null; return; } }
-        var tg = S.tiltTf(ccx, ccy, 1); if (mc._tg !== tg) { mc._tg = tg; mc.style.transformOrigin = '0 0'; mc.style.transform = tg; } S.tgOn = 1;   // 같은 문자열이면 style 을 다시 쓰지 않음
+        var tg = S.tiltTf(ccx, ccy, 1); S.tgOn = 1;   // 같은 문자열이면 style 을 다시 쓰지 않음
+        [mc, S.dk && S.dk.cv, S.tr && S.tr.cv].forEach(function (c0) { if (c0 && c0._tg !== tg) { c0._tg = tg; c0.style.transformOrigin = '0 0'; c0.style.transform = tg; } });   // 📷 꾸미기 키트 바닥 캔버스(칠한 용암·바다·돌 장식·받침대·울타리)와 발자국 캔버스도 같이 기울여야 위치가 안 어긋남
       };
       S.tiltOff = function () {   // 탑뷰로 돌아가면 바닥 변형 제거
-        var mc = S.mapCv; if (mc) { mc.style.transform = ''; mc.style.transformOrigin = ''; mc._tg = null; }
+        [S.mapCv, S.dk && S.dk.cv, S.tr && S.tr.cv].forEach(function (c0) { if (c0) { c0.style.transform = ''; c0.style.transformOrigin = ''; c0._tg = null; } });
         if (S.wild) { S.wild.style.transform = ''; S.wild.style.transformOrigin = ''; S.wild._tk = S.wild._dk = null; S.wild._tg = 0; } S.tgOn = 0; S.projPartsOff();
         [S.stk, S.fl, S.htoy, S.pwv, S.prip, S.fsh].forEach(function (e2) { if (e2 && e2._sl != null) { if (e2.style.left === e2._sl) e2.style.left = e2._ol; if (e2.style.top === e2._st) e2.style.top = e2._ot; e2._sl = e2._st = null; } });   // pjShift 로 옮겨 둔 left/top 원복
       };
