@@ -33240,18 +33240,19 @@ function ccResolveMon(name, DEX, known) {
     ms.forEach(function (m) { var f = S.fr[m.r.id] || (S.fr[m.r.id] = { f: 0, pet: 0, feed: 0 }); f.f += gG(pt); burst(m, '💖'); m.jump = 0.5; }); saveFriends();
     return ' 곁의 친구 ' + ms.length + '마리 친밀도 UP 💖';
   }
+  // 🎲 놀이는 별도 창 없이 월드의 NPC 상호작용 박스(#rcPrompt) 안에서 바로 진행해요
+  function npcEndPlay(n) { S.npcPlay = null; if (n && S.npcShown === n) npcPrompt(n); }
   function npcPanel(n, title) {
-    S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
-    var ov = document.createElement('div'); ov.id = 'rcFight';
-    ov.innerHTML = '<div class="pn-top"><b>' + n.e + ' ' + n.nm + ' · ' + title + '</b><button class="pnb" data-x="1">✕ 닫기</button></div><div class="gm-body" style="width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;margin-top:24px"></div>';
-    document.body.appendChild(ov);
-    ov.querySelector('[data-x]').onclick = function () { ov.remove(); S.fpk = false; };
-    return ov.querySelector('.gm-body');
+    var p = $('rcPrompt'); S.npcPlay = n;
+    p.innerHTML = '<div class="nm">' + n.e + ' ' + n.nm + ' · ' + title + '</div><div class="gm-body" style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin-top:5px"></div><div class="bt" style="margin-top:6px"><button data-gx="1" style="background:#334155;font-size:11px;padding:5px 2px">✕ 그만하기</button></div>';
+    p.style.display = 'block';
+    p.querySelector('[data-gx]').onclick = function (e) { e.stopPropagation(); npcEndPlay(n); };
+    return p.querySelector('.gm-body');
   }
-  function gmText(body, text, size) { var d = document.createElement('div'); d.style.cssText = 'font-weight:800;line-height:1.5;font-size:' + (size || 16) + 'px'; d.textContent = text; body.appendChild(d); return d; }
+  function gmText(body, text, size) { var d = document.createElement('div'); d.style.cssText = 'font-weight:800;line-height:1.4;font-size:' + (size ? Math.round(size * 0.75) : 13) + 'px'; d.textContent = text; body.appendChild(d); return d; }
   function gmButtons(body, labels, fn) {
-    var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%';
-    labels.forEach(function (label, i) { var b = document.createElement('button'); b.className = 'pnb'; b.style.cssText = 'min-width:88px;font-size:16px;padding:12px 10px'; b.textContent = label; b.onclick = function () { fn(i, b, row); }; row.appendChild(b); });
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;justify-content:center;width:100%';
+    labels.forEach(function (label, i) { var b = document.createElement('button'); b.style.cssText = 'flex:1 1 auto;min-width:48px;font-size:13px;padding:7px 6px'; b.textContent = label; b.onclick = function (e) { e.stopPropagation(); fn(i, b, row); }; row.appendChild(b); });
     body.appendChild(row); return row;
   }
   function gmEnd(n, body, text, pt, again) {
@@ -33274,7 +33275,7 @@ function ccResolveMon(name, DEX, known) {
       if (list.length < 3) { gmText(body, '내 포켓몬이 3종 이상 있어야 낼 수 있어요 🥲'); return; }
       var opts = list.slice(0, 4), ans = opts[Math.random() * opts.length | 0];
       gmText(body, '이 그림자는 누구일까요?');
-      var img = document.createElement('img'); img.alt = ''; img.src = ans.u; img.style.cssText = 'width:150px;height:150px;object-fit:contain;filter:brightness(0);background:#fde047;border-radius:16px;padding:8px'; body.appendChild(img);
+      var img = document.createElement('img'); img.alt = ''; img.src = ans.u; img.style.cssText = 'width:88px;height:88px;object-fit:contain;filter:brightness(0);background:#fde047;border-radius:12px;padding:5px'; body.appendChild(img);
       gmButtons(body, opts.map(function (o) { return o.nm; }), function (i, b, row) {
         row.remove(); img.style.filter = 'none';
         var ok = opts[i] === ans; gmEnd(n, body, ok ? '정답! ' + ans.nm + ' 맞아요 🎉' : '땡! 정답은 ' + ans.nm + '이었어요 😆', ok ? 3 : 0, sil);
@@ -33329,7 +33330,7 @@ function ccResolveMon(name, DEX, known) {
       var P = [['🙆 기지개', 'stretch', '✨'], ['💪 훈련', 'train', '🔥'], ['🌊 살랑살랑', 'sway', '🎶'], ['🎾 신나게', 'play', '💖']];
       gmText(body, '어떤 포즈를 시켜 볼까요?');
       gmButtons(body, P.map(function (p) { return p[0]; }), function (i) {
-        var ms = nearMons(320).slice(0, 8); body.parentNode.remove(); S.fpk = false;
+        var ms = nearMons(320).slice(0, 8); npcEndPlay(n);
         if (!ms.length) { npcTalkSay(n, '어라, 근처에 친구가 없네요. 📣 호출해서 데려와 볼까요?'); return; }
         ms.forEach(function (m) { evPose(m, P[i][1], 3, true); burst(m, P[i][2]); m.jump = 0.4; });
         npcTalkSay(n, '하나, 둘, 셋! ' + ms.length + '마리가 척척 맞네요 ' + P[i][2] + npcReward(n, 2));
@@ -33658,7 +33659,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function npcTick(dt, t, p, s) {
     if (!S.world || S.de) return;
-    if (S.npcW !== S.world) { S.npcW = S.world; S.npcs = npcRestore() || npcMake(); S.npcShown = null; }
+    if (S.npcW !== S.world) { S.npcW = S.world; S.npcs = npcRestore() || npcMake(); S.npcShown = null; S.npcPlay = null; }
     var near = null, nd = 1e9, busy = !!(S.paint || S.fpk);
     var nmob = Math.min(window.innerWidth, window.innerHeight) < 600, nfs = nmob ? 10 : 12, nmw = nmob ? 150 : 190;   // 📱 폰에서만 NPC 말풍선을 조금 작게
     var spk = npcSpeaker(p, busy), ibN = null;   // 💬 말풍선은 한 번에 한 명만
@@ -33703,8 +33704,8 @@ function ccResolveMon(name, DEX, known) {
       } else if (n.ib && n.ib.style.display !== 'none') n.ib.style.display = 'none';
     });
     var showN = (!S.target && !busy && near && nd < 40) ? near : null;
-    if (showN) { if (S.npcShown !== showN) { S.npcShown = showN; npcPrompt(showN); } }
-    else if (S.npcShown) { S.npcShown = null; if (!S.target) $('rcPrompt').style.display = 'none'; }
+    if (showN) { if (S.npcShown !== showN) { S.npcShown = showN; S.npcPlay = null; npcPrompt(showN); } }
+    else if (S.npcShown) { S.npcShown = null; S.npcPlay = null; if (!S.target) $('rcPrompt').style.display = 'none'; }
   }
   function npcPrompt(n) {
     var p = $('rcPrompt');
@@ -37569,9 +37570,10 @@ function ccResolveMon(name, DEX, known) {
       if (Math.hypot(S.p.x - h.x, S.p.y - h.y) < 40) near = h;
     });
     for (var k in S.hs) if (!keep[k]) { S.hs[k].remove(); delete S.hs[k]; }
-    var b = S.dbtn;
+    var b = S.dhbtn;
     if (!b || b.parentNode !== S.root) {
-      b = S.dbtn = document.createElement('button'); b.className = 'rc-b'; b.style.cssText = 'position:absolute;left:50%;bottom:250px;transform:translateX(-50%);z-index:20;padding:10px 18px;display:none';
+      if (b && b.remove) b.remove();
+      b = S.dhbtn = document.createElement('button'); b.className = 'rc-b'; b.style.cssText = 'position:absolute;left:50%;bottom:250px;transform:translateX(-50%);z-index:20;padding:10px 18px;display:none';
       b.onpointerdown = function (e) { e.stopPropagation(); }; b.onclick = function (e) { e.stopPropagation(); if (S.dnear) houseEnter(S.dnear); }; S.root.appendChild(b);
     }
     S.dnear = near; b.textContent = near && near.b < 0 ? '🚪 내 집 들어가기' : '🚪 문 열기'; b.style.display = near && !S.fpk ? 'block' : 'none';
