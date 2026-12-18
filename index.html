@@ -34080,7 +34080,7 @@ function ccResolveMon(name, DEX, known) {
   // yaw 0 = 앞면 · 2 = 오른쪽 옆면 · 4 = 뒷면 · 6 = 왼쪽 옆면 (사이사이는 45도)
   window.rcYawName = ['앞면', '오른쪽 앞', '오른쪽 옆면', '오른쪽 뒤', '뒷면', '왼쪽 뒤', '왼쪽 옆면', '왼쪽 앞'];
   window.rcYawW = function (w, D, yaw) { var t = yaw * Math.PI / 4; return Math.abs(Math.cos(t)) * w + Math.abs(Math.sin(t)) * D; };
-  function rcBackTex(src, w, h) {   // 🔙 뒷면 그림: 앞면의 눈·화면·문고리·무늬 같은 작은 디테일은 지우고 큰 면의 색만 남겨요 (바깥 테두리는 그대로)
+  function rcBackTexOld(src, w, h) {   // (유리·창문처럼 뒤에서도 안이 비쳐 보여야 하는 가구용) 작은 디테일만 지우는 옛 방식
     var out = new Uint8ClampedArray(src), R = 2, x, y, dx, dy, nx, ny, j, key, best, bi, i, cnt;
     var A = function (xx, yy) { return xx >= 0 && xx < w && yy >= 0 && yy < h && src[(yy * w + xx) * 4 + 3] >= 40; };
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
@@ -34092,6 +34092,67 @@ function ccResolveMon(name, DEX, known) {
         cnt[key] = (cnt[key] || 0) + 1; if (cnt[key] > best) { best = cnt[key]; bi = j; }
       }
       if (bi >= 0) { i = (y * w + x) * 4; out[i] = src[bi]; out[i + 1] = src[bi + 1]; out[i + 2] = src[bi + 2]; }
+    }
+    return out;
+  }
+  function rcBackTex(src, w, h, key) {   // 🔙 뒷면 그림: 앞면에서 '테두리 안쪽에 박힌 면'(TV·모니터 화면, 문짝, 서랍 손잡이, 쿠션, 책 같은 것)을 둘러싼 몸통 색으로 메워서 진짜 뒷판처럼 만들고, 안쪽에 얇은 패널 이음선을 넣어요. TV·모니터는 통풍구·단자·라벨도 그려요
+    if (key && /^h(🐠|🪟)/.test(key)) return rcBackTexOld(src, w, h);
+    var N = w * h, out = new Uint8ClampedArray(src), m = new Uint8Array(N), d = new Uint16Array(N), q = new Int32Array(N), qh = 0, qt = 0, i, j, k, x, y, p, pass, nb = [-1, 1, -w, w];
+    var ck = function (a) { return (out[a * 4] >> 3) << 10 | (out[a * 4 + 1] >> 3) << 5 | (out[a * 4 + 2] >> 3); };
+    var inb = function (a, t) { return t === 0 ? a % w > 0 : t === 1 ? a % w < w - 1 : t === 2 ? a >= w : a < N - w; };
+    for (i = 0; i < N; i++) m[i] = src[i * 4 + 3] >= 40 ? 1 : 0;
+    for (i = 0; i < N; i++) {   // 가장자리에서 얼마나 안쪽인지(1 = 맨 바깥 테두리)
+      if (!m[i]) continue;
+      for (k = 0; k < 4; k++) if (!inb(i, k) || !m[i + nb[k]]) { d[i] = 1; q[qt++] = i; break; }
+    }
+    while (qh < qt) { p = q[qh++]; for (k = 0; k < 4; k++) if (inb(p, k) && m[p + nb[k]] && !d[p + nb[k]]) { d[p + nb[k]] = d[p] + 1; q[qt++] = p + nb[k]; } }
+    var lab = new Int32Array(N), st = new Int32Array(N), cs = 0;
+    for (pass = 0; pass < (N > 40000 ? 2 : 6); pass++) {   // 안쪽에 갇힌 색 덩어리를 바깥 몸통 색으로 메우기 (겹겹이 갇힌 건 여러 번)
+      lab.fill(-1); var ch = [];
+      for (i = 0; i < N; i++) {
+        if (!m[i] || lab[i] >= 0) continue;
+        var key0 = ck(i), list = [], touch = false; lab[i] = 1; st[0] = i; cs = 1;
+        while (cs) {
+          p = st[--cs]; list.push(p); if (d[p] <= 2) touch = true;
+          for (k = 0; k < 4; k++) { j = p + nb[k]; if (inb(p, k) && m[j] && lab[j] < 0 && ck(j) === key0) { lab[j] = 1; st[cs++] = j; } }
+        }
+        if (touch) continue;
+        var cnt = {}, best = 0, bj = -1, kk;
+        for (x = 0; x < list.length; x++) for (k = 0; k < 4; k++) {
+          p = list[x]; j = p + nb[k]; if (!inb(p, k) || !m[j]) continue; kk = ck(j); if (kk === key0) continue;
+          cnt[kk] = (cnt[kk] || 0) + 1; if (cnt[kk] > best) { best = cnt[kk]; bj = j; }
+        }
+        if (bj >= 0) ch.push([list, out[bj * 4], out[bj * 4 + 1], out[bj * 4 + 2]]);
+      }
+      if (!ch.length) break;
+      ch.forEach(function (c) { c[0].forEach(function (a) { out[a * 4] = c[1]; out[a * 4 + 1] = c[2]; out[a * 4 + 2] = c[3]; }); });
+    }
+    var seam = new Uint8Array(N);   // 뒷판 이음선: 가장자리에서 3칸 안쪽 줄을 살짝 어둡게 (안쪽에 넓은 면이 있을 때만)
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x; if (!m[i] || d[i] !== 3) continue;
+      var deep = false, dx, dy; for (dy = -2; dy <= 2 && !deep; dy++) for (dx = -2; dx <= 2; dx++) { var xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy >= 0 && yy < h && d[yy * w + xx] >= 5) { deep = true; break; } }
+      if (deep) seam[i] = 1;
+    }
+    for (i = 0; i < N; i++) if (seam[i]) { out[i * 4] *= 0.86; out[i * 4 + 1] *= 0.86; out[i * 4 + 2] *= 0.86; }
+    var Rc = function (rx, ry, rw, rh, hex) {   // 바깥 테두리는 두고 안쪽에만 칠함
+      var cr = parseInt(hex.substr(1, 2), 16), cg = parseInt(hex.substr(3, 2), 16), cb = parseInt(hex.substr(5, 2), 16), a, b2, ix;
+      for (b2 = ry; b2 < ry + rh; b2++) for (a = rx; a < rx + rw; a++) { if (a < 0 || a >= w || b2 < 0 || b2 >= h) continue; ix = b2 * w + a; if (!m[ix] || d[ix] < 2) continue; out[ix * 4] = cr; out[ix * 4 + 1] = cg; out[ix * 4 + 2] = cb; }
+    };
+    if (key && key.indexOf('h📺') === 0 && w === 30 && h === 26) {   // 📺 TV 뒷면: 검은 플라스틱 몸통 + 통풍구 + 단자 + 라벨 + 전원 선
+      Rc(1, 1, 28, 16, '#3a3e48'); Rc(1, 1, 28, 1, '#505563'); Rc(1, 16, 28, 1, '#2a2d35');
+      Rc(3, 3, 24, 12, '#30343d');
+      for (i = 0; i < 5; i++) Rc(5, 4 + i * 2, 10, 1, '#14161b');   // 통풍구 틈
+      Rc(18, 4, 8, 5, '#c9ccd2'); Rc(19, 5, 6, 1, '#8b909b'); Rc(19, 7, 4, 1, '#8b909b');   // 모델명 라벨
+      Rc(18, 11, 2, 2, '#d9463e'); Rc(21, 11, 2, 2, '#f4f1e8'); Rc(24, 11, 2, 2, '#ffd34d');   // 빨강·하양·노랑 단자
+      Rc(5, 12, 9, 2, '#14161b'); Rc(6, 12, 2, 1, '#6b7280'); Rc(9, 12, 2, 1, '#6b7280');   // 입력 포트 줄
+      Rc(14, 15, 2, 3, '#14161b'); Rc(13, 18, 4, 2, '#23252b');   // 전원 선
+      Rc(3, 21, 24, 4, '#6e4a2a'); Rc(3, 21, 24, 1, '#8a5f38');   // 받침대 뒷면은 그냥 나무색
+    } else if (key && key.indexOf('h🖥️') === 0 && w === 28 && h === 28) {   // 🖥️ 모니터 뒷면: 회색 케이스 + 통풍구 + 단자 + 라벨
+      Rc(6, 1, 16, 12, '#8d96a2'); Rc(6, 1, 16, 1, '#a9b1bb'); Rc(6, 12, 16, 1, '#737c88');
+      for (i = 0; i < 4; i++) Rc(8, 3 + i * 2, 7, 1, '#4b525c');
+      Rc(16, 3, 5, 4, '#d6dae0'); Rc(17, 4, 3, 1, '#8b909b'); Rc(17, 6, 2, 1, '#8b909b');
+      Rc(9, 10, 3, 1, '#2a2d35'); Rc(13, 10, 2, 1, '#3a6fd0'); Rc(16, 10, 2, 1, '#d9463e');
+      Rc(12, 14, 4, 2, '#6b7280');
     }
     return out;
   }
@@ -34115,7 +34176,7 @@ function ccResolveMon(name, DEX, known) {
             fx = sn > 0 ? (re ? 3 : 0) : sn < 0 ? (le ? 4 : 0) : 0;                 // 3 오른쪽 옆 · 4 왼쪽 옆
             if (!fz && !fx) continue;
             if (fz && fx) { if (Math.abs(cs) >= Math.abs(sn)) fx = 0; else fz = 0; }
-            f = fz || fx; sh = f === 1 ? 1 : f === 2 ? 0.8 : f === 3 ? 0.84 : 0.72; sr = f === 2 ? (bk || (bk = rcBackTex(src, w, h))) : src;
+            f = fz || fx; sh = f === 1 ? 1 : f === 2 ? 0.8 : f === 3 ? 0.84 : 0.72; sr = f === 2 ? (bk || (bk = rcBackTex(src, w, h, key))) : src;
             px = x + 0.5 - cx; pz = z + 0.5 - cz; u = ou + px * cs + pz * sn; v = -px * sn + pz * cs;
             c0 = Math.round(u - ext); c1 = Math.round(u + ext) - 1; if (c1 < c0) c1 = c0;
             for (k = c0; k <= c1; k++) {
