@@ -39388,7 +39388,7 @@ function ccResolveMon(name, DEX, known) {
     S.world.style.transform = 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
     var zone = null, best = null, bd = 40;
     var visN = 0, thr = (S.vis || 0) > 40, dtF = dt, vx0 = camx - 110, vx1 = camx + vw() / s + 110, vy0 = camy - 170, vy1 = camy + vh() / s + 110, fi = S.fi = ((S.fi || 0) + 1) & 1023;   // ⚡ 최적화: 화면 밖 포켓몬 판별용 영역
-    S.doms.forEach(function (d) {
+    try { S.doms.forEach(function (d) {
       var inX = p.x - d.x, inY = p.y - d.y; if (inX >= 0 && inX < C * T && inY >= 0 && inY < C * T) zone = d;
       if (Math.hypot(inX - C * T / 2, inY - C * T / 2) < C * T * 1.6 && !d.built) { d.built = true; fill(d); }
       d.mons.forEach(function (m) {
@@ -39521,7 +39521,7 @@ function ccResolveMon(name, DEX, known) {
         if (near < bd) { bd = near; best = m; }
       });
       if (d.mons.some(function (m) { return m.dead; })) d.mons = d.mons.filter(function (m) { return !m.dead; });
-    });
+    }); } catch (e) { try { console.warn(e); } catch (e2) {} }   // ⚠️ 포켓몬 렌더 중 에러가 나도 해산/이벤트 버튼·상호작용 창 갱신은 계속 진행
     S.vis = visN;
     if (!best && S.ride) best = S.ride;   // 주변에 다른 포켓몬이 없으면 탈것의 상태창(내리기)
     toyTick(dt, t); var sr = S.vis > 40 ? 3 : 1; if (!(fi & sr)) social(dt * (sr + 1)); /* ⚡ 많이 모이면 4프레임에 한 번 */ bondTick(dt, best); gearTick(t, s, px, py, camx, camy); try { npcTick(dt, t, p, s); } catch (e) { try { console.warn(e); } catch (e2) {} }
@@ -39530,14 +39530,18 @@ function ccResolveMon(name, DEX, known) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
       if (hid !== o.f) { o.f = hid; o.el.style.opacity = hid ? '0.45' : ''; }
     }
-    plazaSpread(dt);
-    sky(t, (px - camx) * s, (py - camy - 10) * s, s, zone, camx, camy);
-    var qn = 0, qm, pp, qt0 = performance.now();   // 호출/해산 길찾기는 프레임당 약 4ms 안에서만 계산 (최소 1마리)
-    while (S.pq.length && (qn === 0 || (qn < 6 && performance.now() - qt0 < 4)) && ++qn) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
-    S.inP = !zone; rideBtn(); callUI(!zone); evUI();
-    if (zone !== S.zone) { S.zone = zone; zoneUI(); SND.zone(zone); }
+    try {   // ⚠️ 이 블록에서 에러가 나도 아래 호출/해산/이벤트/상호작용 UI 갱신은 반드시 실행되도록 분리 (버튼·상호작용 창이 먹통되는 버그 방지)
+      plazaSpread(dt);
+      sky(t, (px - camx) * s, (py - camy - 10) * s, s, zone, camx, camy);
+      var qn = 0, qm, pp, qt0 = performance.now();   // 호출/해산 길찾기는 프레임당 약 4ms 안에서만 계산 (최소 1마리)
+      while (S.pq.length && (qn === 0 || (qn < 6 && performance.now() - qt0 < 4)) && ++qn) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
+    } catch (e) { try { console.warn(e); } catch (e2) {} }
+    S.inP = !zone; rideBtn();
+    try { callUI(!zone); } catch (e) { try { console.warn(e); } catch (e2) {} }
+    try { evUI(); } catch (e) { try { console.warn(e); } catch (e2) {} }
+    if (zone !== S.zone) { S.zone = zone; try { zoneUI(); } catch (e) { try { console.warn(e); } catch (e2) {} } SND.zone(zone); }
     if (shGone()) best = null;
-    if (best !== S.target) { S.target = best; drawPrompt(best); }
+    if (best !== S.target) { S.target = best; try { drawPrompt(best); } catch (e) { try { console.warn(e); } catch (e2) {} } }
   }
   addEventListener('pagehide', function () { SND.hush(); if (S.open) { saveState(); pushCloud(); } });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
   document.addEventListener('visibilitychange', function () { if (document.hidden) SND.hush(); else SND.wake(); if (S.open && document.hidden) saveState(); });   // 앱을 끄거나 화면을 나가면 소리 즉시 멈춤 / 돌아오면 다시 켬
