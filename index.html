@@ -34100,7 +34100,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function wxUI() {
     var el = $('rcWx'); if (!el) return; if (!(S.gear && S.gear.wx)) { el.style.display = 'none'; el.textContent = ''; return; }   // 기상 관측기를 켰을 때만 날씨 표시 (낮/밤 계산용 날씨 조회는 항상)
-    el.style.display = 'block'; el.style.top = 'calc(env(safe-area-inset-top,0px) + 100px)';
+    el.style.display = 'block'; var eb = $('rcEvt'); el.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (eb && eb.style.display === 'block' ? 94 + (eb.offsetHeight || 30) + 6 : 100) + 'px)';   // 🎪 이벤트 버튼이 떠 있으면 그 아래 줄로 내려감
     var w = S.wx || {}, ph = { day: '낮', dawn: '새벽', dusk: '노을', night: '밤' }[phase()];
     var n = { clear: '☀️ 맑음', cloud: '☁️ 흐림', fog: '🌫️ 안개', rain: '🌧️ 비', snow: '❄️ 눈', storm: '⛈️ 뇌우' }[w.kind];
     var hm = new Date(); hm = ('0' + hm.getHours()).slice(-2) + ':' + ('0' + hm.getMinutes()).slice(-2);
@@ -36898,7 +36898,7 @@ function ccResolveMon(name, DEX, known) {
     var vis = S.gs === 1 && S.gD >= S.gN && !S.party, lab = S.ev ?   // 다 모였으면 광장 밖이어도 이벤트 버튼 보임 (숨김 버그 수정)
        '🎪 ' + S.ev.def.n + ' 중' : '🎪 이벤트', key = (vis ? 1 : 0) + lab;
     if (key === S.evk) return; S.evk = key;
-    b.style.display = vis ? 'block' : 'none'; b.textContent = lab;
+    b.style.display = vis ? 'block' : 'none'; b.textContent = lab; try { wxUI(); } catch (e) {}   // 기상 관측기 위치 다시 계산
     if (!vis) { var mm = $('rcEvM'); if (mm) mm.style.display = 'none'; }
   }
   function evTick(t, dt) {
@@ -37113,7 +37113,7 @@ function ccResolveMon(name, DEX, known) {
     if (!hits.length) { S.pick = null; return; }   // 빈 곳을 누르면 직접 연 창은 닫힘
     hits.sort(function (a, b) { return (b.y - a.y) || (a.d - b.d); });
     var h = hits[0], o = h.m || h.n;
-    if (Math.hypot(o.x - p.x, o.y - p.y) > 150) { hint('조금 더 가까이 가 주세요!'); return; }
+    if (Math.hypot(o.x - p.x, o.y - p.y) > 40) { hint('가까이 가서 눌러 주세요!'); return; }   // 원래 자동으로 뜨던 거리(40)까지 다가가야 열려요
     S.pick = h.m ? { m: h.m } : { n: h.n }; SND.ui('click');
   }
   function act(a, m) {
@@ -39548,7 +39548,7 @@ function ccResolveMon(name, DEX, known) {
     }); } catch (e) { try { console.warn(e); } catch (e2) {} }   // ⚠️ 포켓몬 렌더 중 에러가 나도 해산/이벤트 버튼·상호작용 창 갱신은 계속 진행
     S.vis = visN;
     if (!best && S.ride) best = S.ride;   // 주변에 다른 포켓몬이 없으면 탈것의 상태창(내리기)
-    var pk = S.pick; if (pk) { var po = pk.m || pk.n; if (!po || po.dead || (pk.m && S.ride === pk.m) || (pk.n && S.npcs.indexOf(pk.n) < 0) || Math.hypot(po.x - p.x, po.y - p.y) > 190) S.pick = pk = null; }   // 👆 직접 연 창: 대상이 없어지거나 너무 멀어지면 닫음
+    var pk = S.pick; if (pk) { var po = pk.m || pk.n; if (!po || po.dead || (pk.m && S.ride === pk.m) || (pk.n && S.npcs.indexOf(pk.n) < 0) || Math.hypot(po.x - p.x, po.y - p.y) >= 40) S.pick = pk = null; }   // 👆 직접 연 창: 대상이 없어지거나 너무 멀어지면 닫음
     toyTick(dt, t); var sr = S.vis > 40 ? 3 : 1; if (!(fi & sr)) social(dt * (sr + 1)); /* ⚡ 많이 모이면 4프레임에 한 번 */ bondTick(dt, best); gearTick(t, s, px, py, camx, camy); try { npcTick(dt, t, p, s); } catch (e) { try { console.warn(e); } catch (e2) {} }
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
