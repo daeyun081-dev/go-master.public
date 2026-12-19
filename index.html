@@ -36890,7 +36890,8 @@ function ccResolveMon(name, DEX, known) {
   }
   function evUI() {
     var b = $('rcEvt'); if (!b) return;
-    var vis = S.gs === 1 && S.gD >= S.gN && !S.party, lab = S.ev ? '🎪 ' + S.ev.def.n + ' 중' : '🎪 이벤트', key = (vis ? 1 : 0) + lab;
+    var vis = !!S.inP && S.gs === 1 && S.gD >= S.gN && !S.party, lab = S.ev ?   // 이벤트 버튼도 광장에서만
+       '🎪 ' + S.ev.def.n + ' 중' : '🎪 이벤트', key = (vis ? 1 : 0) + lab;
     if (key === S.evk) return; S.evk = key;
     b.style.display = vis ? 'block' : 'none'; b.textContent = lab;
     if (!vis) { var mm = $('rcEvM'); if (mm) mm.style.display = 'none'; }
@@ -37279,7 +37280,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function callUI(inP) {   // 광장에 있으면 호출 버튼, 모이는 중엔 진행도, 다 모이면 해산 버튼
     var b = $('rcCall'); if (!b) return;
-    var vis = inP || S.gs > 0, lab = '📣 포켓몬 호출', dis = false;
+    var vis = !!inP, lab = '📣 포켓몬 호출', dis = false;   // 호출·해산 버튼은 내가 광장에 있을 때만
     if (S.gs === 1) { if (S.gD < S.gN) { lab = '📣 모이는 중 ' + S.gD + '/' + S.gN; dis = true; } else lab = '🏠 해산'; }
     else if (S.gs === 2) { lab = '🏠 돌아가는 중 ' + S.gD + '/' + S.gN; dis = true; }
     var key = (vis ? 1 : 0) + lab; if (key === S.cuk) return; S.cuk = key;
@@ -39533,7 +39534,7 @@ function ccResolveMon(name, DEX, known) {
     sky(t, (px - camx) * s, (py - camy - 10) * s, s, zone, camx, camy);
     var qn = 0, qm, pp, qt0 = performance.now();   // 호출/해산 길찾기는 프레임당 약 4ms 안에서만 계산 (최소 1마리)
     while (S.pq.length && (qn === 0 || (qn < 6 && performance.now() - qt0 < 4)) && ++qn) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
-    rideBtn(); callUI(!zone);
+    S.inP = !zone; rideBtn(); callUI(!zone); evUI();
     if (zone !== S.zone) { S.zone = zone; zoneUI(); SND.zone(zone); }
     if (shGone()) best = null;
     if (best !== S.target) { S.target = best; drawPrompt(best); }
