@@ -28943,9 +28943,9 @@ function formsCollect() {
         { icon: '🐟', name: '그대로꿀꺽', forms: [FF('보통', 'cramorant'), FF('꿀꺽(화살꼬치어)', 'cramorant_gulping'), FF('꿀꺽(피카츄)', 'cramorant_gorging')] },
         { icon: '✂️', name: '트리밍', forms: [FF('야생의 모습', 'furfrou'), FF('하트컷', 'furfrou_heart'), FF('스타컷', 'furfrou_star'), FF('다이아컷', 'furfrou_diamond'), FF('레이디컷', 'furfrou_debutante'), FF('마담컷', 'furfrou_matron'), FF('젠틀컷', 'furfrou_dandy'), FF('퀸컷', 'furfrou_la_reine'), FF('가부키컷', 'furfrou_kabuki'), FF('킹덤컷', 'furfrou_pharaoh')] },
         { icon: '🧩', name: '지가르데 셀', forms: [FF('50%폼', 'zygarde_50', 'zygarde'), FF('10%폼', 'zygarde_10'), FF('퍼펙트폼', 'zygarde_complete')] },
-        { icon: '🧬', name: '유전자쐐기', boxes: true, partners: [null, ['zekrom'], ['reshiram']], partnerKo: [null, '제크로무', '레시라무'], sm: ['', 'freeze_shock', 'ice_burn'], baseMove: 'glaciate', forms: [FF('큐레무', 'kyurem', 'kyurem_normal'), FF('블랙큐레무', 'kyurem_black'), FF('화이트큐레무', 'kyurem_white')] },
-        { icon: '🌌', name: '네크로플러스', boxes: true, partners: [null, ['solgaleo'], ['lunala'], ['solgaleo', 'lunala']], partnerKo: [null, '솔가레오', '루나아라', '솔가레오 또는 루나아라'], forms: [FF('네크로즈마', 'necrozma'), FF('황혼의 갈기', 'necrozma_dusk_mane'), FF('새벽의 날개', 'necrozma_dawn_wings'), FF('울트라', 'necrozma_ultra')] },
-        { icon: '🦄', name: '하나로 잇는 고삐', boxes: true, partners: [null, ['glastrier'], ['spectrier']], partnerKo: [null, '블리자포스', '레이스포스'], forms: [FF('버드렉스', 'calyrex'), FF('백마 버드렉스', 'calyrex_ice_rider'), FF('흑마 버드렉스', 'calyrex_shadow_rider')] }
+        { icon: '🧬', name: '유전자쐐기', boxes: true, partners: [null, ['zekrom'], ['reshiram']], partnerKo: [null, '제크로무', '레시라무'], sm: ['', 'freeze_shock', 'ice_burn'], baseMove: 'glaciate', forms: [FF('큐레무', 'kyurem', 'kyurem_normal'), FF('블랙', 'kyurem_black'), FF('화이트', 'kyurem_white')] },
+        { icon: '🌌', name: '네크로플러스', boxes: true, partners: [null, ['solgaleo'], ['lunala'], ['solgaleo', 'lunala']], partnerKo: [null, '솔가레오', '루나아라', '솔가레오 또는 루나아라'], forms: [FF('네크로즈마', 'necrozma'), FF('황혼', 'necrozma_dusk_mane'), FF('새벽', 'necrozma_dawn_wings'), FF('울트라', 'necrozma_ultra')] },
+        { icon: '🦄', name: '하나로 잇는 고삐', boxes: true, partners: [null, ['glastrier'], ['spectrier']], partnerKo: [null, '블리자포스', '레이스포스'], forms: [FF('버드렉스', 'calyrex'), FF('백마', 'calyrex_ice_rider'), FF('흑마', 'calyrex_shadow_rider')] }
     ];
     function formNeedOf(sid) {   // 이 폼(도구를 안 쓴 폼)이 도구를 쓰려면 배워야 하는 기술 id (없으면 '')
         sid = String(sid || '').toLowerCase();
@@ -29010,26 +29010,39 @@ function formsCollect() {
         plan.fused = [fuseStrip(cand)]; plan.del = [cand.id]; plan.restore = oldAbs.slice();
         return plan;
     }
+    function fuseThumbHtml(r) {   // 합체 후보 카드용 썸네일: 3D 대표면 3D, 아니면 사진/일러스트 순서로 (내 포켓몬 카드와 같은 순서)
+        var d = (typeof POKEMON_DB !== 'undefined') ? POKEMON_DB[fuseSid(r)] : null;
+        var cv = effCover(r), inner = '';
+        if (cv >= 0 && r.photos && r.photos[cv]) inner = '<img src="' + esc(r.photos[cv]) + '" class="w-full h-full object-cover rounded-lg">';
+        else if (cv === -2) { try { inner = threeDImg(r, 'w-full h-full object-contain p-1') || ''; } catch (e) {} }
+        if (!inner) {
+            var src = d ? resolveSpriteSrc(spriteUrl(d.dex, fuseSid(r), r.shiny ? 1 : Infinity)) : '';
+            if (src) inner = '<img src="' + esc(src) + '" data-dex="' + esc(r.dex) + '" onerror="handleImageError(this)" class="w-full h-full object-contain p-1">';
+        }
+        return inner;
+    }
     function fuseChoose(f, x, done) {   // 체크하는 순간 합체에 쓸 전설을 고르는 창 (내 포켓몬에 있는 후보만 뜸)
         var need = f.ft.partners[x.k], old = editId && list.filter(function (r) { return r.id === editId; })[0], cands = [];
         ((old && old.fused) || []).forEach(function (a, i) { if (need.indexOf(fuseSid(a)) >= 0) cands.push({ kind: 'abs', idx: i, r: a }); });
         list.forEach(function (r) { if (r.id !== editId && need.indexOf(fuseSid(r)) >= 0) cands.push({ kind: 'box', id: r.id, r: r }); });
         if (!cands.length) { toast(fusionHint(f, x.k)); done(null); return; }
         var ov = document.createElement('div'), card = document.createElement('div'), fin = false;
-        ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
-        card.style.cssText = 'background:#111827;color:#fff;border:1px solid #374151;border-radius:12px;max-width:360px;width:100%;max-height:80vh;overflow:auto;padding:14px';
+        ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:var(--overlay,rgba(0,0,0,.6));display:flex;align-items:center;justify-content:center;padding:16px';
+        card.style.cssText = 'background:var(--card,#1f2937);color:var(--hw,#fafbfd);border:1px solid var(--bd-poke,#374151);border-radius:12px;max-width:360px;width:100%;max-height:80vh;overflow:auto;padding:14px';
         card.innerHTML = '<div style="font-weight:800;font-size:14px;margin-bottom:4px">' + f.ft.icon + ' 합체할 전설을 골라 주세요</div>'
-            + '<div style="font-size:11px;color:#9ca3af;margin-bottom:10px;line-height:1.5">' + esc(x.label) + '은(는) ' + esc(f.ft.partnerKo[x.k]) + '와(과) 합체해요. 고른 포켓몬은 합체하는 동안 목록에서 잠시 사라지고, 합체를 풀면 다시 돌아와요.</div>';
+            + '<div style="font-size:11px;color:var(--g400,#9ca3af);margin-bottom:10px;line-height:1.5">' + esc(x.label) + '은(는) ' + esc(f.ft.partnerKo[x.k]) + '와(과) 합체해요. 고른 포켓몬은 합체하는 동안 목록에서 잠시 사라지고, 합체를 풀면 다시 돌아와요.</div>';
         function end(c) { if (fin) return; fin = true; ov.remove(); done(c); }
         cands.forEach(function (c) {
             var r = c.r, b = document.createElement('button'), nm = (r.nick ? r.nick + ' (' + r.name + ')' : r.name) + (r.shiny ? ' ✨' : '');
             var meta = [r.level != null ? 'Lv ' + r.level : '', r.cp != null ? 'CP ' + r.cp : '', c.kind === 'abs' ? '합체 중' : ''].filter(Boolean).join(' · ');
-            b.type = 'button'; b.style.cssText = 'display:block;width:100%;text-align:left;background:#1f2937;border:1px solid #4b5563;border-radius:8px;padding:9px 10px;margin-bottom:6px;color:#fff;font-size:13px;font-weight:700;cursor:pointer';
-            b.innerHTML = esc(nm) + (meta ? '<div style="font-size:11px;font-weight:400;color:#9ca3af;margin-top:2px">' + esc(meta) + '</div>' : '');
+            var th = fuseThumbHtml(r);
+            b.type = 'button'; b.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--g900,#111827);border:1px solid var(--bd600,#4b5563);border-radius:8px;padding:8px 10px;margin-bottom:6px;color:var(--hw,#fafbfd);font-size:13px;font-weight:700;cursor:pointer';
+            b.innerHTML = (th ? '<span style="flex:0 0 auto;width:48px;height:48px;border-radius:8px;background:var(--img-bg,#0b1220);overflow:hidden;display:flex;align-items:center;justify-content:center">' + th + '</span>' : '')
+                + '<span style="min-width:0;flex:1 1 auto">' + esc(nm) + (meta ? '<div style="font-size:11px;font-weight:400;color:var(--g400,#9ca3af);margin-top:2px">' + esc(meta) + '</div>' : '') + '</span>';
             b.onclick = function () { end(c); }; card.appendChild(b);
         });
         var cx = document.createElement('button'); cx.type = 'button'; cx.textContent = '취소';
-        cx.style.cssText = 'display:block;width:100%;background:transparent;border:1px solid #4b5563;border-radius:8px;padding:8px;color:#d1d5db;font-size:12px;cursor:pointer';
+        cx.style.cssText = 'display:block;width:100%;background:transparent;border:1px solid var(--bd600,#4b5563);border-radius:8px;padding:8px;color:var(--g300,#d1d5db);font-size:12px;cursor:pointer';
         cx.onclick = function () { end(null); }; card.appendChild(cx);
         ov.onclick = function (e) { if (e.target === ov) end(null); };
         ov.appendChild(card); document.body.appendChild(ov);
@@ -29045,14 +29058,15 @@ function formsCollect() {
             var lab = document.createElement('label'), cb = document.createElement('input');
             lab.className = 'flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer whitespace-nowrap';
             cb.type = 'checkbox'; cb.className = 'accent-cyan-500'; cb.checked = checked;
-            lab.title = checked ? '체크를 풀면 합체가 풀리고 상대가 내 포켓몬으로 돌아와요' : '체크하면 합체할 전설을 고를 수 있어요. 저장하면 한 마리로 합쳐져요';
+            lab.title = checked ? '체크를 풀면 합체가 바로 풀리고 상대가 내 포켓몬으로 돌아와요' : '체크하면 합체할 전설을 고를 수 있어요. 고르면 바로 합쳐져요';
             cb.onchange = function () {
-                if (!cb.checked) { fuseSel = null; fuseHide = null; try { render(); } catch (e) {} formToolToggle(f.offId); return; }
+                if (!cb.checked) { fuseSel = null; fuseHide = null; try { render(); } catch (e) {} formToolToggle(f.offId); try { if (user && pick) save(); } catch (e) {} return; }
                 fuseChoose(f, x, function (c) {
                     if (!c) { cb.checked = false; return; }
                     fuseSel = { k: x.k, kind: c.kind, id: c.id, idx: c.idx }; fuseHide = c.kind === 'box' ? c.id : null;
                     try { render(); } catch (e) {}
                     formToolToggle(x.id);
+                    try { if (user && pick) save(); } catch (e) {}   // 고르는 즉시 합쳐지게 (저장 버튼을 따로 안 눌러도 됨)
                 });
             };
             lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + f.ft.icon + ' ' + x.label)); box.appendChild(lab); shown++;
@@ -29082,12 +29096,7 @@ function formsCollect() {
         var shL = sh.closest('label'), bgL = bg.closest('label'), glL = gl.closest('label');
         if (!shL || !bgL || !glL || !shL.parentNode) return;
         var row = shL.parentNode;
-        var fw = $('mpFusionWrap');
-        if (fw) {   // 합체 체크박스(큐레무·네크로즈마·버드렉스)는 좁은 첫 줄에 끼우지 않고, 첫 줄 바로 아래 자기 줄에 가로로 나란히
-            if (!fw.classList.contains('hidden')) { if (fw.parentNode !== row.parentNode || fw.previousElementSibling !== row) row.parentNode.insertBefore(fw, row.nextSibling); fw.classList.add('mt-2'); }
-            else if (fw.parentNode !== panel) panel.appendChild(fw);
-        }
-        var wraps = ['mpFormToolWrap', 'mpMegaWrap', 'mpMegaWrap2'].map(function (id) { return $(id); }).filter(Boolean);
+        var wraps = ['mpFormToolWrap', 'mpMegaWrap', 'mpMegaWrap2', 'mpFusionWrap'].map(function (id) { return $(id); }).filter(Boolean);   // 합체 체크박스(큐레무·네크로즈마·버드렉스)도 메가처럼 맨 앞 줄에 함께 놓는다
         var front = wraps.filter(function (e) { return !e.classList.contains('hidden'); });
         var back = wraps.filter(function (e) { return front.indexOf(e) < 0; });
         var base = [shL, bgL, glL], keep = base.slice(0, Math.max(0, 3 - front.length)), out = base.slice(keep.length);
