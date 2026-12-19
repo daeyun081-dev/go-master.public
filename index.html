@@ -36809,7 +36809,7 @@ function ccResolveMon(name, DEX, known) {
     $('rcPrompt').onclick = function (e) { var b = e.target.closest('button'); if (b && b.dataset.n && S.npcShown) { npcAct(b.dataset.n, S.npcShown); return; } if (b && S.target) act(b.dataset.a, S.target); };
     if ('ontouchstart' in window || navigator.maxTouchPoints > 0) root.classList.add('touch');
     stick(null);
-    var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 8) h.mv = true; if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
+    var aim = function (e) { var h = S.hold, x = e.clientX - h.ox, y = e.clientY - h.oy, l = Math.hypot(x, y); if (l > 8) h.mv = true; if (l > 28) h.mv2 = true; if (l > 46) { x *= 46 / l; y *= 46 / l; } h.dx = x / 46; h.dy = y / 46; stick(h); };
     var end = function (e) { if (S.hold && (!e || e.pointerId === S.hold.id)) { S.hold = null; stick(null); } };
     root.onpointerdown = function (e) { SND.unlock();
       if (S.de) return dkDown(e);
@@ -36825,7 +36825,7 @@ function ccResolveMon(name, DEX, known) {
         if (jr && Math.abs(e.clientY - jcy) <= jr.height / 2 + 14) { S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0, band: true, mv: false }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} return; }
       }
       if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (S.hold && e.pointerType !== 'mouse' && e.pointerId !== S.hold.id && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) S.tap2 = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };   // 📱 조이스틱을 누른 채 다른 손가락으로 탭 → 상호작용 창
-      if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
+      if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0, t0: performance.now() }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
     root.onpointermove = function (e) { if (S.de) return dkMove(e); if (S.drw && S.drw.id === e.pointerId) { drwPoint(e); return; }
       if (S.drw && S.drw.free && S.drw.id == null && e.pointerType === 'mouse') {   // 🖱️ 포인터 그리기: 버튼을 안 눌러도 마우스가 지나간 자리에 그려짐 (버튼·패널 위, 화면 맨 아래쪽에서는 끊김)
         if (e.target.closest('button,.rc-b,#rcTp,#rcWd') || (drwNoGo(e.clientY) && S.drw.fresh)) { S.drw.lx = null; S.drw.ly = null; S.drw.fresh = true; return; }
@@ -36833,8 +36833,8 @@ function ccResolveMon(name, DEX, known) {
       } if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) {
       if (S.de) return dkUp(e);
-      var t2 = S.tap2; if (t2 && e && e.pointerId === t2.id) { S.tap2 = null; if (e.type === 'pointerup' && performance.now() - t2.t < 600 && Math.hypot(e.clientX - t2.x, e.clientY - t2.y) < 14) tryPick(e); }
-      var hb0 = S.hold; if (hb0 && e && e.type === 'pointerup' && e.pointerType === 'mouse' && e.button === 0 && e.pointerId === hb0.id && !hb0.mv && !hb0.band) tryPick(e);   // 🖱️ 마우스 좌클릭(드래그 아님)
+      var t2 = S.tap2; if (t2 && e && e.pointerId === t2.id) { S.tap2 = null; if (e.type === 'pointerup' && performance.now() - t2.t < 900 && Math.hypot(e.clientX - t2.x, e.clientY - t2.y) < 30) tryPick(e); }
+      var hb0 = S.hold; if (hb0 && e && e.type === 'pointerup' && e.pointerType === 'mouse' && e.button === 0 && e.pointerId === hb0.id && !hb0.band && (!hb0.mv || (!hb0.mv2 && performance.now() - (hb0.t0 || 0) < 400))) tryPick(e);   // 🖱️ 마우스 좌클릭(드래그 아님)
       if (S.drw && e && S.drw.id === e.pointerId) { S.drw.id = null; S.drw.down = false; S.drw.lx = null; S.drw.ly = null; return; }   // ✍️ 손가락을 떼면 그 획 끝
       var hb = S.hold; if (hb && hb.band && e && e.type === 'pointerup' && e.pointerId === hb.id && !hb.mv && shGone()) {   // 조이스틱 줄에서도 제자리 더블탭이면 나타날 자리 그리기 시작
         var tn0 = performance.now(), lt0 = S.shTap, rr0 = root.getBoundingClientRect();
@@ -37223,15 +37223,32 @@ function ccResolveMon(name, DEX, known) {
     wdRender();
     hint(S.autoUI ? '💬 상호작용 창 자동 표시 ON — 가까이 가면 창이 떠요' : '💬 상호작용 창 자동 표시 OFF — 포켓몬·NPC를 직접 눌러야 창이 떠요 (PC: 마우스 좌클릭 · 모바일: 조이스틱을 누른 채 탭)');
   }
-  function pickDist() { var r = S.ride; return r ? 40 + Math.min(110, Math.max(30, (r.fw || (r.el && r.el.offsetWidth) || 60) * 0.6)) : 40; }   // 🏇 타고 있으면 탄 포켓몬 몸집만큼 판정 거리를 넓힘
+  function dkPick(x, y) {   // 🪑 벤치·분수·우물 등 상호작용 구조물도 직접 눌러서 (멀면 아무 반응 없음)
+    var D = S.dk, p = S.p, i, j, it, a, pt, r, cx, by, w, ddx, ddy, pd = 12;
+    if (!D || S.ride || S.drw || S.dsit || !p) return false;
+    for (i = 0; i < D.items.length; i++) {
+      it = D.items[i]; if (it.rm || !it.def) continue;
+      a = DK_ACT[it.def[0] + ':' + it.def[1]]; if (!a) continue;
+      for (j = 0; j < it.parts.length; j++) {
+        pt = it.parts[j]; if (!pt.el || !pt.el.isConnected) continue; r = pt.el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1 || x < r.left - pd || x > r.right + pd || y < r.top - pd || y > r.bottom + pd) continue;
+        w = it.box[2]; cx = it.box[0] + w / 2 + it.ox; by = it.box[1] + it.box[3] + it.oy;
+        ddx = Math.max(0, Math.abs(p.x - cx) - w / 2); ddy = p.y < by - 14 ? by - 14 - p.y : p.y > by + 6 ? p.y - by - 6 : 0;
+        if (Math.hypot(ddx, ddy) > 40) return false;   // 너무 멀면 조용히 무시
+        S.pick = null; SND.ui('click'); dkAct(it, a); return true;
+      }
+    }
+    return false;
+  }
+  function pickDist() { var r = S.ride; return r ? 52 + Math.min(110, Math.max(30, (r.fw || (r.el && r.el.offsetWidth) || 60) * 0.6)) : 52; }   // 🏇 타고 있으면 탄 포켓몬 몸집만큼 판정 거리를 넓힘
   function tryPick(e) {   // 👆 포켓몬·NPC를 직접 눌러서 상호작용 창 열기 (겹쳐 있으면 제일 앞(아래쪽)에 있는 친구)
     if (!S.root || S.de || S.drw || S.paint || S.fpk || shGone()) return;
     if (e.target && e.target.closest && e.target.closest('button,.rc-b,#rcTp,#rcWd')) return;
-    var p = S.p, x = e.clientX, y = e.clientY, hits = [], pad = 5;
+    var p = S.p, x = e.clientX, y = e.clientY, hits = [], pad = 12;
     function inR(el) { if (!el || !el.isConnected) return null; var r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null; return (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) ? r : null; }
     S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.dead || m === S.ride) return; var r = inR(m.el); if (r) hits.push({ m: m, y: m.y, d: Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) }); }); });
     (S.npcs || []).forEach(function (n) { var r = inR(n.el); if (r) hits.push({ n: n, y: n.y, d: Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) }); });
-    if (!hits.length) { S.pick = null; return; }   // 빈 곳을 누르면 직접 연 창은 닫힘
+    if (!hits.length) { if (dkPick(x, y)) return; S.pick = null; return; }   // 빈 곳을 누르면 직접 연 창은 닫힘
     hits.sort(function (a, b) { return (b.y - a.y) || (a.d - b.d); });
     var h = hits[0], o = h.m || h.n;
     if (Math.hypot(o.x - p.x, o.y - p.y) > pickDist()) return;   // 자동으로 뜨던 거리까지 다가가야 열려요 (안내 문구는 띄우지 않음)
