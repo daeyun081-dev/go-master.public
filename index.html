@@ -29030,7 +29030,7 @@ function formsCollect() {
         ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:var(--overlay,rgba(0,0,0,.6));display:flex;align-items:center;justify-content:center;padding:16px';
         card.style.cssText = 'background:var(--card,#1f2937);color:var(--hw,#fafbfd);border:1px solid var(--bd-poke,#374151);border-radius:12px;max-width:360px;width:100%;max-height:80vh;overflow:auto;padding:14px';
         card.innerHTML = '<div style="font-weight:800;font-size:14px;margin-bottom:4px">' + f.ft.icon + ' 합체할 전설을 골라 주세요</div>'
-            + '<div style="font-size:11px;color:var(--g400,#9ca3af);margin-bottom:10px;line-height:1.5">' + esc(x.label) + '은(는) ' + esc(f.ft.partnerKo[x.k]) + '와(과) 합체해요. 고른 포켓몬은 합체하는 동안 목록에서 잠시 사라지고, 합체를 풀면 다시 돌아와요.</div>';
+            + '<div style="font-size:11px;color:var(--g200,#cbd5e1);margin-bottom:10px;line-height:1.5">' + esc(x.label) + '은(는) ' + esc(f.ft.partnerKo[x.k]) + '와(과) 합체해요. 고른 포켓몬은 합체하는 동안 목록에서 잠시 사라지고, 합체를 풀면 다시 돌아와요.</div>';
         function end(c) { if (fin) return; fin = true; ov.remove(); done(c); }
         cands.forEach(function (c) {
             var r = c.r, b = document.createElement('button'), nm = (r.nick ? r.nick + ' (' + r.name + ')' : r.name) + (r.shiny ? ' ✨' : '');
@@ -29038,7 +29038,7 @@ function formsCollect() {
             var th = fuseThumbHtml(r);
             b.type = 'button'; b.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--g900,#111827);border:1px solid var(--bd600,#4b5563);border-radius:8px;padding:8px 10px;margin-bottom:6px;color:var(--hw,#fafbfd);font-size:13px;font-weight:700;cursor:pointer';
             b.innerHTML = (th ? '<span style="flex:0 0 auto;width:48px;height:48px;border-radius:8px;background:var(--img-bg,#0b1220);overflow:hidden;display:flex;align-items:center;justify-content:center">' + th + '</span>' : '')
-                + '<span style="min-width:0;flex:1 1 auto">' + esc(nm) + (meta ? '<div style="font-size:11px;font-weight:400;color:var(--g400,#9ca3af);margin-top:2px">' + esc(meta) + '</div>' : '') + '</span>';
+                + '<span style="min-width:0;flex:1 1 auto">' + esc(nm) + (meta ? '<div style="font-size:12px;font-weight:700;color:var(--g100,#e5e7eb);margin-top:2px">' + esc(meta) + '</div>' : '') + '</span>';
             b.onclick = function () { end(c); }; card.appendChild(b);
         });
         var cx = document.createElement('button'); cx.type = 'button'; cx.textContent = '취소';
@@ -29059,16 +29059,27 @@ function formsCollect() {
             lab.className = 'flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer whitespace-nowrap';
             cb.type = 'checkbox'; cb.className = 'accent-cyan-500'; cb.checked = checked;
             lab.title = checked ? '체크를 풀면 합체가 바로 풀리고 상대가 내 포켓몬으로 돌아와요' : '체크하면 합체할 전설을 고를 수 있어요. 고르면 바로 합쳐져요';
-            cb.onchange = function () {
-                if (!cb.checked) { fuseSel = null; fuseHide = null; try { render(); } catch (e) {} formToolToggle(f.offId); try { if (user && pick) save(); } catch (e) {} return; }
+            function fuseApplyNow(label) {
+                try { if (user && pick) save(); } catch (e) { toast('합체 적용 중 오류: ' + (e && e.message || e)); }
+            }
+            cb.addEventListener('click', function (ev) {
+                ev.preventDefault();   // 네이티브 체크 토글 대신 우리가 직접 다루기 (고르는 창이 눌리는 즉시 뜨게)
+                if (cb.checked) {   // 지금 체크돼 있으면(= 합체된 상태) → 바로 풀기
+                    cb.checked = false; fuseSel = null; fuseHide = null;
+                    try { render(); } catch (e) {}
+                    formToolToggle(f.offId);
+                    fuseApplyNow();
+                    return;
+                }
                 fuseChoose(f, x, function (c) {
                     if (!c) { cb.checked = false; return; }
+                    cb.checked = true;
                     fuseSel = { k: x.k, kind: c.kind, id: c.id, idx: c.idx }; fuseHide = c.kind === 'box' ? c.id : null;
                     try { render(); } catch (e) {}
                     formToolToggle(x.id);
-                    try { if (user && pick) save(); } catch (e) {}   // 고르는 즉시 합쳐지게 (저장 버튼을 따로 안 눌러도 됨)
+                    fuseApplyNow();   // 고르는 즉시 합쳐지게 (저장 버튼을 따로 안 눌러도 됨)
                 });
-            };
+            });
             lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + f.ft.icon + ' ' + x.label)); box.appendChild(lab); shown++;
         });
         box.classList.toggle('hidden', !shown);
