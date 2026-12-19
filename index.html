@@ -28144,6 +28144,7 @@ function formsCollect() {
     var mpiH = { pushed: false };
     function mpiOnPop(e) {
         if (!mpiH.pushed) return;
+        if (e && e.state && e.state.mpi) return;   // 정보 카드 기록 칸으로 "돌아온" 것 = 그 위에 있던 수정 창의 기록이 정리된 것 → 정보 카드는 그대로 둠
         if (document.getElementById('mpBackdrop')) return;   // 정보 쓰기 창이 위에 떠 있으면 그 창이 먼저 닫히게 비켜 줌 (뒤로가기 = 바로 전 단계)
         mpiH.pushed = false; window.removeEventListener('popstate', mpiOnPop, true);
         e.stopImmediatePropagation();
@@ -28153,7 +28154,7 @@ function formsCollect() {
     }
     function mpiPushHist() {
         if (mpiH.pushed) return;
-        try { var hst = Object.assign({}, history.state || {}); hst.ovl = 1; history.pushState(hst, ''); mpiH.pushed = true; window.addEventListener('popstate', mpiOnPop, true); } catch (e) { mpiH.pushed = false; }
+        try { var hst = Object.assign({}, history.state || {}); delete hst.ovl; hst.mpi = 1; history.pushState(hst, ''); mpiH.pushed = true; window.addEventListener('popstate', mpiOnPop, true); } catch (e) { mpiH.pushed = false; }
     }
     function mpiPopHist(cb) {
         if (!mpiH.pushed) { if (cb) cb(); return; }
