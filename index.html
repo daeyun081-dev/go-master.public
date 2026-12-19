@@ -28091,6 +28091,7 @@ function formsCollect() {
             + '#mpInfoOv .mpi-hab{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}#mpInfoOv .mpi-hab .gr{position:absolute;left:-10%;right:-10%;top:58%;bottom:-10%;border-radius:50% 50% 0 0/14% 14% 0 0}#mpInfoOv .mpi-hab .dc{position:absolute;line-height:1;opacity:.78;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}'
             + '#mpInfoOv .mpi-fxw{position:absolute;z-index:1;pointer-events:none;overflow:hidden}#mpInfoOv .mpi-fxw.full{inset:0}#mpInfoOv .mpi-fxw.box{left:50%;top:34%;width:76%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:18px}#mpInfoOv .mpi-fxw>img{display:block;width:100%;height:100%;border-radius:inherit;border:0;padding:0}'
             + '#mpInfoOv .mpi-fxw.mpi-soft>img{background:none !important;background-color:transparent !important;animation:none !important}#mpInfoOv .mpi-fxw.mpi-soft.mp-glit-fx::before,#mpInfoOv .mpi-fxw.mpi-soft.mp-glit-fx::after{display:none !important}'
+            + '#mpInfoOv{overflow:hidden}#mpInfoOv,#mpInfoOv *{touch-action:pan-y}#mpInfoOv .mpi-track{position:absolute;top:0;bottom:0;left:50%;width:100%;max-width:520px;transform:translateX(-50%)}#mpInfoOv .mpi-pn{position:absolute;inset:0;display:flex;justify-content:center;will-change:transform}'
             + '#mpInfoOv .mpi-in{touch-action:pan-y}@keyframes mpiSlR{from{transform:translateX(38px);opacity:0}to{transform:none;opacity:1}}@keyframes mpiSlL{from{transform:translateX(-38px);opacity:0}to{transform:none;opacity:1}}'
             + '#mpInfoOv .mpi-cnt{margin-left:auto;color:#fff;font-weight:800;font-size:12px;background:rgba(0,0,0,.38);border-radius:999px;padding:7px 12px;backdrop-filter:blur(4px)}'
             + '#mpInfoOv .mpi-arw{position:absolute;top:30%;margin-top:-28px;z-index:4;width:40px;height:56px;border:0;border-radius:14px;background:rgba(0,0,0,.34);color:#fff;font-size:28px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(4px);padding:0 0 3px}#mpInfoOv .mpi-arw.l{left:6px}#mpInfoOv .mpi-arw.r{right:6px}#mpInfoOv .mpi-arw:active{transform:scale(.92)}'
@@ -28144,11 +28145,9 @@ function formsCollect() {
         t = setTimeout(end, 400);
         try { history.back(); } catch (er) { end(); }
     }
-    function openInfo(id, dir) {
-        var r = byId(id); if (!r) return;
-        if (window.__mpiCleanup) { try { window.__mpiCleanup(); } catch (er) {} window.__mpiCleanup = null; }
-        var old = document.getElementById('mpInfoOv'); if (old) old.remove();
-        var ord = (mpiOrder && mpiOrder.indexOf(id) >= 0) ? mpiOrder : [id], idx = ord.indexOf(id);
+    function mpiPanel(id, ord, pi, C) {   // 정보 화면 한 장 (이전·지금·다음 3장을 옆으로 이어 붙여서 인스타 스토리처럼 밀어 넘김)
+        var r = byId(id), ov = document.createElement('div'); ov.className = 'mpi-pn'; if (!r) return ov;
+        var idx = pi;
         var mc = megaCoverOf(r), mid = (mc && effCover(r) <= -10) ? mc.id : null, v = mid ? megaView(r, mid) : r, dex = v.dex || r.dex || 0;
         var cands = ((dmxOn(r) && typeof dmxThreeCands === 'function' && dmxThreeCands(r).length) ? dmxThreeCands(r) : threeDCands(v)).slice(), cs = null; try { cs = coverSrc(r); } catch (e) {}
         if (cs && cands.indexOf(cs) < 0) cands.push(cs);
@@ -28177,7 +28176,7 @@ function formsCollect() {
         var dmxCls = dmxOn(r) ? (r.gmax ? ' mp-dmx-g' : ' mp-dmx-d') : '', szK = mpSizeK(r);
         var typeChips = tys.map(function (k) { return '<span class="mpi-chip" style="background:' + pal[k] + ';color:#fff;border-color:rgba(0,0,0,.2);text-shadow:0 1px 1px rgba(0,0,0,.45)">' + esc(MPI_TYKO[k] || k) + '</span>'; }).join('');
         var tags = [gtxt, szH != null ? '키 ' + szH + 'm' : '', szW != null ? '몸무게 ' + szW + 'kg' : '', r.xxs ? 'XXS' : '', r.xxl ? 'XXL' : '', cpTxt, r.shiny ? '✨ 이로치' : '', r.bp ? '🎖️' : ''].filter(Boolean).map(function (t) { return '<span class="mpi-chip">' + esc(t) + '</span>'; }).join('');
-        var ov = document.createElement('div'); ov.id = 'mpInfoOv';
+        // (색 변수는 이 장(ov)에만 입혀서 옆 장마다 자기 타입 색을 가짐)
         (function () {   // 정보창 전체 색(버튼·배지·막대·아래 창)을 타입 색에 맞춤. 타입 정보가 없으면 예전 노란 색
             var t1 = tc[0] || '#e0b33a', t2 = tc[1] || t1, mx = function (c, n, o) { return 'color-mix(in srgb,' + c + ' ' + n + '%,' + o + ')'; }, lm = function (h) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(parseInt(h.substr(1, 2), 16)) + 0.7152 * f(parseInt(h.substr(3, 2), 16)) + 0.0722 * f(parseInt(h.substr(5, 2), 16)); }, L = lm(t1) > 0.3;
             var vs = { '--t1': t1, '--t2': t2, '--t1l': mx(t1, 60, '#fff'), '--t1xl': mx(t1, 28, '#fff'), '--t2l': mx(t2, 60, '#fff'), '--tfg': L ? '#2a1d08' : '#ffffff',
@@ -28194,30 +28193,85 @@ function formsCollect() {
             + (pct != null ? '<div class="mpi-row"><span class="l">개체값</span><div class="mpi-bar"><b style="width:' + pct + '%"></b></div><span class="v">' + pct + '%</span></div>' : '')
             + (typeChips ? '<div class="mpi-chips" style="margin-top:6px">' + typeChips + '</div>' : '') + (tags ? '<div class="mpi-chips">' + tags + '</div>' : '') + (mv ? '<div class="mpi-chips">' + mv + '</div>' : '')
             + (r.memo ? '<div class="mpi-memo">' + esc(r.memo) + '</div>' : '') + '</div></div>';
-        document.body.appendChild(ov);
         var rot = ov.querySelector('.mpi-rot'), ci = 0, raf = 0, fr = document.createElement('img');   // 원래 쓰던 3D 렌더(움직이는 픽셀 그림) 그대로 — 돌리기·터치 동작 없음
         fr.className = 'mpi-face'; fr.draggable = false; fr.alt = ''; fr.onerror = function () { ci++; if (ci < cands.length) fr.src = cands[ci]; }; fr.src = cands[0]; rot.appendChild(fr);
-        function cleanup() { if (raf) cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey, true); }
-        function close(cb) { cleanup(); window.__mpiCleanup = null; ov.remove(); mpiPopHist(cb); }   // 닫기 = 뒤로가기와 똑같이 한 단계 전으로
-        function go(d) { if (ord.length < 2) return; openInfo(ord[(idx + d + ord.length) % ord.length], d); }   // 이전/다음 포켓몬 (끝에서는 반대쪽 끝으로 이어짐)
+        ov.querySelector('.mpi-x').onclick = function () { C.close(); };
+        ov.querySelector('.mpi-edit').onclick = function () { C.edit(); };
+        var al = ov.querySelector('.mpi-arw.l'), ar = ov.querySelector('.mpi-arw.r');
+        if (al) al.onclick = function () { C.go(-1); };
+        if (ar) ar.onclick = function () { C.go(1); };
+        return ov;
+    }
+    function openInfo(id) {
+        if (!byId(id)) return;
+        if (window.__mpiCleanup) { try { window.__mpiCleanup(); } catch (er) {} window.__mpiCleanup = null; }
+        var old = document.getElementById('mpInfoOv'); if (old) old.remove();
+        var ord = (mpiOrder && mpiOrder.indexOf(id) >= 0) ? mpiOrder.slice() : [id], n = ord.length, idx = ord.indexOf(id);
+        var ov = document.createElement('div'); ov.id = 'mpInfoOv';
+        var tr = document.createElement('div'); tr.className = 'mpi-track'; ov.appendChild(tr);
+        var P = {}, busy = false, W = 0;
+        function wrap(i) { return ((i % n) + n) % n; }
+        var C = {
+            close: function (cb) { cleanup(); window.__mpiCleanup = null; ov.remove(); mpiPopHist(cb); },   // 닫기 = 뒤로가기와 똑같이 한 단계 전으로
+            edit: function () { var cur = ord[idx]; C.close(function () { edit(cur); }); },
+            go: function (d) { if (busy || n < 2) return; commit(d); }
+        };
+        function mk(k) { var i = wrap(idx + k); var el = mpiPanel(ord[i], ord, i, C); tr.appendChild(el); return el; }
+        function place(dx, anim) {
+            W = tr.offsetWidth || window.innerWidth;
+            Object.keys(P).forEach(function (k) {
+                var el = P[k]; el.style.transition = anim ? 'transform .28s cubic-bezier(.22,.8,.3,1)' : 'none';
+                el.style.transform = 'translate3d(' + ((+k) * W + dx) + 'px,0,0)';
+            });
+        }
+        function commit(d) {   // d=1: 다음 장 / d=-1: 이전 장 — 손가락을 따라오던 화면이 그대로 이어서 넘어감
+            busy = true; place(-d * W, true);
+            setTimeout(function () {
+                var out = P[-d]; if (out) out.remove();
+                idx = wrap(idx + d);
+                if (d > 0) { P[-1] = P[0]; P[0] = P[1]; P[1] = mk(1); } else { P[1] = P[0]; P[0] = P[-1]; P[-1] = mk(-1); }
+                place(0, false); busy = false;
+            }, 300);
+        }
+        P[0] = mk(0); if (n > 1) { P[-1] = mk(-1); P[1] = mk(1); }
+        document.body.appendChild(ov);
+        place(0, false);
+        function cleanup() { document.removeEventListener('keydown', onKey, true); }
         function onKey(e) {
-            if (e.key === 'Escape') { e.stopPropagation(); close(); }
-            else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
-            else if (e.key === 'ArrowRight') { e.stopPropagation(); go(1); }
+            if (e.key === 'Escape') { e.stopPropagation(); C.close(); }
+            else if (e.key === 'ArrowLeft') { e.stopPropagation(); C.go(-1); }
+            else if (e.key === 'ArrowRight') { e.stopPropagation(); C.go(1); }
         }
         document.addEventListener('keydown', onKey, true);
         window.__mpiCleanup = cleanup;
         mpiPushHist();
-        ov.querySelector('.mpi-x').onclick = function () { close(); };
-        ov.querySelector('.mpi-edit').onclick = function () { close(function () { edit(id); }); };
-        var al = ov.querySelector('.mpi-arw.l'), ar = ov.querySelector('.mpi-arw.r');
-        if (al) al.onclick = function () { go(-1); };
-        if (ar) ar.onclick = function () { go(1); };
-        var sx = 0, sy = 0, trk = false;   // 좌우 스와이프: 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전
-        ov.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button')) { trk = false; return; } trk = true; sx = e.clientX; sy = e.clientY; });
-        ov.addEventListener('pointerup', function (e) { if (!trk) return; trk = false; var dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1); });
-        ov.addEventListener('pointercancel', function () { trk = false; });
-        if (dir) { var inn = ov.querySelector('.mpi-in'); if (inn) inn.style.animation = (dir > 0 ? 'mpiSlR' : 'mpiSlL') + ' .22s ease-out'; }
+        // 화면 어디를 쓸어도 넘어감: 손가락을 따라 옆 장이 같이 따라 들어옴 → 놓을 때 충분히 밀었거나 빨랐으면 넘어가고, 아니면 제자리로
+        var sx = 0, sy = 0, st = 0, pid = null, trk = false, dragging = false, decided = false, suppress = false;
+        ov.addEventListener('pointerdown', function (e) {
+            if (busy || n < 2 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            trk = true; dragging = false; decided = false; sx = e.clientX; sy = e.clientY; st = Date.now(); pid = e.pointerId;
+        });
+        ov.addEventListener('pointermove', function (e) {
+            if (!trk || e.pointerId !== pid) return;
+            var dx = e.clientX - sx, dy = e.clientY - sy;
+            if (!decided) {
+                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                decided = true;
+                if (Math.abs(dx) > Math.abs(dy) * 1.2) { dragging = true; try { ov.setPointerCapture(pid); } catch (er) {} } else { trk = false; return; }
+            }
+            if (dragging) place(dx, false);
+        });
+        function endDrag(e, cancel) {
+            if (!trk || (e && e.pointerId !== pid)) return;
+            trk = false;
+            if (!dragging) return;
+            dragging = false; suppress = true; setTimeout(function () { suppress = false; }, 0);
+            var dx = e.clientX - sx, v = dx / Math.max(1, Date.now() - st);
+            if (!cancel && (Math.abs(dx) > W * 0.2 || Math.abs(v) > 0.45)) { busy = false; C.go(dx < 0 ? 1 : -1); } else place(0, true);
+        }
+        ov.addEventListener('pointerup', function (e) { endDrag(e, false); });
+        ov.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+        ov.addEventListener('click', function (e) { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
     }
     function del(id) {
         if (!user || !db) return;
