@@ -15155,7 +15155,11 @@ const GuideUI = (function () {
         #mpForm .mcp-btn{padding:.5rem .5rem;border-radius:.5rem;min-height:2.25rem}
         #mpForm .mcp-btn .mv-ico{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.85))}
         .mcp-opt .dot{flex:0 0 auto;width:16px;height:16px;border-radius:9999px;border:2px solid currentColor;opacity:.85}
-        .mcp-opt.sel .dot{background:#22d3ee;border-color:#22d3ee;opacity:1}`;
+        .mcp-opt.sel .dot{background:#22d3ee;border-color:#22d3ee;opacity:1}
+        .mcp-opt.ty.mcp-none{background:var(--g900,#111827);border-color:var(--bd600,#4b5563);color:var(--hw,#fafbfd);box-shadow:none}
+        .mcp-opt.ty.mcp-none .dot{border-color:currentColor;opacity:.85}
+        .mcp-opt.ty.mcp-none.sel{border-width:2px;font-weight:900}
+        .mcp-opt.ty.mcp-none.sel .dot{background:currentColor;border-color:currentColor}`;
         document.head.appendChild(st);
     }
     function initMoveColorPicker(selId, titleText) {
@@ -15227,6 +15231,11 @@ const GuideUI = (function () {
 
         const open = () => {
             if (sel.disabled || sel.dataset.mvLock === '1' || !sel.options.length) return;
+            if (![...sel.options].some(o => o.value === '')) {   // 목록 맨 아래에 "선택 안함"을 고를 수 있게 빈 옵션을 한 번만 추가
+                const noneOpt = document.createElement('option');
+                noneOpt.value = ''; noneOpt.textContent = '선택 안함';
+                sel.appendChild(noneOpt);
+            }
             list.innerHTML = '';
             const cur = desc.get.call(sel);
             [...sel.options].forEach(o => {
@@ -15235,9 +15244,13 @@ const GuideUI = (function () {
                 b.className = 'mcp-opt' + (o.value === cur ? ' sel' : '');
                 b.innerHTML = '<span></span><i class="dot"></i>';
                 b.firstChild.textContent = o.textContent;
-                if (window.mvIconInsert) window.mvIconInsert(b.firstChild, o.value);
-                const ts = tsOf(o.value);
-                if (ts) { b.classList.add('ty'); window.mvTint(b, ts, true); if (o.value === cur) b.style.setProperty('border-width', '2px', 'important'); }
+                if (o.value === '') {
+                    b.classList.add('ty', 'mcp-none');   // 다른 기술들처럼 테두리 있는 박스 모양 + 테마 배경색
+                } else {
+                    if (window.mvIconInsert) window.mvIconInsert(b.firstChild, o.value);
+                    const ts = tsOf(o.value);
+                    if (ts) { b.classList.add('ty'); window.mvTint(b, ts, true); if (o.value === cur) b.style.setProperty('border-width', '2px', 'important'); }
+                }
                 b.addEventListener('click', () => {
                     desc.set.call(sel, o.value);
                     sel.dispatchEvent(new Event('change', { bubbles: true }));
