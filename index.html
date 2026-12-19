@@ -37240,7 +37240,7 @@ function ccResolveMon(name, DEX, known) {
     }
     return false;
   }
-  function pickDist() { var r = S.ride; return r ? 52 + Math.min(110, Math.max(30, (r.fw || (r.el && r.el.offsetWidth) || 60) * 0.6)) : 52; }   // 🏇 타고 있으면 탄 포켓몬 몸집만큼 판정 거리를 넓힘
+  function pickDist() { var r = S.ride; return r ? 40 + Math.min(45, Math.max(10, (r.fw || (r.el && r.el.offsetWidth) || 60) * 0.3)) : 40; }   // 🏇 타고 있으면 탄 포켓몬 몸집만큼 판정 거리를 넓힘
   function tryPick(e) {   // 👆 포켓몬·NPC를 직접 눌러서 상호작용 창 열기 (겹쳐 있으면 제일 앞(아래쪽)에 있는 친구)
     if (!S.root || S.de || S.drw || S.paint || S.fpk || shGone()) return;
     if (e.target && e.target.closest && e.target.closest('button,.rc-b,#rcTp,#rcWd')) return;
