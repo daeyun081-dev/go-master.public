@@ -36890,7 +36890,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function evUI() {
     var b = $('rcEvt'); if (!b) return;
-    var vis = !!S.inP && S.gs === 1 && S.gD >= S.gN && !S.party, lab = S.ev ?   // 이벤트 버튼도 광장에서만
+    var vis = S.gs === 1 && S.gD >= S.gN && !S.party, lab = S.ev ?   // 다 모였으면 광장 밖이어도 이벤트 버튼 보임 (숨김 버그 수정)
        '🎪 ' + S.ev.def.n + ' 중' : '🎪 이벤트', key = (vis ? 1 : 0) + lab;
     if (key === S.evk) return; S.evk = key;
     b.style.display = vis ? 'block' : 'none'; b.textContent = lab;
@@ -37278,11 +37278,11 @@ function ccResolveMon(name, DEX, known) {
     S.gN = n; S.gD = 0; S.gs = n ? 2 : 0; S.cuk = ''; zoneUI();
     if (n) SND.ui('dismiss'); hint('🏠 각자 원래 자리로 돌아가요');
   }
-  function callUI(inP) {   // 광장에 있으면 호출 버튼, 모이는 중엔 진행도, 다 모이면 해산 버튼
+  function callUI(inP) {   // 광장에 있으면 호출 버튼, 모이는 중·해산 중이면 광장을 벗어나도 계속 버튼이 보임
     var b = $('rcCall'); if (!b) return;
-    var vis = !!inP, lab = '📣 포켓몬 호출', dis = false;   // 호출·해산 버튼은 내가 광장에 있을 때만
-    if (S.gs === 1) { if (S.gD < S.gN) { lab = '📣 모이는 중 ' + S.gD + '/' + S.gN; dis = true; } else lab = '🏠 해산'; }
-    else if (S.gs === 2) { lab = '🏠 돌아가는 중 ' + S.gD + '/' + S.gN; dis = true; }
+    var vis = !!inP, lab = '📣 포켓몬 호출', dis = false;   // 기본(호출 전)은 내가 광장에 있을 때만 호출 버튼
+    if (S.gs === 1) { vis = true; if (S.gD < S.gN) { lab = '📣 모이는 중 ' + S.gD + '/' + S.gN; dis = true; } else lab = '🏠 해산'; }   // 모이는 중·다 모임: 광장 밖이어도 보임 (해산 버튼 숨김 버그 수정)
+    else if (S.gs === 2) { vis = true; lab = '🏠 돌아가는 중 ' + S.gD + '/' + S.gN; dis = true; }   // 돌아가는 중도 광장 밖이어도 보임
     var key = (vis ? 1 : 0) + lab; if (key === S.cuk) return; S.cuk = key;
     b.style.display = vis ? 'block' : 'none'; b.textContent = lab; b.disabled = dis; b.classList.toggle('dis', dis);
   }
