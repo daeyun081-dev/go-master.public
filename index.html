@@ -33832,7 +33832,8 @@ function ccResolveMon(name, DEX, known) {
         } else if (n.ib) n.ib.style.display = 'none';
       } else if (n.ib && n.ib.style.display !== 'none') n.ib.style.display = 'none';
     });
-    var showN = (!S.target && !busy && near && nd < 40) ? near : null;
+    var pn = S.pick && S.pick.n && S.npcs.indexOf(S.pick.n) >= 0 ? S.pick.n : null;
+    var showN = (!S.target && !busy) ? (pn || (S.autoUI !== false && near && nd < 40 ? near : null)) : null;
     if (showN) { if (S.npcShown !== showN) { S.npcShown = showN; S.npcPlay = null; npcPrompt(showN); } }
     else if (S.npcShown) { S.npcShown = null; S.npcPlay = null; if (!S.target) $('rcPrompt').style.display = 'none'; }
   }
@@ -35480,7 +35481,7 @@ function ccResolveMon(name, DEX, known) {
     var fo = toyInfo('flash'); hd += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '</button>';
     hd += ['stick', 'ball', 'disc', 'yarn', 'whistle'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + (o.id === 'whistle' ? whistleImg(14) : o.e) + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '</button>'; }).join('');
     var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '</button>'; }).join('');
-    var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구</div><button data-x="draw">🎨 <b>그림 그리기</b></button><div style="font-size:10px;opacity:.7;' + sep + '">🔌 켜고 끄는 도구</div>';
+    var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구</div><button data-x="draw">🎨 <b>그림 그리기</b></button><div style="font-size:10px;opacity:.7;' + sep + '">🔌 켜고 끄는 도구</div>' + '<button data-ui="1"' + (S.autoUI !== false ? ' class="on"' : '') + '>💬 <b>상호작용 창 자동 표시</b> ' + (S.autoUI !== false ? 'ON ✔' : 'OFF') + '</button>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '</button>'; });
     $('rcWd').innerHTML = hd + su + fl + '<button data-deco="1">🎨 <b>꾸미기 키트</b></button>';
   }
@@ -36630,7 +36631,7 @@ function ccResolveMon(name, DEX, known) {
     }
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
-    S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } try { S.zoomV = clamp(+localStorage.getItem('ranchZoomV') || 0, -130, 130); } catch (e) { S.zoomV = 0; } S.labs = null; S.scL = null;
+    S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } try { S.zoomV = clamp(+localStorage.getItem('ranchZoomV') || 0, -130, 130); } catch (e) { S.zoomV = 0; } S.labs = null; S.scL = null; try { S.autoUI = localStorage.getItem('ranchAutoUI') !== '0'; } catch (e) { S.autoUI = true; } S.pick = null; S.tap2 = null;
     S.pois = 0; S.alt = 0; S.cl = 0; S.clh = 0; S.fe = 0; S.wf = 0; S.fsh = null; S.tool = null; S.stickOn = false; S.hold = null; S.htoy = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
@@ -36643,6 +36644,7 @@ function ccResolveMon(name, DEX, known) {
       if (b.dataset.deco) { dkEnter(); return; }
       if (b.dataset.x) { toolAct(b.dataset.x); return; }
       if (b.dataset.g) { toggleGear(b.dataset.g); return; }
+      if (b.dataset.ui) { toggleAutoUI(); return; }
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
       if (b.dataset.t === 'flash') { if (!S.torch && handsFull()) return; S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구는 왼손에 들어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
       if (b.dataset.t === 'stick') { if (!S.stickOn && heldN() >= 2 && S.torch && S.tool) { S.tool = null; S.stickOn = true; toyUI(); $('rcWd').style.display = 'none'; return; }   // 랜턴이 1순위: 손이 가득 차면 랜턴은 두고 다른 도구끼리 교체
@@ -36702,7 +36704,8 @@ function ccResolveMon(name, DEX, known) {
         var jj = $('rcJoy'), jr = jj && jj.getBoundingClientRect(), jcy = jr ? jr.top + jr.height / 2 : 0;
         if (jr && Math.abs(e.clientY - jcy) <= jr.height / 2 + 14) { S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0, band: true, mv: false }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} return; }
       }
-      if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
+      if (shGone() && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) { S.shp = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: S.sh.cx, cy: S.sh.cy, mv: false, hold: false }; try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (tkGrab(e)) { try { root.setPointerCapture(e.pointerId); } catch (x) {} return; } if (S.hold && e.pointerType !== 'mouse' && e.pointerId !== S.hold.id && !e.target.closest('button,.rc-b,#rcTp,#rcWd')) S.tap2 = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };   // 📱 조이스틱을 누른 채 다른 손가락으로 탭 → 상호작용 창
+      if (e.target.closest('button')) SND.ui('click'); if (!e.target.closest('button,.rc-b')) { S.ptr = S.ptr || {}; S.ptr[e.pointerId] = 1; } if (S.hold || e.target.closest('button,.rc-b')) return; $('rcTp').style.display = 'none'; $('rcWd').style.display = 'none'; S.hold = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; stick(S.hold); try { root.setPointerCapture(e.pointerId); } catch (x) {} };
     root.onpointermove = function (e) { if (S.de) return dkMove(e); if (S.drw && S.drw.id === e.pointerId) { drwPoint(e); return; }
       if (S.drw && S.drw.free && S.drw.id == null && e.pointerType === 'mouse') {   // 🖱️ 포인터 그리기: 버튼을 안 눌러도 마우스가 지나간 자리에 그려짐 (버튼·패널 위, 화면 맨 아래쪽에서는 끊김)
         if (e.target.closest('button,.rc-b,#rcTp,#rcWd') || (drwNoGo(e.clientY) && S.drw.fresh)) { S.drw.lx = null; S.drw.ly = null; S.drw.fresh = true; return; }
@@ -36710,6 +36713,8 @@ function ccResolveMon(name, DEX, known) {
       } if (S.shp && S.shp.id === e.pointerId) { var sq = S.shp, sdx = e.clientX - sq.x, sdy = e.clientY - sq.y; if (Math.hypot(sdx, sdy) > 8) { sq.mv = true; sq.hold = false; } if (sq.mv && shGone()) { S.sh.cx = clamp(sq.cx - sdx / (S.sc || 2), 0, W); S.sh.cy = clamp(sq.cy - sdy / (S.sc || 2), 0, H); } return; } tkMove(e); if (S.hold && S.hold.id === e.pointerId) aim(e); };
     root.onpointerup = root.onpointercancel = root.onlostpointercapture = function (e) {
       if (S.de) return dkUp(e);
+      var t2 = S.tap2; if (t2 && e && e.pointerId === t2.id) { S.tap2 = null; if (e.type === 'pointerup' && performance.now() - t2.t < 600 && Math.hypot(e.clientX - t2.x, e.clientY - t2.y) < 14) tryPick(e); }
+      var hb0 = S.hold; if (hb0 && e && e.type === 'pointerup' && e.pointerType === 'mouse' && e.button === 0 && e.pointerId === hb0.id && !hb0.mv && !hb0.band) tryPick(e);   // 🖱️ 마우스 좌클릭(드래그 아님)
       if (S.drw && e && S.drw.id === e.pointerId) { S.drw.id = null; S.drw.down = false; S.drw.lx = null; S.drw.ly = null; return; }   // ✍️ 손가락을 떼면 그 획 끝
       var hb = S.hold; if (hb && hb.band && e && e.type === 'pointerup' && e.pointerId === hb.id && !hb.mv && shGone()) {   // 조이스틱 줄에서도 제자리 더블탭이면 나타날 자리 그리기 시작
         var tn0 = performance.now(), lt0 = S.shTap, rr0 = root.getBoundingClientRect();
@@ -37092,6 +37097,25 @@ function ccResolveMon(name, DEX, known) {
     if (t - P.t0 > 7000) end();
   }
   function burst(m, ch) { var s = document.createElement('div'); s.textContent = ch; s.style.cssText = 'left:' + (m.x - 8) + 'px;top:' + (m.y - 46) + 'px;z-index:9999;transition:all 1s'; S.world.appendChild(s); setTimeout(function () { s.style.top = m.y - 70 + 'px'; s.style.opacity = 0; }, 30); setTimeout(function () { s.remove(); }, 1100); }
+  function toggleAutoUI() {   // 💬 상호작용 창 자동 표시 ON/OFF (OFF 여도 마우스 좌클릭 / 조이스틱 누른 채 탭으로 직접 열 수 있어요)
+    S.autoUI = S.autoUI === false; S.pick = null;
+    try { localStorage.setItem('ranchAutoUI', S.autoUI ? '1' : '0'); } catch (e) {}
+    wdRender();
+    hint(S.autoUI ? '💬 상호작용 창 자동 표시 ON — 가까이 가면 창이 떠요' : '💬 상호작용 창 자동 표시 OFF — 포켓몬·NPC를 직접 눌러야 창이 떠요 (PC: 마우스 좌클릭 · 모바일: 조이스틱을 누른 채 탭)');
+  }
+  function tryPick(e) {   // 👆 포켓몬·NPC를 직접 눌러서 상호작용 창 열기 (겹쳐 있으면 제일 앞(아래쪽)에 있는 친구)
+    if (!S.root || S.de || S.drw || S.paint || S.fpk || shGone()) return;
+    if (e.target && e.target.closest && e.target.closest('button,.rc-b,#rcTp,#rcWd')) return;
+    var p = S.p, x = e.clientX, y = e.clientY, hits = [], pad = 5;
+    function inR(el) { if (!el || !el.isConnected) return null; var r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null; return (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) ? r : null; }
+    S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.dead || m === S.ride) return; var r = inR(m.el); if (r) hits.push({ m: m, y: m.y, d: Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) }); }); });
+    (S.npcs || []).forEach(function (n) { var r = inR(n.el); if (r) hits.push({ n: n, y: n.y, d: Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) }); });
+    if (!hits.length) { S.pick = null; return; }   // 빈 곳을 누르면 직접 연 창은 닫힘
+    hits.sort(function (a, b) { return (b.y - a.y) || (a.d - b.d); });
+    var h = hits[0], o = h.m || h.n;
+    if (Math.hypot(o.x - p.x, o.y - p.y) > 150) { hint('조금 더 가까이 가 주세요!'); return; }
+    S.pick = h.m ? { m: h.m } : { n: h.n }; SND.ui('click');
+  }
   function act(a, m) {
     var id = m.r.id, f = S.fr[id] || (S.fr[id] = { f: 0, pet: 0, feed: 0 }), now = Date.now();
     if (a === 'ride') { if (S.ride === m) dismount(); else startRide(m); drawPrompt(m); return; }
@@ -39524,6 +39548,7 @@ function ccResolveMon(name, DEX, known) {
     }); } catch (e) { try { console.warn(e); } catch (e2) {} }   // ⚠️ 포켓몬 렌더 중 에러가 나도 해산/이벤트 버튼·상호작용 창 갱신은 계속 진행
     S.vis = visN;
     if (!best && S.ride) best = S.ride;   // 주변에 다른 포켓몬이 없으면 탈것의 상태창(내리기)
+    var pk = S.pick; if (pk) { var po = pk.m || pk.n; if (!po || po.dead || (pk.m && S.ride === pk.m) || (pk.n && S.npcs.indexOf(pk.n) < 0) || Math.hypot(po.x - p.x, po.y - p.y) > 190) S.pick = pk = null; }   // 👆 직접 연 창: 대상이 없어지거나 너무 멀어지면 닫음
     toyTick(dt, t); var sr = S.vis > 40 ? 3 : 1; if (!(fi & sr)) social(dt * (sr + 1)); /* ⚡ 많이 모이면 4프레임에 한 번 */ bondTick(dt, best); gearTick(t, s, px, py, camx, camy); try { npcTick(dt, t, p, s); } catch (e) { try { console.warn(e); } catch (e2) {} }
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
@@ -39541,6 +39566,9 @@ function ccResolveMon(name, DEX, known) {
     try { evUI(); } catch (e) { try { console.warn(e); } catch (e2) {} }
     if (zone !== S.zone) { S.zone = zone; try { zoneUI(); } catch (e) { try { console.warn(e); } catch (e2) {} } SND.zone(zone); }
     if (shGone()) best = null;
+    else if (pk && pk.m) best = pk.m;   // 👆 직접 누른 포켓몬이 우선
+    else if (pk && pk.n) best = null;   // 👆 직접 누른 NPC가 있으면 포켓몬 창은 숨김
+    else if (S.autoUI === false) best = S.ride || null;   // 💬 자동 표시 OFF
     if (best !== S.target) { S.target = best; try { drawPrompt(best); } catch (e) { try { console.warn(e); } catch (e2) {} } }
   }
   addEventListener('pagehide', function () { SND.hush(); if (S.open) { saveState(); pushCloud(); } });   // 앱을 갑자기 닫아도 마지막 친밀도를 계정에 올림
