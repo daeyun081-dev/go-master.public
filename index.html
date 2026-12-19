@@ -29091,7 +29091,9 @@ function formsCollect() {
             lab.title = checked ? '체크를 풀면 합체가 바로 풀리고 상대가 내 포켓몬으로 돌아와요' : '체크하면 합체할 전설을 고를 수 있어요. 고르면 바로 합쳐져요';
             cb.addEventListener('click', function (ev) {
                 ev.preventDefault();   // 네이티브 체크 토글 대신 우리가 직접 다루기 (고르는 창이 눌리는 즉시 뜨게)
-                if (cb.checked) {   // 지금 체크돼 있으면(= 합체된 상태) → 바로 풀기
+                // 주의: click 핸들러 안의 cb.checked 는 이미 '눌린 뒤' 값이라 상태 판단에 쓰면 거꾸로 된다 → 실제 합체 상태(지금 고른 폼)로 판단
+                var isOn = !!(pick && pick.speciesId === x.id);
+                if (isOn) {   // 이미 이 합체 폼이면(= 체크된 상태) → 고르는 창 없이 바로 해체
                     cb.checked = false; fuseSel = null; fuseHide = null;
                     try { render(); } catch (e) {}
                     fuseDo(f.offId, '');
