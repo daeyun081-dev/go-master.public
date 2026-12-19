@@ -27910,6 +27910,7 @@ function formsCollect() {
         var f = $('mpForm'); setAddOpen(!!(f && f.classList.contains('mp-collapsed')));
     }
     function resetForm() {
+        fuseSel = null; if (fuseHide) { fuseHide = null; try { render(); } catch (e) {} }
         pick = null; photos = []; cover = -1; formPh = {}; phLegacy = null; phShared = null; renderPhotoEdit();
         ['mpSearch', 'mpNick', 'mpLevel', 'mpCp', 'mpH', 'mpW', 'mpAtk', 'mpDef', 'mpHp', 'mpMemo'].forEach(function (id) { var e = $(id); if (e) e.value = ''; });
         if ($('mpGender')) $('mpGender').value = '';
@@ -28731,14 +28732,14 @@ function formsCollect() {
     function render() {
         var box = $('mpList'); if (!box) return;
         var q = ($('mpListQ').value || '').toLowerCase().trim(), sort = $('mpSort').value;
-        var arr = list.filter(function (r) { return !q || (r.name + ' ' + (r.nick || '') + ' ' + (r.memo || '')).toLowerCase().indexOf(q) >= 0; });
+        var arr = list.filter(function (r) { return r.id !== fuseHide && (!q || (r.name + ' ' + (r.nick || '') + ' ' + (r.memo || '')).toLowerCase().indexOf(q) >= 0); });   // 합체하려고 고른 전설은 합체하는 동안 잠시 사라짐
         arr.sort(function (a, b) {
             if (sort === 'dex') return (a.dex - b.dex) || ((b.createdAt || 0) - (a.createdAt || 0));
             if (sort === 'iv') return ((ivPct(b) == null ? -1 : ivPct(b)) - (ivPct(a) == null ? -1 : ivPct(a)));
             if (sort === 'shiny') return ((b.shiny ? 1 : 0) - (a.shiny ? 1 : 0)) || ((b.createdAt || 0) - (a.createdAt || 0));
             return (b.createdAt || 0) - (a.createdAt || 0);
         });
-        $('mpCount').textContent = user ? '(' + list.length + '마리)' : '';
+        $('mpCount').textContent = user ? '(' + (list.length - (fuseHide && list.some(function (r) { return r.id === fuseHide; }) ? 1 : 0)) + '마리)' : '';
         if (!user) { box.innerHTML = '<div class="md:col-span-2 text-gray-500 text-center py-10 text-xs">로그인하면 내 포켓몬이 여기에 표시돼요.</div>'; return; }
         if (!arr.length) { box.innerHTML = '<div class="md:col-span-2 text-gray-500 text-center py-10 text-xs">' + (list.length ? '찾는 포켓몬이 없어요.' : '아직 저장한 포켓몬이 없어요. 위에서 검색해서 추가해 보세요.') + '</div>'; return; }
         box.innerHTML = arr.map(function (r) {
@@ -28963,6 +28964,7 @@ function formsCollect() {
         try { if (JSON.stringify(c).length > 250000) { c.photos = []; c.altPh = ''; c.cover = -1; } } catch (e) {}
         return c;
     }
+    var fuseSel = null, fuseHide = null;   // 합체하려고 고른 전설 (kind 'box' = 내 포켓몬 목록의 기록 id · 'abs' = 이미 품고 있는 상대의 번호) / 목록에서 잠시 숨길 기록 id
     function fusePool(f) {   // 합체에 쓸 수 있는 상대: 내 포켓몬(지금 고치는 기록 제외) + 지금 고치는 기록이 이미 흡수해 둔 상대
         var old = editId && list.filter(function (r) { return r.id === editId; })[0];
         var pool = list.filter(function (r) { return r.id !== editId; }).map(function (r) { return { id: fuseSid(r) }; });
@@ -28981,6 +28983,10 @@ function formsCollect() {
         if (!k) { plan.restore = oldAbs.slice(); return plan; }   // 합체 안 한 폼 (합체를 풀었거나 원래부터 안 함)
         if (old && old.speciesId === pick.speciesId) { plan.fused = oldAbs.slice(); return plan; }   // 합체한 폼 그대로
         var need = fu.ft.partners[k], ai = -1;
+        if (fuseSel && fuseSel.k === k) {   // 체크할 때 직접 고른 전설로 합체
+            if (fuseSel.kind === 'abs') { var ab = oldAbs[fuseSel.idx]; if (ab && need.indexOf(fuseSid(ab)) >= 0) { plan.fused = [ab]; plan.restore = oldAbs.filter(function (a, i) { return i !== fuseSel.idx; }); return plan; } }
+            else { var c2 = list.filter(function (r) { return r.id === fuseSel.id && r.id !== editId; })[0]; if (c2 && need.indexOf(fuseSid(c2)) >= 0) { plan.fused = [fuseStrip(c2)]; plan.del = [c2.id]; plan.restore = oldAbs.slice(); return plan; } }
+        }
         oldAbs.forEach(function (a, i) { if (ai < 0 && need.indexOf(fuseSid(a)) >= 0) ai = i; });
         if (ai >= 0) { plan.fused = [oldAbs[ai]]; plan.restore = oldAbs.filter(function (a, i) { return i !== ai; }); return plan; }
         var cand = null;
@@ -28989,18 +28995,51 @@ function formsCollect() {
         plan.fused = [fuseStrip(cand)]; plan.del = [cand.id]; plan.restore = oldAbs.slice();
         return plan;
     }
-    function fusionRender(f) {   // 메가 X/Y 처럼 폼마다 체크박스 하나씩 — 합체할 수 있는 폼(또는 지금 합체한 폼)만 뜬다
+    function fuseChoose(f, x, done) {   // 체크하는 순간 합체에 쓸 전설을 고르는 창 (내 포켓몬에 있는 후보만 뜸)
+        var need = f.ft.partners[x.k], old = editId && list.filter(function (r) { return r.id === editId; })[0], cands = [];
+        ((old && old.fused) || []).forEach(function (a, i) { if (need.indexOf(fuseSid(a)) >= 0) cands.push({ kind: 'abs', idx: i, r: a }); });
+        list.forEach(function (r) { if (r.id !== editId && need.indexOf(fuseSid(r)) >= 0) cands.push({ kind: 'box', id: r.id, r: r }); });
+        if (!cands.length) { toast(fusionHint(f, x.k)); done(null); return; }
+        var ov = document.createElement('div'), card = document.createElement('div'), fin = false;
+        ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+        card.style.cssText = 'background:#111827;color:#fff;border:1px solid #374151;border-radius:12px;max-width:360px;width:100%;max-height:80vh;overflow:auto;padding:14px';
+        card.innerHTML = '<div style="font-weight:800;font-size:14px;margin-bottom:4px">' + f.ft.icon + ' 합체할 전설을 골라 주세요</div>'
+            + '<div style="font-size:11px;color:#9ca3af;margin-bottom:10px;line-height:1.5">' + esc(x.label) + '은(는) ' + esc(f.ft.partnerKo[x.k]) + '와(과) 합체해요. 고른 포켓몬은 합체하는 동안 목록에서 잠시 사라지고, 합체를 풀면 다시 돌아와요.</div>';
+        function end(c) { if (fin) return; fin = true; ov.remove(); done(c); }
+        cands.forEach(function (c) {
+            var r = c.r, b = document.createElement('button'), nm = (r.nick ? r.nick + ' (' + r.name + ')' : r.name) + (r.shiny ? ' ✨' : '');
+            var meta = [r.level != null ? 'Lv ' + r.level : '', r.cp != null ? 'CP ' + r.cp : '', c.kind === 'abs' ? '합체 중' : ''].filter(Boolean).join(' · ');
+            b.type = 'button'; b.style.cssText = 'display:block;width:100%;text-align:left;background:#1f2937;border:1px solid #4b5563;border-radius:8px;padding:9px 10px;margin-bottom:6px;color:#fff;font-size:13px;font-weight:700;cursor:pointer';
+            b.innerHTML = esc(nm) + (meta ? '<div style="font-size:11px;font-weight:400;color:#9ca3af;margin-top:2px">' + esc(meta) + '</div>' : '');
+            b.onclick = function () { end(c); }; card.appendChild(b);
+        });
+        var cx = document.createElement('button'); cx.type = 'button'; cx.textContent = '취소';
+        cx.style.cssText = 'display:block;width:100%;background:transparent;border:1px solid #4b5563;border-radius:8px;padding:8px;color:#d1d5db;font-size:12px;cursor:pointer';
+        cx.onclick = function () { end(null); }; card.appendChild(cx);
+        ov.onclick = function (e) { if (e.target === ov) end(null); };
+        ov.appendChild(card); document.body.appendChild(ov);
+    }
+    function fusionRender(f) {   // 메가 X/Y 처럼 폼마다 체크박스 하나씩(가로로 나란히) — 합체할 수 있는 폼(또는 지금 합체한 폼)만 뜬다
         var box = $('mpFusionWrap'); if (!box) return;
         box.innerHTML = '';
-        var shown = 0;
+        var shown = 0, curK = (f && f.ft.boxes) ? f.list[f.cur].k : 0;
+        if (!curK && (fuseSel || fuseHide)) { fuseSel = null; fuseHide = null; try { render(); } catch (e) {} }   // 합체한 폼이 아니면 숨겨 둔 전설을 다시 보여 줌
         if (f && f.ft.boxes) f.list.forEach(function (x, i) {
             if (!i) return;
             var checked = f.cur === i; if (!checked && !fusionFree(f, x.k)) return;
             var lab = document.createElement('label'), cb = document.createElement('input');
-            lab.className = 'flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer';
+            lab.className = 'flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer whitespace-nowrap';
             cb.type = 'checkbox'; cb.className = 'accent-cyan-500'; cb.checked = checked;
-            lab.title = checked ? '체크를 풀면 합체가 풀리고 상대가 내 포켓몬으로 돌아와요' : fusionHint(f, x.k).replace('합체할 수 있어요', '합체할 수 있고, 저장하면 한 마리로 합쳐져요');
-            cb.onchange = function () { formToolToggle(cb.checked ? x.id : f.offId); };
+            lab.title = checked ? '체크를 풀면 합체가 풀리고 상대가 내 포켓몬으로 돌아와요' : '체크하면 합체할 전설을 고를 수 있어요. 저장하면 한 마리로 합쳐져요';
+            cb.onchange = function () {
+                if (!cb.checked) { fuseSel = null; fuseHide = null; try { render(); } catch (e) {} formToolToggle(f.offId); return; }
+                fuseChoose(f, x, function (c) {
+                    if (!c) { cb.checked = false; return; }
+                    fuseSel = { k: x.k, kind: c.kind, id: c.id, idx: c.idx }; fuseHide = c.kind === 'box' ? c.id : null;
+                    try { render(); } catch (e) {}
+                    formToolToggle(x.id);
+                });
+            };
             lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + f.ft.icon + ' ' + x.label)); box.appendChild(lab); shown++;
         });
         box.classList.toggle('hidden', !shown);
@@ -29028,7 +29067,12 @@ function formsCollect() {
         var shL = sh.closest('label'), bgL = bg.closest('label'), glL = gl.closest('label');
         if (!shL || !bgL || !glL || !shL.parentNode) return;
         var row = shL.parentNode;
-        var wraps = ['mpFormToolWrap', 'mpFusionWrap', 'mpMegaWrap', 'mpMegaWrap2'].map(function (id) { return $(id); }).filter(Boolean);
+        var fw = $('mpFusionWrap');
+        if (fw) {   // 합체 체크박스(큐레무·네크로즈마·버드렉스)는 좁은 첫 줄에 끼우지 않고, 첫 줄 바로 아래 자기 줄에 가로로 나란히
+            if (!fw.classList.contains('hidden')) { if (fw.parentNode !== row.parentNode || fw.previousElementSibling !== row) row.parentNode.insertBefore(fw, row.nextSibling); fw.classList.add('mt-2'); }
+            else if (fw.parentNode !== panel) panel.appendChild(fw);
+        }
+        var wraps = ['mpFormToolWrap', 'mpMegaWrap', 'mpMegaWrap2'].map(function (id) { return $(id); }).filter(Boolean);
         var front = wraps.filter(function (e) { return !e.classList.contains('hidden'); });
         var back = wraps.filter(function (e) { return front.indexOf(e) < 0; });
         var base = [shL, bgL, glL], keep = base.slice(0, Math.max(0, 3 - front.length)), out = base.slice(keep.length);
