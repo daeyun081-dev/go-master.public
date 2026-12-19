@@ -27947,11 +27947,13 @@ function formsCollect() {
         var n = parseInt(v, 10);
         el.value = isNaN(n) ? '' : Math.max(0, Math.min(15, n));
     }
-    function save() {
+    function save(opts) {
+        var keep = !!(opts && opts.keepOpen === true && editId);   // 합체/합체 해제 직후 저장: 정보창은 닫지 않고, 바뀐 합체몬 정보(CP 등)를 그대로 보여 준다
         if (!user || !db) { toast('먼저 구글 로그인을 해 주세요.'); return; }
         if (!pick) { toast('먼저 포켓몬을 검색해서 골라 주세요.'); return; }
         if (saving) return;
         var fu = formToolFind(pick.speciesId), old = editId && list.filter(function (r) { return r.id === editId; })[0];
+        var oldCopy = (keep && old) ? Object.assign({}, old) : null;   // 저장이 실패하면 이 모습으로 되돌린다
         var fPlan = null;
         if ((fu && fu.ft.boxes) || (old && old.fused && old.fused.length)) { fPlan = fusePlan(fu, old); if (!fPlan) { toast(fusionHint(fu, fu.list[fu.cur].k)); return; } }   // 합체: 상대가 없으면 막고, 있으면 저장할 때 한 마리로 합친다
         var rec = {
@@ -28009,10 +28011,17 @@ function formsCollect() {
             else { rec.createdAt = Date.now(); p = col.add(rec); }
         } catch (e) { p = Promise.reject(e); }
         // Firestore 는 내 화면엔 바로 반영하므로 서버 응답을 기다리지 않고 바로 닫는다 (실패하면 입력값을 되살려 줌)
-        resetForm();
+        if (keep) { saving = false; try { render(); } catch (e) {} } else resetForm();   // keep: 정보창은 열어 둔 채로 (로컬엔 이미 반영돼 있어서 바로 다시 눌러도 안전)
         Promise.resolve(p)
-            .then(function () { toast(fPlan && fPlan.del.length ? '✨ 합체했어요! 두 마리가 한 마리가 됐어요.' : fPlan && fPlan.restore.length ? '합체를 풀었어요. 상대가 내 포켓몬으로 돌아왔어요.' : (wasEdit ? '정보를 저장했어요.' : '내 포켓몬에 저장했어요.')); })
-            .catch(function (e) { toast('저장에 실패했어요 (' + (e.code || e.message) + '). 입력한 내용을 다시 불러왔어요.'); fillForm(rec, wasEdit); })
+            .then(function () {
+                var cpTxt = rec.cp != null ? ' · CP ' + rec.cp : '';
+                toast(fPlan && fPlan.del.length ? '✨ ' + (rec.name || '') + '(으)로 합체했어요!' + cpTxt : fPlan && fPlan.restore.length ? (keep ? '합체를 풀었어요. ' + (rec.name || '') + cpTxt + ' · 상대는 내 포켓몬으로 돌아왔어요.' : '합체를 풀었어요. 상대가 내 포켓몬으로 돌아왔어요.') : (wasEdit ? '정보를 저장했어요.' : '내 포켓몬에 저장했어요.'));
+            })
+            .catch(function (e) {
+                toast('저장에 실패했어요 (' + (e.code || e.message) + '). 입력한 내용을 다시 불러왔어요.');
+                if (keep) { fuseSel = null; fuseHide = null; try { render(); } catch (e2) {} }
+                fillForm(oldCopy || rec, wasEdit);   // 합체 저장이 실패하면 합체 전 모습으로 되돌림
+            })
             .then(function () { clearTimeout(slow); clearTimeout(release); saving = false; });
     }
     // 저장돼 있던 기록을 폼에 채운다 (id 가 있으면 수정 모드)
@@ -29027,11 +29036,13 @@ function formsCollect() {
         list.forEach(function (r) { if (r.id !== editId && need.indexOf(fuseSid(r)) >= 0) cands.push({ kind: 'box', id: r.id, r: r }); });
         if (!cands.length) { toast(fusionHint(f, x.k)); done(null); return; }
         var ov = document.createElement('div'), card = document.createElement('div'), fin = false;
-        ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:var(--overlay,rgba(0,0,0,.6));display:flex;align-items:center;justify-content:center;padding:16px';
-        card.style.cssText = 'background:var(--card,#1f2937);color:var(--hw,#fafbfd);border:1px solid var(--bd-poke,#374151);border-radius:12px;max-width:360px;width:100%;max-height:80vh;overflow:auto;padding:14px';
+        ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:100004;background:var(--overlay,rgba(0,0,0,.6));display:flex;align-items:center;justify-content:center;padding:16px';   // 내 포켓몬 정보창(#mpForm.mp-editing = 100001)·대표 뷰어(100003) 위, 알림(100005) 아래
+        card.style.cssText = 'background:var(--card,#1f2937);color:var(--hw,#fafbfd);border:1px solid var(--bd-poke,#374151);border-radius:12px;max-width:360px;width:100%;max-height:80vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px';
         card.innerHTML = '<div style="font-weight:800;font-size:14px;margin-bottom:4px">' + f.ft.icon + ' 합체할 전설을 골라 주세요</div>'
             + '<div style="font-size:11px;color:var(--g200,#cbd5e1);margin-bottom:10px;line-height:1.5">' + esc(x.label) + '은(는) ' + esc(f.ft.partnerKo[x.k]) + '와(과) 합체해요. 고른 포켓몬은 합체하는 동안 목록에서 잠시 사라지고, 합체를 풀면 다시 돌아와요.</div>';
-        function end(c) { if (fin) return; fin = true; ov.remove(); done(c); }
+        function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); end(null); } }   // Esc 는 선택 창만 닫고 그 아래 정보창은 그대로
+        function end(c) { if (fin) return; fin = true; document.removeEventListener('keydown', onKey, true); ov.remove(); done(c); }
+        document.addEventListener('keydown', onKey, true);
         cands.forEach(function (c) {
             var r = c.r, b = document.createElement('button'), nm = (r.nick ? r.nick + ' (' + r.name + ')' : r.name) + (r.shiny ? ' ✨' : '');
             var meta = [r.level != null ? 'Lv ' + r.level : '', r.cp != null ? 'CP ' + r.cp : '', c.kind === 'abs' ? '합체 중' : ''].filter(Boolean).join(' · ');
@@ -29047,6 +29058,25 @@ function formsCollect() {
         ov.onclick = function (e) { if (e.target === ov) end(null); };
         ov.appendChild(card); document.body.appendChild(ov);
     }
+    // 합체/합체 해제 직후: 바뀐 폼(합체몬)의 종족값으로 CP 를 바로 다시 계산해서 칸에 보여 준다.
+    // 레벨 + 개체값을 모두 적어 둔 기록은 정확히 계산하고, 아니면 formToolToggle 이 종족값 비율로 환산해 둔 값을 그대로 쓴다.
+    function fuseCpRefresh() {
+        try {
+            var d = (pick && typeof POKEMON_DB !== 'undefined') ? POKEMON_DB[pick.speciesId] : null;
+            var lv = cvVal('mpLevel'), a = cvVal('mpAtk'), df = cvVal('mpDef'), h = cvVal('mpHp');
+            if (d && lv != null && a != null && df != null && h != null) cvAuto('mpCp', computeCP(d.baseAtk, d.baseDef, d.baseHp, a, df, h, mpCpmFor(lv)));
+            cvSnap();
+        } catch (e) {}
+    }
+    // 폼을 합체몬(또는 원래 폼)으로 바꾸고 → CP 다시 계산 → 정보창을 고치는 중이면 바로 저장(창은 열어 둠), 새로 추가하는 중이면 저장 버튼 때 합쳐짐
+    function fuseDo(toId, addMsg) {
+        try { formToolToggle(toId); } catch (e) { toast('합체 적용 중 오류: ' + (e && e.message || e)); return; }
+        if (!pick || pick.speciesId !== toId) { toast('합체한 모습을 불러오지 못했어요.'); return; }
+        fuseCpRefresh();
+        if (editId) {
+            try { if (user) save({ keepOpen: true }); } catch (e) { toast('합체 적용 중 오류: ' + (e && e.message || e)); }
+        } else if (addMsg) toast(addMsg);
+    }
     function fusionRender(f) {   // 메가 X/Y 처럼 폼마다 체크박스 하나씩(가로로 나란히) — 합체할 수 있는 폼(또는 지금 합체한 폼)만 뜬다
         var box = $('mpFusionWrap'); if (!box) return;
         box.innerHTML = '';
@@ -29059,25 +29089,19 @@ function formsCollect() {
             lab.className = 'flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer whitespace-nowrap';
             cb.type = 'checkbox'; cb.className = 'accent-cyan-500'; cb.checked = checked;
             lab.title = checked ? '체크를 풀면 합체가 바로 풀리고 상대가 내 포켓몬으로 돌아와요' : '체크하면 합체할 전설을 고를 수 있어요. 고르면 바로 합쳐져요';
-            function fuseApplyNow(label) {
-                try { if (user && pick) save(); } catch (e) { toast('합체 적용 중 오류: ' + (e && e.message || e)); }
-            }
             cb.addEventListener('click', function (ev) {
                 ev.preventDefault();   // 네이티브 체크 토글 대신 우리가 직접 다루기 (고르는 창이 눌리는 즉시 뜨게)
                 if (cb.checked) {   // 지금 체크돼 있으면(= 합체된 상태) → 바로 풀기
                     cb.checked = false; fuseSel = null; fuseHide = null;
                     try { render(); } catch (e) {}
-                    formToolToggle(f.offId);
-                    fuseApplyNow();
+                    fuseDo(f.offId, '');
                     return;
                 }
-                fuseChoose(f, x, function (c) {
+                fuseChoose(f, x, function (c) {   // 선택 창은 정보창 위에 뜬다. 고르면 바로 합체 + 합체몬 정보(CP 등) 불러오기
                     if (!c) { cb.checked = false; return; }
-                    cb.checked = true;
                     fuseSel = { k: x.k, kind: c.kind, id: c.id, idx: c.idx }; fuseHide = c.kind === 'box' ? c.id : null;
                     try { render(); } catch (e) {}
-                    formToolToggle(x.id);
-                    fuseApplyNow();   // 고르는 즉시 합쳐지게 (저장 버튼을 따로 안 눌러도 됨)
+                    fuseDo(x.id, (c.r.nick || c.r.name || '상대') + '과(와) 합체할 준비가 됐어요. 저장하면 한 마리로 합쳐져요.');
                 });
             });
             lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + f.ft.icon + ' ' + x.label)); box.appendChild(lab); shown++;
