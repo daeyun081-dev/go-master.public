@@ -33952,7 +33952,8 @@ function ccResolveMon(name, DEX, known) {
       } else if (n.ib && n.ib.style.display !== 'none') n.ib.style.display = 'none';
     });
     var pn = S.pick && S.pick.n && S.npcs.indexOf(S.pick.n) >= 0 ? S.pick.n : null;
-    var showN = (!S.target && !busy) ? (pn || (S.autoUI !== false && near && nd < 40 ? near : null)) : null;
+    var rideOk = !!S.ride && !(S.pick && S.pick.m);   // 타고 있어도 NPC를 직접 누르면 창이 뜸 (탄 포켓몬이 target 이어도 막지 않음)
+    var showN = ((!S.target || rideOk) && !busy) ? (pn || (!S.ride && S.autoUI !== false && near && nd < 40 ? near : null)) : null;
     if (showN) { if (S.npcShown !== showN) { S.npcShown = showN; S.npcPlay = null; npcPrompt(showN); } }
     else if (S.npcShown) { S.npcShown = null; S.npcPlay = null; if (!S.target) $('rcPrompt').style.display = 'none'; }
   }
@@ -37272,7 +37273,7 @@ function ccResolveMon(name, DEX, known) {
     } else if (b) b.style.display = 'none';
   }
   function drawPrompt(m) {
-    var p = $('rcPrompt'); if (!m || S.ride) { p.style.display = 'none'; return; }   // 타고 있을 땐 상호작용 창 없음 (내리기는 작은 버튼으로)
+    var p = $('rcPrompt'); if (!m || (S.ride && !(S.pick && S.pick.m === m))) { p.style.display = 'none'; return; }   // 타고 있을 땐 자동으로는 창 없음 (내리기는 작은 버튼으로) — 단, 마우스 좌클릭/조이스틱 누른 채 탭으로 직접 고른 다른 포켓몬은 타고 있어도 창이 뜸
     var f = (S.fr[m.r.id] || { f: 0 }).f, nm = (m.r.nick ? m.r.nick + ' (' + m.r.name + ')' : m.r.name) + (m.r.shiny ? ' ✨' : '');
     p.innerHTML = '<div class="nm">' + nm.replace(/</g, '&lt;') + '</div><div class="sb">' + (m.r.level != null ? 'Lv ' + m.r.level + ' · ' : '') + hearts(f) + ' ' + mood(f) + '</div>' +
       '<div class="bt"><button data-a="pet">🤚 쓰다듬기</button><button data-a="feed">🍎 먹이</button><button class="g" data-a="battle">⚔️ 대전</button>' + (f >= RIDEF || S.ride === m ? '<button data-a="ride">' + (S.ride === m ? '⬇️ 내리기' : '🏇 타기') + '</button>' : '') + '</div>';
