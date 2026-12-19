@@ -33953,7 +33953,7 @@ function ccResolveMon(name, DEX, known) {
     });
     var pn = S.pick && S.pick.n && S.npcs.indexOf(S.pick.n) >= 0 ? S.pick.n : null;
     var rideOk = !!S.ride && !(S.pick && S.pick.m);   // 타고 있어도 NPC를 직접 누르면 창이 뜸 (탄 포켓몬이 target 이어도 막지 않음)
-    var showN = ((!S.target || rideOk) && !busy) ? (pn || (!S.ride && S.autoUI !== false && near && nd < 40 ? near : null)) : null;
+    var showN = ((!S.target || rideOk) && !busy) ? (pn || (S.autoUI !== false && near && nd < (S.ride ? pickDist() : 40) ? near : null)) : null;
     if (showN) { if (S.npcShown !== showN) { S.npcShown = showN; S.npcPlay = null; npcPrompt(showN); } }
     else if (S.npcShown) { S.npcShown = null; S.npcPlay = null; if (!S.target) $('rcPrompt').style.display = 'none'; }
   }
@@ -37245,9 +37245,9 @@ function ccResolveMon(name, DEX, known) {
     if (!S.root || S.de || S.drw || S.paint || S.fpk || shGone()) return;
     if (e.target && e.target.closest && e.target.closest('button,.rc-b,#rcTp,#rcWd')) return;
     var p = S.p, x = e.clientX, y = e.clientY, hits = [], pad = 12;
-    function inR(el) { if (!el || !el.isConnected) return null; var r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null; return (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) ? r : null; }
+    function inR(el, pd) { pad = pd || 12; if (!el || !el.isConnected) return null; var r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null; return (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) ? r : null; }
     S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.dead || m === S.ride) return; var r = inR(m.el); if (r) hits.push({ m: m, y: m.y, d: Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) }); }); });
-    (S.npcs || []).forEach(function (n) { var r = inR(n.el); if (r) hits.push({ n: n, y: n.y, d: Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) }); });
+    (S.npcs || []).forEach(function (n) { var r = inR(n.el, 22); if (r) hits.push({ n: n, y: n.y, d: Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) }); });
     if (!hits.length) { if (dkPick(x, y)) return; S.pick = null; return; }   // 빈 곳을 누르면 직접 연 창은 닫힘
     hits.sort(function (a, b) { return (b.y - a.y) || (a.d - b.d); });
     var h = hits[0], o = h.m || h.n;
@@ -37291,7 +37291,8 @@ function ccResolveMon(name, DEX, known) {
     } else if (b) b.style.display = 'none';
   }
   function drawPrompt(m) {
-    var p = $('rcPrompt'); if (!m || (S.ride && !(S.pick && S.pick.m === m))) { p.style.display = 'none'; return; }   // 타고 있을 땐 자동으로는 창 없음 (내리기는 작은 버튼으로) — 단, 마우스 좌클릭/조이스틱 누른 채 탭으로 직접 고른 다른 포켓몬은 타고 있어도 창이 뜸
+    var p = $('rcPrompt'); if (!m || S.ride === m) { p.style.display = 'none'; return; }   // 탄 포켓몬 자신의 창은 없음 (내리기는 작은 버튼)
+       // 타고 있을 땐 자동으로는 창 없음 (내리기는 작은 버튼으로) — 단, 마우스 좌클릭/조이스틱 누른 채 탭으로 직접 고른 다른 포켓몬은 타고 있어도 창이 뜸
     var f = (S.fr[m.r.id] || { f: 0 }).f, nm = (m.r.nick ? m.r.nick + ' (' + m.r.name + ')' : m.r.name) + (m.r.shiny ? ' ✨' : '');
     p.innerHTML = '<div class="nm">' + nm.replace(/</g, '&lt;') + '</div><div class="sb">' + (m.r.level != null ? 'Lv ' + m.r.level + ' · ' : '') + hearts(f) + ' ' + mood(f) + '</div>' +
       '<div class="bt"><button data-a="pet">🤚 쓰다듬기</button><button data-a="feed">🍎 먹이</button><button class="g" data-a="battle">⚔️ 대전</button>' + (f >= RIDEF || S.ride === m ? '<button data-a="ride">' + (S.ride === m ? '⬇️ 내리기' : '🏇 타기') + '</button>' : '') + '</div>';
@@ -39548,7 +39549,8 @@ function ccResolveMon(name, DEX, known) {
     SND.space(!!S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 6) && suitIs('spirit'));   // 👻 형체 없이 화면 옮길 때도, 잔상을 그릴 때도 똑같이 배경음이 다른 공간처럼
     SND.walk(p, swK, S.alt > 0.35 && !S.ride ? 0 : l, t);
     S.world.style.transform = 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
-    var zone = null, best = null, bd = 40;
+    var zone = null, best = null, bd = S.ride ? pickDist() : 40;   // 🏇 타고 있어도 가까이 가면 자동 표시 (탄 포켓몬 몸집만큼 여유)
+    
     var visN = 0, thr = (S.vis || 0) > 40, dtF = dt, vx0 = camx - 110, vx1 = camx + vw() / s + 110, vy0 = camy - 170, vy1 = camy + vh() / s + 110, fi = S.fi = ((S.fi || 0) + 1) & 1023;   // ⚡ 최적화: 화면 밖 포켓몬 판별용 영역
     try { S.doms.forEach(function (d) {
       var inX = p.x - d.x, inY = p.y - d.y; if (inX >= 0 && inX < C * T && inY >= 0 && inY < C * T) zone = d;
