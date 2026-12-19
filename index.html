@@ -29041,7 +29041,21 @@ function formsCollect() {
         card.innerHTML = '<div style="font-weight:800;font-size:14px;margin-bottom:4px">' + f.ft.icon + ' 합체할 전설을 골라 주세요</div>'
             + '<div style="font-size:11px;color:var(--g200,#cbd5e1);margin-bottom:10px;line-height:1.5">' + esc(x.label) + '은(는) ' + esc(f.ft.partnerKo[x.k]) + '와(과) 합체해요. 고른 포켓몬은 합체하는 동안 목록에서 잠시 사라지고, 합체를 풀면 다시 돌아와요.</div>';
         function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); end(null); } }   // Esc 는 선택 창만 닫고 그 아래 정보창은 그대로
-        function end(c) { if (fin) return; fin = true; document.removeEventListener('keydown', onKey, true); ov.remove(); done(c); }
+        // 뒤로가기(◁): 선택 창만 닫고 정보창은 그대로 (다른 떠 있는 창과 같은 방식: 열 때 기록 한 칸 추가, 닫을 때 정리)
+        var pushedH = false;
+        function onPop(e) { if (!pushedH) return; pushedH = false; e.stopImmediatePropagation(); end(null, true); }
+        try { var hst = Object.assign({}, history.state || {}); hst.ovl = 1; history.pushState(hst, ''); pushedH = true; window.addEventListener('popstate', onPop, true); } catch (e) { pushedH = false; }
+        function end(c, fromPop) {
+            if (fin) return; fin = true; document.removeEventListener('keydown', onKey, true);
+            window.removeEventListener('popstate', onPop, true);
+            if (pushedH && fromPop !== true) {   // 고르기·취소·바깥 탭으로 닫을 때는 우리가 만든 기록 한 칸을 되돌린다
+                pushedH = false;
+                var ig = function (ev) { window.removeEventListener('popstate', ig, true); ev.stopImmediatePropagation(); };
+                window.addEventListener('popstate', ig, true);
+                try { history.back(); } catch (er) { window.removeEventListener('popstate', ig, true); }
+            }
+            ov.remove(); done(c);
+        }
         document.addEventListener('keydown', onKey, true);
         cands.forEach(function (c) {
             var r = c.r, b = document.createElement('button'), nm = (r.nick ? r.nick + ' (' + r.name + ')' : r.name) + (r.shiny ? ' ✨' : '');
@@ -29049,7 +29063,7 @@ function formsCollect() {
             var th = fuseThumbHtml(r);
             b.type = 'button'; b.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--g900,#111827);border:1px solid var(--bd600,#4b5563);border-radius:8px;padding:8px 10px;margin-bottom:6px;color:var(--hw,#fafbfd);font-size:13px;font-weight:700;cursor:pointer';
             b.innerHTML = (th ? '<span style="flex:0 0 auto;width:48px;height:48px;border-radius:8px;background:var(--img-bg,#0b1220);overflow:hidden;display:flex;align-items:center;justify-content:center">' + th + '</span>' : '')
-                + '<span style="min-width:0;flex:1 1 auto">' + esc(nm) + (meta ? '<div style="font-size:12px;font-weight:700;color:var(--g100,#e5e7eb);margin-top:2px">' + esc(meta) + '</div>' : '') + '</span>';
+                + '<span style="min-width:0;flex:1 1 auto">' + esc(nm) + (meta ? '<div class="text-gray-400" style="font-size:12px;font-weight:700;margin-top:2px">' + esc(meta) + '</div>' : '') + '</span>';
             b.onclick = function () { end(c); }; card.appendChild(b);
         });
         var cx = document.createElement('button'); cx.type = 'button'; cx.textContent = '취소';
