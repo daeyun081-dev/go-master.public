@@ -37223,6 +37223,7 @@ function ccResolveMon(name, DEX, known) {
     wdRender();
     hint(S.autoUI ? '💬 상호작용 창 자동 표시 ON — 가까이 가면 창이 떠요' : '💬 상호작용 창 자동 표시 OFF — 포켓몬·NPC를 직접 눌러야 창이 떠요 (PC: 마우스 좌클릭 · 모바일: 조이스틱을 누른 채 탭)');
   }
+  function pickDist() { var r = S.ride; return r ? 40 + Math.min(110, Math.max(30, (r.fw || (r.el && r.el.offsetWidth) || 60) * 0.6)) : 40; }   // 🏇 타고 있으면 탄 포켓몬 몸집만큼 판정 거리를 넓힘
   function tryPick(e) {   // 👆 포켓몬·NPC를 직접 눌러서 상호작용 창 열기 (겹쳐 있으면 제일 앞(아래쪽)에 있는 친구)
     if (!S.root || S.de || S.drw || S.paint || S.fpk || shGone()) return;
     if (e.target && e.target.closest && e.target.closest('button,.rc-b,#rcTp,#rcWd')) return;
@@ -37233,7 +37234,7 @@ function ccResolveMon(name, DEX, known) {
     if (!hits.length) { S.pick = null; return; }   // 빈 곳을 누르면 직접 연 창은 닫힘
     hits.sort(function (a, b) { return (b.y - a.y) || (a.d - b.d); });
     var h = hits[0], o = h.m || h.n;
-    if (Math.hypot(o.x - p.x, o.y - p.y) > 40) { hint('가까이 가서 눌러 주세요!'); return; }   // 원래 자동으로 뜨던 거리(40)까지 다가가야 열려요
+    if (Math.hypot(o.x - p.x, o.y - p.y) > pickDist()) return;   // 자동으로 뜨던 거리까지 다가가야 열려요 (안내 문구는 띄우지 않음)
     S.pick = h.m ? { m: h.m } : { n: h.n }; SND.ui('click');
   }
   function act(a, m) {
@@ -39668,7 +39669,7 @@ function ccResolveMon(name, DEX, known) {
     }); } catch (e) { try { console.warn(e); } catch (e2) {} }   // ⚠️ 포켓몬 렌더 중 에러가 나도 해산/이벤트 버튼·상호작용 창 갱신은 계속 진행
     S.vis = visN;
     if (!best && S.ride) best = S.ride;   // 주변에 다른 포켓몬이 없으면 탈것의 상태창(내리기)
-    var pk = S.pick; if (pk) { var po = pk.m || pk.n; if (!po || po.dead || (pk.m && S.ride === pk.m) || (pk.n && S.npcs.indexOf(pk.n) < 0) || Math.hypot(po.x - p.x, po.y - p.y) >= 40) S.pick = pk = null; }   // 👆 직접 연 창: 대상이 없어지거나 너무 멀어지면 닫음
+    var pk = S.pick; if (pk) { var po = pk.m || pk.n; if (!po || po.dead || (pk.m && S.ride === pk.m) || (pk.n && S.npcs.indexOf(pk.n) < 0) || Math.hypot(po.x - p.x, po.y - p.y) >= pickDist()) S.pick = pk = null; }   // 👆 직접 연 창: 대상이 없어지거나 너무 멀어지면 닫음
     toyTick(dt, t); var sr = S.vis > 40 ? 3 : 1; if (!(fi & sr)) social(dt * (sr + 1)); /* ⚡ 많이 모이면 4프레임에 한 번 */ bondTick(dt, best); gearTick(t, s, px, py, camx, camy); try { npcTick(dt, t, p, s); } catch (e) { try { console.warn(e); } catch (e2) {} }
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
