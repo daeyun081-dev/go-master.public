@@ -28081,6 +28081,96 @@ function formsCollect() {
         var r = list.filter(function (x) { return x.id === id; })[0]; if (!r) return;
         fillForm(r, id);
     }
+
+    // ---------- 📖 포켓몬 정보 화면 (정보 버튼): 3D 일러 + 만지면 포효 / 끌면 빙글 돌림 + 아래에 정보. 수정은 오른쪽 위 "정보 쓰기" ----------
+    (function () {
+        var st = document.createElement('style');
+        st.textContent = '#mpInfoOv{position:fixed;inset:0;z-index:100000;display:flex;justify-content:center;background:#0b1316;font-family:inherit;-webkit-user-select:none;user-select:none}'
+            + '#mpInfoOv .mpi-in{position:relative;width:100%;max-width:520px;height:100%;display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 28%,#3f6b73 0%,#27464d 55%,#16282d 100%);overflow:hidden}'
+            + '#mpInfoOv.shiny .mpi-in{background:radial-gradient(120% 70% at 50% 28%,#8a7430 0%,#4d4220 55%,#241e0e 100%)}'
+            + '#mpInfoOv .mpi-top{display:flex;align-items:center;gap:8px;padding:12px 12px 4px;z-index:3}'
+            + '#mpInfoOv .mpi-btn{border:0;border-radius:999px;background:rgba(0,0,0,.38);color:#fff;font-weight:800;font-size:13px;padding:9px 14px;cursor:pointer;backdrop-filter:blur(4px)}'
+            + '#mpInfoOv .mpi-btn:active{transform:scale(.96)}#mpInfoOv .mpi-edit{margin-left:auto;background:linear-gradient(#f4c542,#d99a1d);color:#3a2605}'
+            + '#mpInfoOv .mpi-ttl{color:#fff;font-weight:800;font-size:16px;text-shadow:0 1px 3px rgba(0,0,0,.6);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+            + '#mpInfoOv .mpi-stage{position:relative;flex:1 1 auto;min-height:220px;touch-action:none;cursor:grab;perspective:900px;display:flex;align-items:center;justify-content:center}'
+            + '#mpInfoOv .mpi-stage:active{cursor:grabbing}'
+            + '#mpInfoOv .mpi-fl{animation:mpiBob 3.2s ease-in-out infinite;width:68%;aspect-ratio:1/1;max-height:100%}'
+            + '@keyframes mpiBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}'
+            + '#mpInfoOv .mpi-rot{position:relative;width:100%;height:100%;transform-style:preserve-3d}'
+            + '#mpInfoOv .mpi-rot.roar{animation:mpiRoar .7s cubic-bezier(.3,1.6,.5,1)}'
+            + '@keyframes mpiRoar{0%{scale:1}18%{scale:1.22;translate:0 -6px}30%{scale:1.16;translate:-5px 0}42%{scale:1.2;translate:5px 0}54%{scale:1.17;translate:-4px 0}66%{scale:1.19;translate:3px 0}100%{scale:1;translate:0 0}}'
+            + '#mpInfoOv .mpi-face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));-webkit-user-drag:none}'
+            + '#mpInfoOv .mpi-back{transform:rotateY(180deg)}#mpInfoOv .mpi-back.mir{filter:brightness(.72) drop-shadow(0 10px 14px rgba(0,0,0,.45))}'
+            + '#mpInfoOv .mpi-sh{position:absolute;left:22%;right:22%;bottom:6%;height:8%;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(7px);pointer-events:none}'
+            + '#mpInfoOv .mpi-wave{position:absolute;left:50%;top:46%;width:30%;aspect-ratio:1/1;margin:-15% 0 0 -15%;border:3px solid rgba(255,255,255,.75);border-radius:50%;pointer-events:none;animation:mpiWave .9s ease-out forwards}'
+            + '@keyframes mpiWave{from{transform:scale(.4);opacity:.9}to{transform:scale(3.2);opacity:0}}'
+            + '#mpInfoOv .mpi-lv{position:absolute;left:14px;top:4px;width:58px;height:58px;border-radius:50%;background:radial-gradient(#fff3b0,#e0b33a);border:3px solid #fff7d1;box-shadow:0 2px 8px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4a3205;line-height:1;pointer-events:none;z-index:2}'
+            + '#mpInfoOv .mpi-lv small{font-size:9px;font-weight:800}#mpInfoOv .mpi-lv b{font-size:22px;font-weight:900}'
+            + '#mpInfoOv .mpi-no{position:absolute;left:14px;bottom:10px;background:rgba(0,0,0,.45);color:#fde9a5;font-weight:800;font-size:12px;padding:4px 10px;border-radius:8px;pointer-events:none;z-index:2}'
+            + '#mpInfoOv .mpi-hint{position:absolute;right:14px;bottom:10px;color:rgba(255,255,255,.75);font-size:11px;text-shadow:0 1px 2px #000;pointer-events:none;z-index:2}'
+            + '#mpInfoOv .mpi-sheet{flex:0 0 auto;max-height:46%;overflow:auto;background:#f3e4c4;color:#3b2a14;border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.35);-webkit-user-select:text;user-select:text}'
+            + '#mpInfoOv .mpi-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-weight:900;font-size:17px}#mpInfoOv .mpi-h i{font-style:normal;font-weight:600;font-size:12px;color:#7a5a2c}'
+            + '#mpInfoOv .mpi-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:800}#mpInfoOv .mpi-row span.l{width:44px;color:#5b4222}'
+            + '#mpInfoOv .mpi-bar{flex:1;height:13px;border-radius:99px;background:#fff8e8;border:2px solid #b69a66;overflow:hidden}#mpInfoOv .mpi-bar b{display:block;height:100%;background:linear-gradient(90deg,#f6cf4b,#9ad8e6,#f7b6c8)}'
+            + '#mpInfoOv .mpi-row span.v{width:54px;text-align:right;font-variant-numeric:tabular-nums}'
+            + '#mpInfoOv .mpi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#mpInfoOv .mpi-chip{background:#fff8e8;border:2px solid #c9ae78;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:800;color:#4d3818}'
+            + '#mpInfoOv .mpi-memo{margin-top:10px;font-size:12px;white-space:pre-wrap;word-break:break-word;color:#5b4222;background:rgba(255,255,255,.45);border-radius:10px;padding:8px 10px}';
+        document.head.appendChild(st);
+    })();
+    function mpiRoar(r) {   // 포효 소리(합성): 몸무게가 무거울수록 낮고 길게
+        try {
+            var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+            var ac = openInfo.ac || (openInfo.ac = new AC()); if (ac.state === 'suspended') ac.resume();
+            var w = Math.max(0.5, Math.min(900, parseFloat(r.w) || 30)), k = 1 - Math.min(1, Math.log10(w + 1) / 3), f0 = 70 + k * 150, dur = 0.7 + (1 - k) * 0.5, t = ac.currentTime;
+            var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(ac.destination);
+            var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(1500, t + dur * 0.5); bp.frequency.exponentialRampToValueAtTime(420, t + dur); bp.connect(g);
+            [1, 1.51].forEach(function (m, i) { var o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * m * 1.35, t); o.frequency.exponentialRampToValueAtTime(f0 * m, t + dur); var lf = ac.createOscillator(), lg = ac.createGain(); lf.frequency.value = 24 + i * 7; lg.gain.value = f0 * 0.09; lf.connect(lg); lg.connect(o.frequency); o.connect(bp); o.start(t); lf.start(t); o.stop(t + dur + 0.05); lf.stop(t + dur + 0.05); });
+            var nb = ac.createBuffer(1, ac.sampleRate * dur | 0, ac.sampleRate), nd = nb.getChannelData(0); for (var i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
+            var ns = ac.createBufferSource(); ns.buffer = nb; var ng = ac.createGain(); ng.gain.value = 0.35; ns.connect(bp); ns.start(t);
+        } catch (e) {}
+    }
+    function openInfo(id) {
+        var r = byId(id); if (!r) return;
+        var old = document.getElementById('mpInfoOv'); if (old) old.remove();
+        var mc = megaCoverOf(r), mid = (mc && effCover(r) <= -10) ? mc.id : null, v = mid ? megaView(r, mid) : r, dex = v.dex || r.dex || 0;
+        var cands = threeDCands(v).slice(), cs = null; try { cs = coverSrc(r); } catch (e) {}
+        if (cs && cands.indexOf(cs) < 0) cands.push(cs);
+        cands.push('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + (r.shiny ? 'shiny/' : '') + (dex || 1) + '.png');
+        var pct = ivPct(r), gtxt = { M: '♂', F: '♀', N: '무성' }[r.gender] || '', cpTxt = r.cp != null ? 'CP ' + r.cp : '';
+        if (mid) { var mcp = megaCpInfo(r, mid); if (mcp) cpTxt = 'CP ' + (mcp.est ? '~' : '') + mcp.cp; }
+        var mi = mid ? megaInfoOf(r, mid) : null, szH = (mi && mi.h != null) ? mi.h : r.h, szW = (mi && mi.w != null) ? mi.w : r.w;
+        var nm = mid ? (pokemonNameByLang(mid, 'ko', '') || r.name) : r.name;
+        function bar(l, x) { return '<div class="mpi-row"><span class="l">' + l + '</span><div class="mpi-bar"><b style="width:' + (x == null ? 0 : Math.round(x / 15 * 100)) + '%"></b></div><span class="v">' + (x == null ? '-' : x + '/15') + '</span></div>'; }
+        var mv = [r.fast, r.c1, r.c2].filter(Boolean).map(function (m) { return '<span class="mpi-chip">' + esc(mvName(m)) + '</span>'; }).join('');
+        var tags = [gtxt, szH != null ? '키 ' + szH + 'm' : '', szW != null ? '몸무게 ' + szW + 'kg' : '', r.xxs ? 'XXS' : '', r.xxl ? 'XXL' : '', cpTxt, r.shiny ? '✨ 이로치' : '', r.bp ? '🎖️' : ''].filter(Boolean).map(function (t) { return '<span class="mpi-chip">' + esc(t) + '</span>'; }).join('');
+        var ov = document.createElement('div'); ov.id = 'mpInfoOv'; if (r.shiny) ov.className = 'shiny';
+        ov.innerHTML = '<div class="mpi-in"><div class="mpi-top"><button type="button" class="mpi-btn mpi-x">← 닫기</button><div class="mpi-ttl">' + esc(nm) + (r.nick ? ' “' + esc(r.nick) + '”' : '') + '</div><button type="button" class="mpi-btn mpi-edit">✏️ 정보 쓰기</button></div>'
+            + '<div class="mpi-stage">' + (r.level != null ? '<div class="mpi-lv"><small>LV</small><b>' + esc(r.level) + '</b></div>' : '') + '<div class="mpi-no">No.' + esc(dex) + '</div><div class="mpi-hint">👆 눌러서 포효 · ↔ 끌어서 돌리기</div>'
+            + '<div class="mpi-sh"></div><div class="mpi-fl"><div class="mpi-rot"><img class="mpi-face mpi-front" draggable="false" alt=""><img class="mpi-face mpi-back" draggable="false" alt=""></div></div></div>'
+            + '<div class="mpi-sheet"><div class="mpi-h">' + esc(nm) + (r.shiny ? ' ✨' : '') + mpMarks(r) + (r.nick ? '<i>“' + esc(r.nick) + '”</i>' : '') + '</div>'
+            + bar('공격', r.atk) + bar('방어', r.def) + bar('체력', r.hp)
+            + (pct != null ? '<div class="mpi-row"><span class="l">개체값</span><div class="mpi-bar"><b style="width:' + pct + '%"></b></div><span class="v">' + pct + '%</span></div>' : '')
+            + (tags ? '<div class="mpi-chips">' + tags + '</div>' : '') + (mv ? '<div class="mpi-chips">' + mv + '</div>' : '')
+            + (r.memo ? '<div class="mpi-memo">' + esc(r.memo) + '</div>' : '') + '</div></div>';
+        document.body.appendChild(ov);
+        var fr = ov.querySelector('.mpi-front'), bk = ov.querySelector('.mpi-back'), rot = ov.querySelector('.mpi-rot'), stage = ov.querySelector('.mpi-stage'), ci = 0;
+        fr.onerror = function () { ci++; if (ci < cands.length) fr.src = cands[ci]; }; fr.src = cands[0];
+        var bsrc = /\/(xy)?ani(-shiny)?\//.test(cands[0]) ? cands[0].replace(/\/(xy)?ani(-shiny)?\//, '/$1ani-back$2/') : '';   // 뒷모습 3D 가 있으면 그걸로, 없으면 앞모습을 어둡게 뒤집어서
+        function mirror() { bk.onerror = null; bk.classList.add('mir'); bk.src = cands[Math.min(ci, cands.length - 1)]; }
+        if (bsrc) { bk.onerror = mirror; bk.src = bsrc; } else mirror();
+        var ang = 0, vel = 0, raf = 0, down = null;
+        function paint() { rot.style.transform = 'rotateY(' + ang.toFixed(1) + 'deg)'; }
+        function spin() { raf = 0; if (down) return; ang += vel; vel *= 0.985; paint(); if (Math.abs(vel) > 0.05) raf = requestAnimationFrame(spin); else { vel = 0; var n = Math.round(ang / 360) * 360; if (Math.abs(ang - n) < 40) { ang = n; paint(); } } }
+        function roar() { rot.classList.remove('roar'); void rot.offsetWidth; rot.classList.add('roar'); var wv = document.createElement('div'); wv.className = 'mpi-wave'; stage.appendChild(wv); setTimeout(function () { wv.remove(); }, 950); setTimeout(function () { var w2 = document.createElement('div'); w2.className = 'mpi-wave'; stage.appendChild(w2); setTimeout(function () { w2.remove(); }, 950); }, 180); mpiRoar(r); try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {} }
+        stage.onpointerdown = function (e) { down = { id: e.pointerId, x: e.clientX, t: performance.now(), mv: 0, lx: e.clientX, lt: performance.now() }; vel = 0; if (raf) { cancelAnimationFrame(raf); raf = 0; } try { stage.setPointerCapture(e.pointerId); } catch (x) {} };
+        stage.onpointermove = function (e) { if (!down || e.pointerId !== down.id) return; var dx = e.clientX - down.lx, now = performance.now(); down.mv += Math.abs(dx); ang += dx * 0.9; paint(); vel = dx * 0.9 / Math.max(8, now - down.lt) * 16; down.lx = e.clientX; down.lt = now; };
+        stage.onpointerup = stage.onpointercancel = function (e) { if (!down || e.pointerId !== down.id) return; var d = down; down = null; if (e.type === 'pointerup' && d.mv < 8 && performance.now() - d.t < 450) { vel = 0; roar(); } else { if (performance.now() - d.lt > 90) vel = 0; vel = Math.max(-40, Math.min(40, vel)); if (Math.abs(vel) > 0.3) raf = requestAnimationFrame(spin); } };
+        function close() { if (raf) cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey, true); ov.remove(); }
+        function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+        document.addEventListener('keydown', onKey, true);
+        ov.querySelector('.mpi-x').onclick = close;
+        ov.querySelector('.mpi-edit').onclick = function () { close(); edit(id); };
+    }
     function del(id) {
         if (!user || !db) return;
         var r = list.filter(function (x) { return x.id === id; })[0];
@@ -28807,7 +28897,7 @@ function formsCollect() {
                 + (r.memo ? '<div class="text-[11px] text-gray-500 mt-1.5 whitespace-pre-wrap break-words">' + esc(r.memo) + '</div>' : '')
                 + '<div class="flex gap-1.5 mt-2.5">'
                 + '<button type="button" onclick="__mp.battle(\'' + esc(r.id) + '\')" class="' + btn + 'flex-[2] bg-cyan-600 hover:bg-cyan-500 text-white">⚔️ 대전하기</button>'
-                + '<button type="button" onclick="__mp.edit(\'' + esc(r.id) + '\')" class="mp-edit ' + btn + 'flex-1 bg-gray-800 hover:bg-gray-700 text-gray-200">정보</button>'
+                + '<button type="button" onclick="__mp.info(\'' + esc(r.id) + '\')" class="mp-edit ' + btn + 'flex-1 bg-gray-800 hover:bg-gray-700 text-gray-200">정보</button>'
                 + '<button type="button" onclick="__mp.del(\'' + esc(r.id) + '\')" class="mp-del ' + btn + 'flex-1 bg-gray-800 hover:bg-gray-700">삭제</button>'
                 + '</div></div>';
         }).join('');
@@ -29404,7 +29494,7 @@ function formsCollect() {
         cvSnap();
     }
 
-    window.__mp = { getList: function () { return list; }, megaRep: function (r) { var mc = megaCoverOf(r); return mc && effCover(r) <= -10 ? megaView(r, mc.id) : null; }, ranchDoc: function () { return user && db ? db.collection('users').doc(user.uid).collection('ranch').doc('friends') : null; }, pokeCol: function () { return user && db ? db.collection('users').doc(user.uid).collection('pokemon') : null; }, levelCapSync: levelCapSync, lvClamp: lvClamp, megaToggle: megaToggle, megaSwitch: megaSwitch, toggleMore: toggleMore, moreSync: moreSync, sizeSync: sizeSync, shadowSync: shadowSync, dmaxSync: dmaxSync, formToolToggle: formToolToggle, formToolLockHint: formToolLockHint, mvSync: mvSync, calc: calc, clampIv: clampIv, logout: logout, openTab: openTab, filter: filter, updSprite: updSprite, save: save, edit: edit, del: del, render: render, cancelEdit: resetForm, battle: battle, pickMine: pickMine, useMine: useMine, decorateCalc: decorateCalc, addPhotos: addPhotos, rmPhoto: rmPhoto, openEditViewer: openEditViewer, openCover: openCover, altErr: altErr, d3ok: d3ok, toggleAdd: toggleAdd };
+    window.__mp = { getList: function () { return list; }, megaRep: function (r) { var mc = megaCoverOf(r); return mc && effCover(r) <= -10 ? megaView(r, mc.id) : null; }, ranchDoc: function () { return user && db ? db.collection('users').doc(user.uid).collection('ranch').doc('friends') : null; }, pokeCol: function () { return user && db ? db.collection('users').doc(user.uid).collection('pokemon') : null; }, levelCapSync: levelCapSync, lvClamp: lvClamp, megaToggle: megaToggle, megaSwitch: megaSwitch, toggleMore: toggleMore, moreSync: moreSync, sizeSync: sizeSync, shadowSync: shadowSync, dmaxSync: dmaxSync, formToolToggle: formToolToggle, formToolLockHint: formToolLockHint, mvSync: mvSync, calc: calc, clampIv: clampIv, logout: logout, openTab: openTab, filter: filter, updSprite: updSprite, save: save, edit: edit, info: openInfo, del: del, render: render, cancelEdit: resetForm, battle: battle, pickMine: pickMine, useMine: useMine, decorateCalc: decorateCalc, addPhotos: addPhotos, rmPhoto: rmPhoto, openEditViewer: openEditViewer, openCover: openCover, altErr: altErr, d3ok: d3ok, toggleAdd: toggleAdd };
 
     // 드롭다운 선택 / 바깥 클릭 닫기
     document.addEventListener('click', function (e) {
