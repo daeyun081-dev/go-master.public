@@ -28199,7 +28199,7 @@ function formsCollect() {
         var fxw = (gl ? '<div class="mpi-fxw full mpi-soft' + glitCls(gl, ring) + '"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">' + (typeof GLIT_STARS !== 'undefined' ? GLIT_STARS : '') + '</div>' : '') + (ec ? '<div class="mpi-edge"></div>' : '');
         var dmxCls = dmxOn(r) ? (r.gmax ? ' mp-dmx-g' : ' mp-dmx-d') : '', szK = mpSizeK(r);
         var typeChips = tys.map(function (k) { return '<span class="mpi-chip" style="background:' + pal[k] + ';color:#fff;border-color:rgba(0,0,0,.2);text-shadow:0 1px 1px rgba(0,0,0,.45)">' + esc(MPI_TYKO[k] || k) + '</span>'; }).join('');
-        var tags = [gtxt, szH != null ? '키 ' + szH + 'm' : '', szW != null ? '몸무게 ' + szW + 'kg' : '', r.xxs ? 'XXS' : '', r.xxl ? 'XXL' : '', cpTxt, r.shiny ? '✨ 이로치' : '', r.bp ? '🎖️' : ''].filter(Boolean).map(function (t) { return '<span class="mpi-chip">' + esc(t) + '</span>'; }).join('');
+        var tags = [gtxt, szH != null ? '키 ' + szH + 'm' : '', szW != null ? '몸무게 ' + szW + 'kg' : '', r.xxs ? 'XXS' : '', r.xxl ? 'XXL' : '', cpTxt, r.bp ? '🎖️' : ''].filter(Boolean).map(function (t) { return '<span class="mpi-chip">' + esc(t) + '</span>'; }).join('');
         // (색 변수는 이 장(ov)에만 입혀서 옆 장마다 자기 타입 색을 가짐)
         (function () {   // 정보창 전체 색(버튼·배지·막대·아래 창)을 타입 색에 맞춤. 타입 정보가 없으면 예전 노란 색
             var t1 = tc[0] || '#e0b33a', t2 = tc[1] || t1, mx = function (c, n, o) { return 'color-mix(in srgb,' + c + ' ' + n + '%,' + o + ')'; }, lm = function (h) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(parseInt(h.substr(1, 2), 16)) + 0.7152 * f(parseInt(h.substr(3, 2), 16)) + 0.0722 * f(parseInt(h.substr(5, 2), 16)); }, L = lm(t1) > 0.3;
@@ -36243,7 +36243,7 @@ function ccResolveMon(name, DEX, known) {
       }
       var i, c, d, n;
       comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.22;
-      master = ctx.createGain(); master.gain.value = 0.85; master.connect(comp); comp.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = mode > 0 ? 0.85 : 0; master.connect(comp); comp.connect(ctx.destination);
       sfxB = ctx.createGain(); sfxB.gain.value = 1; sfxB.connect(master);
       musB = ctx.createGain(); musB.gain.value = 0;
       musFlt = ctx.createBiquadFilter(); musFlt.type = 'lowpass'; musFlt.frequency.value = 20000; musFlt.Q.value = 0.3;   // 👻 잔상 상태에서만 배경음 고음이 살짝 먹먹해짐 (평소엔 20kHz라 그대로)
@@ -36292,6 +36292,7 @@ function ccResolveMon(name, DEX, known) {
     }
     function out(v, pan, wet) {
       var g = ctx.createGain(), last = g; g.gain.value = v;
+      if (mode < 1) return g;   // 🔇 소리 꺼짐: 아무 데도 연결하지 않아서 어떤 효과음(걸음·헤엄·날갯짓 등)도 스피커로 안 나감
       if (pan && ctx.createStereoPanner) { var sp = ctx.createStereoPanner(); sp.pan.value = pan; g.connect(sp); last = sp; }
       last.connect(sfxB);
       if (wet) { var w = ctx.createGain(); w.gain.value = wet; last.connect(w); w.connect(rev); }
@@ -36730,6 +36731,7 @@ function ccResolveMon(name, DEX, known) {
     }
     function apply() {
       sync(); if (!ctx) return; Z.ambT = 0;
+      if (mode === 0) lvl(0);   // 🔇 소리 꺼짐 = 전체 음량 0 (이미 재생 중이던 소리·남은 울림까지 바로 끊김)
       if (mode === 2 && S.open) musStart(); else musStop();
       if (mode === 0 && amb) { amb.rain.gain.setTargetAtTime(0, ctx.currentTime, 0.2); amb.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.2); }
     }
