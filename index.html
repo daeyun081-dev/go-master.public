@@ -28120,7 +28120,7 @@ function formsCollect() {
             + '#mpInfoOv .mpi-bar{flex:1;height:13px;border-radius:99px;background:var(--bar-bg);border:2px solid var(--bar-bd);overflow:hidden}#mpInfoOv .mpi-bar b{display:block;height:100%;background:linear-gradient(90deg,var(--t1l),var(--t1),var(--t2))}'
             + '#mpInfoOv .mpi-row span.v{width:54px;text-align:right;font-variant-numeric:tabular-nums}'
             + '#mpInfoOv .mpi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#mpInfoOv .mpi-chip{background:var(--bar-bg);border:2px solid var(--bar-bd);border-radius:10px;padding:3px 9px;font-size:12px;font-weight:800;color:var(--sh-fg)}'
-            + '#mpInfoOv .mpi-memo{margin-top:10px;font-size:12px;white-space:pre-wrap;word-break:break-word;color:var(--sh-fg);background:rgba(255,255,255,.5);border-radius:10px;padding:8px 10px}';
+            + '#mpInfoOv .mpi-memo{margin-top:10px;font-size:12px;white-space:pre-wrap;word-break:break-word;color:var(--sh-fg);background:rgba(255,255,255,.68);border-radius:10px;padding:8px 10px}';
         document.head.appendChild(st);
     })();
     var MPI_TYKO = { Normal: '노말', Fire: '불꽃', Water: '물', Electric: '전기', Grass: '풀', Ice: '얼음', Fighting: '격투', Poison: '독', Ground: '땅', Flying: '비행', Psychic: '에스퍼', Bug: '벌레', Rock: '바위', Ghost: '고스트', Dragon: '드래곤', Dark: '악', Steel: '강철', Fairy: '페어리' };
@@ -28204,8 +28204,8 @@ function formsCollect() {
         (function () {   // 정보창 전체 색(버튼·배지·막대·아래 창)을 타입 색에 맞춤. 타입 정보가 없으면 예전 노란 색
             var t1 = tc[0] || '#e0b33a', t2 = tc[1] || t1, mx = function (c, n, o) { return 'color-mix(in srgb,' + c + ' ' + n + '%,' + o + ')'; }, lm = function (h) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(parseInt(h.substr(1, 2), 16)) + 0.7152 * f(parseInt(h.substr(3, 2), 16)) + 0.0722 * f(parseInt(h.substr(5, 2), 16)); }, L = lm(t1) > 0.3;
             var vs = { '--t1': t1, '--t2': t2, '--t1l': mx(t1, 60, '#fff'), '--t1xl': mx(t1, 28, '#fff'), '--t2l': mx(t2, 60, '#fff'), '--tfg': L ? '#2a1d08' : '#ffffff',
-                '--sh-bg': tc[1] ? 'linear-gradient(180deg,' + mx(t1, 16, '#fffaf2') + ',' + mx(t2, 16, '#fffaf2') + ')' : mx(t1, 16, '#fffaf2'),
-                '--sh-fg': mx(t1, 28, '#14100c'), '--sh-mu': mx(t1, 45, '#2a2018'), '--bar-bg': mx(t1, 8, '#ffffff'), '--bar-bd': mx(t1, 70, '#555555') };
+                '--sh-bg': 'linear-gradient(180deg,' + mx(t1, 44, '#ffffff') + ',' + mx(tc[1] ? t2 : t1, tc[1] ? 44 : 58, '#ffffff') + ')',   // 베이지 대신 타입 색이 뚜렷하게 (듀얼은 위 첫째 타입 → 아래 둘째 타입)
+                '--sh-fg': mx(t1, 20, '#0d0a07'), '--sh-mu': mx(t1, 32, '#1a130d'), '--bar-bg': mx(t1, 8, '#ffffff'), '--bar-bd': mx(t1, 70, '#555555') };
             Object.keys(vs).forEach(function (k) { ov.style.setProperty(k, vs[k]); });
         })(); 
         ov.innerHTML = '<div class="mpi-in" style="background:#101a1d">' + habHtml() + fxw + '<div class="mpi-top"><button type="button" class="mpi-btn mpi-x">← 닫기</button>' + (ord.length > 1 ? '<div class="mpi-cnt">' + (idx + 1) + ' / ' + ord.length + '</div>' : '') + '</div>'
