@@ -28087,7 +28087,7 @@ function formsCollect() {
         var st = document.createElement('style');
         st.textContent = '#mpInfoOv{position:fixed;inset:0;z-index:100000;display:flex;justify-content:center;background:#0b1316;font-family:inherit;-webkit-user-select:none;user-select:none}'
             + '#mpInfoOv .mpi-in{position:relative;width:100%;max-width:520px;height:100%;display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 28%,#3f6b73 0%,#27464d 55%,#16282d 100%);overflow:hidden}'
-            + '#mpInfoOv.shiny .mpi-in{background:radial-gradient(120% 70% at 50% 28%,#ffe28a 0%,#e0982a 55%,#4a2b06 100%)}'
+            + '#mpInfoOv.shiny .mpi-in{background:radial-gradient(120% 70% at 50% 28%,#fff2b0 0%,#ffc224 40%,#c87800 68%,#3d1f00 100%)}'
             + '#mpInfoOv .mpi-hab{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}#mpInfoOv .mpi-hab .gr{position:absolute;left:-10%;right:-10%;top:58%;bottom:-10%;border-radius:50% 50% 0 0/14% 14% 0 0}#mpInfoOv .mpi-hab .dc{position:absolute;line-height:1;opacity:.78;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}'
             + '#mpInfoOv .mpi-fxw{position:absolute;z-index:1;pointer-events:none;overflow:hidden}#mpInfoOv .mpi-fxw.full{inset:0}#mpInfoOv .mpi-fxw.box{left:50%;top:34%;width:76%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:18px}#mpInfoOv .mpi-fxw>img{display:block;width:100%;height:100%;border-radius:inherit;border:0;padding:0}'
             + '#mpInfoOv .mpi-fxw.mpi-soft>img{background:none !important;background-color:transparent !important;animation:none !important}#mpInfoOv .mpi-fxw.mpi-soft.mp-glit-fx::before,#mpInfoOv .mpi-fxw.mpi-soft.mp-glit-fx::after{display:none !important}'
@@ -28206,11 +28206,11 @@ function formsCollect() {
         var typeChips = tys.map(function (k) { return '<span class="mpi-chip" style="background:' + pal[k] + ';color:#fff;border-color:rgba(0,0,0,.2);text-shadow:0 1px 1px rgba(0,0,0,.45)">' + esc(MPI_TYKO[k] || k) + '</span>'; }).join('');
         var tags = [gtxt, szH != null ? '키 ' + szH + 'm' : '', szW != null ? '몸무게 ' + szW + 'kg' : '', r.xxs ? 'XXS' : '', r.xxl ? 'XXL' : '', cpTxt, r.bp ? '🎖️' : ''].filter(Boolean).map(function (t) { return '<span class="mpi-chip">' + esc(t) + '</span>'; }).join('');
         // (색 변수는 이 장(ov)에만 입혀서 옆 장마다 자기 타입 색을 가짐)
-        (function () {   // 정보창 전체 색(버튼·배지·막대·아래 창)을 타입 색에 맞춤. 타입 정보가 없으면 예전 노란 색
-            var t1 = tc[0] || '#e0b33a', t2 = tc[1] || t1, mx = function (c, n, o) { return 'color-mix(in srgb,' + c + ' ' + n + '%,' + o + ')'; }, lm = function (h) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(parseInt(h.substr(1, 2), 16)) + 0.7152 * f(parseInt(h.substr(3, 2), 16)) + 0.0722 * f(parseInt(h.substr(5, 2), 16)); }, L = lm(t1) > 0.3;
+        (function () {   // 정보창 전체 색(버튼·배지·막대·아래 창)을 타입 색에 맞춤. 타입 정보가 없으면 예전 노란 색. 반짝반짝이면 타입 색 대신 윤기있는 금색
+            var t1 = gl ? '#ffd23d' : (tc[0] || '#e0b33a'), t2 = gl ? '#c9820a' : (tc[1] || t1), mx = function (c, n, o) { return 'color-mix(in srgb,' + c + ' ' + n + '%,' + o + ')'; }, lm = function (h) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(parseInt(h.substr(1, 2), 16)) + 0.7152 * f(parseInt(h.substr(3, 2), 16)) + 0.0722 * f(parseInt(h.substr(5, 2), 16)); }, L = lm(t1) > 0.3;
             var vs = { '--t1': t1, '--t2': t2, '--t1l': mx(t1, 60, '#fff'), '--t1xl': mx(t1, 28, '#fff'), '--t2l': mx(t2, 60, '#fff'), '--tfg': L ? '#2a1d08' : '#ffffff',
-                '--sh-bg': 'linear-gradient(180deg,' + mx(t1, 44, '#ffffff') + ',' + mx(tc[1] ? t2 : t1, tc[1] ? 44 : 58, '#ffffff') + ')',   // 베이지 대신 타입 색이 뚜렷하게 (듀얼은 위 첫째 타입 → 아래 둘째 타입)
-                '--sh-fg': mx(t1, 20, '#0d0a07'), '--sh-mu': mx(t1, 32, '#1a130d'), '--bar-bg': mx(t1, 8, '#ffffff'), '--bar-bd': mx(t1, 70, '#555555') };
+                '--sh-bg': gl ? 'linear-gradient(180deg,#fff3c2,#ffd23d 42%,#d98c08 100%)' : 'linear-gradient(180deg,' + mx(t1, 44, '#ffffff') + ',' + mx(tc[1] ? t2 : t1, tc[1] ? 44 : 58, '#ffffff') + ')',   // 베이지 대신 타입 색이 뚜렷하게 (듀얼은 위 첫째 타입 → 아래 둘째 타입). 반짝반짝이면 윤기있는 금색 시트
+                '--sh-fg': gl ? '#3d2600' : mx(t1, 20, '#0d0a07'), '--sh-mu': gl ? '#7a4e00' : mx(t1, 32, '#1a130d'), '--bar-bg': gl ? '#fff0ad' : mx(t1, 8, '#ffffff'), '--bar-bd': gl ? '#a86a00' : mx(t1, 70, '#555555') };
             Object.keys(vs).forEach(function (k) { ov.style.setProperty(k, vs[k]); });
         })(); 
         ov.innerHTML = '<div class="mpi-in" style="background:#101a1d">' + habHtml() + fxw + '<div class="mpi-top"><button type="button" class="mpi-btn mpi-x">← 닫기</button>' + (ord.length > 1 ? '<div class="mpi-cnt">' + (idx + 1) + ' / ' + ord.length + '</div>' : '') + '</div>'
