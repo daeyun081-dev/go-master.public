@@ -28120,7 +28120,11 @@ function formsCollect() {
             + '#mpInfoOv .mpi-sheet{position:relative;z-index:3;flex:0 0 auto;max-height:46%;overflow:auto;background:var(--sh-bg);color:var(--sh-fg);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.35);-webkit-user-select:text;user-select:text}'
             + '#mpInfoOv .mpi-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-weight:900;font-size:17px}#mpInfoOv .mpi-h i{font-style:normal;font-weight:600;font-size:12px;color:var(--sh-mu)}'
             + '#mpInfoOv .mpi-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:800}#mpInfoOv .mpi-row span.l{width:44px;color:var(--sh-mu)}'
-            + '#mpInfoOv .mpi-bar{flex:1;height:13px;border-radius:99px;background:var(--bar-bg);border:2px solid var(--bar-bd);overflow:hidden}#mpInfoOv .mpi-bar b{display:block;height:100%;background:linear-gradient(90deg,var(--t1l),var(--t1),var(--t2))}'
+            + '#mpInfoOv .mpi-bar{flex:1;height:13px;border-radius:99px;background:var(--bar-bg);border:2px solid var(--bar-bd);overflow:hidden}#mpInfoOv .mpi-bar b{display:block;height:100%;background:linear-gradient(90deg,var(--t1l),var(--t1),var(--t2));position:relative;overflow:hidden}'
+            + '#mpInfoOv .mpi-bar.full{border-color:color-mix(in srgb,var(--t1) 65%,#ffd54a);box-shadow:0 0 0 1px color-mix(in srgb,var(--t1) 65%,#ffd54a),0 0 9px color-mix(in srgb,var(--t1) 50%,rgba(255,197,50,.85))}#mpInfoOv .mpi-bar.full b{background:linear-gradient(90deg,color-mix(in srgb,var(--t1l) 75%,#ffe9a0),color-mix(in srgb,var(--t1) 80%,#ffcf3d),color-mix(in srgb,var(--t2) 80%,#ff9f1c))}'
+            + '#mpInfoOv .mpi-bar.full b::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.75) 48%,transparent 64%);background-size:220% 100%;background-position:160% 0;animation:mpiBarShine 2.3s ease-in-out infinite}'
+            + '@keyframes mpiBarShine{0%{background-position:160% 0}60%,100%{background-position:-60% 0}}'
+            + '#mpInfoOv .mpi-row .v.full{color:color-mix(in srgb,var(--t1) 70%,#8a5800);font-weight:900}'
             + '#mpInfoOv .mpi-row span.v{width:54px;text-align:right;font-variant-numeric:tabular-nums}'
             + '#mpInfoOv .mpi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#mpInfoOv .mpi-chip{background:var(--bar-bg);border:2px solid var(--bar-bd);border-radius:10px;padding:3px 9px;font-size:12px;font-weight:800;color:var(--sh-fg)}'
             + '#mpInfoOv .mpi-memo{margin-top:10px;font-size:12px;white-space:pre-wrap;word-break:break-word;color:var(--sh-fg);background:rgba(255,255,255,.68);border-radius:10px;padding:8px 10px}';
@@ -28180,7 +28184,7 @@ function formsCollect() {
         if (mid) { var mcp = megaCpInfo(r, mid); if (mcp) cpTxt = 'CP ' + (mcp.est ? '~' : '') + mcp.cp; }
         var mi = mid ? megaInfoOf(r, mid) : null, szH = (mi && mi.h != null) ? mi.h : r.h, szW = (mi && mi.w != null) ? mi.w : r.w;
         var nm = mid ? (pokemonNameByLang(mid, 'ko', '') || r.name) : r.name;
-        function bar(l, x) { return '<div class="mpi-row"><span class="l">' + l + '</span><div class="mpi-bar"><b style="width:' + (x == null ? 0 : Math.round(x / 15 * 100)) + '%"></b></div><span class="v">' + (x == null ? '-' : x + '/15') + '</span></div>'; }
+        function bar(l, x) { var full = x === 15; return '<div class="mpi-row"><span class="l">' + l + '</span><div class="mpi-bar' + (full ? ' full' : '') + '"><b style="width:' + (x == null ? 0 : Math.round(x / 15 * 100)) + '%"></b></div><span class="v' + (full ? ' full' : '') + '">' + (x == null ? '-' : x + '/15') + '</span></div>'; }
         var mv = [r.fast, r.c1, r.c2].filter(Boolean).map(function (m) {   // 기술 칸: 원래 목록처럼 기술 타입 색을 깔아 줌
             var md = (typeof MOVES_DATA !== 'undefined') ? MOVES_DATA[m] : null, ts = md && window.mvTypeStyle ? window.mvTypeStyle(md.type, true) : null, sty = '';
             if (ts) { var tp = window.mvTintParts ? window.mvTintParts(ts) : { bg: ts.bg, fg: ts.fg, bd: 'rgba(0,0,0,.25)' }; sty = ' style="background:' + tp.bg + ';color:' + tp.fg + ';border-color:' + (tp.bd || 'rgba(0,0,0,.25)') + '"'; }
@@ -28221,7 +28225,7 @@ function formsCollect() {
             + '<div class="mpi-sh"></div><div class="mpi-bob' + dmxCls + '" style="scale:' + szK + '"><div class="mpi-fl"><div class="mpi-rot"></div></div></div></div>'
             + '<div class="mpi-sheet"><div class="mpi-h">' + esc(nm) + (r.shiny ? ' ✨' : '') + mpMarks(r) + (r.nick ? '<i>“' + esc(r.nick) + '”</i>' : '') + '</div>'
             + bar('공격', r.atk) + bar('방어', r.def) + bar('체력', r.hp)
-            + (pct != null ? '<div class="mpi-row"><span class="l">개체값</span><div class="mpi-bar"><b style="width:' + pct + '%"></b></div><span class="v">' + pct + '%</span></div>' : '')
+            + (pct != null ? '<div class="mpi-row"><span class="l">개체값</span><div class="mpi-bar' + (pct === 100 ? ' full' : '') + '"><b style="width:' + pct + '%"></b></div><span class="v' + (pct === 100 ? ' full' : '') + '">' + pct + '%</span></div>' : '')
             + (typeChips ? '<div class="mpi-chips" style="margin-top:6px">' + typeChips + '</div>' : '') + (tags ? '<div class="mpi-chips">' + tags + '</div>' : '') + (mv ? '<div class="mpi-chips">' + mv + '</div>' : '')
             + (r.memo ? '<div class="mpi-memo">' + esc(r.memo) + '</div>' : '') + '</div></div>';
         var rot = ov.querySelector('.mpi-rot'), ci = 0, raf = 0, fr = document.createElement('img');   // 원래 쓰던 3D 렌더(움직이는 픽셀 그림) 그대로 — 돌리기·터치 동작 없음
