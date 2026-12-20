@@ -35723,7 +35723,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#17143f', helmHi: '#3f3590', visor: '#584ab0', visorHi: '#c9c2ff', top: '#1c1650', pants: '#2d2578', trim: '#4a3bb0', glove: '#1c1844', boot: '#3b3196', tank: '#211a5c', tank2: '#4a3bb0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
-    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 상어로 변신해 아주 빠르게 헤엄쳐요! 상어 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🦈 버튼)로 상어 점프도 할 수 있어요 · 🌊 스킬 버튼으로 상어 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 상어로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
+    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 상어로 변신해 아주 빠르게 헤엄쳐요! 상어 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🦈 버튼)로 상어 점프도 할 수 있어요 · 톡 누르면 점프, 1초 이상 꾹 누르고 있으면 지느러미만 쓱 보이다가 떼는 순간 슈퍼 점프(1.2배 높이) · 🌊 스킬 버튼으로 상어 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 상어로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
     { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있고, 포켓몬과 쌓는 친밀도가 1.5배로 올라요!', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
@@ -35766,7 +35766,7 @@ function ccResolveMon(name, DEX, known) {
   // ⚡ 전기 수트: 모든 지역(땅·물 등)에서 이동 속도 1.5배 (예전 '달리기 신발' 장비를 대체)
   var POIS_MUL = 0.5;   // ☠️ 독 늪에 들어가 중독되면 이동 속도 절반 (독 수트·탈것이면 중독 안 됨)
   var ICE_MAX = 3, ICE_RAMP = 0.2;   // ❄️ 얼음 수트: 조이스틱을 계속 잡고 있으면 속도가 점점 붙어서 최대 원래 이속의 ICE_MAX배 (ICE_RAMP = 초당 늘어나는 배율)
-    function waterToggle() { S.dolOn = S.dolOn !== true; hint(S.dolOn === true ? '🦈 상어 ON · 바닥이 물이 돼요! 점프 버튼으로 첨벙 점프해요 (진짜 물에 들어가면 변신이 풀려요)' : '🦈 상어 OFF · 물에 들어갔을 때만 상어로 변신해요'); }
+    function waterToggle() { S.dolOn = S.dolOn !== true; hint(S.dolOn === true ? '🦈 상어 ON · 바닥이 물이 돼요! 점프 버튼을 1초 이상 꾹 눌렀다 떼면 슈퍼 점프 (진짜 물에 들어가면 변신이 풀려요)' : '🦈 상어 OFF · 물에 들어갔을 때만 상어로 변신해요'); }
     function iceToggle() { S.iceOn = S.iceOn === false; S.ivx = S.ivy = 0; hint(S.iceOn === false ? '❄️ 얼음 OFF · 미끄러지지 않아요 (속도는 그대로 붙어요)' : '❄️ 얼음 ON · 쭈우욱 미끄러져요'); }
     var ELEC_SPD = 2.5, DASH_MUL = 2.5;   // 🔥 불꽃 수트 대쉬 속도 배율
   var GCH_MUL = 2.4, CAR_SPD = 1.7;   // 🏜️ 땅 수트 돌진 속도 배율 · ⚙️ 강철 수트 자동차 폼 속도 배율
@@ -36163,38 +36163,45 @@ function ccResolveMon(name, DEX, known) {
     poison: { b: '#a047c8', d: '#5e2280', l: '#ecbaff' },
     spirit: { b: '#3fb59a', d: '#1e705f', l: '#cffff0' }
   };
-  function dolphinArt(dir, f, kind) {   // 🦈 물 수트: 물에 들어가면 상어로 변신 (f: 0 가만히 · 홀수/짝수 = 꼬리 위/아래) · 귀엽지만 멋있게: 통통한 몸 · 큰 눈 · 뾰족한 등지느러미 · 씨익 웃는 이빨
+  function dolphinArt(dir, f, kind, fin) {   // 🦈 물 수트: 물에 들어가면 상어로 변신 (f: 0 가만히 · 홀수/짝수 = 꼬리 위/아래) · 날렵하고 날카롭게: 뾰족한 주둥이 · 큰 낫 모양 등지느러미 · 길게 뻗은 가슴지느러미 · 초승달 꼬리 · 매서운 눈 + 이빨 · fin=true면 지느러미만 (점프 버튼 꾹 누르는 동안)
     var c = document.createElement('canvas'); c.width = 32; c.height = 26; var g = c.getContext('2d'), K = DOL_COL[kind] || DOL_COL.water;
-    var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, tp = f === 0 ? 0 : (f === 1 || f === 3) ? 1 : -1, eye = '#10202e', pk = '#ff9fb0';
+    var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, tp = f === 0 ? 0 : (f === 1 || f === 3) ? 1 : -1, eye = '#10202e';
+    if (fin) {   // 🌊 물 위로 지느러미만 쓱 — 잠수 중
+      if (dir === 'left' || dir === 'right') { b(K.d, 13, 12, 1, 1); b(K.d, 13, 13, 2, 1); b(K.d, 13, 14, 3, 1); b(K.d, 14, 15, 3, 1); b(K.d, 14, 16, 4, 1); b(K.d, 15, 17, 4, 1); b(K.d, 15, 18, 5, 1); b(K.d, 14, 19, 7, 1); b(K.b, 15, 15, 1, 4); b(K.b, 16, 17, 1, 2); }
+      else { b(K.d, 15, 12, 2, 2); b(K.d, 14, 14, 4, 2); b(K.d, 13, 16, 6, 5); b(K.b, 15, 14, 1, 7); }
+      return c;
+    }
     if (dir === 'left' || dir === 'right') {   // 옆모습 (오른쪽을 봄 · 왼쪽은 좌우 반전으로 그려짐)
-      b(K.b, 10, 9, 12, 1); b(K.b, 8, 10, 17, 1); b(K.b, 7, 11, 20, 1); b(K.b, 7, 12, 22, 1); b(K.b, 7, 13, 23, 1); b(K.b, 7, 14, 24, 2); b(K.b, 7, 16, 23, 1); b(K.b, 8, 17, 20, 1); b(K.b, 9, 18, 16, 1); b(K.b, 11, 19, 11, 1);   // 통통한 몸통 · 둥근 주둥이
-      b(K.l, 22, 15, 8, 1); b(K.l, 10, 16, 18, 1); b(K.l, 9, 17, 18, 1); b(K.l, 10, 18, 14, 1); b(K.l, 11, 19, 11, 1);   // 하얀 배
-      b(K.d, 14, 2, 1, 1); b(K.d, 14, 3, 2, 1); b(K.d, 14, 4, 3, 1); b(K.d, 13, 5, 5, 1); b(K.d, 13, 6, 6, 1); b(K.d, 13, 7, 7, 1); b(K.d, 12, 8, 9, 1);   // 뾰족한 등지느러미
-      b(K.b, 5, 13 + tp, 2, 3);                                                                                        // 꼬리 쪽 가는 몸
-      b(K.d, 3, 13 + tp * 2, 2, 3); b(K.d, 3, 10 + tp * 2, 2, 3); b(K.d, 2, 7 + tp * 2, 2, 3); b(K.d, 1, 4 + tp * 2, 2, 3); b(K.d, 3, 16 + tp * 2, 2, 2); b(K.d, 2, 18 + tp * 2, 2, 2);   // 상어 꼬리 (위쪽 날개가 길게 · 위아래로 살랑)
-      b(K.d, 14, 20, 6, 1); b(K.d, 13, 21, 5, 1); b(K.d, 12, 22, 3, 1);                                                // 뾰족한 가슴지느러미
-      b(K.d, 15, 11, 1, 3); b(K.d, 17, 11, 1, 3);                                                                      // 아가미 선
-      b('#fff', 21, 10, 4, 4); b(eye, 23, 11, 2, 3); b('#fff', 24, 11, 1, 1); b(pk, 18, 13, 2, 1);                      // 큰 눈 + 반짝 + 볼터치
-      b(K.d, 23, 14, 7, 1); b('#fff', 25, 14, 1, 1); b('#fff', 27, 14, 1, 1); b('#fff', 29, 14, 1, 1);                  // 씨익 웃는 입 + 뾰족한 이빨
+      b(K.b, 12, 10, 8, 1); b(K.b, 9, 11, 15, 1); b(K.b, 7, 12, 20, 1); b(K.b, 6, 13, 23, 1); b(K.b, 6, 14, 25, 1); b(K.b, 6, 15, 26, 1); b(K.b, 7, 16, 23, 1); b(K.b, 8, 17, 18, 1); b(K.b, 10, 18, 13, 1); b(K.b, 12, 19, 7, 1);   // 유선형 몸통 → 뾰족한 주둥이
+      b(K.l, 10, 16, 18, 1); b(K.l, 10, 17, 15, 1); b(K.l, 11, 18, 10, 1); b(K.l, 13, 19, 4, 1);                      // 하얀 배
+      b(K.d, 12, 1, 1, 1); b(K.d, 12, 2, 2, 1); b(K.d, 12, 3, 3, 1); b(K.d, 12, 4, 4, 1); b(K.d, 13, 5, 4, 1); b(K.d, 13, 6, 5, 1); b(K.d, 14, 7, 5, 1); b(K.d, 14, 8, 6, 1); b(K.d, 14, 9, 7, 1);   // 낫처럼 뒤로 휜 큰 등지느러미
+      b(K.b, 15, 4, 1, 5);                                                                                              // 등지느러미 밝은 결
+      b(K.d, 8, 19, 3, 1); b(K.d, 7, 20, 2, 1);                                                                        // 뒷지느러미
+      b(K.d, 17, 19, 5, 1); b(K.d, 15, 20, 6, 1); b(K.d, 13, 21, 6, 1); b(K.d, 11, 22, 5, 1); b(K.d, 10, 23, 3, 1);   // 단검처럼 긴 가슴지느러미
+      b(K.b, 3, 13 + tp, 3, 3);                                                                                        // 꼬리 쪽 가는 몸
+      b(K.d, 2, 13 + tp * 2, 2, 3); b(K.d, 1, 10 + tp * 2, 2, 3); b(K.d, 0, 7 + tp * 2, 2, 3); b(K.d, 0, 4 + tp * 2, 1, 3); b(K.d, 1, 16 + tp * 2, 2, 3); b(K.d, 0, 19 + tp * 2, 2, 2);   // 초승달 꼬리 (위 날개가 길게 · 위아래로 날렵하게)
+      b(K.d, 15, 12, 1, 3); b(K.d, 17, 12, 1, 3); b(K.d, 19, 12, 1, 3);                                                // 아가미 선
+      b(K.d, 22, 11, 4, 1); b('#fff', 23, 12, 3, 2); b(eye, 24, 12, 2, 2); b('#fff', 25, 12, 1, 1);                    // 매서운 눈썹 + 눈
+      b(K.d, 23, 14, 8, 1); b('#fff', 24, 14, 1, 1); b('#fff', 26, 14, 1, 1); b('#fff', 28, 14, 1, 1); b('#fff', 30, 14, 1, 1);   // 뾰족한 이빨이 보이는 입
     } else {   // 앞/뒤 (위에서 본 모습 · 머리가 아래=앞, 위=뒤)
       var up = dir === 'up', Y = function (y, h) { return up ? 26 - y - h : y; }, v = function (col, x, y, w, h) { b(col, x, Y(y, h), w, h); };
-      v(K.b, 10, 6, 12, 8); v(K.b, 9, 14, 14, 5); v(K.b, 10, 19, 12, 3); v(K.b, 12, 22, 8, 2); v(K.b, 14, 24, 4, 2);       // 통통한 몸통 · 넓은 머리 · 둥근 주둥이
-      if (!up) { v(K.l, 13, 10, 6, 4); v(K.l, 12, 19, 8, 3); }                                                          // 밝은 배 · 턱
-      v(K.b, 14 + tp, 2, 4, 4);                                                                                          // 꼬리
+      v(K.b, 12, 5, 8, 9); v(K.b, 11, 14, 10, 3); v(K.b, 12, 17, 8, 2); v(K.b, 13, 19, 6, 2); v(K.b, 14, 21, 4, 2); v(K.b, 15, 23, 2, 3);   // 유선형 몸통 → 쐐기 모양 머리 → 뾰족한 주둥이
+      if (!up) v(K.l, 14, 17, 4, 4);                                                                                    // 밝은 턱
+      v(K.b, 14 + tp, 1, 4, 4);                                                                                          // 꼬리
       v(K.d, 8 + tp * 2, 0, 6, 2); v(K.d, 18 + tp * 2, 0, 6, 2); v(K.d, 6 + tp * 2, 1, 2, 1); v(K.d, 24 + tp * 2, 1, 2, 1);   // 꼬리지느러미
-      v(K.d, 6, 12, 4, 2); v(K.d, 4, 10, 3, 2); v(K.d, 2, 8, 3, 2); v(K.d, 22, 12, 4, 2); v(K.d, 25, 10, 3, 2); v(K.d, 27, 8, 3, 2);   // 뒤로 젖혀진 뾰족한 가슴지느러미
-      if (up) v(K.d, 15, 8, 2, 8);   // 뒤에서 본 등지느러미
-      else { v('#fff', 10, 15, 3, 3); v(eye, 11, 16, 2, 2); v('#fff', 19, 15, 3, 3); v(eye, 19, 16, 2, 2); v(pk, 9, 18, 2, 1); v(pk, 21, 18, 2, 1); v(eye, 13, 21, 6, 1); v('#fff', 14, 21, 1, 1); v('#fff', 17, 21, 1, 1); }   // 큰 눈 · 볼터치 · 웃는 입 + 이빨
+      v(K.d, 7, 13, 5, 2); v(K.d, 5, 11, 4, 2); v(K.d, 3, 9, 4, 2); v(K.d, 1, 7, 4, 2); v(K.d, 20, 13, 5, 2); v(K.d, 23, 11, 4, 2); v(K.d, 25, 9, 4, 2); v(K.d, 27, 7, 4, 2);   // 활짝 뒤로 젖혀진 날카로운 가슴지느러미
+      if (up) { v(K.d, 15, 7, 2, 9); v(K.d, 14, 11, 4, 1); }   // 뒤에서 본 등지느러미
+      else { v(K.d, 10, 14, 3, 1); v(K.d, 19, 14, 3, 1); v('#fff', 11, 15, 3, 2); v(eye, 12, 15, 2, 2); v('#fff', 18, 15, 3, 2); v(eye, 18, 15, 2, 2); v(eye, 13, 19, 6, 1); v('#fff', 14, 19, 1, 1); v('#fff', 16, 19, 1, 1); v('#fff', 18, 19, 1, 1); }   // 매서운 눈썹·눈 · 이빨 보이는 입
     }
     return c;
   }
   function drawMe(dir, f, to) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
-    var key = dir + f + S.suit + (S.ride ? 'r' : '') + (S.car ? 'c' : '') + '|' + (S.wf | 0) + '|' + (S.dolK || ''); if (!to) { if (key === S.meKey) return; S.meKey = key; }
+    var key = dir + f + S.suit + (S.ride ? 'r' : '') + (S.car ? 'c' : '') + '|' + (S.wf | 0) + '|' + (S.dolK || '') + (S.wchg ? 'F' : ''); if (!to) { if (key === S.meKey) return; S.meKey = key; }
     var dg = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'dragon', rb = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'steel', dl = !!S.dolK && !S.ride && suitIs('water'), mw = dl ? 32 : dg ? DW : rb ? (S.car ? (dir === 'left' || dir === 'right' ? CW : 28) : RW) : gb() ? 34 : suitIs('wing') ? 48 : 20, mh = dl ? 26 : dg ? DH : rb ? (S.car ? CH : RH) : gb() ? 30 : 26;   // 드래곤 수트: 걸을 땐 드래곤으로 변신 (포켓몬을 탈 땐 사람 모습)
     var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d'), o = OUT[0], side = dir === 'left' || dir === 'right', up = dir === 'up';
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
     var l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0, su = SUITS[S.suit];
-    if (dl) c = dolphinArt(dir, f, S.dolK); else if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = S.car ? carArt(dir, f) : robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
+    if (dl) c = dolphinArt(dir, f, S.dolK, !!S.wchg); else if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = S.car ? carArt(dir, f) : robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
     legs(b, side, f, l, r, o[1], '#7a3e1d');   // 다리·장화
     b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
     if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
@@ -39597,7 +39604,7 @@ function ccResolveMon(name, DEX, known) {
       var fsu = SUITS[S.suit | 0], fOn = !!fsu && fsu.id === 'fighting' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, JD = 0.55, JH = 18;
       var dgOn = !!fsu && fsu.id === 'dragon' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, DG_UP = 0.4, DG_H = 28, DG_MAX = 2.6;
       var wtOn = !!fsu && fsu.id === 'water' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && (!!S.dolK || !!S.wj), WJD = 0.85, WJH = 34;   // 🦈 물 수트: 물에 들어가 상어일 때(또는 점프 중일 때)만
-      if (!fOn && !dgOn && !wtOn) { S.jair = false; S.jt = 0; S.jh = 0; S.j2 = 0; S.jb = 0; S.jreq = 0; S.glide = false; S.dgp = 0; S.wj = false; }
+      if (!fOn && !dgOn && !wtOn) { S.jair = false; S.jt = 0; S.jh = 0; S.j2 = 0; S.jb = 0; S.jreq = 0; S.glide = false; S.dgp = 0; S.wj = false; S.wchg = false; S.wpress = false; S.wht = 0; }
       else if (dgOn) {   // 🐉 드래곤 수트 스킬: 스페이스바(모바일은 🐉 버튼) → 높이 점프 → 점프 후에도 계속 누르고 있으면 날개를 쫙 펴고 활공 (최대 2.6초, 더 빠르게 날아가며 작은 지형지물을 넘음) → 떼면 내려옴
         S.dgcd = Math.max(0, (S.dgcd || 0) - dt);
         if (S.jreq && !S.jair && S.dgcd <= 0) { S.jair = true; S.jt = 0; S.dgp = 1; S.gt = 0; fx(p.x, p.y - 4, '💨', 0, -6, 10, 500); fx(p.x - 6, p.y - 2, '💨', -8, -2, 8, 400); fx(p.x + 6, p.y - 2, '💨', 8, -2, 8, 400); }
@@ -39623,14 +39630,17 @@ function ccResolveMon(name, DEX, known) {
       }
       else if (wtOn) {   // 🦈 물 수트 스킬: 물 속에서 스페이스바(모바일은 🦈 버튼) → 상어처럼 물 밖으로 포물선을 그리며 솟구쳤다가 첨벙 하고 다시 들어감 (점프 중엔 작은 지형지물도 넘음)
         var wk = S.dolK || 'water', wE = wk === 'lava' ? '🔥' : wk === 'poison' ? '🟣' : '💦', wE2 = wk === 'lava' ? '🔥' : '💧';
-        if (S.jreq && !S.jair && !!S.dolK) { S.jair = true; S.wj = true; S.jt = 0; S.wjr = 1; fx(p.x, p.y - 4, wE, 0, -12, 11, 650); fx(p.x - 7, p.y - 2, wE2, -10, -8, 8, 520); fx(p.x + 7, p.y - 2, wE2, 10, -8, 8, 520); }
+        var wHold = !!K[' '] || !!S.gbtn, wGo = false;   // 점프 버튼(스페이스바)을 누르면 시작 → 꾹 누르면 지느러미만 보이며 잠수 → 떼면 점프 (오래 눌렀다 떼면 슈퍼 점프 1.2배)
+        if (S.jreq && !S.jair && !!S.dolK) { S.wpress = true; S.wht = 0; }
+        if (S.wpress && !S.jair && !!S.dolK) { if (wHold) { S.wht += dt; S.wchg = S.wht > 1; } else { S.wsup = S.wht > 1; S.wpress = false; S.wchg = false; S.wht = 0; wGo = true; } } else { S.wpress = false; S.wchg = false; }
+        if (wGo) { S.jair = true; S.wj = true; S.jt = 0; S.wjr = 1; if (S.wsup) { fx(p.x - 12, p.y - 4, wE2, -14, -14, 9, 700); fx(p.x + 12, p.y - 4, wE2, 14, -14, 9, 700); fx(p.x, p.y - 8, wE, 0, -18, 13, 800); } fx(p.x, p.y - 4, wE, 0, -12, 11, 650); fx(p.x - 7, p.y - 2, wE2, -10, -8, 8, 520); fx(p.x + 7, p.y - 2, wE2, 10, -8, 8, 520); }
         S.jreq = 0;
         if (S.jair) {
-          S.jt += dt; var wu = Math.min(1, S.jt / WJD); S.jh = 4 * WJH * wu * (1 - wu); S.wjr = 1 - 2 * wu;
+          S.jt += dt; var wu = Math.min(1, S.jt / WJD); S.jh = 4 * WJH * (S.wsup ? 1.2 : 1) * wu * (1 - wu); S.wjr = 1 - 2 * wu;
           if (S.jt >= WJD) {   // 착지: 장애물 한복판이면 빠져나올 때까지 조금 더 떠 있음(최대 0.5초)
             var wb = S.solid[(p.x / T | 0) + ',' + (p.y / T | 0)] === 1;
             if (!wb || S.jt > WJD + 0.5) {
-              S.jair = false; S.wj = false; S.jt = 0; S.jh = 0; S.wjr = 0;
+              S.jair = false; S.wj = false; S.wsup = false; S.jt = 0; S.jh = 0; S.wjr = 0;
               if (swimKind(p.x, p.y)) { fx(p.x, p.y - 4, wE, 0, -10, 11, 600); fx(p.x - 7, p.y - 2, wE2, -9, -7, 8, 480); fx(p.x + 7, p.y - 2, wE2, 9, -7, 8, 480); } else fx(p.x, p.y - 2, '💨', 0, -4, 8, 350);
             } else S.jh = 2;
           }
@@ -39783,7 +39793,7 @@ function ccResolveMon(name, DEX, known) {
         S.htoy.style.zIndex = (p.y | 0) + zf + (hq[1] < 0 && S.ride ? 1 : hq[1]); S.htoy.style.transform = 'translate(-50%,-50%)';
       } else if (S.htoy) S.htoy.style.display = 'none';
     }
-    var rl1 = liqAt(p.x, p.y), dSink = !!S.dolK && S.dolOn === true && !S.wj && !(rl1 && rl1 !== 'ice'); var cpm = swK ? (S.dolK ? (dSink ? 'inset(0 0 11px 0)' : '') : 'inset(0 0 8px 0)') : S.ride ? 'inset(0 0 5px 0)' : '';   // 🦈 상어 ON으로 바닥을 헤엄칠 땐 몸 아래 절반이 바닥 속에 잠김 (점프하면 풀림) if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🦈 상어는 앞·뒤 모습이 잘려 보여서 자르지 않음)
+    var rl1 = liqAt(p.x, p.y), dSink = !!S.dolK && S.dolOn === true && !S.wj && !S.wchg && !(rl1 && rl1 !== 'ice'); var cpm = swK ? (S.dolK ? (dSink ? 'inset(0 0 11px 0)' : '') : 'inset(0 0 8px 0)') : S.ride ? 'inset(0 0 5px 0)' : '';   // 🦈 상어 ON으로 바닥을 헤엄칠 땐 몸 아래 절반이 바닥 속에 잠김 (점프하면 풀림) if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🦈 상어는 앞·뒤 모습이 잘려 보여서 자르지 않음)
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
       if (S.pwk !== swK) { S.pwk = swK; S.pwv.className = 'rc-wv ' + swK; S.prip.className = 'rc-rip ' + swK; }
