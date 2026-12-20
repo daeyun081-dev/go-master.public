@@ -35723,7 +35723,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#17143f', helmHi: '#3f3590', visor: '#584ab0', visorHi: '#c9c2ff', top: '#1c1650', pants: '#2d2578', trim: '#4a3bb0', glove: '#1c1844', boot: '#3b3196', tank: '#211a5c', tank2: '#4a3bb0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
-    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 돌고래로 변신해 아주 빠르게 헤엄쳐요! 돌고래 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🐬 버튼)로 돌고래 점프도 할 수 있어요 · 🌊 스킬 버튼으로 돌고래 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 돌고래로 계속 첨벙첨벙 뛰어다녀요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
+    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 돌고래로 변신해 아주 빠르게 헤엄쳐요! 돌고래 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🐬 버튼)로 돌고래 점프도 할 수 있어요 · 🌊 스킬 버튼으로 돌고래 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 돌고래로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
     { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있고, 포켓몬과 쌓는 친밀도가 1.5배로 올라요!', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
@@ -35765,8 +35765,8 @@ function ccResolveMon(name, DEX, known) {
   function swimSpd(k) { return k ? (aquaOn(k) ? AQUA_SWIM : 105) : 150; }   // k = 지금 수영 중인 액체 종류(없으면 육지)
   // ⚡ 전기 수트: 모든 지역(땅·물 등)에서 이동 속도 1.5배 (예전 '달리기 신발' 장비를 대체)
   var POIS_MUL = 0.5;   // ☠️ 독 늪에 들어가 중독되면 이동 속도 절반 (독 수트·탈것이면 중독 안 됨)
-  var ICE_MAX = 3, ICE_RAMP = 0.1;   // ❄️ 얼음 수트: 조이스틱을 계속 잡고 있으면 속도가 점점 붙어서 최대 원래 이속의 ICE_MAX배 (ICE_RAMP = 초당 늘어나는 배율)
-    function waterToggle() { S.dolOn = S.dolOn !== true; hint(S.dolOn === true ? '🐬 돌고래 ON · 바닥이 물이 돼요! 계속 첨벙첨벙 뛰어다녀요 (진짜 물에 들어가면 변신이 풀려요)' : '🐬 돌고래 OFF · 물에 들어갔을 때만 돌고래로 변신해요'); }
+  var ICE_MAX = 3, ICE_RAMP = 0.2;   // ❄️ 얼음 수트: 조이스틱을 계속 잡고 있으면 속도가 점점 붙어서 최대 원래 이속의 ICE_MAX배 (ICE_RAMP = 초당 늘어나는 배율)
+    function waterToggle() { S.dolOn = S.dolOn !== true; hint(S.dolOn === true ? '🐬 돌고래 ON · 바닥이 물이 돼요! 점프 버튼으로 첨벙 점프해요 (진짜 물에 들어가면 변신이 풀려요)' : '🐬 돌고래 OFF · 물에 들어갔을 때만 돌고래로 변신해요'); }
     function iceToggle() { S.iceOn = S.iceOn === false; S.ivx = S.ivy = 0; hint(S.iceOn === false ? '❄️ 얼음 OFF · 미끄러지지 않아요 (속도는 그대로 붙어요)' : '❄️ 얼음 ON · 쭈우욱 미끄러져요'); }
     var ELEC_SPD = 2.5, DASH_MUL = 2.5;   // 🔥 불꽃 수트 대쉬 속도 배율
   var GCH_MUL = 2.4, CAR_SPD = 1.7;   // 🏜️ 땅 수트 돌진 속도 배율 · ⚙️ 강철 수트 자동차 폼 속도 배율
@@ -39619,7 +39619,7 @@ function ccResolveMon(name, DEX, known) {
       }
       else if (wtOn) {   // 🐬 물 수트 스킬: 물 속에서 스페이스바(모바일은 🐬 버튼) → 돌고래처럼 물 밖으로 포물선을 그리며 솟구쳤다가 첨벙 하고 다시 들어감 (점프 중엔 작은 지형지물도 넘음)
         var wk = S.dolK || 'water', wE = wk === 'lava' ? '🔥' : wk === 'poison' ? '🟣' : '💦', wE2 = wk === 'lava' ? '🔥' : '💧';
-        if ((S.jreq || (S.dolOn === true && l && !(liqAt(p.x, p.y) && liqAt(p.x, p.y) !== 'ice'))) && !S.jair && !!S.dolK) { S.jair = true; S.wj = true; S.jt = 0; S.wjr = 1; fx(p.x, p.y - 4, wE, 0, -12, 11, 650); fx(p.x - 7, p.y - 2, wE2, -10, -8, 8, 520); fx(p.x + 7, p.y - 2, wE2, 10, -8, 8, 520); }
+        if (S.jreq && !S.jair && !!S.dolK) { S.jair = true; S.wj = true; S.jt = 0; S.wjr = 1; fx(p.x, p.y - 4, wE, 0, -12, 11, 650); fx(p.x - 7, p.y - 2, wE2, -10, -8, 8, 520); fx(p.x + 7, p.y - 2, wE2, 10, -8, 8, 520); }
         S.jreq = 0;
         if (S.jair) {
           S.jt += dt; var wu = Math.min(1, S.jt / WJD); S.jh = 4 * WJH * wu * (1 - wu); S.wjr = 1 - 2 * wu;
@@ -39788,6 +39788,18 @@ function ccResolveMon(name, DEX, known) {
       S.prip.style.left = px.toFixed(1) + 'px'; S.prip.style.top = (py - 4).toFixed(1) + 'px'; S.prip.style.zIndex = (p.y | 0) + 1;
       if (l && t - (S.pfx || 0) > 450) { S.pfx = t; fx(px + Math.random() * 10 - 5, py - 6, swK === 'lava' ? '🔥' : '○', Math.random() * 8 - 4, -14, 7, 900); }
     } else if (S.pwv) { S.pwv.style.display = S.prip.style.display = 'none'; }
+    {   // 🐬 돌고래 ON으로 바닥에서 다닐 때: 진짜 물처럼 몸 아래쪽 절반이 물에 잠긴 모습 (뒤쪽 물웅덩이 + 앞쪽 물 덮개)
+      var rl0 = liqAt(p.x, p.y), dplOn = !!swK && S.dolOn === true && !S.ride && suitIs('water') && !(rl0 && rl0 !== 'ice');
+      if (dplOn) {
+        if (!S.dpb || S.dpb.parentNode !== S.world) {
+          S.dpb = document.createElement('div'); S.dpb.style.cssText = 'position:absolute;width:46px;height:17px;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);background:radial-gradient(ellipse at 50% 50%,rgba(70,160,235,.6) 0,rgba(70,160,235,.42) 55%,rgba(70,160,235,0) 100%)'; S.world.appendChild(S.dpb);
+          S.dpf = document.createElement('div'); S.dpf.style.cssText = 'position:absolute;width:38px;height:12px;pointer-events:none;transform:translate(-50%,0);border-radius:0 0 19px 19px / 0 0 9px 9px;border-top:1px solid rgba(238,250,255,.55);background:linear-gradient(to bottom,rgba(150,215,250,.5) 0,rgba(80,170,240,.62) 45%,rgba(60,150,230,.7) 100%)'; S.world.appendChild(S.dpf);
+        }
+        S.dpb.style.display = S.dpf.style.display = '';
+        S.dpb.style.left = px.toFixed(1) + 'px'; S.dpb.style.top = (py - 2).toFixed(1) + 'px'; S.dpb.style.zIndex = (p.y | 0) - 1;
+        S.dpf.style.left = px.toFixed(1) + 'px'; S.dpf.style.top = (py - 9 + bobP).toFixed(1) + 'px'; S.dpf.style.zIndex = (p.y | 0) + 2;
+      } else if (S.dpb) S.dpb.style.display = S.dpf.style.display = 'none';
+    }
     var hAl = Math.max(S.alt || 0, (S.cl || 0) * 0.7, S.wj ? Math.min(1, (S.jh || 0) / 30) : 0);
     if (hAl > 0.05 && !S.ride) {   // 날거나 나무·산 위에 있을 땐 땅에 그림자
       if (!S.fsh || S.fsh.parentNode !== S.world) { S.fsh = document.createElement('div'); S.fsh.style.cssText = 'width:14px;height:5px;border-radius:50%;background:#000;pointer-events:none'; S.world.appendChild(S.fsh); }
