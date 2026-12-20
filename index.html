@@ -35723,7 +35723,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#17143f', helmHi: '#3f3590', visor: '#584ab0', visorHi: '#c9c2ff', top: '#1c1650', pants: '#2d2578', trim: '#4a3bb0', glove: '#1c1844', boot: '#3b3196', tank: '#211a5c', tank2: '#4a3bb0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
-    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 상어로 변신해 아주 빠르게 헤엄쳐요! 상어 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🦈 버튼)로 상어 점프도 할 수 있어요 · 톡 누르면 점프, 1초 이상 꾹 누르고 있으면 지느러미만 쓱 보이다가 떼는 순간 슈퍼 점프(1.2배 높이) · 🌊 스킬 버튼으로 상어 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 상어로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
+    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 상어로 변신해 아주 빠르게 헤엄쳐요! 상어 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🦈 버튼)로 상어 점프도 할 수 있어요 · 톡 누르면 점프, 1초 이상 꾹 누르고 있으면 폴짝 뛰어올라 물속으로 잠수해 지느러미만 쓱 보이다가 떼는 순간 슈퍼 점프(1.2배 높이) · 🌊 스킬 버튼으로 상어 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 상어로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
     { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있고, 포켓몬과 쌓는 친밀도가 1.5배로 올라요!', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
@@ -36163,58 +36163,63 @@ function ccResolveMon(name, DEX, known) {
     poison: { b: '#a047c8', d: '#5e2280', l: '#ecbaff' },
     spirit: { b: '#3fb59a', d: '#1e705f', l: '#cffff0' }
   };
-  function dolphinArt(dir, f, kind, fin) {   // 🦈 물 수트: 물에 들어가면 상어로 변신 (f: 0 가만히 · 홀수/짝수 = 꼬리 위/아래) · 날렵하고 날카롭게: 뾰족한 주둥이 · 큰 낫 모양 등지느러미 · 길게 뻗은 가슴지느러미 · 초승달 꼬리 · 매서운 눈 + 이빨 · fin=true면 지느러미만 (점프 버튼 꾹 누르는 동안)
+  var WDV = 0.55;   // 🦈 꾹 누르면 폴짝 뛰어올랐다가 물속으로 잠수하는 시간(초) — 끝나면 지느러미만 남음
+  function dolphinArt(dir, f, kind, fin) {   // 🦈 물 수트: 물에 들어가면 상어로 변신 (f: 0 가만히 · 홀수/짝수 = 꼬리 위/아래) · 가늘고 날카로운 어뢰형 몸 · 길게 뻗은 뾰족한 주둥이 · 가는 낫 등지느러미 · 얇은 단검 가슴지느러미 · 앞/뒤는 폭이 좁고 뾰족하게 · fin=true면 지느러미만 (잠수 후)
     var c = document.createElement('canvas'); c.width = 32; c.height = 26; var g = c.getContext('2d'), K = DOL_COL[kind] || DOL_COL.water;
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, tp = f === 0 ? 0 : (f === 1 || f === 3) ? 1 : -1, eye = '#10202e';
-    if (fin) {   // 🌊 물 위로 지느러미만 쓱 — 잠수 중 (큼직하게)
-      if (dir === 'left' || dir === 'right') { b(K.d, 13, 10, 1, 1); b(K.d, 13, 11, 2, 1); b(K.d, 13, 12, 3, 1); b(K.d, 13, 13, 4, 1); b(K.d, 14, 14, 4, 1); b(K.d, 14, 15, 5, 1); b(K.d, 14, 16, 6, 1); b(K.d, 15, 17, 6, 1); b(K.d, 15, 18, 7, 1); b(K.d, 15, 19, 8, 1); b(K.d, 14, 20, 10, 2); b(K.b, 15, 13, 1, 7); b(K.b, 16, 16, 1, 4); }
-      else { b(K.d, 15, 9, 2, 2); b(K.d, 14, 11, 4, 3); b(K.d, 13, 14, 6, 3); b(K.d, 12, 17, 8, 5); b(K.b, 15, 11, 1, 10); }
+    var row = function (col, y, x0, x1) { b(col, x0, y, x1 - x0 + 1, 1); };
+    var side = dir === 'left' || dir === 'right';
+    if (fin) {   // 🌊 물 위로 지느러미만 쓱 — 잠수 중 (가늘고 뾰족하게)
+      if (side) {
+        row(K.d, 8, 12, 12); row(K.d, 9, 12, 13); row(K.d, 10, 13, 14); row(K.d, 11, 13, 15); row(K.d, 12, 13, 16); row(K.d, 13, 14, 17); row(K.d, 14, 14, 18); row(K.d, 15, 14, 19); row(K.d, 16, 14, 20); row(K.d, 17, 14, 21); row(K.d, 18, 13, 22); row(K.d, 19, 12, 23); row(K.d, 20, 13, 22);
+        b(K.b, 14, 12, 1, 5);
+      } else {
+        row(K.d, 8, 15, 16); row(K.d, 9, 15, 16); row(K.d, 10, 15, 16); row(K.d, 11, 15, 16); row(K.d, 12, 14, 17); row(K.d, 13, 14, 17); row(K.d, 14, 14, 17); row(K.d, 15, 13, 18); row(K.d, 16, 12, 19); row(K.d, 17, 11, 20); row(K.d, 18, 11, 20); row(K.d, 19, 12, 19);
+        b(K.b, 15, 11, 1, 6);
+      }
       return c;
     }
-    if (dir === 'left' || dir === 'right') {   // 옆모습 (오른쪽을 봄 · 왼쪽은 좌우 반전으로 그려짐)
-      b(K.b, 12, 10, 8, 1); b(K.b, 9, 11, 15, 1); b(K.b, 7, 12, 20, 1); b(K.b, 6, 13, 23, 1); b(K.b, 6, 14, 25, 1); b(K.b, 6, 15, 26, 1); b(K.b, 7, 16, 23, 1); b(K.b, 8, 17, 18, 1); b(K.b, 10, 18, 13, 1); b(K.b, 12, 19, 7, 1);   // 유선형 몸통 → 뾰족한 주둥이
-      b(K.l, 10, 16, 18, 1); b(K.l, 10, 17, 15, 1); b(K.l, 11, 18, 10, 1); b(K.l, 13, 19, 4, 1);                      // 하얀 배
-      b(K.d, 12, 1, 1, 1); b(K.d, 12, 2, 2, 1); b(K.d, 12, 3, 3, 1); b(K.d, 12, 4, 4, 1); b(K.d, 13, 5, 4, 1); b(K.d, 13, 6, 5, 1); b(K.d, 14, 7, 5, 1); b(K.d, 14, 8, 6, 1); b(K.d, 14, 9, 7, 1);   // 낫처럼 뒤로 휜 큰 등지느러미
-      b(K.b, 15, 4, 1, 5);                                                                                              // 등지느러미 밝은 결
-      b(K.d, 8, 19, 3, 1); b(K.d, 7, 20, 2, 1);                                                                        // 뒷지느러미
-      b(K.d, 17, 19, 5, 1); b(K.d, 15, 20, 6, 1); b(K.d, 13, 21, 6, 1); b(K.d, 11, 22, 5, 1); b(K.d, 10, 23, 3, 1);   // 단검처럼 긴 가슴지느러미
-      b(K.b, 3, 13 + tp, 3, 3);                                                                                        // 꼬리 쪽 가는 몸
-      b(K.d, 2, 13 + tp * 2, 2, 3); b(K.d, 1, 10 + tp * 2, 2, 3); b(K.d, 0, 7 + tp * 2, 2, 3); b(K.d, 0, 4 + tp * 2, 1, 3); b(K.d, 1, 16 + tp * 2, 2, 3); b(K.d, 0, 19 + tp * 2, 2, 2);   // 초승달 꼬리 (위 날개가 길게 · 위아래로 날렵하게)
-      b(K.d, 15, 12, 1, 3); b(K.d, 17, 12, 1, 3); b(K.d, 19, 12, 1, 3);                                                // 아가미 선
-      b(K.d, 22, 11, 4, 1); b('#fff', 23, 12, 3, 2); b(eye, 24, 12, 2, 2); b('#fff', 25, 12, 1, 1);                    // 매서운 눈썹 + 눈
-      b(K.d, 23, 14, 8, 1); b('#fff', 24, 14, 1, 1); b('#fff', 26, 14, 1, 1); b('#fff', 28, 14, 1, 1); b('#fff', 30, 14, 1, 1);   // 뾰족한 이빨이 보이는 입
-    } else {   // 앞/뒤: 앞 = 정면에서 본 상어 얼굴 (눈·이빨·등지느러미가 머리 위로) · 뒤 = 등 + 꼬리지느러미
+    if (side) {   // 옆모습 (오른쪽을 봄 · 왼쪽은 좌우 반전으로 그려짐) — 가는 어뢰형 몸통 + 길고 뾰족한 주둥이
+      row(K.b, 12, 13, 18); row(K.b, 13, 10, 22); row(K.b, 14, 7, 26); row(K.b, 15, 5, 31); row(K.b, 16, 6, 27); row(K.b, 17, 8, 23); row(K.b, 18, 11, 19);   // 몸통 (7줄, 날씬하게) → 끝이 바늘처럼 뾰족한 주둥이
+      row(K.l, 16, 10, 25); row(K.l, 17, 10, 22); row(K.l, 18, 12, 18);                                                                              // 하얀 배
+      row(K.d, 3, 11, 11); row(K.d, 4, 11, 12); row(K.d, 5, 12, 13); row(K.d, 6, 12, 14); row(K.d, 7, 13, 15); row(K.d, 8, 13, 16); row(K.d, 9, 14, 17); row(K.d, 10, 14, 18); row(K.d, 11, 14, 19);   // 가늘고 키 큰 낫 등지느러미 (뒤로 휨)
+      b(K.b, 15, 8, 1, 3);                                                                                                                              // 등지느러미 밝은 결
+      row(K.d, 18, 8, 10); row(K.d, 19, 7, 8);                                                                                                         // 뒷지느러미
+      row(K.d, 19, 17, 21); row(K.d, 20, 15, 19); row(K.d, 21, 13, 17); row(K.d, 22, 11, 14); row(K.d, 23, 10, 11);                                    // 얇고 긴 단검 가슴지느러미
+      b(K.b, 3, 14 + tp, 3, 2);                                                                                                                         // 꼬리 쪽 가는 몸
+      b(K.d, 2, 12 + tp * 2, 2, 3); b(K.d, 1, 9 + tp * 2, 2, 3); b(K.d, 0, 6 + tp * 2, 2, 3); b(K.d, 0, 3 + tp * 2, 1, 3); b(K.d, 2, 16 + tp * 2, 2, 2); b(K.d, 1, 18 + tp * 2, 2, 2); b(K.d, 0, 20 + tp * 2, 2, 1);   // 초승달 꼬리 (위 날개가 길고 날카롭게)
+      b(K.d, 17, 14, 1, 3); b(K.d, 19, 14, 1, 3);                                                                                                       // 아가미 선
+      b('#fff', 23, 14, 1, 1); b(eye, 24, 14, 2, 1); b(K.d, 22, 13, 4, 1);                                                                              // 매서운 눈 + 눈썹
+      row(K.d, 16, 21, 28); b('#fff', 23, 16, 1, 1); b('#fff', 25, 16, 1, 1); b('#fff', 27, 16, 1, 1);                                                 // 입 + 뾰족한 이빨
+    } else {   // 앞/뒤: 폭이 좁고 길쭉한 어뢰 — 앞 = 뾰족한 삼각 얼굴(눈·이빨) · 뒤 = 좁은 등 + 가는 꼬리지느러미
       var up = dir === 'up', fl = tp;   // fl: 지느러미 살랑 (-1 · 0 · 1)
-      var row = function (col, y, x0, x1) { b(col, x0, y, x1 - x0 + 1, 1); };
       if (!up) {
-        row(K.d, 1, 15, 16); row(K.d, 2, 15, 16); row(K.d, 3, 14, 17); row(K.d, 4, 14, 17); row(K.d, 5, 13, 18);            // 머리 위로 솟은 뾰족한 등지느러미
-        row(K.b, 6, 10, 21); row(K.b, 7, 8, 23); row(K.b, 8, 7, 24); for (var y = 9; y <= 13; y++) row(K.b, y, 6, 25); row(K.b, 14, 7, 24); row(K.b, 15, 8, 23); row(K.b, 16, 9, 22); row(K.b, 17, 10, 21); row(K.b, 18, 12, 19);   // 둥글고 단단한 머리
-            row(K.l, 15, 9, 22); row(K.l, 16, 10, 21); row(K.l, 17, 11, 20); row(K.l, 18, 12, 19);                           // 밝은 턱
-        row(K.d, 9, 8, 12); row(K.d, 9, 19, 23);                                                                            // 매서운 눈썹
-        b('#fff', 9, 10, 4, 2); b(eye, 11, 10, 2, 2); b('#fff', 19, 10, 4, 2); b(eye, 19, 10, 2, 2);                       // 눈
-        b(K.d, 15, 12, 1, 1); b(K.d, 16, 12, 1, 1);                                                                         // 콧구멍
-        row(K.d, 14, 10, 21); b(K.d, 9, 13, 1, 1); b(K.d, 22, 13, 1, 1);                                                    // 씨익 웃는 입
-        for (var tx = 11; tx <= 21; tx += 2) b('#fff', tx, 14, 1, 1);                                                       // 이빨
-        b(K.d, 4, 14 + fl, 2, 1); b(K.d, 3, 15 + fl, 3, 1); b(K.d, 2, 16 + fl, 4, 1); b(K.d, 1, 17 + fl, 4, 1); b(K.d, 1, 18 + fl, 3, 1);                            // 왼쪽 가슴지느러미
-        b(K.d, 26, 14 + fl, 2, 1); b(K.d, 26, 15 + fl, 3, 1); b(K.d, 26, 16 + fl, 4, 1); b(K.d, 27, 17 + fl, 4, 1); b(K.d, 28, 18 + fl, 3, 1);                        // 오른쪽 가슴지느러미
+        row(K.d, 0, 15, 16); row(K.d, 1, 15, 16); row(K.d, 2, 15, 16); row(K.d, 3, 14, 17); row(K.d, 4, 14, 17);                                          // 머리 위로 솟은 날카로운 등지느러미
+        row(K.b, 5, 13, 18); row(K.b, 6, 12, 19); row(K.b, 7, 12, 19); row(K.b, 8, 12, 19); row(K.b, 9, 12, 19); row(K.b, 10, 12, 19); row(K.b, 11, 12, 19); row(K.b, 12, 13, 18); row(K.b, 13, 13, 18);   // 폭 좁은 머리
+        row(K.l, 14, 13, 18); row(K.l, 15, 14, 17); row(K.l, 16, 15, 16); row(K.l, 17, 15, 16);                                                          // 턱 (아래로 뾰족)
+        row(K.d, 8, 12, 14); row(K.d, 8, 17, 19);                                                                                                         // 매서운 눈썹
+        b('#fff', 12, 9, 2, 2); b(eye, 13, 9, 1, 2); b('#fff', 18, 9, 2, 2); b(eye, 18, 9, 1, 2);                                                         // 눈
+        b(K.d, 14, 12, 1, 1); b(K.d, 17, 12, 1, 1);                                                                                                       // 콧구멍
+        row(K.d, 14, 13, 18); b('#fff', 14, 15, 1, 1); b('#fff', 17, 15, 1, 1); b('#fff', 15, 14, 1, 1); b('#fff', 16, 14, 1, 1);                         // 입 + 이빨
+        row(K.d, 10, 10, 11 ); row(K.d, 11, 9, 10); row(K.d, 12, 7, 9); row(K.d, 13 + fl, 5, 7); row(K.d, 14 + fl, 4, 6); row(K.d, 15 + fl, 3, 5);       // 왼쪽 가슴지느러미 (가늘게 뒤로 젖힘)
+        row(K.d, 10, 20, 21); row(K.d, 11, 21, 22); row(K.d, 12, 22, 24); row(K.d, 13 + fl, 24, 26); row(K.d, 14 + fl, 25, 27); row(K.d, 15 + fl, 26, 28);   // 오른쪽 가슴지느러미
       } else {
-        row(K.d, 0, 15, 16); row(K.d, 1, 15, 16); row(K.d, 2, 14, 17); row(K.d, 3, 14, 17); row(K.d, 4, 13, 18); row(K.d, 5, 13, 18);   // 등지느러미
-        row(K.b, 6, 10, 21); row(K.b, 7, 9, 22); row(K.b, 8, 8, 23); row(K.b, 9, 8, 23); row(K.b, 10, 9, 22); row(K.b, 11, 10, 21); row(K.b, 12, 11, 20); row(K.b, 13, 12, 19); row(K.b, 14, 13, 18); row(K.b, 15, 13, 18);   // 어깨는 넓고 꼬리 쪽으로 갈수록 가늘어지는 등
-        b(K.d, 15, 6, 2, 8);                                                                                                // 등 가운데 줄
-        row(K.d, 8, 5, 7); row(K.d, 9, 4, 7); row(K.d, 10, 3, 7); row(K.d, 11, 3, 6); row(K.d, 8, 24, 26); row(K.d, 9, 24, 27); row(K.d, 10, 24, 28); row(K.d, 11, 25, 28);   // 어깨 옆으로 뻗은 가슴지느러미
-        b(K.b, 14, 16, 4, 2);                                                                                               // 꼬리 쪽 가는 몸
-        row(K.d, 17, 13 + fl, 18 + fl); row(K.d, 18, 11 + fl, 20 + fl); row(K.d, 19, 9 + fl, 22 + fl); row(K.d, 20, 7 + fl, 14 + fl); row(K.d, 20, 17 + fl, 24 + fl); row(K.d, 21, 6 + fl, 12 + fl); row(K.d, 21, 19 + fl, 25 + fl); row(K.d, 22, 5 + fl, 9 + fl); row(K.d, 22, 22 + fl, 26 + fl);   // 초승달 꼬리지느러미 (좌우로 살랑)
+        row(K.d, 0, 15, 16); row(K.d, 1, 15, 16); row(K.d, 2, 15, 16); row(K.d, 3, 14, 17); row(K.d, 4, 14, 17);                                          // 등지느러미
+        row(K.b, 5, 13, 18); row(K.b, 6, 12, 19); row(K.b, 7, 12, 19); row(K.b, 8, 12, 19); row(K.b, 9, 12, 19); row(K.b, 10, 13, 18); row(K.b, 11, 13, 18); row(K.b, 12, 14, 17); row(K.b, 13, 14, 17); row(K.b, 14, 15, 16); row(K.b, 15, 15, 16); row(K.b, 16, 15, 16);   // 어깨는 좁고 꼬리 쪽으로 가늘어지는 등
+        b(K.d, 15, 5, 2, 10);                                                                                                                             // 등 가운데 줄
+        row(K.d, 8, 10, 11); row(K.d, 9, 8, 10); row(K.d, 10, 6, 8); row(K.d, 11, 4, 6); row(K.d, 8, 20, 21); row(K.d, 9, 21, 23); row(K.d, 10, 23, 25); row(K.d, 11, 25, 27);   // 가는 가슴지느러미
+        row(K.d, 17, 14 + fl, 17 + fl); row(K.d, 18, 12 + fl, 19 + fl); row(K.d, 19, 10 + fl, 13 + fl); row(K.d, 19, 18 + fl, 21 + fl); row(K.d, 20, 8 + fl, 11 + fl); row(K.d, 20, 20 + fl, 23 + fl); row(K.d, 21, 7 + fl, 9 + fl); row(K.d, 21, 22 + fl, 24 + fl); row(K.d, 22, 6 + fl, 7 + fl); row(K.d, 22, 24 + fl, 25 + fl);   // 날카로운 V자 꼬리지느러미 (좌우로 살랑)
       }
     }
     return c;
   }
   function drawMe(dir, f, to) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
-    var key = dir + f + S.suit + (S.ride ? 'r' : '') + (S.car ? 'c' : '') + '|' + (S.wf | 0) + '|' + (S.dolK || '') + (S.wchg ? 'F' : ''); if (!to) { if (key === S.meKey) return; S.meKey = key; }
+    var key = dir + f + S.suit + (S.ride ? 'r' : '') + (S.car ? 'c' : '') + '|' + (S.wf | 0) + '|' + (S.dolK || '') + ((S.wchg && S.wdv >= WDV) ? 'F' : ''); if (!to) { if (key === S.meKey) return; S.meKey = key; }
     var dg = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'dragon', rb = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'steel', dl = !!S.dolK && !S.ride && suitIs('water'), mw = dl ? 32 : dg ? DW : rb ? (S.car ? (dir === 'left' || dir === 'right' ? CW : 28) : RW) : gb() ? 34 : suitIs('wing') ? 48 : 20, mh = dl ? 26 : dg ? DH : rb ? (S.car ? CH : RH) : gb() ? 30 : 26;   // 드래곤 수트: 걸을 땐 드래곤으로 변신 (포켓몬을 탈 땐 사람 모습)
     var c = document.createElement('canvas'); c.width = 20; c.height = 26; var g = c.getContext('2d'), o = OUT[0], side = dir === 'left' || dir === 'right', up = dir === 'up';
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
     var l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0, su = SUITS[S.suit];
-    if (dl) c = dolphinArt(dir, f, S.dolK, !!S.wchg); else if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = S.car ? carArt(dir, f) : robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
+    if (dl) c = dolphinArt(dir, f, S.dolK, !!S.wchg && S.wdv >= WDV); else if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = S.car ? carArt(dir, f) : robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
     legs(b, side, f, l, r, o[1], '#7a3e1d');   // 다리·장화
     b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
     if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
@@ -39617,7 +39622,7 @@ function ccResolveMon(name, DEX, known) {
       var fsu = SUITS[S.suit | 0], fOn = !!fsu && fsu.id === 'fighting' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, JD = 0.55, JH = 18;
       var dgOn = !!fsu && fsu.id === 'dragon' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, DG_UP = 0.4, DG_H = 28, DG_MAX = 2.6;
       var wtOn = !!fsu && fsu.id === 'water' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && (!!S.dolK || !!S.wj), WJD = 0.85, WJH = 34;   // 🦈 물 수트: 물에 들어가 상어일 때(또는 점프 중일 때)만
-      if (!fOn && !dgOn && !wtOn) { S.jair = false; S.jt = 0; S.jh = 0; S.j2 = 0; S.jb = 0; S.jreq = 0; S.glide = false; S.dgp = 0; S.wj = false; S.wchg = false; S.wpress = false; S.wht = 0; }
+      if (!fOn && !dgOn && !wtOn) { S.jair = false; S.jt = 0; S.jh = 0; S.j2 = 0; S.jb = 0; S.jreq = 0; S.glide = false; S.dgp = 0; S.wj = false; S.wchg = false; S.wpress = false; S.wht = 0; S.wdv = -1; S.wdd = false; }
       else if (dgOn) {   // 🐉 드래곤 수트 스킬: 스페이스바(모바일은 🐉 버튼) → 높이 점프 → 점프 후에도 계속 누르고 있으면 날개를 쫙 펴고 활공 (최대 2.6초, 더 빠르게 날아가며 작은 지형지물을 넘음) → 떼면 내려옴
         S.dgcd = Math.max(0, (S.dgcd || 0) - dt);
         if (S.jreq && !S.jair && S.dgcd <= 0) { S.jair = true; S.jt = 0; S.dgp = 1; S.gt = 0; fx(p.x, p.y - 4, '💨', 0, -6, 10, 500); fx(p.x - 6, p.y - 2, '💨', -8, -2, 8, 400); fx(p.x + 6, p.y - 2, '💨', 8, -2, 8, 400); }
@@ -39646,6 +39651,11 @@ function ccResolveMon(name, DEX, known) {
         var wHold = !!K[' '] || !!S.gbtn, wGo = false;   // 점프 버튼(스페이스바)을 누르면 시작 → 꾹 누르면 지느러미만 보이며 잠수 → 떼면 점프 (오래 눌렀다 떼면 슈퍼 점프 1.2배)
         if (S.jreq && !S.jair && !!S.dolK) { S.wpress = true; S.wht = 0; }
         if (S.wpress && !S.jair && !!S.dolK) { if (wHold) { S.wht += dt; S.wchg = S.wht > 1; } else { S.wsup = S.wht > 1; S.wpress = false; S.wchg = false; S.wht = 0; wGo = true; } } else { S.wpress = false; S.wchg = false; }
+        if (S.wchg) {   // 🌊 1초 꾹: 폴짝 뛰어올랐다가 머리부터 물속으로 잠수 → 끝나면 지느러미만 남음
+          if (!(S.wdv >= 0)) { S.wdv = 0; S.wdd = false; fx(p.x, p.y - 4, wE, 0, -10, 10, 520); fx(p.x - 6, p.y - 2, wE2, -9, -6, 8, 440); fx(p.x + 6, p.y - 2, wE2, 9, -6, 8, 440); }
+          S.wdv += dt;
+          if (S.wdv >= WDV && !S.wdd) { S.wdd = true; fx(p.x, p.y - 2, wE, 0, -12, 12, 620); fx(p.x - 8, p.y - 1, wE2, -11, -8, 9, 520); fx(p.x + 8, p.y - 1, wE2, 11, -8, 9, 520); fx(p.x, p.y, wE2, 0, -5, 7, 420); }
+        } else { S.wdv = -1; S.wdd = false; }
         if (wGo) { S.jair = true; S.wj = true; S.jt = 0; S.wjr = 1; if (S.wsup) { fx(p.x - 12, p.y - 4, wE2, -14, -14, 9, 700); fx(p.x + 12, p.y - 4, wE2, 14, -14, 9, 700); fx(p.x, p.y - 8, wE, 0, -18, 13, 800); } fx(p.x, p.y - 4, wE, 0, -12, 11, 650); fx(p.x - 7, p.y - 2, wE2, -10, -8, 8, 520); fx(p.x + 7, p.y - 2, wE2, 10, -8, 8, 520); }
         S.jreq = 0;
         if (S.jair) {
@@ -39658,6 +39668,7 @@ function ccResolveMon(name, DEX, known) {
             } else S.jh = 2;
           }
         } else { S.jh = 0; S.wj = false; }
+        if (S.wchg && S.wdv >= 0 && S.wdv < WDV) { var wdu = S.wdv / WDV; S.jh = 4 * 24 * wdu * (1 - wdu); }   // 🦈 잠수 직전 폴짝 (포물선)
       }
       else {
         if (S.jreq && !S.jair) { S.jair = true; S.jt = 0; S.j2 = 0; S.jb = 0; fx(p.x, p.y - 4, '💨', 0, -6, 9, 450); }
@@ -39766,9 +39777,9 @@ function ccResolveMon(name, DEX, known) {
       }
       S.gPx = p.x; S.gPy = p.y; S.gPt = t;
     }   // 물체 안에서 걷는 동안엔 연기·소리 없음 (들어갈 때·나갈 때만)
-    var wjTilt = ''; if (S.wj && (S.dir === 'left' || S.dir === 'right')) wjTilt = 'rotate(' + ((S.dir === 'right' ? -1 : 1) * (S.wjr || 0) * 32).toFixed(1) + 'deg)';   // 🦈 점프: 올라갈 땐 코가 위로 · 내려올 땐 아래로
-    me.transformOrigin = S.wj ? '50% 55%' : '50% 100%';
-    me.transform = S.wj ? wjTilt : S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
+    var wjTilt = ''; if (S.wj && (S.dir === 'left' || S.dir === 'right')) wjTilt = 'rotate(' + ((S.dir === 'right' ? -1 : 1) * (S.wjr || 0) * 32).toFixed(1) + 'deg)'; var wdvOn = !!S.wchg && S.wdv >= 0 && S.wdv < WDV; if (wdvOn && (S.dir === 'left' || S.dir === 'right')) wjTilt = 'rotate(' + ((S.dir === 'right' ? 1 : -1) * (-38 + 108 * (S.wdv / WDV))).toFixed(1) + 'deg)';   // 🦈 점프: 올라갈 땐 코가 위로 · 내려올 땐 아래로
+    me.transformOrigin = (S.wj || wdvOn) ? '50% 55%' : '50% 100%';
+    me.transform = (S.wj || wdvOn) ? wjTilt : S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
     if (S.stickOn) {   // 막대를 들고 있는 모습
       if (!S.stk || S.stk.parentNode !== S.world) { S.stk = wandEl(); S.world.appendChild(S.stk); }
       // 항상 캐릭터의 왼손에 쥠(방향이 바뀌어도 같은 손): 앞모습=화면 오른쪽 · 뒷모습=화면 왼쪽(몸 뒤) · 왼쪽을 볼 땐 가까운 손이라 앞 · 오른쪽을 볼 땐 먼 손이라 몸 뒤
