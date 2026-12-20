@@ -28121,9 +28121,7 @@ function formsCollect() {
             + '#mpInfoOv .mpi-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-weight:900;font-size:17px}#mpInfoOv .mpi-h i{font-style:normal;font-weight:600;font-size:12px;color:var(--sh-mu)}'
             + '#mpInfoOv .mpi-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:800}#mpInfoOv .mpi-row span.l{width:44px;color:var(--sh-mu)}'
             + '#mpInfoOv .mpi-bar{flex:1;height:13px;border-radius:99px;background:var(--bar-bg);border:2px solid var(--bar-bd);overflow:hidden}#mpInfoOv .mpi-bar b{display:block;height:100%;background:linear-gradient(90deg,var(--t1l),var(--t1),var(--t2));position:relative;overflow:hidden}'
-            + '#mpInfoOv .mpi-bar.full b{background:linear-gradient(90deg,color-mix(in srgb,var(--t1l) 92%,#ffe9a0),color-mix(in srgb,var(--t1) 93%,#ffcf3d),color-mix(in srgb,var(--t2) 93%,#ff9f1c))}'
-            + '#mpInfoOv .mpi-bar.full b::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.38) 48%,transparent 64%);background-size:220% 100%;background-position:160% 0;animation:mpiBarShine 2.3s ease-in-out infinite}'
-            + '@keyframes mpiBarShine{0%{background-position:160% 0}60%,100%{background-position:-60% 0}}'
+            + '#mpInfoOv .mpi-bar.full b{background:linear-gradient(90deg,var(--barf1),var(--barf2))}'
             + '#mpInfoOv .mpi-row .v.full{font-weight:900}'
             + '#mpInfoOv .mpi-row span.v{width:54px;text-align:right;font-variant-numeric:tabular-nums}'
             + '#mpInfoOv .mpi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#mpInfoOv .mpi-chip{background:var(--bar-bg);border:2px solid var(--bar-bd);border-radius:10px;padding:3px 9px;font-size:12px;font-weight:800;color:var(--sh-fg)}'
@@ -28214,7 +28212,9 @@ function formsCollect() {
         (function () {   // 정보창 전체 색(버튼·배지·막대·아래 창)을 타입 색에 맞춤. 타입 정보가 없으면 예전 노란 색. 반짝반짝이면 타입 색 대신 윤기있는 금색
             var isGold = (gl === 'g' || gl === 'c');   // 반짝반짝일 때만 금색 (이로치만 있고 반짝반짝은 없을 때는 평범한 타입 색 그대로)
             var t1 = isGold ? '#ffd23d' : (tc[0] || '#e0b33a'), t2 = isGold ? '#c9820a' : (tc[1] || t1), mx = function (c, n, o) { return 'color-mix(in srgb,' + c + ' ' + n + '%,' + o + ')'; }, lm = function (h) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(parseInt(h.substr(1, 2), 16)) + 0.7152 * f(parseInt(h.substr(3, 2), 16)) + 0.0722 * f(parseInt(h.substr(5, 2), 16)); }, L = lm(t1) > 0.3;
-            var vs = { '--t1': t1, '--t2': t2, '--t1l': mx(t1, 60, '#fff'), '--t1xl': mx(t1, 28, '#fff'), '--t2l': mx(t2, 60, '#fff'), '--tfg': L ? '#2a1d08' : '#ffffff',
+            var deepen = function (c) { return lm(c) > 0.5 ? mx(c, 55, '#000') : c; };   // 흰색에 가까운(너무 연한) 타입 색은 좀 더 진하게
+            var barf1 = isGold ? t1 : deepen(t1), barf2 = isGold ? t2 : deepen(tc[1] ? t2 : t1);
+            var vs = { '--t1': t1, '--t2': t2, '--t1l': mx(t1, 60, '#fff'), '--t1xl': mx(t1, 28, '#fff'), '--t2l': mx(t2, 60, '#fff'), '--tfg': L ? '#2a1d08' : '#ffffff', '--barf1': barf1, '--barf2': barf2,
                 '--sh-bg': isGold ? 'linear-gradient(180deg,#fff3c2,#ffd23d 42%,#d98c08 100%)' : 'linear-gradient(180deg,' + mx(t1, 80, '#ffffff') + ',' + mx(tc[1] ? t2 : t1, tc[1] ? 80 : 88, '#ffffff') + ')',   // 베이지 대신 타입 색이 뚜렷하게 (듀얼은 위 첫째 타입 → 아래 둘째 타입). 반짝반짝이면 윤기있는 금색 시트. 평소엔 반짝 시트에 가깝게 채도를 더 높임
                 '--sh-fg': isGold ? '#3d2600' : mx(t1, 20, '#0d0a07'), '--sh-mu': isGold ? '#7a4e00' : mx(t1, 32, '#1a130d'), '--bar-bg': isGold ? '#fff0ad' : mx(t1, 22, '#ffffff'), '--bar-bd': isGold ? '#a86a00' : mx(t1, 70, '#555555') };
             Object.keys(vs).forEach(function (k) { ov.style.setProperty(k, vs[k]); });
