@@ -35723,7 +35723,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#17143f', helmHi: '#3f3590', visor: '#584ab0', visorHi: '#c9c2ff', top: '#1c1650', pants: '#2d2578', trim: '#4a3bb0', glove: '#1c1844', boot: '#3b3196', tank: '#211a5c', tank2: '#4a3bb0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
-    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 돌고래로 변신해 아주 빠르게 헤엄쳐요! 돌고래 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🐬 버튼)로 돌고래 점프도 할 수 있어요 · 🌊 스킬 버튼으로 돌고래 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 돌고래로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
+    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 상어로 변신해 아주 빠르게 헤엄쳐요! 상어 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🦈 버튼)로 상어 점프도 할 수 있어요 · 🌊 스킬 버튼으로 상어 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 상어로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
     { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있고, 포켓몬과 쌓는 친밀도가 1.5배로 올라요!', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
@@ -35755,10 +35755,10 @@ function ccResolveMon(name, DEX, known) {
     var m = S.ride; if (!m) return false;
     try { var d = POKEMON_DB[m.r.speciesId], ts = d && d.types ? d.types : [m.d.type]; return ts.some(function (t) { t = String(t).toLowerCase(); return t === 'fire' || t === 'ground' || t === 'rock'; }); } catch (e) { return m.d.type === 'fire' || m.d.type === 'ground' || m.d.type === 'rock'; }
   }
-  function canSwim(k) { if (S.ride && k) return k !== 'lava' || lavaRider(); var su = SUITS[S.suit | 0]; return k === 'water' || k === 'spirit' || k === 'poison' || (!!k && !!su && (su.liq === k || su.id === 'water')); }   // 💧 물 수트는 용암·독 늪까지 모든 물에서 돌고래로 수영   // 유령 연못은 누구나 수영 가능 · ☠️ 독 늪도 누구나 들어갈 수 있지만, 독 수트가 없으면 중독돼서 느려져요
+  function canSwim(k) { if (S.ride && k) return k !== 'lava' || lavaRider(); var su = SUITS[S.suit | 0]; return k === 'water' || k === 'spirit' || k === 'poison' || (!!k && !!su && (su.liq === k || su.id === 'water')); }   // 💧 물 수트는 용암·독 늪까지 모든 물에서 상어로 수영   // 유령 연못은 누구나 수영 가능 · ☠️ 독 늪도 누구나 들어갈 수 있지만, 독 수트가 없으면 중독돼서 느려져요
   function liqAt(x, y) { return S.liq[(x / T | 0) + ',' + (y / T | 0)]; }
   function hiUp() { return !S.ride && ((S.alt || 0) > 0.35 || (S.cl || 0) > 0.35); }   // 날거나 나무·산 위에 올라가 있는 중
-  function swimKind(x, y) { if (S.gch && !S.ride) return null; if (S.ride && S.ride.v.fly) return null; if (hiUp()) return null; var k = liqAt(x, y); if (k && k !== 'ice' && canSwim(k)) return k; return (!k || k === 'ice') && S.dolOn === true && !S.ride && suitIs('water') && (S.alt || 0) < 0.35 ? 'water' : null; }   // 지금 이 자리에서 수영 중인 액체 종류(아니면 null) · 🐬 돌고래 스킬 ON이면 진짜 물이 아닌 바닥도 물로 침
+  function swimKind(x, y) { if (S.gch && !S.ride) return null; if (S.ride && S.ride.v.fly) return null; if (hiUp()) return null; var k = liqAt(x, y); if (k && k !== 'ice' && canSwim(k)) return k; return (!k || k === 'ice') && S.dolOn === true && !S.ride && suitIs('water') && (S.alt || 0) < 0.35 ? 'water' : null; }   // 지금 이 자리에서 수영 중인 액체 종류(아니면 null) · 🦈 상어 스킬 ON이면 진짜 물이 아닌 바닥도 물로 침
   // 💧 물 수트: 일반 물(water)에서 수영할 때만 빨라짐 (기본 수영 105 → 물 수트 200, 땅 걷기 150보다 빠름)
   var AQUA_SWIM = 200;
   function aquaOn(k) { var su = !S.ride && SUITS[S.suit | 0]; if (!k || !su || su.id !== 'water') return false; if (S.dolOn === true && S.p) { var rk = liqAt(S.p.x, S.p.y); if (rk && rk !== 'ice') return false; } return true; }
@@ -35766,7 +35766,7 @@ function ccResolveMon(name, DEX, known) {
   // ⚡ 전기 수트: 모든 지역(땅·물 등)에서 이동 속도 1.5배 (예전 '달리기 신발' 장비를 대체)
   var POIS_MUL = 0.5;   // ☠️ 독 늪에 들어가 중독되면 이동 속도 절반 (독 수트·탈것이면 중독 안 됨)
   var ICE_MAX = 3, ICE_RAMP = 0.2;   // ❄️ 얼음 수트: 조이스틱을 계속 잡고 있으면 속도가 점점 붙어서 최대 원래 이속의 ICE_MAX배 (ICE_RAMP = 초당 늘어나는 배율)
-    function waterToggle() { S.dolOn = S.dolOn !== true; hint(S.dolOn === true ? '🐬 돌고래 ON · 바닥이 물이 돼요! 점프 버튼으로 첨벙 점프해요 (진짜 물에 들어가면 변신이 풀려요)' : '🐬 돌고래 OFF · 물에 들어갔을 때만 돌고래로 변신해요'); }
+    function waterToggle() { S.dolOn = S.dolOn !== true; hint(S.dolOn === true ? '🦈 상어 ON · 바닥이 물이 돼요! 점프 버튼으로 첨벙 점프해요 (진짜 물에 들어가면 변신이 풀려요)' : '🦈 상어 OFF · 물에 들어갔을 때만 상어로 변신해요'); }
     function iceToggle() { S.iceOn = S.iceOn === false; S.ivx = S.ivy = 0; hint(S.iceOn === false ? '❄️ 얼음 OFF · 미끄러지지 않아요 (속도는 그대로 붙어요)' : '❄️ 얼음 ON · 쭈우욱 미끄러져요'); }
     var ELEC_SPD = 2.5, DASH_MUL = 2.5;   // 🔥 불꽃 수트 대쉬 속도 배율
   var GCH_MUL = 2.4, CAR_SPD = 1.7;   // 🏜️ 땅 수트 돌진 속도 배율 · ⚙️ 강철 수트 자동차 폼 속도 배율
@@ -36157,30 +36157,34 @@ function ccResolveMon(name, DEX, known) {
       bg: 'radial-gradient(circle,rgba(70,52,46,.4) 0%,rgba(45,35,32,.18) 50%,rgba(30,25,25,0) 72%)',
       sx: [0.5, 1, 1.5, 2.1], sy: [0.5, 1, 1.5, 2.1], op: [0, 0.55, 0.35, 0] });
   }
-  var DOL_COL = {   // 🐬 돌고래 색 = 들어간 물 색 (물=파랑 · 용암=주황 · 독 늪=보라 · 유령 연못=청록)
+  var DOL_COL = {   // 🦈 상어 색 = 들어간 물 색 (물=파랑 · 용암=주황 · 독 늪=보라 · 유령 연못=청록)
     water:  { b: '#3a93e6', d: '#1f5fb0', l: '#d4edff' },
     lava:   { b: '#ee5a22', d: '#9a2a0a', l: '#ffd36b' },
     poison: { b: '#a047c8', d: '#5e2280', l: '#ecbaff' },
     spirit: { b: '#3fb59a', d: '#1e705f', l: '#cffff0' }
   };
-  function dolphinArt(dir, f, kind) {   // 🐬 물 수트: 물에 들어가면 돌고래로 변신 (f: 0 가만히 · 홀수/짝수 = 꼬리 위/아래)
+  function dolphinArt(dir, f, kind) {   // 🦈 물 수트: 물에 들어가면 상어로 변신 (f: 0 가만히 · 홀수/짝수 = 꼬리 위/아래) · 귀엽지만 멋있게: 통통한 몸 · 큰 눈 · 뾰족한 등지느러미 · 씨익 웃는 이빨
     var c = document.createElement('canvas'); c.width = 32; c.height = 26; var g = c.getContext('2d'), K = DOL_COL[kind] || DOL_COL.water;
-    var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, tp = f === 0 ? 0 : (f === 1 || f === 3) ? 1 : -1, eye = '#10202e';
+    var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); }, tp = f === 0 ? 0 : (f === 1 || f === 3) ? 1 : -1, eye = '#10202e', pk = '#ff9fb0';
     if (dir === 'left' || dir === 'right') {   // 옆모습 (오른쪽을 봄 · 왼쪽은 좌우 반전으로 그려짐)
-      b(K.b, 9, 10, 14, 9); b(K.b, 7, 12, 2, 6); b(K.b, 23, 11, 3, 7); b(K.b, 26, 12, 2, 5); b(K.b, 28, 14, 4, 2);   // 몸통·머리·주둥이
-      b(K.l, 10, 16, 14, 3); b(K.l, 24, 15, 4, 2); b(K.l, 28, 16, 3, 1);                                          // 하얀 배
-      b(K.d, 15, 6, 2, 1); b(K.d, 14, 7, 4, 1); b(K.d, 13, 8, 5, 2);                                              // 등지느러미
-      b(K.d, 17, 19, 4, 2); b(K.d, 16, 19, 2, 1);                                                                // 가슴지느러미
-      b(K.b, 4, 13 + tp, 4, 4); b(K.b, 2, 14 + tp * 2, 3, 3); b(K.d, 0, 11 + tp * 2, 3, 3); b(K.d, 0, 16 + tp * 2, 3, 3);   // 꼬리(위아래로 살랑)
-      b('#fff', 25, 12, 2, 2); b(eye, 26, 12, 1, 2);                                                              // 눈
+      b(K.b, 10, 9, 12, 1); b(K.b, 8, 10, 17, 1); b(K.b, 7, 11, 20, 1); b(K.b, 7, 12, 22, 1); b(K.b, 7, 13, 23, 1); b(K.b, 7, 14, 24, 2); b(K.b, 7, 16, 23, 1); b(K.b, 8, 17, 20, 1); b(K.b, 9, 18, 16, 1); b(K.b, 11, 19, 11, 1);   // 통통한 몸통 · 둥근 주둥이
+      b(K.l, 22, 15, 8, 1); b(K.l, 10, 16, 18, 1); b(K.l, 9, 17, 18, 1); b(K.l, 10, 18, 14, 1); b(K.l, 11, 19, 11, 1);   // 하얀 배
+      b(K.d, 14, 2, 1, 1); b(K.d, 14, 3, 2, 1); b(K.d, 14, 4, 3, 1); b(K.d, 13, 5, 5, 1); b(K.d, 13, 6, 6, 1); b(K.d, 13, 7, 7, 1); b(K.d, 12, 8, 9, 1);   // 뾰족한 등지느러미
+      b(K.b, 5, 13 + tp, 2, 3);                                                                                        // 꼬리 쪽 가는 몸
+      b(K.d, 3, 13 + tp * 2, 2, 3); b(K.d, 3, 10 + tp * 2, 2, 3); b(K.d, 2, 7 + tp * 2, 2, 3); b(K.d, 1, 4 + tp * 2, 2, 3); b(K.d, 3, 16 + tp * 2, 2, 2); b(K.d, 2, 18 + tp * 2, 2, 2);   // 상어 꼬리 (위쪽 날개가 길게 · 위아래로 살랑)
+      b(K.d, 14, 20, 6, 1); b(K.d, 13, 21, 5, 1); b(K.d, 12, 22, 3, 1);                                                // 뾰족한 가슴지느러미
+      b(K.d, 15, 11, 1, 3); b(K.d, 17, 11, 1, 3);                                                                      // 아가미 선
+      b('#fff', 21, 10, 4, 4); b(eye, 23, 11, 2, 3); b('#fff', 24, 11, 1, 1); b(pk, 18, 13, 2, 1);                      // 큰 눈 + 반짝 + 볼터치
+      b(K.d, 23, 14, 7, 1); b('#fff', 25, 14, 1, 1); b('#fff', 27, 14, 1, 1); b('#fff', 29, 14, 1, 1);                  // 씨익 웃는 입 + 뾰족한 이빨
     } else {   // 앞/뒤 (위에서 본 모습 · 머리가 아래=앞, 위=뒤)
       var up = dir === 'up', Y = function (y, h) { return up ? 26 - y - h : y; }, v = function (col, x, y, w, h) { b(col, x, Y(y, h), w, h); };
-      v(K.b, 12, 4, 8, 15); v(K.b, 13, 18, 6, 4); v(K.b, 14, 22, 4, 3);                                          // 몸통·머리·주둥이
-      v(K.l, 14, 20, 4, 3); if (!up) v(K.l, 14, 11, 4, 7);                                                       // 배 쪽 밝은 색
-      v(K.b, 14 + tp, 1, 4, 4);                                                                                  // 꼬리
-      v(K.d, 9 + tp * 2, 0, 5, 2); v(K.d, 18 + tp * 2, 0, 5, 2);                                                 // 꼬리지느러미
-      v(K.d, 8, 12, 4, 2); v(K.d, 20, 12, 4, 2);                                                                 // 가슴지느러미
-      if (up) v(K.d, 15, 7, 2, 6); else { v('#fff', 12, 19, 2, 2); v('#fff', 18, 19, 2, 2); v(eye, 13, 20, 1, 1); v(eye, 18, 20, 1, 1); }
+      v(K.b, 10, 6, 12, 8); v(K.b, 9, 14, 14, 5); v(K.b, 10, 19, 12, 3); v(K.b, 12, 22, 8, 2); v(K.b, 14, 24, 4, 2);       // 통통한 몸통 · 넓은 머리 · 둥근 주둥이
+      if (!up) { v(K.l, 13, 10, 6, 4); v(K.l, 12, 19, 8, 3); }                                                          // 밝은 배 · 턱
+      v(K.b, 14 + tp, 2, 4, 4);                                                                                          // 꼬리
+      v(K.d, 8 + tp * 2, 0, 6, 2); v(K.d, 18 + tp * 2, 0, 6, 2); v(K.d, 6 + tp * 2, 1, 2, 1); v(K.d, 24 + tp * 2, 1, 2, 1);   // 꼬리지느러미
+      v(K.d, 6, 12, 4, 2); v(K.d, 4, 10, 3, 2); v(K.d, 2, 8, 3, 2); v(K.d, 22, 12, 4, 2); v(K.d, 25, 10, 3, 2); v(K.d, 27, 8, 3, 2);   // 뒤로 젖혀진 뾰족한 가슴지느러미
+      if (up) v(K.d, 15, 8, 2, 8);   // 뒤에서 본 등지느러미
+      else { v('#fff', 10, 15, 3, 3); v(eye, 11, 16, 2, 2); v('#fff', 19, 15, 3, 3); v(eye, 19, 16, 2, 2); v(pk, 9, 18, 2, 1); v(pk, 21, 18, 2, 1); v(eye, 13, 21, 6, 1); v('#fff', 14, 21, 1, 1); v('#fff', 17, 21, 1, 1); }   // 큰 눈 · 볼터치 · 웃는 입 + 이빨
     }
     return c;
   }
@@ -36521,8 +36525,8 @@ function ccResolveMon(name, DEX, known) {
       else if (k === 'tkback') { tone(o, 'sine', 700, 220, t0, 1.1, 0.22, 0.2); tone(o, 'sine', 1050, 330, t0, 1.1, 0.1, 0.2); }
       else if (k === 'jump') tone(o, 'square', 220, 560, t0, 0.16, 0.12);
       else if (k === 'land') { tone(o, 'sine', 130, 55, t0, 0.14, 0.5); nz(o, t0, 0.12, 0.3, 'lowpass', 600, 200, 1); }
-      else if (k === 'wjump') { nz(o, t0, 0.32, 0.55, 'bandpass', 900, 2800, 0.9, 0.01); tone(o, 'sine', 420, 980, t0, 0.24, 0.16, 0.02); }   // 🐬 쏴아— 물을 가르며 솟아오름
-      else if (k === 'wland') { nz(o, t0, 0.42, 0.7, 'lowpass', 1900, 260, 0.8, 0.004); nz(o, t0 + 0.05, 0.3, 0.35, 'bandpass', 2300, 900, 1.2, 0.01); tone(o, 'sine', 210, 70, t0, 0.26, 0.35, 0.003); }   // 🐬 첨벙!
+      else if (k === 'wjump') { nz(o, t0, 0.32, 0.55, 'bandpass', 900, 2800, 0.9, 0.01); tone(o, 'sine', 420, 980, t0, 0.24, 0.16, 0.02); }   // 🦈 쏴아— 물을 가르며 솟아오름
+      else if (k === 'wland') { nz(o, t0, 0.42, 0.7, 'lowpass', 1900, 260, 0.8, 0.004); nz(o, t0 + 0.05, 0.3, 0.35, 'bandpass', 2300, 900, 1.2, 0.01); tone(o, 'sine', 210, 70, t0, 0.26, 0.35, 0.003); }   // 🦈 첨벙!
       else if (k === 'call') { tone(o, 'sine', 1300, 1900, t0, 0.32, 0.22, 0.02); tone(o, 'sine', 1900, 1500, t0 + 0.4, 0.4, 0.2, 0.02); tone(o, 'sine', 1300, 1300, t0 + 0.4, 0.4, 0.07, 0.02); }
       else if (k === 'dismiss') { tone(o, 'sine', 1000, 520, t0, 0.35, 0.16, 0.01); tone(o, 'sine', 750, 400, t0 + 0.15, 0.3, 0.1, 0.01); }
       else if (k === 'shvan') {   // 🌑 그림자로 사라질 때: 낮고 사악한 울림 (불협화음 + 속삭이는 바람 + 아래로 떨어지는 비명)
@@ -39537,7 +39541,7 @@ function ccResolveMon(name, DEX, known) {
     if (S.hold) { var m2 = Math.hypot(S.hold.dx, S.hold.dy); if (m2 > 0.15) { dx = S.hold.dx; dy = S.hold.dy; power = Math.min(1, m2 * 1.4); } }
     if (S.drw) { if (!drwOk()) drwOff(); }   // ✍️ 그리기 모드: 손가락으로 그릴 땐 안 움직이지만(조이스틱·키보드 입력이 없으면 dx,dy 는 0), 조이스틱을 잡고 있거나 WASD·방향키를 누르는 동안엔 그 방향으로 이동 가능
     { var isB = suitIs('bug'), isP = suitIs('psychic'), isF = suitIs('fire'), isR = suitIs('rock'), isD = suitIs('dark'), isS = suitIs('steel'), isGr = suitIs('ground'), isI = suitIs('ice'), isW = suitIs('water'), isG = (suitIs('spirit') || suitIs('fairy') || shRiding()) && !(S.sh && (S.sh.st === 2 || S.sh.st === 3 || S.sh.st === 5)), sk = $('rcSkill');
-      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD || isG || isS || isGr || isI || isW) ? 'block' : 'none'; var gNm = suitWorn('spirit') ? '그림자' : '하트'; var lab = isG ? (suitWorn('spirit') ? '👥' : '❤️') + '<small>' + (S.drw ? gNm + ' 쓰는 중' : gNm) + '</small>' : isS ? (S.car ? '🤖<small>로봇</small>' : '🚗<small>자동차</small>') : isGr ? '🏜️<small>돌진</small>' : isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isW ? '🌊<small>돌고래 ' + (S.dolOn === true ? 'ON' : 'OFF') + '</small>' : isI ? '❄️<small>얼음 ' + (S.iceOn === false ? 'OFF' : 'ON') + '</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } sk.style.background = isG && S.drw ? '#2f9e5b' : isGr && S.gch ? '#b08242' : isI && S.iceOn !== false ? '#2aa5c0' : isW && S.dolOn === true ? '#2b7fd6' : ''; }
+      if (sk) { var talk = $('rcPrompt').style.display === 'block'; if (talk) S.dbtn = false; sk.style.display = !talk && (isB || isP || isF || isR || isD || isG || isS || isGr || isI || isW) ? 'block' : 'none'; var gNm = suitWorn('spirit') ? '그림자' : '하트'; var lab = isG ? (suitWorn('spirit') ? '👥' : '❤️') + '<small>' + (S.drw ? gNm + ' 쓰는 중' : gNm) + '</small>' : isS ? (S.car ? '🤖<small>로봇</small>' : '🚗<small>자동차</small>') : isGr ? '🏜️<small>돌진</small>' : isD ? '🌑<small>분신</small>' : isF ? '🔥<small>대쉬</small>' : isW ? '🌊<small>상어 ' + (S.dolOn === true ? 'ON' : 'OFF') + '</small>' : isI ? '❄️<small>얼음 ' + (S.iceOn === false ? 'OFF' : 'ON') + '</small>' : isB ? '🕸️<small>거미줄</small>' : isR ? '🪨<small>바위산</small>' : '🔮<small>' + (S.tkOn ? '염력 ON' : '염력') + '</small>'; if (sk.dataset.l !== lab) { sk.dataset.l = lab; sk.innerHTML = lab; } sk.style.background = isG && S.drw ? '#2f9e5b' : isGr && S.gch ? '#b08242' : isI && S.iceOn !== false ? '#2aa5c0' : isW && S.dolOn === true ? '#2b7fd6' : ''; }
       if (isB && (S.wreq || K[' '])) webShoot(dx, dy); S.wreq = 0;
       if (webStep(dt)) { dx = 0; dy = 0; }
       tkStep(dt, t); }
@@ -39592,7 +39596,7 @@ function ccResolveMon(name, DEX, known) {
     {   // 🥊 격투 수트: 스페이스바(모바일은 🦘 버튼)로 점프 → 공중에 있는 동안 작은 지형지물을 넘음. 큰 건물·물·용암은 못 넘음
       var fsu = SUITS[S.suit | 0], fOn = !!fsu && fsu.id === 'fighting' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, JD = 0.55, JH = 18;
       var dgOn = !!fsu && fsu.id === 'dragon' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, DG_UP = 0.4, DG_H = 28, DG_MAX = 2.6;
-      var wtOn = !!fsu && fsu.id === 'water' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && (!!S.dolK || !!S.wj), WJD = 0.85, WJH = 34;   // 🐬 물 수트: 물에 들어가 돌고래일 때(또는 점프 중일 때)만
+      var wtOn = !!fsu && fsu.id === 'water' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && (!!S.dolK || !!S.wj), WJD = 0.85, WJH = 34;   // 🦈 물 수트: 물에 들어가 상어일 때(또는 점프 중일 때)만
       if (!fOn && !dgOn && !wtOn) { S.jair = false; S.jt = 0; S.jh = 0; S.j2 = 0; S.jb = 0; S.jreq = 0; S.glide = false; S.dgp = 0; S.wj = false; }
       else if (dgOn) {   // 🐉 드래곤 수트 스킬: 스페이스바(모바일은 🐉 버튼) → 높이 점프 → 점프 후에도 계속 누르고 있으면 날개를 쫙 펴고 활공 (최대 2.6초, 더 빠르게 날아가며 작은 지형지물을 넘음) → 떼면 내려옴
         S.dgcd = Math.max(0, (S.dgcd || 0) - dt);
@@ -39617,7 +39621,7 @@ function ccResolveMon(name, DEX, known) {
           S.glide = S.dgp === 2;
         } else { S.jh = 0; S.glide = false; }
       }
-      else if (wtOn) {   // 🐬 물 수트 스킬: 물 속에서 스페이스바(모바일은 🐬 버튼) → 돌고래처럼 물 밖으로 포물선을 그리며 솟구쳤다가 첨벙 하고 다시 들어감 (점프 중엔 작은 지형지물도 넘음)
+      else if (wtOn) {   // 🦈 물 수트 스킬: 물 속에서 스페이스바(모바일은 🦈 버튼) → 상어처럼 물 밖으로 포물선을 그리며 솟구쳤다가 첨벙 하고 다시 들어감 (점프 중엔 작은 지형지물도 넘음)
         var wk = S.dolK || 'water', wE = wk === 'lava' ? '🔥' : wk === 'poison' ? '🟣' : '💦', wE2 = wk === 'lava' ? '🔥' : '💧';
         if (S.jreq && !S.jair && !!S.dolK) { S.jair = true; S.wj = true; S.jt = 0; S.wjr = 1; fx(p.x, p.y - 4, wE, 0, -12, 11, 650); fx(p.x - 7, p.y - 2, wE2, -10, -8, 8, 520); fx(p.x + 7, p.y - 2, wE2, 10, -8, 8, 520); }
         S.jreq = 0;
@@ -39645,7 +39649,7 @@ function ccResolveMon(name, DEX, known) {
           }
         } else { S.jh = 0; S.j2 = 0; S.jb = 0; }
       }
-      var jb2 = $('rcJump'); if (jb2) { jb2.style.display = (fOn || dgOn || wtOn) && $('rcPrompt').style.display !== 'block' ? 'block' : 'none'; var jlab = dgOn ? '🐉<small>활공</small>' : wtOn ? '🐬<small>점프</small>' : '🦘<small>점프</small>'; if (jb2.dataset.l !== jlab) { jb2.dataset.l = jlab; jb2.innerHTML = jlab; } }
+      var jb2 = $('rcJump'); if (jb2) { jb2.style.display = (fOn || dgOn || wtOn) && $('rcPrompt').style.display !== 'block' ? 'block' : 'none'; var jlab = dgOn ? '🐉<small>활공</small>' : wtOn ? '🦈<small>점프</small>' : '🦘<small>점프</small>'; if (jb2.dataset.l !== jlab) { jb2.dataset.l = jlab; jb2.innerHTML = jlab; } }
     }
     {   // 🪽 비행 수트: 비행 타입 지역에서 하늘을 남 · 지역을 벗어나도 약 8초는 그대로 날다가 마지막 4초 동안 서서히 내려옴
       var su0 = SUITS[S.suit | 0], wingOn = !!su0 && su0.id === 'wing' && !S.ride, inFly = false, alt0 = S.alt || 0, fe0 = S.fe || 0, altT;
@@ -39690,7 +39694,7 @@ function ccResolveMon(name, DEX, known) {
       S.rph = (S.rph || 0) + dt * (5 + 9 * S.rsm);
     }
     if (S.ride) { S.ride.x = p.x; S.ride.y = p.y; }   // 타고 있는 포켓몬은 항상 내 자리에
-    var rkL = liqAt(p.x, p.y), realL = !!rkL && rkL !== 'ice'; S.dolK = !S.ride && suitIs('water') ? (S.dolOn === true ? (realL ? '' : (swimKind(p.x, p.y) || '')) : (swimKind(p.x, p.y) || (S.wj && S.dolK) || '')) : '';   // 🐬 물 수트로 물에 들어가 있으면 돌고래(물 종류별 색)
+    var rkL = liqAt(p.x, p.y), realL = !!rkL && rkL !== 'ice'; S.dolK = !S.ride && suitIs('water') ? (S.dolOn === true ? (realL ? '' : (swimKind(p.x, p.y) || '')) : (swimKind(p.x, p.y) || (S.wj && S.dolK) || '')) : '';   // 🦈 물 수트로 물에 들어가 있으면 상어(물 종류별 색)
     { var vdr = S.ride ? (S.ride.face < 0 ? 'right' : 'left') : S.dir; drawMe(vdr, S.alt > 0.3 && !S.ride ? 0 : l ? (S.ride ? 1 + (Math.sin(S.rph || 0) > 0 ? 0 : 1) : (vdr === 'left' || vdr === 'right' ? [1, 3, 2, 4][(t / 110 | 0) & 3] : 1 + (t / 150 & 1))) : 0); }
     shUpdate(t, dt, l, p);
     // 카메라는 이동이 끝난 뒤에 계산하고, 캐릭터·카메라 모두 화면 픽셀 격자에 맞춰서 떨림을 없앰. 맵 끝에서도 막지 않아서 항상 화면 가운데
@@ -39739,7 +39743,7 @@ function ccResolveMon(name, DEX, known) {
       }
       S.gPx = p.x; S.gPy = p.y; S.gPt = t;
     }   // 물체 안에서 걷는 동안엔 연기·소리 없음 (들어갈 때·나갈 때만)
-    var wjTilt = ''; if (S.wj && (S.dir === 'left' || S.dir === 'right')) wjTilt = 'rotate(' + ((S.dir === 'right' ? -1 : 1) * (S.wjr || 0) * 32).toFixed(1) + 'deg)';   // 🐬 점프: 올라갈 땐 코가 위로 · 내려올 땐 아래로
+    var wjTilt = ''; if (S.wj && (S.dir === 'left' || S.dir === 'right')) wjTilt = 'rotate(' + ((S.dir === 'right' ? -1 : 1) * (S.wjr || 0) * 32).toFixed(1) + 'deg)';   // 🦈 점프: 올라갈 땐 코가 위로 · 내려올 땐 아래로
     me.transformOrigin = S.wj ? '50% 55%' : '50% 100%';
     me.transform = S.wj ? wjTilt : S.ride ? 'rotate(' + ((S.rlean || 0) * 5 + Math.sin(t / 700) * 0.6 * (1 - rsR)).toFixed(2) + 'deg)' : '';
     if (S.stickOn) {   // 막대를 들고 있는 모습
@@ -39779,7 +39783,7 @@ function ccResolveMon(name, DEX, known) {
         S.htoy.style.zIndex = (p.y | 0) + zf + (hq[1] < 0 && S.ride ? 1 : hq[1]); S.htoy.style.transform = 'translate(-50%,-50%)';
       } else if (S.htoy) S.htoy.style.display = 'none';
     }
-    var cpm = swK ? (S.dolK ? '' : 'inset(0 0 8px 0)') : S.ride ? 'inset(0 0 5px 0)' : ''; if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🐬 돌고래는 앞·뒤 모습이 잘려 보여서 자르지 않음)
+    var rl1 = liqAt(p.x, p.y), dSink = !!S.dolK && S.dolOn === true && !S.wj && !(rl1 && rl1 !== 'ice'); var cpm = swK ? (S.dolK ? (dSink ? 'inset(0 0 11px 0)' : '') : 'inset(0 0 8px 0)') : S.ride ? 'inset(0 0 5px 0)' : '';   // 🦈 상어 ON으로 바닥을 헤엄칠 땐 몸 아래 절반이 바닥 속에 잠김 (점프하면 풀림) if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🦈 상어는 앞·뒤 모습이 잘려 보여서 자르지 않음)
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
       if (S.pwk !== swK) { S.pwk = swK; S.pwv.className = 'rc-wv ' + swK; S.prip.className = 'rc-rip ' + swK; }
@@ -39788,18 +39792,6 @@ function ccResolveMon(name, DEX, known) {
       S.prip.style.left = px.toFixed(1) + 'px'; S.prip.style.top = (py - 4).toFixed(1) + 'px'; S.prip.style.zIndex = (p.y | 0) + 1;
       if (l && t - (S.pfx || 0) > 450) { S.pfx = t; fx(px + Math.random() * 10 - 5, py - 6, swK === 'lava' ? '🔥' : '○', Math.random() * 8 - 4, -14, 7, 900); }
     } else if (S.pwv) { S.pwv.style.display = S.prip.style.display = 'none'; }
-    {   // 🐬 돌고래 ON으로 바닥에서 다닐 때: 진짜 물처럼 몸 아래쪽 절반이 물에 잠긴 모습 (뒤쪽 물웅덩이 + 앞쪽 물 덮개)
-      var rl0 = liqAt(p.x, p.y), dplOn = !!swK && S.dolOn === true && !S.ride && suitIs('water') && !(rl0 && rl0 !== 'ice');
-      if (dplOn) {
-        if (!S.dpb || S.dpb.parentNode !== S.world) {
-          S.dpb = document.createElement('div'); S.dpb.style.cssText = 'position:absolute;width:46px;height:17px;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);background:radial-gradient(ellipse at 50% 50%,rgba(70,160,235,.6) 0,rgba(70,160,235,.42) 55%,rgba(70,160,235,0) 100%)'; S.world.appendChild(S.dpb);
-          S.dpf = document.createElement('div'); S.dpf.style.cssText = 'position:absolute;width:38px;height:12px;pointer-events:none;transform:translate(-50%,0);border-radius:0 0 19px 19px / 0 0 9px 9px;border-top:1px solid rgba(238,250,255,.55);background:linear-gradient(to bottom,rgba(150,215,250,.5) 0,rgba(80,170,240,.62) 45%,rgba(60,150,230,.7) 100%)'; S.world.appendChild(S.dpf);
-        }
-        S.dpb.style.display = S.dpf.style.display = '';
-        S.dpb.style.left = px.toFixed(1) + 'px'; S.dpb.style.top = (py - 2).toFixed(1) + 'px'; S.dpb.style.zIndex = (p.y | 0) - 1;
-        S.dpf.style.left = px.toFixed(1) + 'px'; S.dpf.style.top = (py - 9 + bobP).toFixed(1) + 'px'; S.dpf.style.zIndex = (p.y | 0) + 2;
-      } else if (S.dpb) S.dpb.style.display = S.dpf.style.display = 'none';
-    }
     var hAl = Math.max(S.alt || 0, (S.cl || 0) * 0.7, S.wj ? Math.min(1, (S.jh || 0) / 30) : 0);
     if (hAl > 0.05 && !S.ride) {   // 날거나 나무·산 위에 있을 땐 땅에 그림자
       if (!S.fsh || S.fsh.parentNode !== S.world) { S.fsh = document.createElement('div'); S.fsh.style.cssText = 'width:14px;height:5px;border-radius:50%;background:#000;pointer-events:none'; S.world.appendChild(S.fsh); }
