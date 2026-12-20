@@ -28208,7 +28208,7 @@ function formsCollect() {
                 '--sh-fg': mx(t1, 28, '#14100c'), '--sh-mu': mx(t1, 45, '#2a2018'), '--bar-bg': mx(t1, 8, '#ffffff'), '--bar-bd': mx(t1, 70, '#555555') };
             Object.keys(vs).forEach(function (k) { ov.style.setProperty(k, vs[k]); });
         })(); 
-        ov.innerHTML = '<div class="mpi-in" style="background:#101a1d">' + habHtml() + fxw + '<div class="mpi-top"><button type="button" class="mpi-btn mpi-x">← 닫기</button>' + (ord.length > 1 ? '<div class="mpi-cnt">' + (idx + 1) + ' / ' + ord.length + '</div>' : '') + '<button type="button" class="mpi-btn mpi-edit">✏️ 정보 쓰기</button></div>'
+        ov.innerHTML = '<div class="mpi-in" style="background:#101a1d">' + habHtml() + fxw + '<div class="mpi-top"><button type="button" class="mpi-btn mpi-x">← 닫기</button>' + (ord.length > 1 ? '<div class="mpi-cnt">' + (idx + 1) + ' / ' + ord.length + '</div>' : '') + '</div>'
             + (ord.length > 1 ? '<button type="button" class="mpi-arw l" aria-label="이전 포켓몬">‹</button><button type="button" class="mpi-arw r" aria-label="다음 포켓몬">›</button>' : '')
             + '<div class="mpi-stage">' + (r.level != null ? '<div class="mpi-lv"><small>LV</small><b>' + esc(r.level) + '</b></div>' : '') + '<div class="mpi-no">No.' + esc(dex) + '</div>'
             + '<div class="mpi-sh"></div><div class="mpi-bob' + dmxCls + '" style="scale:' + szK + '"><div class="mpi-fl"><div class="mpi-rot"></div></div></div></div>'
@@ -28220,7 +28220,6 @@ function formsCollect() {
         var rot = ov.querySelector('.mpi-rot'), ci = 0, raf = 0, fr = document.createElement('img');   // 원래 쓰던 3D 렌더(움직이는 픽셀 그림) 그대로 — 돌리기·터치 동작 없음
         fr.className = 'mpi-face'; fr.draggable = false; fr.alt = ''; fr.onerror = function () { ci++; if (ci < cands.length) fr.src = cands[ci]; }; fr.src = cands[0]; rot.appendChild(fr);
         ov.querySelector('.mpi-x').onclick = function () { C.close(); };
-        ov.querySelector('.mpi-edit').onclick = function () { C.edit(); };
         var al = ov.querySelector('.mpi-arw.l'), ar = ov.querySelector('.mpi-arw.r');
         if (al) al.onclick = function () { C.go(-1); };
         if (ar) ar.onclick = function () { C.go(1); };
@@ -28238,17 +28237,6 @@ function formsCollect() {
         function wrap(i) { return ((i % n) + n) % n; }
         var C = {
             close: function (cb) { cleanup(); window.__mpiCleanup = null; ov.remove(); if (!cb) mpiRestore(ord[idx]); mpiPopHist(cb); },   // 닫기 = 뒤로가기와 똑같이 한 단계 전으로
-            edit: function () {   // 정보 카드를 닫지 않고 그 위에 수정 창을 띄움 → 수정 창에서 뒤로가기/닫기 = 이 정보 카드로 돌아옴
-                edit(ord[idx]);
-                if (!document.getElementById('mpBackdrop')) return;
-                if (editMo) editMo.disconnect();
-                editMo = new MutationObserver(function () {
-                    if (document.getElementById('mpBackdrop')) return;
-                    editMo.disconnect(); editMo = null;
-                    setTimeout(function () { if (document.getElementById('mpInfoOv') === ov) refresh(); }, 300);   // 저장했으면 바뀐 내용으로 다시 그림
-                });
-                editMo.observe(document.body, { childList: true });
-            },
             go: function (d) { if (busy || n < 2) return; commit(d); }
         };
         function mk(k) { var i = wrap(idx + k); var el = mpiPanel(ord[i], ord, i, C); tr.appendChild(el); return el; }
@@ -29031,7 +29019,7 @@ function formsCollect() {
             if (sz) inner = inner.replace('<img ', '<img style="transform:scale(' + szK + ')" ');
             var thumb = '<div class="mp-th relative flex-shrink-0 w-[84px] h-[84px] cursor-pointer' + glitCls(gl, mpRing(r)) + (sz ? ' mp-sz-box rounded ' + mpRing(r) : '') + '"' + (sz ? ' style="overflow:visible"' : '') + ' onclick="__mp.openCover(\'' + esc(r.id) + '\')" title="눌러서 대표(일러스트/3D/사진) 고르기">' + inner.replace(/w-16 h-16/g, 'w-[84px] h-[84px]') + (gl ? GLIT_STARS : '') + '</div>';
             var btn = 'px-2 py-1.5 rounded-lg text-[11px] font-bold text-center whitespace-nowrap ';
-            return '<div class="bg-poke-inner border ' + (r.shiny ? 'border-yellow-600/60' : 'border-gray-800') + ' rounded-xl p-3' + (r.id === editId ? ' mp-card-editing' : '') + '" data-mpid="' + esc(r.id) + '">'
+            return '<div class="bg-poke-inner border ' + (r.shiny ? 'border-yellow-600/60' : 'border-gray-800') + ' rounded-xl p-3 cursor-pointer' + (r.id === editId ? ' mp-card-editing' : '') + '" data-mpid="' + esc(r.id) + '" onclick="if(!(event.target.closest&&event.target.closest(\'button,a,input,textarea,select,.mp-th\')))__mp.info(\'' + esc(r.id) + '\')">'
                 + '<div class="flex gap-3">' + thumb
                 + '<div class="mp-tx min-w-0 flex-1">'
                 + '<div class="mp-title font-bold text-sm text-white"><span class="mp-nm">' + esc(mid ? (pokemonNameByLang(mid, 'ko', '') || r.name) : r.name) + (r.shiny ? ' ✨' : '') + (r.bp ? ' 🎖️' : '') + mpMarks(r) + '</span>' + (r.nick ? '<span class="mp-nick text-gray-400 font-normal text-xs">“' + esc(r.nick) + '”</span>' : '') + '</div>'
@@ -29042,7 +29030,7 @@ function formsCollect() {
                 + (r.memo ? '<div class="text-[11px] text-gray-500 mt-1.5 whitespace-pre-wrap break-words">' + esc(r.memo) + '</div>' : '')
                 + '<div class="flex gap-1.5 mt-2.5">'
                 + '<button type="button" onclick="__mp.battle(\'' + esc(r.id) + '\')" class="' + btn + 'flex-[2] bg-cyan-600 hover:bg-cyan-500 text-white">⚔️ 대전하기</button>'
-                + '<button type="button" onclick="__mp.info(\'' + esc(r.id) + '\')" class="mp-edit ' + btn + 'flex-1 bg-gray-800 hover:bg-gray-700 text-gray-200">정보</button>'
+                + '<button type="button" onclick="__mp.edit(\'' + esc(r.id) + '\')" class="mp-edit ' + btn + 'flex-1 bg-gray-800 hover:bg-gray-700 text-gray-200">정보</button>'
                 + '<button type="button" onclick="__mp.del(\'' + esc(r.id) + '\')" class="mp-del ' + btn + 'flex-1 bg-gray-800 hover:bg-gray-700">삭제</button>'
                 + '</div></div>';
         }).join('');
