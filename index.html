@@ -28182,7 +28182,7 @@ function formsCollect() {
         if (mid) { var mcp = megaCpInfo(r, mid); if (mcp) cpTxt = 'CP ' + (mcp.est ? '~' : '') + mcp.cp; }
         var mi = mid ? megaInfoOf(r, mid) : null, szH = (mi && mi.h != null) ? mi.h : r.h, szW = (mi && mi.w != null) ? mi.w : r.w;
         var nm = mid ? (pokemonNameByLang(mid, 'ko', '') || r.name) : r.name;
-        var fullN = 0, fullD = function () { return ' style="--d:' + (fullN++ * 0.2).toFixed(2) + 's"'; };   // 만땅 막대가 여러 개면 빛줄기가 위에서 아래로 계단식으로 뜸
+        var fullN = 0, fullD = function () { return ' style="--d:' + (fullN++ * 0.1).toFixed(2) + 's"'; };   // 만땅 막대가 여러 개면 빛줄기가 위에서 아래로 계단식으로 뜸
         function bar(l, x) { var full = x === 15; return '<div class="mpi-row"><span class="l">' + l + '</span><div class="mpi-bar' + (full ? ' full' : '') + '"' + (full ? fullD() : '') + '><b style="width:' + (x == null ? 0 : Math.round(x / 15 * 100)) + '%"></b></div><span class="v' + (full ? ' full' : '') + '">' + (x == null ? '-' : x + '/15') + '</span></div>'; }
         var mv = [r.fast, r.c1, r.c2].filter(Boolean).map(function (m) {   // 기술 칸: 원래 목록처럼 기술 타입 색을 깔아 줌
             var md = (typeof MOVES_DATA !== 'undefined') ? MOVES_DATA[m] : null, ts = md && window.mvTypeStyle ? window.mvTypeStyle(md.type, true) : null, sty = '';
