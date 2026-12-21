@@ -35726,7 +35726,7 @@ function ccResolveMon(name, DEX, known) {
       c: { helm: '#17143f', helmHi: '#3f3590', visor: '#584ab0', visorHi: '#c9c2ff', top: '#1c1650', pants: '#2d2578', trim: '#4a3bb0', glove: '#1c1844', boot: '#3b3196', tank: '#211a5c', tank2: '#4a3bb0' } },
     { id: 'wing', e: '🪽', n: '비행 수트', d: '어디서나 하늘을 날 수 있어요', liq: null,
       c: { helm: '#3b82f6', helmHi: '#bfdbfe', visor: '#fde68a', visorHi: '#fffbe6', top: '#e0f2fe', pants: '#60a5fa', trim: '#f59e0b', glove: '#1e3a8a', boot: '#1e3a8a', tank: '#e0f2fe', tank2: '#ffffff', wing: '#f8fafc', wingHi: '#bae6fd' } },
-    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 상어로 변신해 아주 빠르게 헤엄쳐요! 상어 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🦈 버튼)로 상어 점프도 할 수 있어요 · 톡 누르면 점프, 1초 이상 꾹 누르고 있으면 폴짝 뛰어올라 물속으로 잠수해 지느러미만 쓱 보이다가 떼는 순간 슈퍼 점프(높이·거리 1.5배) · 🌊 스킬 버튼으로 상어 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 상어로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
+    { id: 'water', e: '💧', n: '물 수트', d: '모든 물(용암·독 늪 포함)에 들어가 상어로 변신해 아주 빠르게 헤엄쳐요! 상어 색은 들어간 물 색을 따라가요. 물 속에서 스페이스바(모바일은 🦈 버튼)로 상어 점프도 할 수 있어요 · 톡 누르면 점프, 1초 이상 꾹 누르면 폴짝 뛰어올라 물속으로 잠수해 지느러미만 쓱 보이고, 손을 떼도 그 상태가 유지돼요 → 이때 점프 버튼을 다시 누르면 슈퍼 점프(높이·거리 1.5배) · 🌊 스킬 버튼으로 상어 ON/OFF: OFF면 물에 들어갔을 때만 변신하고, ON이면 바닥을 물로 쳐서 어디서나 상어로 반쯤 잠긴 채 헤엄쳐 다니고, 점프 버튼(스페이스바)을 누르면 첨벙 점프해요 (대신 진짜 물에 들어가면 변신이 풀려요)', liq: null,
       c: { helm: '#1e6fd9', helmHi: '#8ec5ff', visor: '#bfe8ff', visorHi: '#ffffff', top: '#2e86de', pants: '#164a8a', trim: '#aee3ff', glove: '#123a66', boot: '#0e2d50', tank: '#60a5fa', tank2: '#dbeafe' } },
     { id: 'grass', e: '🌿', n: '풀 수트', d: '정글 수트! 나무에 올라가 나무 위를 돌아다닐 수 있고, 포켓몬과 쌓는 친밀도가 1.5배로 올라요!', liq: null, climb: 'tree',
       c: { helm: '#2f9e44', helmHi: '#8ce99a', visor: '#d3f9d8', visorHi: '#ffffff', top: '#37b24d', pants: '#1f6e32', trim: '#b2f2bb', glove: '#1a4d28', boot: '#143a1e', tank: '#69db7c', tank2: '#ebfbee' } },
@@ -39626,7 +39626,7 @@ function ccResolveMon(name, DEX, known) {
       var fsu = SUITS[S.suit | 0], fOn = !!fsu && fsu.id === 'fighting' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, JD = 0.55, JH = 18;
       var dgOn = !!fsu && fsu.id === 'dragon' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35, DG_UP = 0.4, DG_H = 28, DG_MAX = 2.6;
       var wtOn = !!fsu && fsu.id === 'water' && !S.ride && (S.alt || 0) < 0.35 && (S.cl || 0) < 0.35 && (!!S.dolK || !!S.wj), WJD = 0.85, WJH = 34;   // 🦈 물 수트: 물에 들어가 상어일 때(또는 점프 중일 때)만
-      if (!fOn && !dgOn && !wtOn) { S.jair = false; S.jt = 0; S.jh = 0; S.j2 = 0; S.jb = 0; S.jreq = 0; S.glide = false; S.dgp = 0; S.wj = false; S.wchg = false; S.wpress = false; S.wht = 0; S.wdv = -1; S.wdd = false; }
+      if (!fOn && !dgOn && !wtOn) { S.jair = false; S.jt = 0; S.jh = 0; S.j2 = 0; S.jb = 0; S.jreq = 0; S.glide = false; S.dgp = 0; S.wj = false; S.wchg = false; S.wfin = false; S.wpress = false; S.wht = 0; S.wdv = -1; S.wdd = false; }
       else if (dgOn) {   // 🐉 드래곤 수트 스킬: 스페이스바(모바일은 🐉 버튼) → 높이 점프 → 점프 후에도 계속 누르고 있으면 날개를 쫙 펴고 활공 (최대 2.6초, 더 빠르게 날아가며 작은 지형지물을 넘음) → 떼면 내려옴
         S.dgcd = Math.max(0, (S.dgcd || 0) - dt);
         if (S.jreq && !S.jair && S.dgcd <= 0) { S.jair = true; S.jt = 0; S.dgp = 1; S.gt = 0; fx(p.x, p.y - 4, '💨', 0, -6, 10, 500); fx(p.x - 6, p.y - 2, '💨', -8, -2, 8, 400); fx(p.x + 6, p.y - 2, '💨', 8, -2, 8, 400); }
@@ -39654,7 +39654,9 @@ function ccResolveMon(name, DEX, known) {
         var wk = S.dolK || 'water', wE = wk === 'lava' ? '🔥' : wk === 'poison' ? '🟣' : '💦', wE2 = wk === 'lava' ? '🔥' : '💧';
         var wHold = !!K[' '] || !!S.gbtn, wGo = false;   // 점프 버튼(스페이스바)을 누르면 시작 → 꾹 누르면 지느러미만 보이며 잠수 → 떼면 점프 (오래 눌렀다 떼면 슈퍼 점프 2배)
         if (S.jreq && !S.jair && !!S.dolK) { S.wpress = true; S.wht = 0; }
-        if (S.wpress && !S.jair && !!S.dolK) { if (wHold) { S.wht += dt; S.wchg = S.wht > 1; } else { S.wsup = S.wht > 1; S.wpress = false; S.wchg = false; S.wht = 0; wGo = true; } } else { S.wpress = false; S.wchg = false; }
+        if (S.wfin && (S.jair || !S.dolK)) S.wfin = false;   // 🦈 지느러미 유지 중 물을 벗어나거나 공중이면 해제
+        if (S.wfin) { S.wpress = false; S.wht = 0; S.wchg = true; if (S.jreq) { S.wsup = true; S.wfin = false; S.wchg = false; wGo = true; } }   // 🦈 지느러미 상태 유지 중: 점프 버튼을 누르면 그때 슈퍼 점프
+        else if (S.wpress && !S.jair && !!S.dolK) { if (wHold) { S.wht += dt; S.wchg = S.wht > 1; } else if (S.wht > 1) { S.wfin = true; S.wchg = true; S.wpress = false; S.wht = 0; } else { S.wsup = false; S.wpress = false; S.wchg = false; S.wht = 0; wGo = true; } } else { S.wpress = false; S.wchg = false; }   // 1초 이상 꾹 → 떼도 지느러미 유지 · 톡 누르면 일반 점프
         if (S.wchg) {   // 🌊 1초 꾹: 폴짝 뛰어올랐다가 머리부터 물속으로 잠수 → 끝나면 지느러미만 남음
           if (!(S.wdv >= 0)) { S.wdv = 0; S.wdd = false; fx(p.x, p.y - 4, wE, 0, -10, 10, 520); fx(p.x - 6, p.y - 2, wE2, -9, -6, 8, 440); fx(p.x + 6, p.y - 2, wE2, 9, -6, 8, 440); }
           S.wdv += dt;
