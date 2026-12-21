@@ -28119,7 +28119,7 @@ function formsCollect() {
             + '#mpInfoOv .mpi-lv small{font-size:9px;font-weight:800}#mpInfoOv .mpi-lv b{font-size:22px;font-weight:900}'
             + '#mpInfoOv .mpi-no{position:absolute;left:14px;bottom:10px;background:rgba(0,0,0,.45);color:var(--t1xl);font-weight:800;font-size:12px;padding:4px 10px;border-radius:8px;pointer-events:none;z-index:2}'
             + '#mpInfoOv .mpi-sheet{position:relative;z-index:3;flex:0 0 auto;max-height:46%;overflow:auto;background:var(--sh-bg);color:var(--sh-fg);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.35);-webkit-user-select:text;user-select:text}'
-            + '#mpInfoOv .mpi-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-weight:900;font-size:17px}#mpInfoOv .mpi-h i{font-style:normal;font-weight:600;font-size:12px;color:var(--sh-mu)}'
+            + '#mpInfoOv .mpi-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-weight:900;font-size:17px}#mpInfoOv .mpi-nm{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere;line-height:1.25}#mpInfoOv .mpi-nm .mp-mk{vertical-align:-3px;margin-left:3px}#mpInfoOv .mpi-h i{font-style:normal;font-weight:600;font-size:12px;color:var(--sh-mu)}'
             + '#mpInfoOv .mpi-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:800}#mpInfoOv .mpi-row span.l{width:44px;color:var(--sh-mu)}'
             + '#mpInfoOv .mpi-bar{flex:1;height:13px;border-radius:99px;background:var(--bar-bg);border:2px solid var(--bar-bd2,var(--bar-bd));overflow:hidden}#mpInfoOv .mpi-bar b{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--t1) 80%,#fff),var(--t1),var(--t2b));position:relative;overflow:hidden}'
                         + '#mpInfoOv .mpi-row .v.full{font-weight:900}'
@@ -28175,7 +28175,9 @@ function formsCollect() {
     function mpiPanel(id, ord, pi, C) {   // 정보 화면 한 장 (이전·지금·다음 3장을 옆으로 이어 붙여서 인스타 스토리처럼 밀어 넘김)
         var r = byId(id), ov = document.createElement('div'); ov.className = 'mpi-pn'; if (!r) return ov;
         var idx = pi;
-        var mc = megaCoverOf(r), mid = (mc && effCover(r) <= -10) ? mc.id : null, v = mid ? megaView(r, mid) : r, dex = v.dex || r.dex || 0;
+        var mc = megaCoverOf(r), mid = mc ? mc.id : null;   // 대표가 일러스트·3D·사진 어느 것이든 메가 상태 기록은 정보 카드가 항상 메가 폼
+        if (!mid && r.mega) { try { var mAct = megaActive(r.speciesId, function (x) { return megaInfoOf(r, x); }, megaOnlyOf(r)); if (mAct && mAct[0] && POKEMON_DB[mAct[0]]) mid = mAct[0]; } catch (e) {} }   // 사진이 대표인 기록은 megaCoverOf 가 비어 있으니 고른/입력한 메가 폼으로 대신 찾음
+        var v = mid ? megaView(r, mid) : r, dex = v.dex || r.dex || 0;
         var cands = ((dmxOn(r) && typeof dmxThreeCands === 'function' && dmxThreeCands(r).length) ? dmxThreeCands(r) : threeDCands(v)).slice(), cs = null; try { cs = coverSrc(r); } catch (e) {}
         if (cs && cands.indexOf(cs) < 0) cands.push(cs);
         cands.push('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + (r.shiny ? 'shiny/' : '') + (dex || 1) + '.png');
@@ -28204,6 +28206,7 @@ function formsCollect() {
         var shy = !!(r.shiny || isPur(r)), gl = r.glit ? (r.shiny ? 'g' : 'c') : (shy ? 's' : ''), isBg = /bgd/.test(ring);
         var ec = '', ecm = [[/apex-shadow/, '217,70,239'], [/shadow/, '139,92,246'], [/apex-purified-lugia/, '80,150,255'], [/apex-purified/, '74,222,128'], [/purified/, '240,236,255']];   // 그림자·정화·에이팩스 이펙트 = 포켓몬 그림 테두리에 빛 (카드 테두리는 반짝반짝 전용)
         ecm.forEach(function (x) { if (!ec && x[0].test(ring)) ec = x[1]; });
+        if (dmxOn(r)) ec = r.gmax ? '255,80,130' : '239,68,68';   // 다이맥스 = 빨간 빛, 거다이맥스 = 분홍빛 (목록 카드와 같은 색)
         if (ec) { ov.classList.add('mpi-hasedge'); ov.style.setProperty('--ec', ec); }
         function shyStars() {   // 이로치: 썸네일 이로치 효과와 같은 별(mp-gs)을 정보 화면 위쪽 전체에 더 많이·크게 깜빡이게
             var P = [[12,9],[31,5],[55,8],[78,11],[92,21],[7,29],[24,41],[47,27],[70,35],[89,47],[14,57],[36,63],[61,55],[83,65],[50,75],[21,77]], h = '';
@@ -28230,7 +28233,7 @@ function formsCollect() {
             + (ord.length > 1 ? '<button type="button" class="mpi-arw l" aria-label="이전 포켓몬">‹</button><button type="button" class="mpi-arw r" aria-label="다음 포켓몬">›</button>' : '')
             + '<div class="mpi-stage">' + (r.level != null ? '<div class="mpi-lv"><small>LV</small><b>' + esc(r.level) + '</b></div>' : '') + '<div class="mpi-no">No.' + esc(dex) + '</div>'
             + '<div class="mpi-sh"></div><div class="mpi-bob' + dmxCls + '" style="scale:' + szK + '"><div class="mpi-fl"><div class="mpi-rot"></div></div></div></div>'
-            + '<div class="mpi-sheet"><div class="mpi-h">' + esc(nm) + (r.shiny ? ' ✨' : '') + mpMarks(r) + (r.nick ? '<i>“' + esc(r.nick) + '”</i>' : '') + '</div>'
+            + '<div class="mpi-sheet"><div class="mpi-h"><span class="mpi-nm">' + esc(nm) + (r.shiny ? ' ✨' : '') + mpMarks(r) + '</span>' + (r.nick ? '<i>“' + esc(r.nick) + '”</i>' : '') + '</div>'
             + bar('공격', r.atk) + bar('방어', r.def) + bar('체력', r.hp)
             + (pct != null ? '<div class="mpi-row"><span class="l">개체값</span><div class="mpi-bar' + (pct === 100 ? ' full' : '') + '"' + (pct === 100 ? fullD() : '') + '><b style="width:' + pct + '%"></b></div><span class="v' + (pct === 100 ? ' full' : '') + '">' + pct + '%</span></div>' : '')
             + (typeChips ? '<div class="mpi-chips" style="margin-top:6px">' + typeChips + '</div>' : '') + (tags ? '<div class="mpi-chips">' + tags + '</div>' : '') + (mv ? '<div class="mpi-chips">' + mv + '</div>' : '')
