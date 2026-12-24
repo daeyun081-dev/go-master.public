@@ -33338,7 +33338,7 @@ function ccResolveMon(name, DEX, known) {
     var K = 1.5 * C / 18;
     [[-150, -70, 'lamp'], [134, -70, 'lamp'], [-150, 40, 'lamp'], [134, 40, 'lamp'], [-100, -60, 'bed'], [68, -60, 'bed'], [-100, 52, 'bed'], [68, 52, 'bed'], [-60, 10, 'bench'], [30, 10, 'bench'], [-180, -96, 'ptree'], [156, -96, 'ptree'], [-180, 56, 'ptree'], [156, 56, 'ptree'], [-135, 10, 'planter'], [115, 10, 'planter'], [-49, -55, 'planter'], [27, -55, 'planter'], [70, 10, 'board']].forEach(function (o, n) {
       var P0 = DK_PZ[o[2]], x = W / 2 + o[0] * K, y = H / 2 + o[1] * K;
-      dkBase(['pz', o[2]], x + P0.w / 2, y + P0.h, 'plz_' + n);
+      dkBase(['pz', o[2]], x + P0.w / 2, y + (o[2] === 'bench' ? 36 : P0.h), 'plz_' + n);
     });
     dkBase(['pz', 'fountain'], W / 2, H / 2 - 62, 'fountain');
     dkInit(cv);
@@ -34777,10 +34777,32 @@ function ccResolveMon(name, DEX, known) {
   // 월드의 모든 구조물을 '물건(item)'으로 등록해 두고 옮기기·놓기·지우기를 해요. 💾 저장을 눌러야 확정되고 이 기기와 계정(Firestore)에 남아요.
   // 좌표 규칙: 물건은 처음 자리 기준으로 만들고, 옮긴 거리(ox, oy)만 더해요.
   function dkKey() { return 'ranchDeco_v1' + (S.uid ? '_' + S.uid : ''); }
+  function rcBench(yw, onlyBack) {   // 🪑 등받이 벤치를 8방향으로 그림 (60×52, 바닥 기준 정렬)
+    var tt = (yw | 0) * Math.PI / 4, co = Math.cos(tt), sn = Math.sin(tt), K = 0.45;
+    var Yb = 51 - Math.round((Math.abs(26 * sn) + Math.abs(7 * co)) * K);
+    var cv = document.createElement('canvas'); cv.width = 60; cv.height = 52; var g = cv.getContext('2d');
+    function box(u0, u1, v0, v1, h0, h1, side, top) {
+      var m = {}, x, y, h;
+      function inside(px, py) { var X = px + 0.5 - 30, Z = (py + 0.5) / K, u = X * co + Z * sn, v = -X * sn + Z * co; return u >= u0 && u <= u1 && v >= v0 && v <= v1; }
+      for (h = h0; h <= h1; h++) for (y = -14; y <= 14; y++) for (x = 0; x < 60; x++) if (inside(x, y)) m[x + ',' + (Yb + y - h)] = h === h1 ? top : side;
+      Object.keys(m).forEach(function (k) {
+        var p = k.split(',').map(Number);
+        var edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { return !m[(p[0] + d[0]) + ',' + (p[1] + d[1])]; });
+        g.fillStyle = edge ? '#3a2214' : m[k]; g.fillRect(p[0], p[1], 1, 1);
+      });
+    }
+    var ends = co * co < 0.01 && sn < 0 ? [1, -1] : sn > 0.01 ? [1, -1] : [-1, 1];   // 먼 쪽부터
+    function posts() { ends.forEach(function (e) { box(e * 21 - 3, e * 21 + 3, -8, -4, 0, 24, '#6e4224', '#8a5529'); }); }
+    function legs() { ends.forEach(function (e) { box(e * 21 - 3, e * 21 + 3, 3, 7, 0, 9, '#6e4224', '#8a5529'); }); }
+    function seat() { box(-26, 26, -6, 7, 10, 13, '#8a5529', '#d69a58'); }
+    function back() { box(-25, 25, -8, -5, 16, 24, '#b5773c', '#d69a58'); }
+    (onlyBack ? [posts, back] : co > 0.1 ? [posts, back, legs, seat] : [legs, seat, posts, back]).forEach(function (f) { f(); });
+    return cv;
+  }
   var DK_PZ = {   // 광장 장식 (원래 월드에 있는 것) · n 이름 · w,h 화면 크기
     lamp: { n: '가로등', w: 32, h: 68, lit: 1, art: function () { return art(16, 34, function (P) { P.box('#475569', 6, 10, 4, 22); P.ball('#ffe58a', 8, 8, 6); }); } },
     bed: { n: '꽃밭', w: 64, h: 36, art: function () { return art(32, 18, function (P) { P.box('#8a5a30', 1, 8, 30, 8); [4, 11, 18, 25].forEach(function (x, i) { P.ball(i % 2 ? '#ff6fb0' : '#ffd84d', x + 2, 6, 3); }); }); } },
-    bench: { n: '벤치', w: 60, h: 36, art: function () { return art(30, 18, function (P) { P.box('#b5773c', 2, 5, 26, 4); P.box('#b5773c', 2, 11, 26, 3); P.r('#4a2c1a', 4, 14, 3, 4); P.r('#4a2c1a', 23, 14, 3, 4); }); } },
+    bench: { n: '벤치', w: 60, h: 52, art: function () { return rcBench(0).toDataURL(); } },
     planter: { n: '화분', w: 40, h: 32, art: function () { return art(20, 16, function (P) { P.box('#a0643a', 2, 9, 16, 6); P.r('#7a4a26', 2, 9, 16, 1); P.ball('#43a047', 6, 7, 4); P.ball('#43a047', 14, 7, 4); P.ball('#4caf50', 10, 5, 4); [[5, 3, '#ff6fb0'], [10, 1, '#ffd84d'], [14, 4, '#ffffff'], [8, 5, '#b9a2ff']].forEach(function (f) { P.r(f[2], f[0], f[1], 2, 2); }); }); } },
     board: { n: '게시판', w: 48, h: 52, art: function () { return art(24, 26, function (P) { P.r('#5a3a1e', 3, 14, 2, 11); P.r('#5a3a1e', 19, 14, 2, 11); P.box('#b5773c', 1, 8, 22, 12); P.r('#fffbe6', 4, 10, 6, 6); P.r('#ffe58a', 12, 10, 7, 4); P.r('#ffffff', 12, 15, 7, 3); P.r('#c22e28', 6, 11, 2, 1); }); } },
     ptree: { n: '광장 나무', w: 48, h: 72, art: function () { return prop('tree', '#4caf50'); } },
@@ -35144,7 +35166,8 @@ function ccResolveMon(name, DEX, known) {
     D.items.forEach(dkPlace); dkRebuild();
   }
   function dkYaw(it, p, yw) {   // 🧊 3D 방향: 그림을 보는 각도에 맞춰 다시 그려요 (yw 0 = 앞면 = 원래 그림)
-    var el = p.el; if (!p.s0) p.s0 = el.getAttribute('src'); if (!p.s0) return;
+    var el = p.el; if (it.def[0] === 'pz' && it.def[1] === 'bench') { if ((p.cur | 0) !== (yw | 0)) { p.cur = yw | 0; p.yo = 0; el.src = rcBench(yw).toDataURL(); } return; }
+    if (!p.s0) p.s0 = el.getAttribute('src'); if (!p.s0) return;
     if (!yw) { if (p.cur) { el.src = p.s0; el.style.width = p.w + 'px'; p.yo = 0; } p.cur = 0; return; }
     if (p.cur === yw) return; p.cur = yw;
     var nw = it.def[0] === 'nw' ? DK_NEW[it.def[1]] : null, flat = it.flat || (nw && nw.flat);
@@ -35186,14 +35209,9 @@ function ccResolveMon(name, DEX, known) {
     var q = S.dsit; if (!q || q.face !== 'up' || q.it.def[0] + ':' + q.it.def[1] !== 'pz:bench') return;
     var it = q.it, w = it.box[2], by = it.box[1] + it.box[3] + it.oy;
     if (!q.front) {
-    it.parts.forEach(function (o) { o.el.style.visibility = 'hidden'; });
-      var c = document.createElement('canvas'), g = c.getContext('2d'), r = function (col, x, y, a, b) { g.fillStyle = col; g.fillRect(x, y, a, b); };
-      c.width = w; c.height = 36;
-      [8, w - 14].forEach(function (x) { r('#3a2214', x, 14, 6, 22); r('#6e4224', x + 1, 15, 4, 20); });   // 뒷다리·등받이 기둥
-      r('#3a2214', 4, 26, w - 8, 6); r('#8a5529', 5, 27, w - 10, 4);   // 좌판 뒤쪽 모서리
-      r('#3a2214', 4, 16, w - 8, 10); r('#b5773c', 5, 17, w - 10, 8); r('#d69a58', 5, 17, w - 10, 2); r('#8a5529', 5, 23, w - 10, 2);   // 등받이 판
-      c.style.cssText = 'position:absolute;pointer-events:none;image-rendering:pixelated;left:' + (it.box[0] + it.ox) + 'px;top:' + (by - 36) + 'px';
-      it.parts[0].el.parentNode.appendChild(c); q.front = [c];
+      var c = rcBench(it.yw, true), el = it.parts[0].el;
+      c.style.cssText = 'position:absolute;pointer-events:none;image-rendering:pixelated;left:' + (it.box[0] + it.ox) + 'px;top:' + (by - 52) + 'px';
+      c.style.transform = el.style.transform; el.parentNode.appendChild(c); q.front = [c];
     }
     q.front.forEach(function (c) { c.style.zIndex = (+z || 0) + 1; });
   }
@@ -35222,7 +35240,7 @@ function ccResolveMon(name, DEX, known) {
     }
     if (S.dsit && (S.dsit.w !== S.world || S.dsit.it.rm || S.de || S.ride || !D)) dkStand();
     if (S.dsit) {   // 앉아 있는 동안: 그네는 살랑살랑
-      S.dsit.dy = -(S.dsit.face === 'up' && S.dsit.it.def[1] === 'bench' ? 12 : S.dsit.a.sy) + (S.dsit.a.sw ? Math.sin(t / 300) * 3 : 0);
+      S.dsit.dy = -(S.dsit.it.def[1] === 'bench' ? 11 + Math.round((Math.abs(26 * Math.sin((S.dsit.it.yw | 0) * Math.PI / 4)) + Math.abs(7 * Math.cos((S.dsit.it.yw | 0) * Math.PI / 4))) * 0.45) + (S.dsit.face === 'up' ? 2 : 0) : S.dsit.a.sy) + (S.dsit.a.sw ? Math.sin(t / 300) * 3 : 0);
       b.textContent = '🧍 일어나기'; b.style.display = 'block'; return;
     }
     S.dkn = null;
@@ -36326,11 +36344,11 @@ function ccResolveMon(name, DEX, known) {
     if (side) b('#6f7a8f', 5, 13, 2, 3);
     b('#f6c9a0', 5, 6, 10, 7); b('#6b3f22', 4, 6, 2, 6); b('#6b3f22', 14, 6, side ? 1 : 2, side ? 2 : 6);   // 얼굴·머리
     if (up) b('#6b3f22', 5, 6, 10, 7);
-    else { b('#6b3f22', 5, 6, 10, 2); b('#6b3f22', 6, 8, 3, 1);
+    else { b('#6b3f22', 5, 6, 10, 1); b('#6b3f22', 5, 7, 6, 1); b('#6b3f22', 5, 8, 3, 1);
       (side ? [12] : [7, 11]).forEach(function (x) { b('#2b2233', x, 9, 2, 2); b('#fff', x, 9, 1, 1); });
       b('#f08a8a', side ? 10 : 5, 11, 2, 1); if (!side) b('#f08a8a', 13, 11, 2, 1); b('#a8473f', side ? 13 : 9, 11, side ? 1 : 2, 1);
       }
-    b('#6b3f22', 6, 3, 8, 1); b('#6b3f22', 5, 4, 10, 1); b('#6b3f22', 4, 5, 12, 2); b('#8a5530', 7, 4, 4, 1);   // 머리카락
+    b('#6b3f22', 9, 1, 6, 1); b('#6b3f22', 6, 2, 11, 1); b('#6b3f22', 4, 3, 13, 2); b('#6b3f22', 4, 5, 12, 1); b('#6b3f22', 4, 6, 11, 1); b('#4a2a17', 4, 7, 1, 3); b('#b87a45', 10, 2, 4, 1); b('#b87a45', 7, 3, 4, 1); b('#b87a45', 6, 4, 2, 1);   // 머리카락
     }
     var me = to || $('rcMe'); if (me.width !== mw || me.height !== mh) { me.width = mw; me.height = mh; }
     var out = me.getContext('2d'), sil = document.createElement('canvas'); sil.width = mw; sil.height = mh; var q = sil.getContext('2d');
