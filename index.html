@@ -35823,7 +35823,7 @@ function ccResolveMon(name, DEX, known) {
     j.style.left = h ? h.ox - 60 + 'px' : '20px'; j.style.top = h ? h.oy - 60 + 'px' : 'calc(100% - 140px - env(safe-area-inset-bottom,0px))';
     n.style.transform = 'translate(' + (h ? h.dx * 46 : 0) + 'px,' + (h ? h.dy * 46 : 0) + 'px)';
   }
-  var OUT = [['#8d99ae', '#3d5a80']];   // 노말 슈트 [후드티, 청바지]
+  var OUT = [['#e9ddc2', '#6e5b49']];   // 노말 슈트 [티셔츠, 바지]
   // 옷 갈아입기 = 수트 고르기. 일반 물은 어떤 옷이든 수영 가능 · 용암/독/유령 연못은 맞는 수트를 입어야 수영 가능
   var SUITS = [
     { id: 'base', e: '👕', n: '노말 슈트', d: '일반 물 + 유령 연못에서 수영할 수 있어요', liq: null },
@@ -36326,6 +36326,55 @@ function ccResolveMon(name, DEX, known) {
     }
     return c;
   }
+  // 🌀 노말 슈트 남자 흑갈색 뻗친 짧은 머리: 한 글자 = 1도트 (H 바탕 · D 그늘 · L 윤기 · S·E 귀 · . 비움), 위에서부터 y=0
+  var PERM = {
+    front: [
+      '....................',
+      '.......H.HH.H.......',
+      '.....HHHHHHHHHH.....',
+      '....HHHLLHHHHHHH....',
+      '....HHLLHHHHHHDD....',
+      '....HHHHHHHHHDDD....',
+      '....DHHH.HHHH.HD....',
+      '....DD........DD....',
+      '....D..........D....',
+      '....S..........S....',
+      '....S..........S....'],
+    back: [
+      '....................',
+      '.......H.HH.H.......',
+      '.....HHHHHHHHHH.....',
+      '....HHHLLHHHHHHH....',
+      '....HHLLHHHHHHDD....',
+      '....HHHHHHHHHDDD....',
+      '....HHHHHHHHHHDD....',
+      '....HHHHHHHHHHHD....',
+      '....DHHHHHHHHHHD....',
+      '....SDHHHHHHHHDS....',
+      '....SDHHHHHHHHDS....',
+      '......DHHHHHHD......',
+      '........DDDD........'],
+    side: [
+      '....................',
+      '.......H.HH.H.......',
+      '....HHHHHHHHHHH.....',
+      '...HHHHHLLHHHHHH....',
+      '...HHHHHHLLHHHHH....',
+      '...HHHHHHHHHDDDD....',
+      '...HHHHHHHHHDD.D....',
+      '...HHHHHHHHD........',
+      '...HHHHHHDD.........',
+      '...DHHHSSD..........',
+      '...DHHHSED..........',
+      '....DHHHD...........',
+      '.....DDD............']
+  };
+  function permHair(b, side, up) {
+    var col = { H: '#3b3035', D: '#1f1a1d', L: '#53444b', S: '#f6c9a0', E: '#d99a72' };   // S·E: 귀
+    (side ? PERM.side : up ? PERM.back : PERM.front).forEach(function (row, y) {
+      for (var x = 0; x < row.length; x++) if (col[row[x]]) b(col[row[x]], x, y, 1, 1);
+    });
+  }
   function drawMe(dir, f, to) {   // dir: down/up/left/right, f: 0 서기 · 1,2 걷기
     var key = dir + f + S.suit + (S.ride ? 'r' : '') + (S.car ? 'c' : '') + (S.dsit ? 's' : '') + '|' + (S.wf | 0) + '|' + (S.dolK || '') + ((S.wchg && S.wdv >= WDV) ? 'F' : ''); if (!to) { if (key === S.meKey) return; S.meKey = key; }
     var dg = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'dragon', rb = !S.ride && !!SUITS[S.suit] && SUITS[S.suit].id === 'steel', dl = !!S.dolK && !S.ride && suitIs('water'), mw = dl ? 32 : dg ? DW : rb ? (S.car ? (dir === 'left' || dir === 'right' ? CW : 28) : RW) : gb() ? 34 : suitIs('wing') ? 48 : 20, mh = dl ? 26 : dg ? DH : rb ? (S.car ? CH : RH) : gb() ? 30 : 26;   // 드래곤 수트: 걸을 땐 드래곤으로 변신 (포켓몬을 탈 땐 사람 모습)
@@ -36336,19 +36385,25 @@ function ccResolveMon(name, DEX, known) {
     if (!S.hsit && (!S.dsit || to)) legs(b, side, f, l, r, o[1], '#e9edf2');   // 다리·운동화
     else if (side) { b(o[1], 6, 18, 11, 4); b(o[1], 13, 20, 5, 5); b('#e9edf2', 14, 22, 3, 2); }   // 앉기(옆): 허벅지는 앞으로, 종아리는 아래로
     else if (up) { b(o[1], 5, 18, 10, 4); }   // 앉기(뒤): 엉덩이까지 보여 몸이 잘려 보이지 않게
-    else { b(o[1], 4, 18, 12, 4); b('#2c4463', 9, 20, 2, 2); b(o[1], 4, 21, 5, 3); b(o[1], 11, 21, 5, 3); b('#e9edf2', 5, 22, 3, 2); b('#e9edf2', 12, 22, 3, 2); }   // 앉기(앞): 무릎이 앞으로
-    b(o[0], 5, 13, 10, 5); b(o[1], 6, 18, 8, 2);   // 후드티·바지 허리
-    if (!up && !side) { b('#6f7a8f', 7, 13, 6, 1); b('#f4f6f9', 8, 14, 1, 2); b('#f4f6f9', 11, 14, 1, 2); b('#6f7a8f', 7, 16, 6, 1); }   // 목선·후드 끈·앞주머니
-    if (side) { b(o[0], 9, 14, 3, 4); b('#f6c9a0', 9 + r - l, 18, 3, 2); } else { b(o[0], 3, 13, 2, 4); b(o[0], 15, 13, 2, 4); b('#f6c9a0', 3, 17 - l, 2, 2); b('#f6c9a0', 15, 17 - r, 2, 2); }
-    if (up) { b('#6f7a8f', 6, 13, 8, 3); b('#8d99ae', 7, 13, 6, 2); }   // 뒤로 넘긴 후드
-    if (side) b('#6f7a8f', 5, 13, 2, 3);
-    b('#f6c9a0', 5, 6, 10, 7); b('#6b3f22', 4, 6, 2, 6); b('#6b3f22', 14, 6, side ? 1 : 2, side ? 2 : 6);   // 얼굴·머리
-    if (up) b('#6b3f22', 5, 6, 10, 7);
-    else { b('#6b3f22', 5, 6, 10, 1); b('#6b3f22', 5, 7, 6, 1); b('#6b3f22', 5, 8, 3, 1);
-      (side ? [12] : [7, 11]).forEach(function (x) { b('#2b2233', x, 9, 2, 2); b('#fff', x, 9, 1, 1); });
-      b('#f08a8a', side ? 10 : 5, 11, 2, 1); if (!side) b('#f08a8a', 13, 11, 2, 1); b('#a8473f', side ? 13 : 9, 11, side ? 1 : 2, 1);
+    else { b(o[1], 4, 18, 12, 4); b('#4b3d30', 9, 20, 2, 2); b(o[1], 4, 21, 5, 3); b(o[1], 11, 21, 5, 3); b('#e9edf2', 5, 22, 3, 2); b('#e9edf2', 12, 22, 3, 2); }   // 앉기(앞): 무릎이 앞으로
+    var TEE = o[0], SHD = '#c3ae89', EM = '#8f8a80', SK = '#f6c9a0';
+    b(TEE, 5, 13, 10, 5); b(o[1], 6, 18, 8, 2);   // 👕 무지 티셔츠·바지 허리
+    b(SHD, 5, 17, 10, 1);   // 밑단
+    if (!up && !side) { b(SHD, 7, 13, 6, 1); b(SK, 8, 13, 4, 1); b(EM, 9, 15, 2, 2); }   // 둥근 목선 · 작은 노말 마크
+    else { b(SHD, 7, 13, 6, 1); }
+    if (side) { b(SHD, 9, 14, 3, 2); b(SK, 9, 16, 3, 2); b(SK, 9 + r - l, 18, 3, 2); }   // 반팔 · 팔 · 손
+    else { b(SHD, 3, 13, 2, 3); b(SHD, 15, 13, 2, 3); b(SK, 3, 16, 2, 3 - l); b(SK, 15, 16, 2, 3 - r); }
+    b(SK, 5, 6, 10, 7);   // 얼굴
+    if (!up) {
+      var G = '#111111', BW = '#1f3d30', EW = '#ffffff';
+      if (side) { b(BW, 11, 8, 3, 1); b(EW, 12, 9, 2, 2); b(G, 13, 9, 1, 2); b(SK, 15, 10, 1, 1); b('#c9705c', 13, 12, 2, 1); }   // 눈썹 · 눈 · 콧날 · 입
+      else {
+        b(BW, 6, 8, 3, 1); b(BW, 11, 8, 3, 1);
+        b(EW, 7, 9, 2, 2); b(G, 8, 9, 1, 2); b(EW, 11, 9, 2, 2); b(G, 11, 9, 1, 2);
+        b('#e9a47e', 10, 11, 1, 1); b('#c9705c', 9, 12, 2, 1);
       }
-    b('#6b3f22', 9, 1, 6, 1); b('#6b3f22', 6, 2, 11, 1); b('#6b3f22', 4, 3, 13, 2); b('#6b3f22', 4, 5, 12, 1); b('#6b3f22', 4, 6, 11, 1); b('#4a2a17', 4, 7, 1, 3); b('#b87a45', 10, 2, 4, 1); b('#b87a45', 7, 3, 4, 1); b('#b87a45', 6, 4, 2, 1);   // 머리카락
+    }
+    permHair(b, side, up);   // 💇 머리 (눈·볼·입은 가리지 않음)
     }
     var me = to || $('rcMe'); if (me.width !== mw || me.height !== mh) { me.width = mw; me.height = mh; }
     var out = me.getContext('2d'), sil = document.createElement('canvas'); sil.width = mw; sil.height = mh; var q = sil.getContext('2d');
