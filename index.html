@@ -28127,6 +28127,10 @@ function formsCollect() {
             + '#mpInfoOv .mpi-row span.v{width:54px;text-align:right;font-variant-numeric:tabular-nums}'
             + '#mpInfoOv .mpi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#mpInfoOv .mpi-chip{background:var(--bar-bg);border:2px solid var(--bar-bd);border-radius:10px;padding:3px 9px;font-size:12px;font-weight:800;color:var(--sh-fg)}'
             + '#mpInfoOv .mpi-memo{margin-top:10px;font-size:12px;white-space:pre-wrap;word-break:break-word;color:var(--sh-fg);background:rgba(255,255,255,.68);border-radius:10px;padding:8px 10px}';
+    st.textContent += '@media (min-width:521px){#mpInfoOv .mpi-track{max-width:none}}';
+    st.textContent += '@media (min-width:600px) and (min-height:480px){#mpInfoOv .mpi-pn{align-items:center}#mpInfoOv .mpi-in{width:calc(100% - 40px);height:calc(100% - 40px);border-radius:26px;box-shadow:0 18px 50px rgba(0,0,0,.55)}#mpInfoOv .mpi-h{font-size:22px}#mpInfoOv .mpi-row{font-size:15px;margin-top:12px}#mpInfoOv .mpi-row span.l{width:52px}#mpInfoOv .mpi-bar{height:16px}#mpInfoOv .mpi-chip{font-size:14px;padding:5px 12px}#mpInfoOv .mpi-memo{font-size:14px}}';
+    st.textContent += '@media (min-width:600px) and (min-height:480px) and (orientation:portrait){#mpInfoOv .mpi-in{max-width:720px;max-height:1100px}#mpInfoOv .mpi-sheet{padding:20px 28px 24px}}';
+    st.textContent += '@media (min-width:700px) and (min-height:480px) and (orientation:landscape){#mpInfoOv .mpi-in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);grid-template-rows:auto minmax(0,1fr);max-width:1100px;max-height:760px}#mpInfoOv .mpi-top{grid-column:1;grid-row:1}#mpInfoOv .mpi-stage{grid-column:1 / 2;grid-row:2 / 3;min-height:0}#mpInfoOv .mpi-hab,#mpInfoOv .mpi-fxw.box{grid-column:1 / 2;grid-row:1 / 3}#mpInfoOv .mpi-fxw.box{top:50%}#mpInfoOv .mpi-fxw.box.mpi-wide{left:0;top:0;height:100%}#mpInfoOv .mpi-arw{grid-column:1 / 2;grid-row:2 / 3;top:50%}#mpInfoOv .mpi-sheet{grid-column:2;grid-row:1 / 3;min-height:0;max-height:none;border-radius:0;padding:24px 28px;display:flex;flex-direction:column;box-shadow:-6px 0 18px rgba(0,0,0,.35)}#mpInfoOv .mpi-sheet>*{flex-shrink:0}#mpInfoOv .mpi-sheet>:first-child{margin-top:auto}#mpInfoOv .mpi-sheet>:last-child{margin-bottom:auto}#mpInfoOv .mpi-bob{width:min(72%,480px)}}';
         document.head.appendChild(st);
     })();
     var MPI_TYKO = { Normal: '노말', Fire: '불꽃', Water: '물', Electric: '전기', Grass: '풀', Ice: '얼음', Fighting: '격투', Poison: '독', Ground: '땅', Flying: '비행', Psychic: '에스퍼', Bug: '벌레', Rock: '바위', Ghost: '고스트', Dragon: '드래곤', Dark: '악', Steel: '강철', Fairy: '페어리' };
@@ -28286,7 +28290,8 @@ function formsCollect() {
         P[0] = mk(0); if (n > 1) { P[-1] = mk(-1); P[1] = mk(1); }
         document.body.appendChild(ov);
         place(0, false);
-        function cleanup() { document.removeEventListener('keydown', onKey, true); if (editMo) { editMo.disconnect(); editMo = null; } }
+        function onSize() { place(0, false); }
+    function cleanup() { window.removeEventListener('resize', onSize); document.removeEventListener('keydown', onKey, true); if (editMo) { editMo.disconnect(); editMo = null; } }
         function onKey(e) {
             if (document.getElementById('mpBackdrop')) return;   // 수정 창이 떠 있는 동안엔 뒤 정보 카드가 키보드에 반응하지 않게
             if (e.key === 'Escape') { e.stopPropagation(); C.close(); }
@@ -28295,6 +28300,7 @@ function formsCollect() {
         }
         document.addEventListener('keydown', onKey, true);
         window.__mpiCleanup = cleanup;
+    window.addEventListener('resize', onSize);
         mpiPushHist();
         // 화면 어디를 쓸어도 넘어감: 손가락을 따라 옆 장이 같이 따라 들어옴 → 놓을 때 충분히 밀었거나 빨랐으면 넘어가고, 아니면 제자리로
         var sx = 0, sy = 0, st = 0, pid = null, trk = false, dragging = false, decided = false, suppress = false;
