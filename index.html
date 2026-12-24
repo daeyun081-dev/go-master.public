@@ -38552,18 +38552,13 @@ function ccResolveMon(name, DEX, known) {
     var goRoom = function (id, via) {
       if (!home || switching || !home.rooms[id] || (id === home.cur && !via)) return;
       switching = true; endMo(); joy.x = joy.y = 0;
-      var fd = document.createElement('div'); fd.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;transition:opacity .14s;z-index:2000;pointer-events:none';
-      room.appendChild(fd); fd.getBoundingClientRect(); fd.style.opacity = '1';
-      setTimeout(function () {
-        if (!ov.isConnected) return;
-        home.cur = id; data = home.rooms[id]; sel = null; guides = [];
-        var d0 = null; HRMAP[id].doors.forEach(function (q) { if (q.to === via) d0 = q; });
-        if (d0) { pos.x = d0.x; pos.y = 54; } else { var f = freeSpot(); pos.x = f.x; pos.y = f.y; }
-        dir = 'down'; doorLock = true; save(); draw(); tabs(); menu(); say('📍 ' + HRMAP[id].n + '에 왔어요.');
-        var f2 = document.createElement('div'); f2.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:1;transition:opacity .14s;z-index:2000;pointer-events:none';
-        room.appendChild(f2); f2.getBoundingClientRect(); f2.style.opacity = '0';
-        setTimeout(function () { f2.remove(); switching = false; }, 170);
-      }, 150);
+      // 암전 없이 바로 바꾸고, 새 방이 보이는 순간 캐릭터도 문 앞에 있게 해요
+      home.cur = id; data = home.rooms[id]; sel = null; guides = [];
+      var d0 = null; HRMAP[id].doors.forEach(function (q) { if (q.to === via) d0 = q; });
+      if (d0) { pos.x = d0.x; pos.y = 54; } else { var f = freeSpot(); pos.x = f.x; pos.y = f.y; }
+      dir = 'down'; doorLock = true; save(); draw(); tabs(); menu(); say('📍 ' + HRMAP[id].n + '에 왔어요.');
+      paint('down', 0); me.style.left = pos.x + '%'; me.style.top = pos.y + '%'; me.style.zIndex = Math.round(pos.y) + 1;
+      switching = false;
     };
     if (tabsEl) tabsEl.onclick = function (e) { var t = e.target.closest('[data-room-id]'); if (t) goRoom(t.dataset.roomId, null); };
     var MK = { '🛏️': 'bed', '🛁': 'bath', '🪑': 'sit', '🛋️': 'sit', '🚽': 'sit', '🐾': 'sit', '📺': 'watch', '🖥️': 'type', '🎮': 'type', '🎹': 'play', '🎸': 'play', '📻': 'play', '🍽️': 'eat', '🫖': 'eat', '🚰': 'eat', '🧊': 'eat', '🧺': 'eat', '🍳': 'cook', '🧪': 'cook', '📚': 'read', '🥋': 'punch', '⚙️': 'punch', '🪴': 'water', '🌼': 'water', '🌸': 'water', '🌵': 'water', '🌿': 'water', '🔥': 'warm', '🕯️': 'warm', '🌋': 'warm', '🪞': 'pose' };
