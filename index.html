@@ -34708,9 +34708,28 @@ function ccResolveMon(name, DEX, known) {
     }
     return out;
   }
+  function rcSeatBack(w, h, key) {   // 앉는 가구 뒷모습: 앞면 모양과 상관없이 속이 꽉 찬 등받이를 따로 그림
+    if (key !== 'h🛋️' && key !== 'h🪑' && key !== 'h🚽') return null;
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d');
+    var r = function (col, x, y, a, b) { g.fillStyle = col; g.fillRect(x, y, a, b); };
+    var box = function (col, x, y, a, b) { r('#2b1d16', x + 1, y, a - 2, b); r('#2b1d16', x, y + 1, a, b - 2); r(col, x + 1, y + 1, a - 2, b - 2); };   // 모서리 둥근 상자
+    if (key === 'h🛋️') {
+      r('#2b1d16', 3, h - 3, 3, 3); r('#2b1d16', w - 6, h - 3, 3, 3);   // 다리
+      box('#c0504a', 2, 1, w - 4, h - 4); r('#e27a6e', 4, 2, w - 8, 2); r('#a83e3a', 4, h - 6, w - 8, 2); r('#a83e3a', w >> 1, 5, 1, h - 11);
+      box('#b04541', 0, 7, 6, h - 10); box('#b04541', w - 6, 7, 6, h - 10); r('#d96a60', 1, 8, 4, 2); r('#d96a60', w - 5, 8, 4, 2);   // 팔걸이
+    } else if (key === 'h🪑') {
+      r('#2b1d16', 1, 13, 3, h - 13); r('#2b1d16', w - 4, 13, 3, h - 13); r('#8a5529', 2, 14, 1, h - 15); r('#8a5529', w - 3, 14, 1, h - 15);
+      box('#b5773c', 0, 0, w, 13); r('#d69a58', 1, 1, w - 2, 2); r('#8a5529', 3, 5, w - 6, 1); r('#8a5529', 3, 9, w - 6, 1);   // 판 등받이
+      box('#8a5529', 0, 12, w, 4);
+    } else {
+      box('#dfe7ee', 3, h - 7, w - 6, 7); box('#f4f7fa', 0, 2, w, h - 8); box('#ffffff', 0, 0, w, 5); r('#c3ced8', 2, h - 9, w - 4, 2);   // 변기 물탱크
+    }
+    return c;
+  }
   window.rcYawCanvas = (function () {
     var cache = {};
     return function (c, yaw, D, key) {
+      var sb = yaw >= 3 && yaw <= 5 && rcSeatBack(c.width, c.height, key); if (sb) return { cv: sb, W: c.width, h: c.height };
       var ck = key ? key + '|' + yaw + '|' + D : null; if (ck && cache[ck]) return cache[ck];
       var w = c.width, h = c.height, src = c.getContext('2d').getImageData(0, 0, w, h).data, t = yaw * Math.PI / 4, cs = Math.cos(t), sn = Math.sin(t);
       if (Math.abs(cs) < 1e-9) cs = 0; if (Math.abs(sn) < 1e-9) sn = 0;
@@ -35165,12 +35184,15 @@ function ccResolveMon(name, DEX, known) {
   // 뒤돌아 앉으면 벤치 등받이가 캐릭터 앞을 가리게 벤치 아랫부분을 한 겹 더 그려요
   function dkSitFront(z) {
     var q = S.dsit; if (!q || q.face !== 'up' || q.it.def[0] + ':' + q.it.def[1] !== 'pz:bench') return;
-    var it = q.it, cut = it.box[1] + it.box[3] + it.oy - 20;
-    if (!q.front) q.front = it.parts.map(function (p) {
-      var c = p.el.cloneNode(true); if (c.tagName === 'CANVAS') c.getContext('2d').drawImage(p.el, 0, 0);
-      c.removeAttribute('id'); c.style.pointerEvents = 'none'; c.style.clipPath = 'inset(' + Math.max(0, cut - parseFloat(p.el.style.top || 0)) + 'px 0 0 0)';
-      p.el.parentNode.appendChild(c); return c;
-    });
+    var it = q.it, w = it.box[2], by = it.box[1] + it.box[3] + it.oy;
+    if (!q.front) {
+      var c = document.createElement('canvas'), g = c.getContext('2d'), r = function (col, x, y, a, b) { g.fillStyle = col; g.fillRect(x, y, a, b); };
+      c.width = w; c.height = 36;
+      [7, w - 11].forEach(function (x) { r('#3a2214', x, 18, 5, 16); r('#6e4224', x + 1, 19, 3, 14); });   // 다리 기둥
+      r('#3a2214', 3, 17, w - 6, 9); r('#b5773c', 4, 18, w - 8, 7); r('#d69a58', 4, 18, w - 8, 2); r('#8a5529', 4, 23, w - 8, 2);   // 등받이 판
+      c.style.cssText = 'position:absolute;pointer-events:none;image-rendering:pixelated;left:' + (it.box[0] + it.ox) + 'px;top:' + (by - 36) + 'px';
+      it.parts[0].el.parentNode.appendChild(c); q.front = [c];
+    }
     q.front.forEach(function (c) { c.style.zIndex = (+z || 0) + 1; });
   }
   function dkAct(it, a) {
@@ -35198,7 +35220,7 @@ function ccResolveMon(name, DEX, known) {
     }
     if (S.dsit && (S.dsit.w !== S.world || S.dsit.it.rm || S.de || S.ride || !D)) dkStand();
     if (S.dsit) {   // 앉아 있는 동안: 그네는 살랑살랑
-      S.dsit.dy = -S.dsit.a.sy + (S.dsit.a.sw ? Math.sin(t / 300) * 3 : 0);
+      S.dsit.dy = -(S.dsit.face === 'up' && S.dsit.it.def[1] === 'bench' ? 14 : S.dsit.a.sy) + (S.dsit.a.sw ? Math.sin(t / 300) * 3 : 0);
       b.textContent = '🧍 일어나기'; b.style.display = 'block'; return;
     }
     S.dkn = null;
@@ -36293,7 +36315,8 @@ function ccResolveMon(name, DEX, known) {
     if (dl) c = dolphinArt(dir, f, S.dolK, !!S.wchg && S.wdv >= WDV); else if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = S.car ? carArt(dir, f) : robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
     if (!S.hsit && (!S.dsit || to)) legs(b, side, f, l, r, o[1], '#7a3e1d');   // 다리·장화
     else if (side) { b(o[0], 6, 18, 11, 4); b(o[1], 7, 19, 9, 2); b(o[0], 13, 20, 5, 5); b(o[1], 14, 20, 3, 2); b('#7a3e1d', 14, 22, 3, 2); }   // 앉기(옆): 허벅지는 앞으로, 종아리는 아래로
-    else if (!up) { b(o[0], 4, 18, 12, 4); b(o[1], 5, 19, 4, 2); b(o[1], 11, 19, 4, 2); b(o[0], 4, 21, 5, 3); b(o[0], 11, 21, 5, 3); b('#7a3e1d', 5, 21, 3, 2); b('#7a3e1d', 12, 21, 3, 2); }   // 앉기(앞): 무릎이 앞으로
+    else if (up) { b(o[0], 5, 18, 10, 4); b(o[1], 6, 19, 8, 2); }   // 앉기(뒤): 엉덩이까지 보여 몸이 잘려 보이지 않게
+    else { b(o[0], 4, 18, 12, 4); b(o[1], 5, 19, 4, 2); b(o[1], 11, 19, 4, 2); b(o[0], 4, 21, 5, 3); b(o[0], 11, 21, 5, 3); b('#7a3e1d', 5, 21, 3, 2); b('#7a3e1d', 12, 21, 3, 2); }   // 앉기(앞): 무릎이 앞으로
     b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
     if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
     if (side) { b(o[0], 9, 14, 3, 4); b('#f6c9a0', 9 + r - l, 18, 3, 2); } else { b(o[0], 3, 13, 2, 4); b(o[0], 15, 13, 2, 4); b('#f6c9a0', 3, 17 - l, 2, 2); b('#f6c9a0', 15, 17 - r, 2, 2); }
@@ -38615,7 +38638,7 @@ function ccResolveMon(name, DEX, known) {
       var yw = it[3] | 0;
       if (yw && k !== 'bed' && k !== 'bath' && k !== 'talk') {   // 🧊 돌려 놓은 가구: 가구의 '앞면'이 향한 쪽에서 가구를 바라보며 사용 (뒷면이 화면 쪽이면 가구 뒤편에 서서 이쪽을 보고 사용)
         var tt = yw * Math.PI / 4, fx = -Math.sin(tt), fy = Math.cos(tt), ex = window.rcYawW(d.w, yawD(it[0]), yw) / 2 * 0.625, ey = d.h / 2.88;   // (fx, fy) = 가구 앞면이 화면에서 향하는 방향 (오른쪽+, 아래+)
-        if (k === 'sit') { x = it[1]; y = it[2] + 5; face = Math.abs(fy) >= Math.abs(fx) ? (fy > 0 ? 'down' : 'up') : (fx > 0 ? 'right' : 'left'); }   // 앉을 땐 가구가 향한 쪽을 보고 앉음
+        if (k === 'sit') { x = it[1]; y = it[2] + 5; face = Math.abs(fy) >= Math.abs(fx) ? (fy > 0 ? 'down' : 'up') : (fx > 0 ? 'right' : 'left'); if (face === 'up') y = it[2] - 2; }   // 앉을 땐 가구가 향한 쪽을 보고 앉음
         else if (Math.abs(fy) >= Math.abs(fx)) {
           x = it[1] + fx * ex * 0.8;
           if (fy < 0) { y = Math.max(24, it[2] - ey + hp * 0.55); if (k !== 'pose') face = 'down'; z = Math.max(1, (d.f ? 1 : Math.max(3, Math.round(it[2] + ey))) - 1); }   // 앞면이 안쪽을 보면 가구 뒤에 서서 이쪽(화면)을 봄 · 가구가 몸 아랫부분을 가림
@@ -38627,7 +38650,7 @@ function ccResolveMon(name, DEX, known) {
       if (k === 'sit') {   // 앉은 가구와 같은 높이에 두어 앞쪽 가구(탁자 등)가 캐릭터를 가리게 함
           z = Math.max(3, Math.round(it[2] + d.h / 2.88)) + 1;
           if (face === 'up' && !mo.front) {   // 뒤돌아 앉으면 등받이가 허리 아래를 가림
-            var src = houseSprite(it[0]), cw = d.w, c = document.createElement('canvas'), from = Math.round(d.h * 0.4);
+            var src = houseSprite(it[0]), cw = d.w, c = document.createElement('canvas'), from = 0;
             if (yw) { var rr = window.rcYawCanvas(src, yw, yawD(it[0]), 'h' + it[0]); src = rr.cv; cw = rr.W; }
             c.width = cw; c.height = d.h; c.getContext('2d').drawImage(src, 0, from, cw, d.h - from, 0, from, cw, d.h - from);
             c.style.cssText = 'position:absolute;left:' + it[1] + '%;top:' + it[2] + '%;width:' + (cw / 1.6) + '%;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none;z-index:' + (z + 1);
