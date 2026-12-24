@@ -38382,7 +38382,7 @@ function ccResolveMon(name, DEX, known) {
     d.r.forEach(function (q) { g.fillStyle = q[0]; g.fillRect(q[1], q[2], q[3], q[4]); });
     return c;
   }
-  function houseBg(wall, floor) {   // 벽지 + 바닥 도트
+  function houseBg(wall, floor, mat) {   // 벽지 + 바닥 도트
     var c = document.createElement('canvas'), g = c.getContext('2d'), x, y, r = function (col, a, b, w, h) { g.fillStyle = col; g.fillRect(a, b, w, h); };
     c.width = 160; c.height = 144;
     r(wall, 0, 0, 160, 58);
@@ -38393,7 +38393,7 @@ function ccResolveMon(name, DEX, known) {
     r(floor, 0, 59, 160, 85);
     for (y = 59; y < 144; y += 11) { r('rgba(0,0,0,.2)', 0, y + 10, 160, 1); r('rgba(255,255,255,.12)', 0, y, 160, 1); for (x = (y % 22 ? 13 : 37); x < 160; x += 48) { r('rgba(0,0,0,.2)', x, y, 1, 10); r('rgba(0,0,0,.14)', x + 7, y + 5, 6, 1); } }
     r('rgba(0,0,0,.18)', 0, 59, 160, 4);
-    r('#5a3a20', 66, 136, 28, 8); r('#c0453b', 68, 138, 24, 6); r('#e7c46a', 70, 140, 20, 1);
+    if (mat) { r('#5a3a20', 66, 136, 28, 8); r('#c0453b', 68, 138, 24, 6); r('#e7c46a', 70, 140, 20, 1); }   // 출구 카펫은 현관에만
     return c;
   }
   function houseEnter(h) {
@@ -38645,7 +38645,7 @@ function ccResolveMon(name, DEX, known) {
     };
     var bgC = null, bgKey = '';
     var draw = function () {
-      var key = data.wall + data.floor; if (key !== bgKey) { bgKey = key; bgC = houseBg(data.wall, data.floor); bgC.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;z-index:0'; }
+      var mat = !home || HRMAP[home.cur].n === '현관', key = data.wall + data.floor + mat; if (key !== bgKey) { bgKey = key; bgC = houseBg(data.wall, data.floor, mat); bgC.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;z-index:0'; }
       endMo(); room.innerHTML = ''; room.appendChild(bgC);
       data.items.forEach(function (it) {
         var d = HF[it[0]], el = houseSprite(it[0]); if (!el) return;
@@ -38724,6 +38724,12 @@ function ccResolveMon(name, DEX, known) {
         me.style.zIndex = Math.round(pos.y) + 1;
       }
       S.ride = ride; S.car = car;
+      // 🚪 현관(남의 집은 그 방)의 카펫에서 아래로 계속 가면 걸어 나가요
+      if (!edit && !mo && !doorLock && (!home || HRMAP[home.cur].n === '현관') && pos.y >= 95.5 && vy > 0.5 && Math.abs(pos.x - 50) < 9) {
+        switching = true; var t0 = performance.now(), y0 = pos.y; room.style.overflow = 'hidden'; ov.style.transition = 'opacity .45s'; ov.style.opacity = '0';
+        var out = function (now) { if (!ov.isConnected) return; var q = now - t0; me.style.top = (y0 + q / 25) + '%'; paint('down', 1 + (now / 150 & 1)); if (q < 480) requestAnimationFrame(out); else { try { stick(null); } catch (e) {} quit(); } };
+        requestAnimationFrame(out);
+      }
       if (len <= 0.15) doorLock = false;   // 조이스틱을 한 번 놓아야 다시 문이 열려요 (문 앞에서 왔다갔다 방지)
       if (home && !edit && !mo && !doorLock && pos.y < 47) { var dl = HRMAP[home.cur].doors; for (var di = 0; di < dl.length; di++) if (Math.abs(pos.x - dl[di].x) < 6.5) { goRoom(dl[di].to, home.cur); break; } }
       me.style.left = pos.x + '%'; me.style.top = pos.y + '%';
