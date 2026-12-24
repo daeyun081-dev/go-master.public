@@ -35177,7 +35177,7 @@ function ccResolveMon(name, DEX, known) {
     'nw:castle': { k: 'look', lb: '🏰 성 올려다보기', msg: '🏰 으리으리한 성이에요!', fx: '✨' }
   };
   function dkStand() {
-    var q = S.dsit; if (!q) return; S.dsit = null; S.meKey = ''; if (q.front) q.front.forEach(function (el) { el.remove(); });
+    var q = S.dsit; if (!q) return; S.dsit = null; S.meKey = ''; if (q.front) { q.front.forEach(function (el) { el.remove(); }); q.it.parts.forEach(function (o) { o.el.style.visibility = ''; }); }
     if (S.p) { S.p.x = q.bx; S.p.y = q.by; }
     if (S.dkb) S.dkb.style.display = 'none';
   }
@@ -35186,10 +35186,12 @@ function ccResolveMon(name, DEX, known) {
     var q = S.dsit; if (!q || q.face !== 'up' || q.it.def[0] + ':' + q.it.def[1] !== 'pz:bench') return;
     var it = q.it, w = it.box[2], by = it.box[1] + it.box[3] + it.oy;
     if (!q.front) {
+    it.parts.forEach(function (o) { o.el.style.visibility = 'hidden'; });
       var c = document.createElement('canvas'), g = c.getContext('2d'), r = function (col, x, y, a, b) { g.fillStyle = col; g.fillRect(x, y, a, b); };
       c.width = w; c.height = 36;
-      [7, w - 11].forEach(function (x) { r('#3a2214', x, 18, 5, 16); r('#6e4224', x + 1, 19, 3, 14); });   // 다리 기둥
-      r('#3a2214', 3, 17, w - 6, 9); r('#b5773c', 4, 18, w - 8, 7); r('#d69a58', 4, 18, w - 8, 2); r('#8a5529', 4, 23, w - 8, 2);   // 등받이 판
+      [8, w - 14].forEach(function (x) { r('#3a2214', x, 14, 6, 22); r('#6e4224', x + 1, 15, 4, 20); });   // 뒷다리·등받이 기둥
+      r('#3a2214', 4, 26, w - 8, 6); r('#8a5529', 5, 27, w - 10, 4);   // 좌판 뒤쪽 모서리
+      r('#3a2214', 4, 16, w - 8, 10); r('#b5773c', 5, 17, w - 10, 8); r('#d69a58', 5, 17, w - 10, 2); r('#8a5529', 5, 23, w - 10, 2);   // 등받이 판
       c.style.cssText = 'position:absolute;pointer-events:none;image-rendering:pixelated;left:' + (it.box[0] + it.ox) + 'px;top:' + (by - 36) + 'px';
       it.parts[0].el.parentNode.appendChild(c); q.front = [c];
     }
@@ -35220,7 +35222,7 @@ function ccResolveMon(name, DEX, known) {
     }
     if (S.dsit && (S.dsit.w !== S.world || S.dsit.it.rm || S.de || S.ride || !D)) dkStand();
     if (S.dsit) {   // 앉아 있는 동안: 그네는 살랑살랑
-      S.dsit.dy = -(S.dsit.face === 'up' && S.dsit.it.def[1] === 'bench' ? 14 : S.dsit.a.sy) + (S.dsit.a.sw ? Math.sin(t / 300) * 3 : 0);
+      S.dsit.dy = -(S.dsit.face === 'up' && S.dsit.it.def[1] === 'bench' ? 12 : S.dsit.a.sy) + (S.dsit.a.sw ? Math.sin(t / 300) * 3 : 0);
       b.textContent = '🧍 일어나기'; b.style.display = 'block'; return;
     }
     S.dkn = null;
@@ -35803,10 +35805,10 @@ function ccResolveMon(name, DEX, known) {
     j.style.left = h ? h.ox - 60 + 'px' : '20px'; j.style.top = h ? h.oy - 60 + 'px' : 'calc(100% - 140px - env(safe-area-inset-bottom,0px))';
     n.style.transform = 'translate(' + (h ? h.dx * 46 : 0) + 'px,' + (h ? h.dy * 46 : 0) + 'px)';
   }
-  var OUT = [['#2f9e5b', '#2563a8']];   // 기본 옷 [셔츠, 멜빵바지]
+  var OUT = [['#8d99ae', '#3d5a80']];   // 노말 슈트 [후드티, 청바지]
   // 옷 갈아입기 = 수트 고르기. 일반 물은 어떤 옷이든 수영 가능 · 용암/독/유령 연못은 맞는 수트를 입어야 수영 가능
   var SUITS = [
-    { id: 'base', e: '👕', n: '기본 옷', d: '일반 물 + 유령 연못에서 수영할 수 있어요', liq: null },
+    { id: 'base', e: '👕', n: '노말 슈트', d: '일반 물 + 유령 연못에서 수영할 수 있어요', liq: null },
     { id: 'fire', e: '🔥', n: '불꽃 수트', d: '일반 물 + 용암에서 수영할 수 있어요 · 스페이스바 꾹(모바일은 두 손가락 터치)·🔥 버튼 꾹=불꽃 대쉬 (최대 1.5초, 게이지 충전식)', liq: 'lava',
       c: { helm: '#c93a14', helmHi: '#ff8a4a', visor: '#ffcf5a', visorHi: '#fff3b0', top: '#e2501f', pants: '#8a2e18', trim: '#ffd84d', glove: '#3a2a26', boot: '#2a1a16', tank: '#6b7280', tank2: '#cbd5e1' } },
     { id: 'toxic', e: '☠️', n: '독 수트', d: '독 지역·독 늪에 들어가도 중독되지 않아요! (수트 없이 들어가면 중독돼서 느려져요)', liq: 'poison',
@@ -36313,22 +36315,22 @@ function ccResolveMon(name, DEX, known) {
     var b = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
     var l = f === 1 ? 1 : 0, r = f === 2 ? 1 : 0, su = SUITS[S.suit];
     if (dl) c = dolphinArt(dir, f, S.dolK, !!S.wchg && S.wdv >= WDV); else if (dg) c = dragonArt(dir, f, S.wf | 0); else if (rb) c = S.car ? carArt(dir, f) : robotArt(dir, f); else if (gb()) c = beastArt(dir, f); else if (su && su.c) { if (suitIs('wing')) { c.width = 48; g.translate(14, 0); } suitBody(b, side, up, l, r, su, f); } else {
-    if (!S.hsit && (!S.dsit || to)) legs(b, side, f, l, r, o[1], '#7a3e1d');   // 다리·장화
-    else if (side) { b(o[0], 6, 18, 11, 4); b(o[1], 7, 19, 9, 2); b(o[0], 13, 20, 5, 5); b(o[1], 14, 20, 3, 2); b('#7a3e1d', 14, 22, 3, 2); }   // 앉기(옆): 허벅지는 앞으로, 종아리는 아래로
-    else if (up) { b(o[0], 5, 18, 10, 4); b(o[1], 6, 19, 8, 2); }   // 앉기(뒤): 엉덩이까지 보여 몸이 잘려 보이지 않게
-    else { b(o[0], 4, 18, 12, 4); b(o[1], 5, 19, 4, 2); b(o[1], 11, 19, 4, 2); b(o[0], 4, 21, 5, 3); b(o[0], 11, 21, 5, 3); b('#7a3e1d', 5, 21, 3, 2); b('#7a3e1d', 12, 21, 3, 2); }   // 앉기(앞): 무릎이 앞으로
-    b(o[0], 5, 13, 10, 5); b(o[1], 6, 16, 8, 4);   // 몸
-    if (!up) { b(o[1], 7, 13, 1, 3); b(o[1], 12, 13, 1, 3); b('#ffd84d', 7, 16, 1, 1); b('#ffd84d', 12, 16, 1, 1); }
+    if (!S.hsit && (!S.dsit || to)) legs(b, side, f, l, r, o[1], '#e9edf2');   // 다리·운동화
+    else if (side) { b(o[1], 6, 18, 11, 4); b(o[1], 13, 20, 5, 5); b('#e9edf2', 14, 22, 3, 2); }   // 앉기(옆): 허벅지는 앞으로, 종아리는 아래로
+    else if (up) { b(o[1], 5, 18, 10, 4); }   // 앉기(뒤): 엉덩이까지 보여 몸이 잘려 보이지 않게
+    else { b(o[1], 4, 18, 12, 4); b('#2c4463', 9, 20, 2, 2); b(o[1], 4, 21, 5, 3); b(o[1], 11, 21, 5, 3); b('#e9edf2', 5, 22, 3, 2); b('#e9edf2', 12, 22, 3, 2); }   // 앉기(앞): 무릎이 앞으로
+    b(o[0], 5, 13, 10, 5); b(o[1], 6, 18, 8, 2);   // 후드티·바지 허리
+    if (!up && !side) { b('#6f7a8f', 7, 13, 6, 1); b('#f4f6f9', 8, 14, 1, 2); b('#f4f6f9', 11, 14, 1, 2); b('#6f7a8f', 7, 16, 6, 1); }   // 목선·후드 끈·앞주머니
     if (side) { b(o[0], 9, 14, 3, 4); b('#f6c9a0', 9 + r - l, 18, 3, 2); } else { b(o[0], 3, 13, 2, 4); b(o[0], 15, 13, 2, 4); b('#f6c9a0', 3, 17 - l, 2, 2); b('#f6c9a0', 15, 17 - r, 2, 2); }
-    if (up) { b('#b5652b', 6, 13, 8, 7); b('#d98a43', 7, 14, 6, 3); b('#ffd84d', 9, 17, 2, 1); }   // 배낭
-    if (side) b('#b5652b', 3, 13, 3, 6);
+    if (up) { b('#6f7a8f', 6, 13, 8, 3); b('#8d99ae', 7, 13, 6, 2); }   // 뒤로 넘긴 후드
+    if (side) b('#6f7a8f', 5, 13, 2, 3);
     b('#f6c9a0', 5, 6, 10, 7); b('#6b3f22', 4, 6, 2, 6); b('#6b3f22', 14, 6, side ? 1 : 2, side ? 2 : 6);   // 얼굴·머리
     if (up) b('#6b3f22', 5, 6, 10, 7);
     else { b('#6b3f22', 5, 6, 10, 2); b('#6b3f22', 6, 8, 3, 1);
       (side ? [12] : [7, 11]).forEach(function (x) { b('#2b2233', x, 9, 2, 2); b('#fff', x, 9, 1, 1); });
       b('#f08a8a', side ? 10 : 5, 11, 2, 1); if (!side) b('#f08a8a', 13, 11, 2, 1); b('#a8473f', side ? 13 : 9, 11, side ? 1 : 2, 1);
-      b('#e2483d', 6, 12, 8, 2); b('#e2483d', side ? 6 : 11, 14, 2, 2); }   // 스카프
-    b('#f0cf6a', 5, 1, 10, 4); b('#3f8f3a', 5, 4, 10, 1); b('#f0cf6a', 2, 5, 16, 2); b('#fbe7a1', 7, 2, 4, 1); b('#6cc04a', 13, 2, 3, 2);   // 밀짚모자 + 나뭇잎
+      }
+    b('#6b3f22', 6, 3, 8, 1); b('#6b3f22', 5, 4, 10, 1); b('#6b3f22', 4, 5, 12, 2); b('#8a5530', 7, 4, 4, 1);   // 머리카락
     }
     var me = to || $('rcMe'); if (me.width !== mw || me.height !== mh) { me.width = mw; me.height = mh; }
     var out = me.getContext('2d'), sil = document.createElement('canvas'); sil.width = mw; sil.height = mh; var q = sil.getContext('2d');
@@ -38638,7 +38640,7 @@ function ccResolveMon(name, DEX, known) {
       var yw = it[3] | 0;
       if (yw && k !== 'bed' && k !== 'bath' && k !== 'talk') {   // 🧊 돌려 놓은 가구: 가구의 '앞면'이 향한 쪽에서 가구를 바라보며 사용 (뒷면이 화면 쪽이면 가구 뒤편에 서서 이쪽을 보고 사용)
         var tt = yw * Math.PI / 4, fx = -Math.sin(tt), fy = Math.cos(tt), ex = window.rcYawW(d.w, yawD(it[0]), yw) / 2 * 0.625, ey = d.h / 2.88;   // (fx, fy) = 가구 앞면이 화면에서 향하는 방향 (오른쪽+, 아래+)
-        if (k === 'sit') { x = it[1]; y = it[2] + 5; face = Math.abs(fy) >= Math.abs(fx) ? (fy > 0 ? 'down' : 'up') : (fx > 0 ? 'right' : 'left'); if (face === 'up') y = it[2] - 2; }   // 앉을 땐 가구가 향한 쪽을 보고 앉음
+        if (k === 'sit') { x = it[1]; y = it[2] + 5; face = Math.abs(fy) >= Math.abs(fx) ? (fy > 0 ? 'down' : 'up') : (fx > 0 ? 'right' : 'left'); if (face === 'up') y = it[0] === '🪑' ? it[2] : it[2] - 2; }   // 앉을 땐 가구가 향한 쪽을 보고 앉음
         else if (Math.abs(fy) >= Math.abs(fx)) {
           x = it[1] + fx * ex * 0.8;
           if (fy < 0) { y = Math.max(24, it[2] - ey + hp * 0.55); if (k !== 'pose') face = 'down'; z = Math.max(1, (d.f ? 1 : Math.max(3, Math.round(it[2] + ey))) - 1); }   // 앞면이 안쪽을 보면 가구 뒤에 서서 이쪽(화면)을 봄 · 가구가 몸 아랫부분을 가림
