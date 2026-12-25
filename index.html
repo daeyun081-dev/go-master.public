@@ -4734,7 +4734,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
             </div>
 
             <div class="flex flex-wrap items-center gap-2 mb-3">
-                <input id="mpListQ" type="text" oninput="__mp.render()" placeholder="내 포켓몬에서 찾기" class="flex-1 min-w-[10rem] bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-cyan-500">
+                <input id="mpListQ" name="mpListQ_noFill" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="__mp.render()" placeholder="내 포켓몬에서 찾기" class="flex-1 min-w-[10rem] bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-cyan-500">
                 <select id="mpSort" onchange="__mp.render()" class="bg-gray-900 border border-gray-700 rounded-lg px-2 py-2 text-xs text-white outline-none focus:border-cyan-500">
                     <option value="new">최근 등록순</option><option value="dex">도감번호순</option><option value="iv">Iv 높은순</option><option value="shiny">이로치 먼저</option>
                 </select>
@@ -40350,6 +40350,25 @@ function ccResolveMon(name, DEX, known) {
   var t6 = $('tab6');
   if (t6) { new MutationObserver(function () { setTimeout(function () { comeBack(0); }, 0); }).observe(t6, { attributes: true, attributeFilter: ['class'] }); setTimeout(function () { comeBack(0); }, 0); }
   window.RANCH = { open: open, close: close, notify: notify, bond: bond, resume: resume, npcResult: npcResult, _state: S };
+})();
+</script>
+<script>
+/* 내 포켓몬 찾기 칸: 직접 친 글자만 남긴다 (브라우저 자동완성·화면 복원이 넣은 값은 지움) */
+(function () {
+    var q = document.getElementById('mpListQ'); if (!q) return;
+    var typed = '';
+    function fix() {
+        if (q.value === typed) return;
+        q.value = typed;
+        try { window.__mp.render(); } catch (e) {}
+    }
+    q.addEventListener('input', function () { if (document.activeElement === q) typed = q.value; else fix(); });
+    q.addEventListener('change', function () { if (document.activeElement !== q) fix(); });
+    function later() { [0, 300, 1200, 3000].forEach(function (ms) { setTimeout(function () { if (document.activeElement !== q) fix(); }, ms); }); }
+    window.addEventListener('load', later);
+    window.addEventListener('pageshow', later);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); });
+    later();
 })();
 </script>
 </body>
