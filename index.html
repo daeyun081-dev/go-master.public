@@ -28449,6 +28449,7 @@ function formsCollect() {
     }
     async function applyMine(pNum, r) {
         if (!r || typeof POKEMON_DB === 'undefined' || !POKEMON_DB[r.speciesId]) { toast('이 포켓몬은 배틀 목록에 없어요.'); return false; }
+        regSet('p' + pNum, r);
         var mf = mineForm(r);   // 메가진화 상태면 메가 포켓몬으로 불러온다 (메가 종족값·메가 기술·메가 레벨)
         await selectPokemon(pNum, mf.id, 'ko', { shiny: !!r.shiny });
         if (mf.mega && setMegaSel('p' + pNum + '_megaLevel', mf.lv)) { try { updateMegaLevel(pNum); } catch (e) {} }   // 레벨 칸을 채우기 전에 메가 레벨부터 (슈퍼맥스여야 56레벨까지)
@@ -28837,7 +28838,7 @@ function formsCollect() {
     }
     function regSet(target, r) {
         var o = regLoad(), src = coverSrc(r);
-        o[target] = { id: r.id, t: Date.now(), sp: r.speciesId, name: r.name, nick: r.nick || '', shiny: !!r.shiny,
+        o[target] = { id: r.id, t: Date.now(), sp: r.speciesId, form: mineForm(r).id, name: r.name, nick: r.nick || '', shiny: !!r.shiny,
             lv: r.level, a: r.atk, d: r.def, h: r.hp, thumb: null, fx: fxSlim(r), rt: rtSlim(r) };
         regSave(o);
         if (!src || !isPhotoUrl(src)) return;   // 3D는 다른 사이트 그림이라 축소본을 못 만듦 (목록에서 다시 찾아 입힘)
@@ -28860,9 +28861,13 @@ function formsCollect() {
         return null;
     }
     function reapplyOne(target, en) {
-        var cur = currentOf(target); if (!cur || !cur.p || cur.p.speciesId !== en.sp) return;
+        var cur = currentOf(target); if (!cur || !cur.p) return;
+        var sid = cur.p.speciesId, fm = en.form; if (!fm && byId(en.id)) fm = mineForm(byId(en.id)).id;
+        if (sid !== en.sp && sid !== fm && sid !== formStartIdOf(en.sp)) return;
         var ids = cur.ids;
         if (!(sameNum(ids.atk, en.a) && sameNum(ids.def, en.d) && sameNum(ids.hp, en.h) && (!ids.lvl || sameNum(ids.lvl, en.lv)))) return;   // 개체가 바뀌었으면 건드리지 않는다
+        if ((target === 'p1' || target === 'p2') && !cur.p.mineId) cur.p.mineId = en.id;
+        if (Date.now() - en.t > 3600000) { var og = regLoad(); if (og[target]) { og[target].t = Date.now(); regSave(og); } }   // 계속 쓰는 동안엔 만료되지 않게
         if ((target === 'p1' || target === 'p2') && en.rt && !cur.p.mineRt) cur.p.mineRt = en.rt;   // 실사 모드용 크기·정화 기록도 복원
         if ((target === 'p1' || target === 'p2') && en.fx && !cur.p.mineRec) {   // 1번 탭 이펙트(배경·XXS/XXL 등)도 복원
             cur.p.mineRec = en.fx;
@@ -28870,9 +28875,8 @@ function formsCollect() {
         }
         // 축소본이 있으면 그걸, 없으면(예전 저장) 내 포켓몬 목록의 원본 사진을 쓴다
         var full = byId(en.id);
-        var r = en.thumb
-            ? { id: en.id, speciesId: en.sp, name: en.name, nick: en.nick, shiny: en.shiny, level: en.lv, atk: en.a, def: en.d, hp: en.h, __src: en.thumb }
-            : full;
+        var r = full ? (en.thumb ? Object.assign({}, full, { __src: en.thumb }) : full)   // 목록이 있으면 원본 기록(메가 정보 포함) 사용
+            : (en.thumb ? { id: en.id, speciesId: en.sp, name: en.name, nick: en.nick, shiny: en.shiny, level: en.lv, atk: en.a, def: en.d, hp: en.h, __src: en.thumb } : null);
         var src = r ? coverSrc(r) : null; if (!r || !src) return;
         if (target === 'p1' || target === 'p2') {
             var n = +target.slice(1), pp = cur.p;
