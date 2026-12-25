@@ -31713,8 +31713,34 @@ function ccResolveMon(name, DEX, known) {
         if (big) { box(col, x - 1, y - 2, 3, 1); box(col, x - 2, y - 1, 5, 2); box(col, x - 1, y + 1, 3, 1); box(col === '#ffd93d' ? '#e8703a' : '#ffe45c', x, y - 1, 1, 2); }
         else { box(col, x, y - 1, 1, 1); box(col, x - 1, y, 3, 1); box(col, x, y + 1, 1, 1); box(col === '#ffd93d' ? '#e8703a' : '#ffe45c', x, y, 1, 1); }
       }
+      // 타입별 장식 [작은 것, 큰 것] — '.' 은 빈칸, 글자는 팔레트 순서(a, b, c)
+      var DECO = {
+        Normal: ['.a./aba/.c.', '..aaa../.abbba./abbbbba/.ccccc.', '#f4efe0 #d8b46a #6f9a55'],
+        Fire: ['.a./aba/bbb', '...a.../..ab.../.abba../.abcba./cccccccc', '#ff6a2a #ffd23d #5a1f16'],
+        Water: ['.aaa..../a...aaaa', '..bbbb../bbbbcbb./bbbbbbbb/.bbbbb..', '#e8faff #4fae62 #ff8ad8'],
+        Electric: ['..a/.a./aaa/.a./a..', '...aa./..aa../.aaaaa/...aa./..aa../..b...', '#ffe345 #7fd8ff #ffffff'],
+        Grass: ['.a.a./aabaa/.ccc.', '..aaa../.aabaa./aabaaaa/.aaaaa./..ccc..', '#3f9a3c #b8ef72 #2a6b30'],
+        Ice: ['..a../a.a.a/.aaa./a.a.a/..a..', '..b../.abc./.abc./abbcc/aabbc', '#ffffff #9fdcf5 #5fa9d6'],
+        Fighting: ['.aa./abba/.cc.', '.aaaa./abbbba/aaaaaa/.a..a./cc..cc', '#d9b384 #8a5a32 #5c3a20'],
+        Poison: ['.a./aba/.a.', '..aaaa../.abaaaa./aaaaacaa/.aaaaaa./..dd....', '#b45ae0 #e9b8ff #7a2fa8'],
+        Ground: ['aa...../..aaa../.....aa', '...aa.../..abba../.abbbba./cccccccc', '#8f6232 #e8c78a #7a5128'],
+        Flying: ['..aaa../aaaaaaa', '....aaa...../..aaaaaaa.../.aaaaaaaaaa./bbbbbbbbbbbb', '#ffffff #b9cdea #8fa8d0'],
+        Psychic: ['..a../.aba./..a..', '..aaaa../.a....a./a..bb..a/a.a...a./.a.aaa../..a.....', '#ff7ad9 #ffffff #9d7bff'],
+        Bug: ['.a.a./aacaa/.acb./.....', '.aaaaa./aabaaaa/abaaaaa/.aaaaa./...c...', '#d94b3d #c9f27a #33301f'],
+        Rock: ['.aa./aabb/cccc', '...aa.../..aaab../.aaaabb./aaaabbbb/cccccccc', '#b8ab93 #877a64 #4a4238'],
+        Ghost: ['.a./aba/.a./..a', '..aaa../.aaaaa./.ababa./.aaaaa./.a.a.a.', '#c9a8ff #3a2a5e #ffffff'],
+        Dragon: ['.a./aba/.c.', '...a.../..aba../..aba../.aabaa./ccccccc', '#7fd0ff #e6f7ff #5a4fc0'],
+        Dark: ['aa.aa', '..aaa.../.aa...../aa....../aa....../.aa...../..aaa...', '#d8d58a #6a5a9e #3b3f5c'],
+        Steel: ['.a./aba/.a.', '..a.a../.aaaaa./aa.b.aa/.abbba./aa.b.aa/.aaaaa./..a.a..', '#5a6678 #dfe6f0 #3c4656'],
+        Fairy: ['.a./aba/.a.', '...a.../..aaa../aaabaaa/.abbba./.aa.aa./.......', '#ff6fc0 #fff1a8 #ffffff']
+      };
+      function deco(type, x, y, big, col) {
+        var d = DECO[type] || DECO.Normal, pal = d[2].split(' ');
+        d[big].split('/').forEach(function (row, j) { for (var i = 0; i < row.length; i++) { var n = 'abc'.indexOf(row[i]); if (n >= 0) box(pal[n], x + i, y + j, 1, 1); } });
+      }
       for (var gy = hz + 5; gy < H; gy += 9) for (var gx = 0; gx < W; gx += 11) {
         var px = Math.round(gx + rn() * 10), py = Math.round(gy + rn() * 8), k = rn(), col = FL[Math.floor(rn() * FL.length)];
+        if (T) { if (k < 0.34) deco(R.arena, px, py, k < 0.13 ? 1 : 0, col); continue; }   // 타입 전용 배경: 타입에 맞는 장식
         if (k < 0.3) tuft(px, py);
         else if (k < 0.4) weed(px, py);
         else if (!T && k < 0.49) flower(px, py, col, rn() < 0.35);
