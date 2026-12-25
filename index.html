@@ -31687,7 +31687,29 @@ function ccResolveMon(name, DEX, known) {
     ridge((!T && mts[0] && mts[0].style.background) || '#6880a8', hz, H * 0.11, 46, 7);
     ridge((!T && mts[1] && mts[1].style.background) || '#486878', hz, H * 0.06, 28, 19);
     for (i = 0; i < 3; i++) box(gr[i], 0, hz + (H - hz) * i / 3, W, (H - hz) / 3 + 1);
-    for (y = hz + 3, i = 0; y < H; y += 6, i++) for (x = (i % 2) * 7; x < W; x += 14) { box('rgba(255,255,255,.22)', x, y, 1, 2); box('rgba(255,255,255,.22)', x + 2, y, 1, 2); box('rgba(0,0,0,.16)', x + 1, y + 2, 1, 1); }
+    (function () {   // 들판 장식: 칸마다 위치를 흩뿌려서 불규칙하게 (씨앗 고정 → 다시 그려도 같은 자리)
+      var seed = 9173, rn = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      var FL = ['#ff6b8a', '#ffd93d', '#ffffff', '#b18cff', '#ff9f43', '#6ec6ff', '#ff8ad8'];
+      function tuft(x, y) { box('rgba(255,255,255,.25)', x, y, 1, 2); box('rgba(255,255,255,.25)', x + 2, y - 1, 1, 3); box('rgba(0,0,0,.16)', x + 1, y + 1, 1, 2); }
+      function weed(x, y) {
+        box('rgba(0,0,0,.18)', x - 3, y + 1, 9, 1);
+        var d = T ? 'rgba(0,0,0,.28)' : '#2f7a34', m = T ? 'rgba(0,0,0,.16)' : '#46a03e', l = T ? 'rgba(255,255,255,.3)' : '#a6e26a';
+        box(d, x - 3, y - 2, 1, 3); box(d, x - 2, y - 1, 1, 2); box(m, x - 1, y - 4, 1, 5); box(l, x - 1, y - 5, 1, 1); box(d, x, y - 2, 1, 3);
+        box(m, x + 1, y - 6, 1, 7); box(l, x + 1, y - 7, 1, 2); box(d, x + 2, y - 2, 1, 3); box(m, x + 3, y - 4, 1, 5); box(l, x + 4, y - 5, 1, 2); box(d, x + 4, y - 1, 1, 2); box(m, x + 5, y - 2, 1, 2);
+      }
+      function flower(x, y, col, big) {
+        box('#2f7a34', x, y + 1, 1, 3); box('#46a03e', x + 1, y + 2, 1, 1);
+        if (big) { box(col, x - 1, y - 2, 3, 1); box(col, x - 2, y - 1, 5, 2); box(col, x - 1, y + 1, 3, 1); box(col === '#ffd93d' ? '#e8703a' : '#ffe45c', x, y - 1, 1, 2); }
+        else { box(col, x, y - 1, 1, 1); box(col, x - 1, y, 3, 1); box(col, x, y + 1, 1, 1); box(col === '#ffd93d' ? '#e8703a' : '#ffe45c', x, y, 1, 1); }
+      }
+      for (var gy = hz + 5; gy < H; gy += 9) for (var gx = 0; gx < W; gx += 11) {
+        var px = Math.round(gx + rn() * 10), py = Math.round(gy + rn() * 8), k = rn(), col = FL[Math.floor(rn() * FL.length)];
+        if (k < 0.3) tuft(px, py);
+        else if (k < 0.4) weed(px, py);
+        else if (!T && k < 0.49) flower(px, py, col, rn() < 0.35);
+        else if (!T && k < 0.52) { flower(px, py, col); flower(px + 4, py + 2, col); flower(px - 3, py + 3, col); }   // 꽃 무리
+      }
+    })();
     function oval(col, cx, cy, rx, ry) { for (var y = -ry; y <= ry; y++) { var w = Math.round(rx * Math.sqrt(1 - y * y / (ry * ry || 1))); box(col, cx - w, cy + y, w * 2, 1); } }
     function pads() { [].forEach.call(st.querySelectorAll('.rt-pad'), function (p) { if (!p.offsetWidth) return; var cx = Math.round((p.offsetLeft + p.offsetWidth / 2) / S), cy = Math.round((p.offsetTop + p.offsetHeight / 2) / S), rx = Math.round(p.offsetWidth / 2 / S), ry = Math.max(3, Math.round(p.offsetHeight / 2 / S));
       oval('rgba(0,0,0,.28)', cx, cy + 2, rx, ry); oval((T && T.pad && T.pad[1]) || '#c8b878', cx, cy, rx, ry); oval((T && T.pad && T.pad[0]) || '#e8d8a0', cx, cy - 1, rx - 3, Math.max(2, ry - 2)); }); }
@@ -32675,7 +32697,7 @@ function ccResolveMon(name, DEX, known) {
       var up = h >= T.rise - 0.3 && h <= T.set + 0.3, sun = st.querySelector('.rt-sun'), moon = $('rtMoon'), occl = clamp(1 - k.cover / 100 * 0.9 - k.rain * 0.5 - k.fog * 0.5 - k.snow * 0.5, 0, 1);
       if (up) {
         var fr = clamp((h - T.rise) / (T.set - T.rise), 0, 1), low = fr < 0.12 || fr > 0.88, sc = low ? '#ffb25a' : '#fff4c0';
-        sun.style.display = ''; sun.style.left = (10 + fr * 80) + '%'; sun.style.top = (41 - Math.sin(Math.PI * fr) * 27) + '%'; sun.style.opacity = occl;
+        sun.style.display = ''; sun.style.left = (10 + fr * 80) + '%'; sun.style.top = (41 - Math.sin(Math.PI * fr) * 27) + '%'; sun.style.opacity = occl * 0.88;
         sun.style.background = 'radial-gradient(circle,#fffbe6 0%,' + sc + ' 45%,rgba(255,200,120,0) 72%)'; sun.style.boxShadow = '0 0 60px 20px ' + (low ? 'rgba(255,150,80,.5)' : 'rgba(255,220,140,.4)');
       } else sun.style.display = 'none';
       if (!up || dk > 0.6) {
