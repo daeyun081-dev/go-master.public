@@ -29653,7 +29653,7 @@ function formsCollect() {
         cvSnap();
     }
 
-    window.__mp = { getList: function () { return list; }, megaRep: function (r) { var mc = megaCoverOf(r); return mc && effCover(r) <= -10 ? megaView(r, mc.id) : null; }, ranchDoc: function () { return user && db ? db.collection('users').doc(user.uid).collection('ranch').doc('friends') : null; }, pokeCol: function () { return user && db ? db.collection('users').doc(user.uid).collection('pokemon') : null; }, levelCapSync: levelCapSync, lvClamp: lvClamp, megaToggle: megaToggle, megaSwitch: megaSwitch, toggleMore: toggleMore, moreSync: moreSync, sizeSync: sizeSync, shadowSync: shadowSync, dmaxSync: dmaxSync, formToolToggle: formToolToggle, formToolLockHint: formToolLockHint, mvSync: mvSync, calc: calc, clampIv: clampIv, logout: logout, openTab: openTab, filter: filter, updSprite: updSprite, save: save, edit: edit, info: openInfo, del: del, render: render, cancelEdit: resetForm, battle: battle, pickMine: pickMine, useMine: useMine, decorateCalc: decorateCalc, addPhotos: addPhotos, rmPhoto: rmPhoto, openEditViewer: openEditViewer, openCover: openCover, altErr: altErr, d3ok: d3ok, toggleAdd: toggleAdd };
+    window.__mp = { getList: function () { return list; }, megaRep: function (r) { var f = megaFormsOf(r.speciesId), c = r.cover, id = null; if (typeof c === 'number' && c <= -10) id = f[Math.floor((-10 - c) / 2)]; if (!id && r.mega) { var mc = megaCoverOf(r); id = megaOnlyOf(r) || (mc && mc.id) || megaActive(r.speciesId, function (x) { return megaInfoOf(r, x); })[0]; } return id && POKEMON_DB[id] ? megaView(r, id) : null; }, ranchDoc: function () { return user && db ? db.collection('users').doc(user.uid).collection('ranch').doc('friends') : null; }, pokeCol: function () { return user && db ? db.collection('users').doc(user.uid).collection('pokemon') : null; }, levelCapSync: levelCapSync, lvClamp: lvClamp, megaToggle: megaToggle, megaSwitch: megaSwitch, toggleMore: toggleMore, moreSync: moreSync, sizeSync: sizeSync, shadowSync: shadowSync, dmaxSync: dmaxSync, formToolToggle: formToolToggle, formToolLockHint: formToolLockHint, mvSync: mvSync, calc: calc, clampIv: clampIv, logout: logout, openTab: openTab, filter: filter, updSprite: updSprite, save: save, edit: edit, info: openInfo, del: del, render: render, cancelEdit: resetForm, battle: battle, pickMine: pickMine, useMine: useMine, decorateCalc: decorateCalc, addPhotos: addPhotos, rmPhoto: rmPhoto, openEditViewer: openEditViewer, openCover: openCover, altErr: altErr, d3ok: d3ok, toggleAdd: toggleAdd };
 
     // 드롭다운 선택 / 바깥 클릭 닫기
     document.addEventListener('click', function (e) {
@@ -33904,11 +33904,41 @@ function ccResolveMon(name, DEX, known) {
     b(n.shirt, 5, 13, 10, 7); b(n.shirt, 3, 13, 2, 5); b(n.shirt, 15, 13, 2, 5); b(n.skin, 3, 18 - l, 2, 2); b(n.skin, 15, 18 - r, 2, 2);   // 몸·팔·손
     if (n.hat === 'nurse') { b('#ef4444', 9, 15, 2, 4); b('#ef4444', 8, 16, 4, 2); }
     if (n.id === 'prof') { b('#e2e8f0', 9, 13, 2, 7); }
+    // 얼굴 생김새: NPC 마다 id 로 정해지는 머리 모양·눈·눈썹·입·특징 (열 때마다 같은 얼굴)
+    var pk = function (k, m) { var h = 2166136261, t = k + '|' + n.id + '|' + n.nm; for (var i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return ((h ^ (h >>> 13)) >>> 0) % m; };
+    var old = n.id === 'fish' || n.id === 'sailor' || n.id === 'champ';
+    var hs = n.id === 'dance' ? 4 : old ? 8 : pk('hair', 8), es = pk('eye', 6), br = pk('brow', 4), ms = pk('mouth', 5), ex = pk('extra', 6), ink = '#2b2233';
     b(n.skin, 5, 6, 10, 7);   // 얼굴
-    b(n.hair, 4, 4, 12, 3); b(n.hair, 4, 6, 2, 6); b(n.hair, 14, 6, 2, 6);   // 머리
-    if (n.id === 'dance') { b(n.hair, 2, 7, 2, 7); b(n.hair, 16, 7, 2, 7); }
-    [7, 11].forEach(function (x) { b('#2b2233', x, 9, 2, 2); b('#fff', x, 9, 1, 1); });
-    b('#f08a8a', 5, 11, 2, 1); b('#f08a8a', 13, 11, 2, 1); b('#a8473f', 9, 12, 2, 1);
+    if (hs === 8) { b(n.hair, 4, 6, 2, 4); b(n.hair, 14, 6, 2, 4); b(n.hair, 6, 5, 8, 1); }   // 아주 짧은 머리
+    else { b(n.hair, 4, 4, 12, 3); b(n.hair, 4, 6, 2, 4); b(n.hair, 14, 6, 2, 4); }
+    if (hs === 1) { b(n.hair, 3, 7, 3, 10); b(n.hair, 14, 7, 3, 10); }   // 긴 생머리
+    else if (hs === 2) { b(n.hair, 5, 7, 10, 1); }   // 일자 앞머리
+    else if (hs === 3) { b(n.hair, 5, 7, 6, 1); b(n.hair, 5, 8, 2, 1); }   // 옆 가르마
+    else if (hs === 4) { b(n.hair, 1, 7, 3, 7); b(n.hair, 16, 7, 3, 7); }   // 양갈래
+    else if (hs === 5) { [4, 7, 10, 13].forEach(function (x) { b(n.hair, x, 2, 2, 2); }); b(n.hair, 7, 7, 2, 1); b(n.hair, 12, 7, 2, 1); }   // 뾰족 머리
+    else if (hs === 6) { b(n.hair, 2, 6, 4, 7); b(n.hair, 14, 6, 4, 7); b(n.hair, 5, 7, 10, 1); }   // 단발
+    else if (hs === 7) { b(n.hair, 16, 5, 3, 4); b(n.hair, 17, 9, 2, 6); }   // 옆 묶음
+    [7, 11].forEach(function (x, i) {
+      if (es === 0) { b(ink, x, 9, 2, 2); b('#fff', x, 9, 1, 1); }
+      else if (es === 1) { b(ink, x, 9, 2, 1); b(ink, x - (i ? 0 : 1), 10, 1, 1); b(ink, x + (i ? 2 : 1), 10, 1, 1); }   // 웃는 눈
+      else if (es === 2) { b(ink, x, 10, 2, 1); }   // 가는 눈
+      else if (es === 3) { b(ink, x, 8, 2, 3); b('#fff', x, 8, 1, 1); }   // 큰 눈
+      else if (es === 4) { b(ink, x + (i ? 0 : 1), 9, 1, 2); }   // 점 눈
+      else if (i) { b(ink, x, 10, 2, 1); } else { b(ink, x, 9, 2, 2); b('#fff', x, 9, 1, 1); }   // 윙크
+    });
+    if (br === 1) { b(n.hair, 7, 7, 2, 1); b(n.hair, 11, 7, 2, 1); }
+    else if (br === 2) { b(ink, 6, 8, 3, 1); b(ink, 11, 8, 3, 1); if (es === 3) b(n.skin, 6, 8, 1, 1); }
+    else if (br === 3) { b(ink, 6, 7, 1, 1); b(ink, 7, 8, 2, 1); b(ink, 11, 8, 2, 1); b(ink, 13, 7, 1, 1); }
+    if (ex === 0) { b('#f08a8a', 5, 11, 2, 1); b('#f08a8a', 13, 11, 2, 1); }   // 볼터치
+    else if (ex === 1) { [[5, 11], [7, 11], [12, 11], [14, 11]].forEach(function (p) { b('#a9714b', p[0], p[1], 1, 1); }); }   // 주근깨
+    else if (ex === 2) { b(ink, 13, 12, 1, 1); }   // 점
+    else if (ex === 3 && n.hat !== 'glasses') { [6, 10].forEach(function (x) { b(ink, x, 8, 4, 1); b(ink, x, 11, 4, 1); b(ink, x, 9, 1, 2); b(ink, x + 3, 9, 1, 2); }); }   // 안경
+    if (ms === 0) b('#a8473f', 9, 12, 2, 1);
+    else if (ms === 1) { b('#a8473f', 8, 12, 4, 1); b('#a8473f', 7, 11, 1, 1); b('#a8473f', 12, 11, 1, 1); }
+    else if (ms === 2) { b('#7a2630', 8, 11, 4, 2); b('#f08a8a', 9, 12, 2, 1); }
+    else if (ms === 3) b('#8a5a4a', 8, 12, 4, 1);
+    else { b('#a8473f', 8, 11, 1, 1); b('#a8473f', 9, 12, 2, 1); b('#a8473f', 11, 11, 1, 1); }
+    if (old) { b('#e5e7eb', 7, 11, 6, 1); if (n.id !== 'champ') { b('#e5e7eb', 5, 12, 10, 2); b('#e5e7eb', 7, 14, 6, 1); } }   // 수염
     if (n.hat === 'beret') { b(n.hc, 4, 2, 12, 3); b(n.hc, 8, 0, 4, 2); }
     else if (n.hat === 'cap') { b(n.hc, 4, 2, 12, 3); b(n.hc, 3, 5, 9, 1); }
     else if (n.hat === 'nurse') { b('#fff', 5, 1, 10, 4); b('#ef4444', 9, 2, 2, 1); }
