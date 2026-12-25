@@ -31682,6 +31682,18 @@ function ccResolveMon(name, DEX, known) {
     cv.width = W; cv.height = H; var c = cv.getContext('2d'), hz = Math.round(H * 0.43), n = T ? cols.length : Math.max(1, Math.ceil(cols.length / 2)), i, x, y;
     function box(col, x, y, w, h) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
     for (i = 0; i < n; i++) { box(cols[i], 0, hz * i / n, W, hz / n + 1); if (i) for (x = 0; x < W; x += 2) box(cols[i], x, Math.round(hz * i / n) - 1, 1, 1); }
+    if (!T) (function () {   // 왼쪽 위 하늘 채우기: 도트 구름 · 열기구 · 새
+      function cloud(x, y, k) {
+        var rows = [[7, 5], [5, 10], [3, 16], [1, 20], [0, 22], [2, 18]];
+        rows.forEach(function (r, i) { box(i > 3 ? 'rgba(205,224,250,.9)' : 'rgba(255,255,255,.9)', x + Math.round(r[0] * k), y + i, Math.round(r[1] * k), 1); });
+      }
+      var y0 = Math.round(hz * 0.1), bx = Math.round(W * 0.09), by = Math.round(hz * 0.27);
+      cloud(2, y0, 1); cloud(Math.round(W * 0.27), Math.max(1, y0 - 5), 0.6); cloud(Math.round(W * 0.23), by + 12, 0.75);
+      [[2, 5], [1, 7], [0, 9], [0, 9], [0, 9], [1, 7], [2, 5], [3, 3]].forEach(function (r, i) { box('#ef5b63', bx + r[0], by + i, r[1], 1); });   // 풍선
+      box('#ffd93d', bx + 3, by, 3, 7); box('#fff3b0', bx + 4, by + 1, 1, 5); box('#ffd93d', bx + 4, by + 7, 1, 1);
+      box('#6b4a32', bx + 3, by + 8, 1, 2); box('#6b4a32', bx + 5, by + 8, 1, 2); box('#a56b3f', bx + 3, by + 10, 3, 2);   // 줄·바구니
+      [[0.3, 0.25], [0.37, 0.31], [0.29, 0.37]].forEach(function (p) { var x = Math.round(W * p[0]), y = Math.round(hz * p[1]), col = '#2f4470'; box(col, x, y, 1, 1); box(col, x + 1, y + 1, 1, 1); box(col, x + 2, y + 2, 1, 1); box(col, x + 3, y + 1, 1, 1); box(col, x + 4, y, 1, 1); });   // 새
+    })();
     var gr = T ? T.gr : ['#88d060', '#68b848', '#489838'];
     function ridge(col, base, amp, step, seed) { for (var x = 0; x < W; x += 3) { var h = amp * (0.55 + 0.45 * Math.abs(((x + seed) % step) / step * 2 - 1)); box(col, x, base - Math.round(h / 2) * 2, 3, Math.round(h / 2) * 2); } }
     ridge((!T && mts[0] && mts[0].style.background) || '#6880a8', hz, H * 0.11, 46, 7);
