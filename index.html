@@ -31681,7 +31681,7 @@ function ccResolveMon(name, DEX, known) {
     var cols = src.match(/#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)/g) || ['#58a8f0', '#a8d8f8', '#e8f8f8'];
     cv.width = W; cv.height = H; var c = cv.getContext('2d'), hz = Math.round(H * 0.43), n = T ? cols.length : Math.max(1, Math.ceil(cols.length / 2)), i, x, y;
     function box(col, x, y, w, h) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
-    for (i = 0; i < n; i++) { box(cols[i], 0, hz * i / n, W, hz / n + 1); if (i) for (x = 0; x < W; x += 2) box(cols[i], x, Math.round(hz * i / n) - 1, 1, 1); }
+    for (i = 0; i < n; i++) { box(cols[i], 0, hz * i / n, W, hz / n + 1); if (i) { var yb = Math.round(hz * i / n), bay = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], span = Math.max(2, Math.min(5, Math.floor(hz / n / 3))); for (y = yb - span; y < yb + span; y++) for (x = 0; x < W; x++) box(bay[(y & 3) * 4 + (x & 3)] < (y - yb + span + 0.5) / (span * 2) * 16 ? cols[i] : cols[i - 1], x, y, 1, 1); } }
     if (!T) (function () {   // 왼쪽 위 하늘 채우기: 도트 구름 · 열기구
       function cloud(x, y, k) {
         var rows = [[7, 5], [5, 10], [3, 16], [1, 20], [0, 22], [2, 18]];
@@ -31738,8 +31738,19 @@ function ccResolveMon(name, DEX, known) {
         var d = DECO[type] || DECO.Normal, pal = d[2].split(' ');
         d[big].split('/').forEach(function (row, j) { for (var i = 0; i < row.length; i++) { var n = 'abc'.indexOf(row[i]); if (n >= 0) box(pal[n], x + i, y + j, 1, 1); } });
       }
+      if (R.arena === 'Water') {   // 파도: 그늘 → 물마루 → 거품, 가까울수록 크게
+        for (var wy = hz + 4, step = 5; wy < H; wy += step, step += 0.7) {
+          var amp = 1 + (wy - hz) / (H - hz) * 2, len = 2.6 + (wy - hz) / (H - hz) * 2.5, ph = rn() * 40;
+          for (var wx = 0; wx < W; wx++) {
+            var wv = Math.sin((wx + ph) / len), yy = Math.round(wy - Math.abs(wv) * amp);
+            box('rgba(10,55,120,.28)', wx, yy + 1, 1, 2); box('rgba(150,225,250,.75)', wx, yy, 1, 1);
+            if (Math.abs(wv) > 0.9 && Math.sin((wx + ph) / 9) > -0.2) { box('#eafaff', wx, yy - 1, 1, 2); if (rn() < 0.3) box('#ffffff', wx + 1, yy - 2, 1, 1); }
+          }
+        }
+      }
       for (var gy = hz + 5; gy < H; gy += 9) for (var gx = 0; gx < W; gx += 11) {
         var px = Math.round(gx + rn() * 10), py = Math.round(gy + rn() * 8), k = rn(), col = FL[Math.floor(rn() * FL.length)];
+        if (R.arena === 'Water') { continue; }
         if (T) { if (k < 0.34) deco(R.arena, px, py, k < 0.13 ? 1 : 0, col); continue; }   // 타입 전용 배경: 타입에 맞는 장식
         if (k < 0.3) tuft(px, py);
         else if (k < 0.4) weed(px, py);
@@ -31760,7 +31771,7 @@ function ccResolveMon(name, DEX, known) {
     })();
     function oval(col, cx, cy, rx, ry) { for (var y = -ry; y <= ry; y++) { var w = Math.round(rx * Math.sqrt(1 - y * y / (ry * ry || 1))); box(col, cx - w, cy + y, w * 2, 1); } }
     function pads() { [].forEach.call(st.querySelectorAll('.rt-pad'), function (p) { if (!p.offsetWidth) return; var cx = Math.round((p.offsetLeft + p.offsetWidth / 2) / S), cy = Math.round((p.offsetTop + p.offsetHeight / 2) / S), rx = Math.round(p.offsetWidth / 2 / S), ry = Math.max(3, Math.round(p.offsetHeight / 2 / S));
-      oval('rgba(0,0,0,.28)', cx, cy + 2, rx, ry); oval((T && T.pad && T.pad[1]) || '#c8b878', cx, cy, rx, ry); oval((T && T.pad && T.pad[0]) || '#e8d8a0', cx, cy - 1, rx - 3, Math.max(2, ry - 2)); }); }
+      if (R.arena === 'Water') { oval('rgba(205,240,255,.55)', cx, cy, rx, ry); oval('#4aa9d8', cx, cy, rx - 2, ry - 1); oval('rgba(205,240,255,.45)', cx, cy, Math.round(rx * 0.65), Math.max(2, Math.round(ry * 0.6))); oval('#3b95c9', cx, cy, Math.round(rx * 0.65) - 2, Math.max(1, Math.round(ry * 0.6) - 1)); return; } oval('rgba(0,0,0,.28)', cx, cy + 2, rx, ry); oval((T && T.pad && T.pad[1]) || '#c8b878', cx, cy, rx, ry); oval((T && T.pad && T.pad[0]) || '#e8d8a0', cx, cy - 1, rx - 3, Math.max(2, ry - 2)); }); }
     var svg = $('rtArSvg');
     if (!T || !svg) { pads(); return; }
     var r = svg.getBoundingClientRect(), o = st.getBoundingClientRect(), cl = svg.cloneNode(true); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', r.width); cl.setAttribute('height', r.height);
