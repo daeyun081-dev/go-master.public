@@ -1306,6 +1306,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         .mp-pt-w { --pc: 255,255,255; } .mp-pt-g { --pc: 110,231,150; } .mp-pt-b { --pc: 110,190,255; }
         html.light .mp-pt-w { --pc: 128,130,140; } html.light .mp-pt-g { --pc: 34,176,90; } html.light .mp-pt-b { --pc: 40,130,230; }
         .mp-glit-pur .mp-gs::before { background: radial-gradient(circle, rgba(var(--pc),.62), rgba(var(--pc),0) 66%); }
+        /* 반짝반짝 이펙트를 더 뚜렷하게 (테두리가 있든 없든): 금빛 테두리 아우라 · 별 · 빛줄기 */
+        html .mp-glit-fx::before { box-shadow: inset 0 0 16px rgba(255,196,40,.95), inset 0 0 5px rgba(255,232,130,1), inset 0 0 32px rgba(255,180,30,.42); }
+        html.light body .mp-glit-fx:not(.mp-shy-fx)::before { box-shadow: inset 0 0 0 1px rgba(184,120,10,.6), inset 0 0 13px rgba(255,170,0,.9), inset 0 0 26px rgba(255,190,30,.45); filter: saturate(1.5); }
+        html .mp-glit-fx::after { filter: brightness(1.15) saturate(1.5); }
+        html .mp-glit-fx .mp-gs, html .rcx-f .mp-gs { width: calc(var(--s) * 1.45); height: calc(var(--s) * 1.45); margin: calc(var(--s) / -1.38) 0 0 calc(var(--s) / -1.38); }
+        html .mp-glit-fx .mp-gs::before, html .rcx-f .mp-gs::before { background: radial-gradient(circle, rgba(255,204,60,.95), rgba(255,204,60,0) 70%); }
+        html.light .mp-glit-fx .mp-gs::before, html.light .rcx-f .mp-gs::before { background: radial-gradient(circle, rgba(255,160,0,.92), rgba(255,160,0,0) 70%); }
         .mp-glit-pur::before { box-shadow: inset 0 0 16px rgba(255,200,70,.68), inset 0 0 4px rgba(255,234,150,.92), inset 0 0 34px rgba(255,190,50,.20), inset 0 0 16px rgba(var(--pc),.30); }
         .mp-shy-fx.mp-glit-pur::before { box-shadow: none; mix-blend-mode: normal; opacity: 1; filter: drop-shadow(0 0 1.5px rgba(var(--pc),.95)); }
         /* ===== 내 포켓몬 이펙트 정체성 (각각 한눈에 구분) =====
@@ -33668,9 +33675,10 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
     (dm || kind ? ['1.5px 0', '-1.5px 0', '0 1.5px', '0 -1.5px'] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' 0 rgb(' + c0 + '))'); });   // 또렷한 테두리
 flt.push('drop-shadow(0 0 2px rgba(' + c0 + ',.95))', 'drop-shadow(0 0 7px rgba(' + c0 + ',.7))');
-    if ((kind || dm) && glit) flt.push(r.shiny ? 'drop-shadow(0 0 8px rgba(255,214,110,.55))' : 'drop-shadow(0 0 8px rgba(255,196,40,.85))');
-    if (glit && !r.shiny && (kind || dm)) flt.push('drop-shadow(0 0 7px rgba(255,196,40,.55))');   // 일반 반짝: 금빛 오라 살짝 강화
-m.fflt = flt.join(' ');
+    if ((kind || dm) && glit) flt.push(r.shiny ? 'drop-shadow(0 0 8px rgba(255,204,70,.9))' : 'drop-shadow(0 0 8px rgba(255,188,20,1))');
+    if (glit && !r.shiny && (kind || dm)) flt.push('drop-shadow(0 0 7px rgba(255,188,20,.85))');   // 일반 반짝: 금빛 오라 살짝 강화
+if (glit && !kind && !dm) flt.push('drop-shadow(0 0 8px rgba(255,190,30,.9))');
+    m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
   }
   function rcxDel(m) { if (m.fb) { m.fb.remove(); m.fb = null; } if (m.ff) { m.ff.remove(); m.ff = null; } }
@@ -34713,6 +34721,7 @@ m.fflt = flt.join(' ');
   function wxUI() {
     var el = $('rcWx'); if (!el) return; if (!(S.gear && S.gear.wx)) { el.style.display = 'none'; el.textContent = ''; return; }   // 기상 관측기를 켰을 때만 날씨 표시 (낮/밤 계산용 날씨 조회는 항상)
     el.style.display = 'block'; var eb = $('rcEvt'); el.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (eb && eb.style.display === 'block' ? 94 + (eb.offsetHeight || 30) + 6 : 100) + 'px)';   // 🎪 이벤트 버튼이 떠 있으면 그 아래 줄로 내려감
+    var wb = $('rcWhCall'); if (wb && wb.style.display === 'block') el.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (+wb.dataset.top + (wb.offsetHeight || 30) + 6) + 'px)';
     var w = S.wx || {}, ph = { day: '낮', dawn: '새벽', dusk: '노을', night: '밤' }[phase()];
     var n = { clear: '☀️ 맑음', cloud: '☁️ 흐림', fog: '🌫️ 안개', rain: '🌧️ 비', snow: '❄️ 눈', storm: '⛈️ 뇌우' }[w.kind];
     var hm = new Date(); hm = ('0' + hm.getHours()).slice(-2) + ':' + ('0' + hm.getMinutes()).slice(-2);
@@ -37372,7 +37381,8 @@ m.fflt = flt.join(' ');
         '#rcMore{left:8px;top:calc(env(safe-area-inset-top,0px) + 54px)}#rcPrompt{left:8px;right:8px;max-width:360px;margin:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center}' +
         '#rcPrompt .nm{font-size:15px}#rcPrompt .sb{margin:3px 0 8px;font-size:12px}#rcPrompt .bt{display:flex;gap:6px}#rcPrompt button{flex:1;background:#0891b2;border:0;color:#fff;font-weight:800;padding:9px 2px}';
       css.textContent += '@keyframes rcRip{0%{transform:translate(-50%,-50%) scale(.5);opacity:0}18%{opacity:.75}100%{transform:translate(-50%,-50%) scale(1.75);opacity:0}}@keyframes rcRipS{0%{transform:scale(.55);opacity:0}18%{opacity:.6}100%{transform:scale(1.5);opacity:0}}.rc-rip{width:28px;height:10px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);box-shadow:0 0 4px rgba(255,255,255,.35),inset 0 0 4px rgba(255,255,255,.22);filter:blur(.4px);animation:rcRip 2.4s cubic-bezier(.2,.6,.3,1) infinite}.rc-rip::after{content:\'\';position:absolute;left:-3px;top:-3px;right:-3px;bottom:-3px;border-radius:50%;border:1px solid rgba(255,255,255,.38);animation:rcRipS 2.4s cubic-bezier(.2,.6,.3,1) -1.2s infinite}.rc-wv{height:11px;border-radius:50%;transform:translate(-50%,-50%);filter:blur(.7px);animation:rcWv 2.6s ease-in-out infinite}@keyframes rcWv{0%,100%{scale:1 1;opacity:.92}50%{scale:1.07 .86;opacity:1}}.rc-wv.water{background:radial-gradient(ellipse at 50% 40%,rgba(238,250,255,.72) 0,rgba(130,205,246,.52) 38%,rgba(64,152,230,.28) 68%,rgba(47,143,224,0) 100%)}.rc-wv.lava{background:radial-gradient(ellipse at 50% 40%,rgba(255,243,180,.85) 0,rgba(255,150,50,.62) 38%,rgba(232,70,26,.36) 68%,rgba(232,70,26,0) 100%);box-shadow:0 0 7px rgba(255,106,26,.5)}.rc-wv.poison{background:radial-gradient(ellipse at 50% 40%,rgba(238,196,255,.72) 0,rgba(184,104,220,.52) 38%,rgba(138,47,176,.28) 68%,rgba(138,47,176,0) 100%)}.rc-wv.spirit{background:radial-gradient(ellipse at 50% 40%,rgba(220,255,244,.72) 0,rgba(90,205,175,.5) 40%,rgba(42,122,108,.24) 70%,rgba(42,122,108,0) 100%)}.rc-rip.lava{border-color:rgba(255,176,60,.8);background:rgba(255,106,26,.14);box-shadow:0 0 6px rgba(255,106,26,.7)}.rc-rip.lava::after{border-color:rgba(255,190,80,.6)}.rc-rip.poison{border-color:rgba(236,190,255,.6)}.rc-rip.spirit{border-color:rgba(200,255,238,.6)}.rc-bub{border-radius:50%;background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95) 0,rgba(205,236,255,.45) 45%,rgba(160,215,250,.12) 100%);border:1px solid rgba(255,255,255,.55);box-shadow:inset -1px -1px 2px rgba(80,160,230,.25)}@keyframes rcBubW{0%,100%{margin-left:0}50%{margin-left:2px}}@keyframes rcGlow{0%,100%{filter:drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 2px var(--c))}50%{filter:drop-shadow(0 0 16px var(--c)) drop-shadow(0 0 5px #fff)}}.rc-lm{animation:rcGlow 2.6s ease-in-out infinite}@keyframes rcBob{0%,100%{margin-top:0}50%{margin-top:-4px}}@keyframes rcBeam{0%,100%{opacity:.12}50%{opacity:.32}}.rc-beam{background:linear-gradient(to top,var(--c),rgba(255,255,255,0));border-radius:16px 16px 0 0;animation:rcBeam 2.6s ease-in-out infinite}.rc-sign{animation:rcBob 2.2s ease-in-out infinite}';
-      css.textContent += '#rcCall{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:3;display:none;background:#0e7490;color:#fff;font-size:13px}#rcCall.dis{background:#475569}' +
+      css.textContent += '#rcWhCall{position:absolute;right:8px;z-index:3;display:none;background:#0e7490;color:#fff;font-size:13px}' +
+        '#rcCall{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:3;display:none;background:#0e7490;color:#fff;font-size:13px}#rcCall.dis{background:#475569}' +
         '#rcWd{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:5;display:none;width:230px;padding:6px}#rcWd button{display:block;width:100%;text-align:left;color:#fff;padding:7px 6px;font-size:13px;border-radius:4px}#rcWd button small{display:block;font-weight:400;font-size:11px;opacity:.8;margin-top:1px}#rcWd button.on{background:rgba(8,145,178,.5)}' +
         '#rcHint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 104px);transform:translateX(-50%);z-index:6;display:none;max-width:86%;text-align:center;pointer-events:none}';
       css.textContent += '#rcEvt{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 94px);z-index:3;display:none;background:#7c3aed;color:#fff;font-size:13px}#rcEvt.dis{background:#475569}#rcEvM{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:5;display:none;grid-template-columns:1fr 1fr;gap:4px;width:224px;padding:6px}#rcEvM button{background:#7c3aed;border:0;border-radius:4px;color:#fff;font-weight:800;font-size:12px;padding:8px 2px}';
@@ -37393,7 +37403,8 @@ m.fflt = flt.join(' ');
     S.pois = 0; S.alt = 0; S.cl = 0; S.clh = 0; S.fe = 0; S.wf = 0; S.fsh = null; S.tool = null; S.stickOn = false; S.hold = null; S.htoy = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
-    var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
+    var whb = document.createElement('button'); whb.id = 'rcWhCall'; whb.className = 'rc-b'; whb.textContent = '📯 호출'; whb.onclick = openWhistle; root.appendChild(whb);
+      var tbn = document.createElement('button'); tbn.id = 'rcThrow'; tbn.className = 'rc-b'; tbn.onclick = throwToy; root.appendChild(tbn);
     var skb = document.createElement('button'); skb.id = 'rcSkill'; skb.className = 'rc-b'; skb.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (suitIs('fire')) { S.dbtn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('bug')) S.wreq = 1; else if (suitIs('rock')) S.rkReq = 1; else if (suitIs('dark')) S.clReq = 1; else if (suitIs('spirit') || suitIs('fairy') || shRiding()) { drwToggle(); } else if (suitIs('ground')) { S.gdn = true; try { skb.setPointerCapture(ev.pointerId); } catch (x) {} } else if (suitIs('steel')) S.stReq = 1; else if (suitIs('ice')) iceToggle(); else if (suitIs('water')) waterToggle(); else { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } }; skb.onpointerup = skb.onpointercancel = skb.onlostpointercapture = function () { S.dbtn = false; S.gdn = false; }; skb.oncontextmenu = function (ev) { ev.preventDefault(); }; skb.style.touchAction = 'none'; root.appendChild(skb); var jbn = document.createElement('button'); jbn.id = 'rcJump'; jbn.className = 'rc-b'; jbn.innerHTML = '🦘<small>점프</small>'; jbn.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); S.jreq = 1; S.gbtn = true; try { jbn.setPointerCapture(ev.pointerId); } catch (x) {} }; jbn.onpointerup = jbn.onpointercancel = jbn.onlostpointercapture = function () { S.gbtn = false; }; jbn.oncontextmenu = function (ev) { ev.preventDefault(); }; jbn.style.touchAction = 'none'; root.appendChild(jbn);
     S.de = null; S.sh = null; S.shp = null; S.shEl = null; S.clone = null; S.clReq = 0; S.drw = null; S.ev = null; S.evInit = null; S.evSeen = 0; S.evk = ''; S.dir = 'down'; S.meKey = ''; drawMe('down', 0);
     $('rcWear').onclick = function () { var w = $('rcWd'); $('rcTp').style.display = 'none'; if (w.style.display === 'block') { w.style.display = 'none'; return; } wdRender(); w.style.display = 'block'; };
@@ -37653,7 +37664,7 @@ m.fflt = flt.join(' ');
   }
   function evUI() {
     var b = $('rcEvt'); if (!b) return;
-    var vis = S.gs === 1 && S.gD >= S.gN && !S.party, lab = S.ev ?   // 다 모였으면 광장 밖이어도 이벤트 버튼 보임 (숨김 버그 수정)
+    var vis = !!S.inP && S.gs === 1 && S.gD >= S.gN && !S.party, lab = S.ev ?   // 이벤트 버튼은 광장 안에서만
        '🎪 ' + S.ev.def.n + ' 중' : '🎪 이벤트', key = (vis ? 1 : 0) + lab;
     if (key === S.evk) return; S.evk = key;
     b.style.display = vis ? 'block' : 'none'; b.textContent = lab; try { wxUI(); } catch (e) {}   // 기상 관측기 위치 다시 계산
@@ -38034,7 +38045,7 @@ m.fflt = flt.join(' ');
     d.list.forEach(function (r) { if (have[r.id]) return; var m = spawn(d, r, rng); m.extra = 1; d.mons.push(m); });
   }
   function sendTo(m, x, y, mode) {
-    m.fl = null; m.mode = mode; m.go = 1; m.gx = x; m.gy = y; m.path = null; m.pi = 0; m.pq = 0; m.gt = 0;
+    m.fl = null; m.mode = mode; m.dis = 0; m.go = 1; m.gx = x; m.gy = y; m.path = null; m.pi = 0; m.pq = 0; m.gt = 0;
     m.st = 'idle'; m.dur = 0; m.jump = 0; m.soar = 0; m.gsp = (m.v.fly ? 95 : 72) + Math.random() * 30;
   }
   function warp(m) { SND.sparkle(m.x, m.y); m.x = m.gx; m.y = m.gy; fx(m.x - 4, m.y - 14, '✨', 0, -14, 9, 700); }   // 길을 못 찾거나 너무 오래 걸리면 순간이동
@@ -38043,7 +38054,7 @@ m.fflt = flt.join(' ');
     if (m.mode === 'whistle') { m.mode = ''; m.t = 5; m.jump = 0.5; m.face = S.p.x > m.x ? -1 : 1; fx(m.x - 4, m.y - 34, '💖', 0, -14, 12, 1000); SND.react(m, 'alert'); schedRet(m); return; }
     if (m.mode === 'call') { m.mode = 'plaza'; S.gD++; }
     else {
-      m.mode = ''; S.gD++; m.wh = 0;
+      m.mode = ''; if (m.dis) { m.dis = 0; S.gD++; } m.wh = 0;
       if (m.extra) { m.extra = 0; m.dead = 1; m.el.remove(); rcxDel(m); if (m.rip) m.rip.remove(); if (m.wv) m.wv.remove(); }
     }
     if (S.gs === 2 && S.gD >= S.gN) { S.gs = 0; zoneUI(); hint('🏠 모두 원래 자리로 돌아갔어요'); }
@@ -38075,15 +38086,15 @@ m.fflt = flt.join(' ');
   function dismissAll() {
     if (S.gs !== 1 || S.gD < S.gN) return;
     var n = 0; S.pq = [];
-    S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.mode === 'plaza') { sendTo(m, m.hx, m.hy, 'return'); n++; } }); });
+    S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (m.mode === 'plaza') { sendTo(m, m.hx, m.hy, 'return'); m.dis = 1; n++; } }); });
     S.gN = n; S.gD = 0; S.gs = n ? 2 : 0; S.cuk = ''; zoneUI();
     if (n) SND.ui('dismiss'); hint('🏠 각자 원래 자리로 돌아가요');
   }
-  function callUI(inP) {   // 광장에 있으면 호출 버튼, 모이는 중·해산 중이면 광장을 벗어나도 계속 버튼이 보임
+  function callUI(inP) {   // 호출·해산 버튼은 광장 안에 있을 때만 보임   
     var b = $('rcCall'); if (!b) return;
-    var vis = !!inP, lab = '📣 포켓몬 호출', dis = false;   // 기본(호출 전)은 내가 광장에 있을 때만 호출 버튼
-    if (S.gs === 1) { vis = true; if (S.gD < S.gN) { lab = '📣 모이는 중 ' + S.gD + '/' + S.gN; dis = true; } else lab = '🏠 해산'; }   // 모이는 중·다 모임: 광장 밖이어도 보임 (해산 버튼 숨김 버그 수정)
-    else if (S.gs === 2) { vis = true; lab = '🏠 돌아가는 중 ' + S.gD + '/' + S.gN; dis = true; }   // 돌아가는 중도 광장 밖이어도 보임
+    var vis = !!inP, lab = '📣 포켓몬 호출', dis = false;   
+    if (S.gs === 1) { if (S.gD < S.gN) { lab = '📣 모이는 중 ' + S.gD + '/' + S.gN; dis = true; } else lab = '🏠 해산'; }   
+    else if (S.gs === 2) { lab = '🏠 돌아가는 중 ' + S.gD + '/' + S.gN; dis = true; }   
     var key = (vis ? 1 : 0) + lab; if (key === S.cuk) return; S.cuk = key;
     b.style.display = vis ? 'block' : 'none'; b.textContent = lab; b.disabled = dis; b.classList.toggle('dis', dis);
   }
@@ -38153,14 +38164,27 @@ m.fflt = flt.join(' ');
   function clearToy() { if (S.toy) { S.toy.dead = 1; if (S.toy.el) S.toy.el.remove(); S.toy = null; } }
   function whOut(r) { var f = false; (S.doms || []).forEach(function (d) { d.mons.forEach(function (x) { if (x.r.id === r.id && x.wh && !x.dead) f = true; }); }); return f; }   // 호루라기로 불려 나와 있는 친구인지
   function openWhistle() {   // 📯 부를 친구 한 마리 고르기
-    if (S.gs) { hint('📣 광장 호출 중이에요. 해산한 뒤에 불어 주세요'); return; }
-    var list = S.list || []; if (!list.length || S.fpk) return;
+        var list = S.list || []; if (!list.length || S.fpk) return;
     S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
     var ov = document.createElement('div'); ov.id = 'rcFight';
     ov.innerHTML = '<div class="pn-top"><b>누구를 부를까요?</b><button class="pnb" data-x="1">✕ 닫기</button></div>'
       + list.map(function (r, i) { var u = ''; try { u = cands(r)[0] || ''; } catch (e) {} return '<button class="fp-r" data-i="' + i + '"><img loading="lazy" src="' + u + '" alt=""><span>' + String(r.nick || r.name || '포켓몬').replace(/</g, '&lt;') + (r.shiny ? ' ✨' : '') + (whOut(r) ? ' 📯↩' : '') + '</span></button>'; }).join('');
     document.body.appendChild(ov);
     ov.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; ov.remove(); S.fpk = false; if (b.dataset.i != null) whistleCall(list[+b.dataset.i]); };
+  }
+  function leavePlaza(m) {   // 광장 호출 중에 호루라기로 부르면 그 친구는 모임 인원에서 빠짐
+    var md = m.mode; if (!S.gs || !(md === 'plaza' || md === 'call' || (md === 'return' && m.dis))) return;
+    S.gN--; if (md === 'plaza' && S.gs === 1) S.gD--;
+    m.mode = ''; m.dis = 0; m.wh = 0; S.cuk = '';
+    if (S.gN <= 0 || (S.gs === 2 && S.gD >= S.gN)) { S.gs = 0; zoneUI(); }
+  }
+  function whUI() {   // 📯 호루라기를 든 채 광장 호출 중이면 이벤트 버튼 아래에 호출 버튼
+    var b = $('rcWhCall'); if (!b) return;
+    var vis = S.tool === 'whistle' && !!S.gs, eb = $('rcEvt'), cb = $('rcCall');
+    var top = eb && eb.style.display === 'block' ? 94 + (eb.offsetHeight || 30) + 6 : cb && cb.style.display === 'block' ? 94 : 54;
+    var key = vis ? '1|' + top : '0'; if (b.dataset.k === key) return; b.dataset.k = key; b.dataset.top = top;
+    b.style.display = vis ? 'block' : 'none'; b.style.top = 'calc(env(safe-area-inset-top,0px) + ' + top + 'px)';
+    try { wxUI(); } catch (e) {}
   }
   function whistleCall(r) {
     var m = null, dom = null;
@@ -38171,6 +38195,7 @@ m.fflt = flt.join(' ');
     if (!m) { m = spawn(dom, r, seeded(dom.i + 777 + dom.list.length)); m.extra = 1; dom.mons.push(m); }
     if (S.ride === m) { hint('🏇 지금 타고 있는 친구예요'); return; }
     if (m.ix) ixCancel(m); if (m.fl) stopFollow(m); m.tj = null; m.rt = 0;
+    leavePlaza(m);
     if (m.wh) {   // 📯 같은 친구를 한 번 더 불면 → 무조건 자기 지역(서식지)으로 돌려보내기
       m.wh = 0; m.wox = null; m.woy = null;
       SND.toy('whistle'); fx(S.p.x - 4, S.p.y - 34, '🎵', 0, -16, 12, 900);
@@ -40363,6 +40388,7 @@ m.fflt = flt.join(' ');
     S.inP = !zone; rideBtn();
     try { callUI(!zone); } catch (e) { try { console.warn(e); } catch (e2) {} }
     try { evUI(); } catch (e) { try { console.warn(e); } catch (e2) {} }
+    try { whUI(); } catch (e) { try { console.warn(e); } catch (e2) {} }
     if (zone !== S.zone) { S.zone = zone; try { zoneUI(); } catch (e) { try { console.warn(e); } catch (e2) {} } SND.zone(zone); }
     if (shGone()) best = null;
     else if (pk && pk.m) best = pk.m;   // 👆 직접 누른 포켓몬이 우선
