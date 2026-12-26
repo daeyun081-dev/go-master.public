@@ -3789,7 +3789,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                         <span id="tabCurrentIcon" class="inline-flex items-center"></span> <span class="tab-label" id="tabCurrentLabel">1. 2D 배틀</span>
                     </button>
                     <div id="tab1LeaguePopover" class="tab1-league-popover bg-poke-card border border-poke-border rounded-lg shadow-2xl p-1.5 flex flex-col gap-1 w-32">
-                        <style>#rtLaunchBtn{display:block;padding:7px 6px;font-weight:800;color:#fff;background:linear-gradient(#22b8d6,#0e7490);border:0;box-shadow:0 4px 0 #164e63,0 5px 8px rgba(0,0,0,.35);margin-bottom:7px;transition:transform .08s,box-shadow .08s;touch-action:manipulation}#rtLaunchBtn:active,#rtLaunchBtn.rt-down{transform:translateY(3px);box-shadow:0 1px 0 #164e63,0 1px 3px rgba(0,0,0,.35)}</style><button type="button" id="rtLaunchBtn" onclick="var b=this;b.classList.add('rt-down');setTimeout(function(){b.classList.remove('rt-down');REALMODE.open()},130)" title="1번 탭에서 고른 두 포켓몬으로 3D 모델 실시간 배틀 (상대는 봇)" class="w-full rounded-lg text-[11px]">⚔️ 실사 모드</button>
+                        <style>#rtLaunchBtn{display:block;padding:7px 6px;font-weight:800;color:#fff;background:linear-gradient(#22b8d6,#0e7490);border:0;box-shadow:0 4px 0 #164e63,0 5px 8px rgba(0,0,0,.35);margin-bottom:7px;transition:transform .08s,box-shadow .08s;touch-action:manipulation}#rtLaunchBtn:active,#rtLaunchBtn.rt-down{transform:translateY(3px);box-shadow:0 1px 0 #164e63,0 1px 3px rgba(0,0,0,.35)}</style><button type="button" id="rtLaunchBtn" onclick="var b=this;b.classList.add('rt-down');setTimeout(function(){b.classList.remove('rt-down');REALMODE.open()},130)" title="1번 탭에서 고른 두 포켓몬으로 3D 모델 실시간 배틀 (상대는 봇)" class="w-full rounded-lg text-[11px]">⚔️ 실전 모드</button>
                         <div class="text-[9px] text-gray-500 font-bold text-center pb-1 mb-0.5 border-b border-gray-800">검색 리그</div>
                         <button id="leagueBtn_great" onclick="setSearchLeague('great')" class="py-1.5 rounded-lg text-[11px] font-bold transition bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"><span class="league-ball-slot inline-flex align-middle mr-1" data-ball="great"></span>슈퍼리그</button>
                         <button id="leagueBtn_ultra" onclick="setSearchLeague('ultra')" class="py-1.5 rounded-lg text-[11px] font-bold transition bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"><span class="league-ball-slot inline-flex align-middle mr-1" data-ball="ultra"></span>하이퍼리그</button>
@@ -27624,7 +27624,7 @@ function formsCollect() {
         try { handleImageError(im); } catch (e) {}
     }
     function d3ok(im) { var k = im.getAttribute('data-k'); try { im.style.imageRendering = /\/gen5ani/.test(im.src) ? 'pixelated' : ''; } catch (e) {} if (k && /pokemonshowdown\.com|\/other\/(home|showdown)\//.test(im.src)) D3_OK[k] = im.src; }
-    window.__mp3dCands = threeDCands;   // 6번 탭("내 포켓몬")과 똑같은 3D 모델 주소 찾기를 실사 모드에서도 그대로 쓰기 위한 통로
+    window.__mp3dCands = threeDCands;   // 6번 탭("내 포켓몬")과 똑같은 3D 모델 주소 찾기를 실전 모드에서도 그대로 쓰기 위한 통로
     function threeDImg(r, cls) {   // 3D 그림 <img> 태그 (목록 / 검색 예측용)
         var c = threeDCands(r); if (!c.length) return '';
         return '<img src="' + esc(c[0]) + '" data-alts="' + esc(JSON.stringify(c.slice(1))) + '" data-k="' + esc(threeDKey(r)) + '" data-dex="' + esc(r.dex) + '" onerror="__mp.altErr(this)" onload="__mp.d3ok(this)" class="' + cls + '">';
@@ -28375,6 +28375,9 @@ function formsCollect() {
         st.textContent = '@keyframes mpDmxD{0%,100%{filter:drop-shadow(0 0 2px rgba(239,68,68,.55)) drop-shadow(0 0 5px rgba(220,38,38,.3))}50%{filter:drop-shadow(0 0 4px rgba(239,68,68,.8)) drop-shadow(0 0 10px rgba(220,38,38,.5))}}'
             + '@keyframes mpDmxG{0%,100%{filter:drop-shadow(0 0 2px rgba(255,80,130,.6)) drop-shadow(0 0 5px rgba(255,140,40,.35))}50%{filter:drop-shadow(0 0 4px rgba(255,80,130,.85)) drop-shadow(0 0 11px rgba(255,140,40,.55))}}'
             + '.mp-dmx-d{animation:mpDmxD 3.6s ease-in-out infinite}.mp-dmx-g{animation:mpDmxG 3.6s ease-in-out infinite}'
+            + '@keyframes mpDmxDt{0%,100%{filter:drop-shadow(0 0 1.4px rgba(239,68,68,.55)) drop-shadow(0 0 3.5px rgba(220,38,38,.3))}50%{filter:drop-shadow(0 0 2.8px rgba(239,68,68,.8)) drop-shadow(0 0 7px rgba(220,38,38,.5))}}'
+            + '@keyframes mpDmxGt{0%,100%{filter:drop-shadow(0 0 1.4px rgba(255,80,130,.6)) drop-shadow(0 0 3.5px rgba(255,140,40,.35))}50%{filter:drop-shadow(0 0 2.8px rgba(255,80,130,.85)) drop-shadow(0 0 7.5px rgba(255,140,40,.55))}}'
+            + '.mp-glit-fx .mp-dmx-d{animation-name:mpDmxDt}.mp-glit-fx .mp-dmx-g{animation-name:mpDmxGt}'   /* 반짝반짝이면 다이맥스·거다이맥스 테두리도 얇게 */
             + 'img.mine-photo{object-fit:cover !important;padding:0 !important;}'
             + '.mine-nick{display:none;font-size:12px;font-weight:400;color:#67e8f9}html.light .mine-nick{color:#0a566a;font-weight:600}'
             + '@media (min-width:768px){.mine-nick{display:inline}}'
@@ -28474,7 +28477,7 @@ function formsCollect() {
         if (pp) pp.mineId = r.id;   // 목장 친밀도용: 이 자리 포켓몬이 '내 포켓몬' 누구인지 (다른 포켓몬을 고르면 새 객체가 만들어져 자동으로 사라짐)
         if (pp && (r.shiny || src)) { try { renderPokemonCard(pNum); } catch (e) {} }
         photoMode($('p' + pNum + 'Sprite'), !!src && isPhotoUrl(src));   // 사진만 꽉 채우기, 3D는 원래 모양
-        if (pp) { pp.mineRec = fxSlim(r); pp.mineRt = rtSlim(r); }   // 6번 탭 카드와 같은 이펙트 (배경·XXS/XXL·반짝반짝·그림자·정화) / mineRt = 실사 모드용
+        if (pp) { pp.mineRec = fxSlim(r); pp.mineRt = rtSlim(r); }   // 6번 탭 카드와 같은 이펙트 (배경·XXS/XXL·반짝반짝·그림자·정화) / mineRt = 실전 모드용
         try { applyBattleFx(pNum); } catch (e) {}
         var si = $('p' + pNum + 'Search'); if (si) si.value = mineLabel(r);
         return true;
@@ -28497,9 +28500,9 @@ function formsCollect() {
             return cp <= 1500 ? 'great' : (cp <= 2500 ? 'ultra' : 'master');
         } catch (e) { return null; }
     }
-    async function battle(id) {
+    async function battle(id, forceSlot) {
         var r = list.filter(function (x) { return x.id === id; })[0]; if (!r) return;
-        var slot = (!simState.p1) ? 1 : (!simState.p2 ? 2 : 1);
+        var slot = forceSlot || ((!simState.p1) ? 1 : (!simState.p2 ? 2 : 1));
         // 1번 탭의 리그를 이 포켓몬의 리그로 맞춘다 (포켓몬을 넣기 전에 바꿔야 저장해 둔 레벨·개체값이 리그 기본값에 덮이지 않는다)
         try { var lg = leagueOf(r); if (lg && typeof searchLeague !== 'undefined' && searchLeague !== lg) setSearchLeague(lg); } catch (e) {}
         if (!(await applyMine(slot, r))) return;
@@ -28681,7 +28684,7 @@ function formsCollect() {
     // 배틀 화면은 턴마다 renderPokemonCard 로 다시 그려지므로, 그릴 때마다 (바뀐 게 있을 때만) 이펙트를 다시 입힌다.
     // 포켓몬 객체에는 사진 없이 이펙트에 필요한 값만 담은 작은 기록(mineRec)을 붙여 둔다 (P1↔P2 교체해도 같이 따라감).
     var FX_RINGS = ['ring-shadow-normal', 'ring-apex-shadow', 'ring-purified-rose', 'ring-purified-soft', 'ring-apex-purified-soft', 'ring-apex-purified-lugia-soft', 'ring-apex-purified', 'ring-apex-purified-lugia', 'ring-bgd', 'ring-bgd-shadow-normal', 'ring-bgd-apex-shadow', 'ring-bgd-purified-soft', 'ring-bgd-apex-purified-soft', 'ring-bgd-apex-purified-lugia-soft'];
-    // 실사 모드(3D 배틀)용 기록: 대표가 사진이어도 XXS/XXL·그림자·정화·에이팩스는 그대로 반영 (반짝반짝·이로치 별·배경은 제외)
+    // 실전 모드(3D 배틀)용 기록: 대표가 사진이어도 XXS/XXL·그림자·정화·에이팩스는 그대로 반영 (반짝반짝·이로치 별·배경은 제외)
     function rtSlim(r) {
         if (!r) return null;
         var o = { speciesId: r.speciesId }, any = false;
@@ -28868,7 +28871,7 @@ function formsCollect() {
         if (!(sameNum(ids.atk, en.a) && sameNum(ids.def, en.d) && sameNum(ids.hp, en.h) && (!ids.lvl || sameNum(ids.lvl, en.lv)))) return;   // 개체가 바뀌었으면 건드리지 않는다
         if ((target === 'p1' || target === 'p2') && !cur.p.mineId) cur.p.mineId = en.id;
         if (Date.now() - en.t > 3600000) { var og = regLoad(); if (og[target]) { og[target].t = Date.now(); regSave(og); } }   // 계속 쓰는 동안엔 만료되지 않게
-        if ((target === 'p1' || target === 'p2') && en.rt && !cur.p.mineRt) cur.p.mineRt = en.rt;   // 실사 모드용 크기·정화 기록도 복원
+        if ((target === 'p1' || target === 'p2') && en.rt && !cur.p.mineRt) cur.p.mineRt = en.rt;   // 실전 모드용 크기·정화 기록도 복원
         if ((target === 'p1' || target === 'p2') && en.fx && !cur.p.mineRec) {   // 1번 탭 이펙트(배경·XXS/XXL 등)도 복원
             cur.p.mineRec = en.fx;
             try { renderPokemonCard(+target.slice(1)); } catch (e) {}
@@ -31378,7 +31381,7 @@ function ccResolveMon(name, DEX, known) {
 })();
 </script>
 <script id="rtRealMode">
-/* ===================== 실사 모드 v2 (처음부터 다시 만든 3D 모델 실시간 배틀) =====================
+/* ===================== 실전 모드 v2 (처음부터 다시 만든 3D 모델 실시간 배틀) =====================
    - 1번 탭 P1(나)/P2(상대)의 "지금 상태"를 복사해서 싸움 (원본 simState 는 읽기만 하고 바꾸지 않음)
    - 내 포켓몬은 뒷모습 3D 모델, 상대는 앞모습. 평타·차징·쉴드·차징 타이밍을 전부 직접 조작 (또는 봇에게 맡김)
    - 체력/공격력이 비어 있으면(검색 직후 등) 스스로 계산해서 채운다 → 더 이상 무승부만 뜨지 않음 */
@@ -31407,7 +31410,7 @@ function ccResolveMon(name, DEX, known) {
   function onBackPop(e) {
     if (!backPushed) return;
     backPushed = false; e.stopImmediatePropagation();
-    if (battleStarted) {
+    if (battleStarted && !R.direct) {
       try { toast('뒤로가기 → 배틀 초기화 (한 번 더 누르면 닫혀요)'); } catch (er) {}
       try { prepare(); } catch (er) {}
       rtPushBack();
@@ -32290,7 +32293,7 @@ function ccResolveMon(name, DEX, known) {
     var css = document.createElement('style'); css.id = 'rtStyle'; css.textContent = CSS + EXTRA_CSS + ARENA_CSS; document.head.appendChild(css);
     var d = document.createElement('div'); d.id = 'rtRoot'; d.setAttribute('aria-hidden', 'true');
     var fighter = function (id, cls) { return '<div class="rt-fighter ' + cls + '" id="' + id + '"><div class="rt-body"><img alt="" src="' + BLANK + '"><div class="rt-aura"></div><div class="rt-bub"></div><div class="rt-shadow"></div></div></div>'; };
-    d.innerHTML = '<div class="rt-top"><button type="button" id="rtX">✕ 닫기</button><button type="button" id="rtReset">↺ 배틀 초기화</button><button type="button" id="rtDbg" title="턴별 기록 복사">📋</button><div class="rt-title">⚔️ 실사 모드</div><div class="rt-clock" id="rtClock">0.0s</div></div>'
+    d.innerHTML = '<div class="rt-top"><button type="button" id="rtX">✕ 닫기</button><button type="button" id="rtReset">↺ 배틀 초기화</button><button type="button" id="rtDbg" title="턴별 기록 복사">📋</button><div class="rt-title">⚔️ 실전 모드</div><div class="rt-clock" id="rtClock">0.0s</div></div>'
       + '<div class="rt-stage" id="rtStage"><div class="rt-bg"><div class="rt-arena" id="rtArena"></div><div class="rt-stars" id="rtStars"></div><div class="rt-sun"></div><div class="rt-moon" id="rtMoon"><i></i></div><div class="rt-cls" id="rtCls"></div><div class="rt-mt"></div><div class="rt-mt m2"></div><div class="rt-gr"></div><div class="rt-pad pf"></div><div class="rt-pad pm"></div><div class="rt-fog" id="rtFog"></div></div>' + fighter('rtFoe', 'rt-foe') + fighter('rtMe', 'rt-me')
       + '<div class="rt-vig" id="rtVig"></div><canvas id="rtFx"></canvas><div class="rt-hud rt-hud-foe" id="rtHudFoe"></div><div class="rt-hud rt-hud-me" id="rtHudMe"></div><div class="rt-banner" id="rtBanner"></div>'
       + '<div class="rt-tm" id="rtTm"><div class="tg"></div><div class="tr" id="rtTr"></div><div class="ql" id="rtQl"></div><div class="tx" id="rtTx">링이 하얀 원에 닿을 때 탭!</div></div>'
@@ -32321,7 +32324,7 @@ function ccResolveMon(name, DEX, known) {
 
   /* ---------- 전투원 ---------- */
   var RT_RINGS = ['ring-shadow-normal', 'ring-apex-shadow', 'ring-purified-rose', 'ring-purified-soft', 'ring-apex-purified', 'ring-apex-purified-soft', 'ring-apex-purified-lugia', 'ring-apex-purified-lugia-soft'];
-  function rtSyncRing(f) {   // 실사 모드: 그림자/정화/에이팩스/반짝반짝/이로치 = 전부 "포켓몬 윤곽을 따라 번지는 빛" (네모 틀 없음)
+  function rtSyncRing(f) {   // 실전 모드: 그림자/정화/에이팩스/반짝반짝/이로치 = 전부 "포켓몬 윤곽을 따라 번지는 빛" (네모 틀 없음)
     if (!f || !f.img || !f.body) return;
     RT_RINGS.concat(['ring-bgd', 'ring-bgd-shadow-normal', 'ring-bgd-apex-shadow', 'ring-bgd-purified-soft', 'ring-bgd-apex-purified-soft', 'ring-bgd-apex-purified-lugia-soft']).forEach(function (c) { f.img.classList.remove(c); });
     var ring = '';
@@ -32446,7 +32449,7 @@ function ccResolveMon(name, DEX, known) {
   function shoot(f, o) { var a = ctr(f), b = ctr(o); cast(f); projectile(a, b, cap(f.fast.type), 0.2, 0.45); }
   function ctr0(f) { var sr = $('rtStage').getBoundingClientRect(), er = f.el.getBoundingClientRect(); return { x: er.left - sr.left + f.body.offsetLeft + f.body.offsetWidth / 2, y: er.top - sr.top + f.body.offsetTop + f.body.offsetHeight * 0.5 }; }   // 움직이는 중이어도 제자리 좌표
   /* ---------- 폼 체인지 (킬가르도 / 모르페코 / 따라큐 / 메테노) ----------
-     1번 탭 2D 배틀과 같은 규칙을 실사 모드의 "배틀용 복사본(f)"에만 적용한다 (원본 simState 는 건드리지 않음 → 배틀 초기화하면 처음 폼으로 돌아옴)
+     1번 탭 2D 배틀과 같은 규칙을 실전 모드의 "배틀용 복사본(f)"에만 적용한다 (원본 simState 는 건드리지 않음 → 배틀 초기화하면 처음 폼으로 돌아옴)
      - 킬가르도: 차징 기술을 쓰는 순간(기술이 나가기 전) 블레이드폼 → 실드를 쓰고 나면 실드폼 복귀 (종족값·타입·평타·그림이 바뀜)
      - 모르페코: 오라휠을 쓸 때마다 배부른 모양 ↔ 배고픈 모양 (오라휠 타입도 전기 ↔ 악)
      - 따라큐:   탈 상태에서 쉴드 없이 차징을 맞으면 피해 0 → 들킨 모습 + 방어 ▼1
@@ -32715,7 +32718,7 @@ function ccResolveMon(name, DEX, known) {
       var bs = window.simState || simState, b1 = bs && bs.p1, b2 = bs && bs.p2, rb = window.RANCH && window.RANCH.bond;
       if (rb) { if (b1 && b1.mineId) rb(b1.mineId, out); if (b2 && b2.mineId && b2.mineId !== (b1 && b1.mineId)) rb(b2.mineId, out === 'w' ? 'l' : out === 'l' ? 'w' : 'd'); }
     } catch (e) {}
-    try {   // 6번 탭 NPC 대결을 실사 모드로 끝낸 경우에도 NPC가 이김/짐/비김 대사를 말함
+    try {   // 6번 탭 NPC 대결을 실전 모드로 끝낸 경우에도 NPC가 이김/짐/비김 대사를 말함
       var ni = window.__rcNpcInfo, sm = ni && (window.simState || simState)['p' + ni.mine];
       if (ni && window.RANCH && window.RANCH.npcResult && sm && sm.mineRec && sm.mineRec.id === ni.rid)
         window.RANCH.npcResult(ni.mine === 1 || out === 'd' ? out : out === 'w' ? 'l' : 'w');   // out은 P1 기준
@@ -32754,7 +32757,7 @@ function ccResolveMon(name, DEX, known) {
   }
   function intro(loading) {
     var L = $('rtIntro'), me = R.me, foe = R.foe;
-    L.innerHTML = '<div class="rt-card"><h2>⚔️ 실사 모드</h2><div class="rt-vs"><b class="me">' + esc(me.name) + '</b><span>VS</span><b class="foe">' + esc(foe.name) + '</b></div>'
+    L.innerHTML = '<div class="rt-card"><h2>⚔️ 실전 모드</h2><div class="rt-vs"><b class="me">' + esc(me.name) + '</b><span>VS</span><b class="foe">' + esc(foe.name) + '</b></div>'
       + '<div class="rt-lbl">나 (P1)</div><div class="rt-seg"><button type="button" data-h="1" class="' + (R.human ? 'rt-sel' : '') + '">🎮 내가 직접</button><button type="button" data-h="0" class="' + (R.human ? '' : 'rt-sel') + '">🤖 봇에게 맡김</button></div>'
       + '<div class="rt-lbl">상대 (P2)</div><div class="rt-seg"><button type="button" class="rt-sel" style="pointer-events:none">🤖 봇</button></div>'
       + '<p>체력 — 나 ' + Math.ceil(me.hp) + '/' + me.maxHp + ' · 상대 ' + Math.ceil(foe.hp) + '/' + foe.maxHp + '<br>에너지 — 나 ' + me.en + ' · 상대 ' + foe.en + '<br>쉴드 — 나 ' + me.sh0 + '개 · 상대 ' + foe.sh0 + '개<br>화면의 빈 곳을 탭하면 평타, 에너지가 차면 아래 스킬 버튼을 눌러요.<br>(키보드: 스킬 1·2·3 · 그 외 아무 키 = 평타 · 쉴드 S·N)</p>'
@@ -32913,7 +32916,8 @@ function ccResolveMon(name, DEX, known) {
   }
 
   var api = {
-    open: function () {
+    open: function (o) {
+      R.direct = !!(o && o.direct);   // NPC 대결: 뒤로가기 한 번에 바로 닫기
       var a = null, b = null; try { a = simState.p1; b = simState.p2; } catch (e) {}
       if (!a || !b) { toast('양쪽(P1·P2) 포켓몬을 먼저 골라주세요'); return; }
       if (!a.fastMove || !b.fastMove) { toast('평타 기술이 아직 정해지지 않았어요'); return; }
@@ -33046,7 +33050,7 @@ function ccResolveMon(name, DEX, known) {
     } catch (e) { cloudFail(); cbOnce(); }
   }
   // ================= 함께 대전하면 친밀도 상승 =================
-  // 1번 탭 배틀·실사 모드가 끝까지 진행되면 바깥(배틀 쪽)에서 RANCH.bond(내 포켓몬 id, 'w'|'l'|'d') 를 불러준다. 목장을 열지 않았어도 동작.
+  // 1번 탭 배틀·실전 모드가 끝까지 진행되면 바깥(배틀 쪽)에서 RANCH.bond(내 포켓몬 id, 'w'|'l'|'d') 를 불러준다. 목장을 열지 않았어도 동작.
   var BOND_CD = 20000;   // 같은 포켓몬은 20초에 한 번만 (다시 싸우기 연타로 올리는 것 방지)
   function gG(n) {   // 🌿 풀 수트를 입고 있으면(타고 있어도) 얻는 친밀도 ×1.5 (소수점은 다음 번에 이월)
     var u = SUITS[S.suit | 0]; if (!u || u.id !== 'grass') return n;
@@ -33699,7 +33703,10 @@ m.fflt = flt.join(' ');
       + '#pnCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}'
       + '.pn-sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;cursor:pointer;padding:0}.pn-sw.on{outline:3px solid #22d3ee}'
       + '#pnMsg{min-height:38px;max-width:600px;text-align:center;font-weight:700;font-size:13px;line-height:1.4}'
-      + '.fp-r{display:flex;align-items:center;gap:10px;width:100%;max-width:420px;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:6px 10px;color:#fff;font-weight:800;font-size:14px;cursor:pointer;text-align:left}.fp-r img{width:48px;height:48px;object-fit:contain}';
+      + '.fp-r{display:flex;align-items:center;gap:10px;width:100%;max-width:420px;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:6px 10px;color:#fff;font-weight:800;font-size:14px;cursor:pointer;text-align:left}.fp-r img{width:48px;height:48px;object-fit:contain}'
+      + 'html.light #rcFight{background:var(--page,#b9c9e0);color:var(--tx100,#27394f)}'
+      + 'html.light #rcFight .fp-r{background:#cdd9ec;border-color:var(--bd700,#8099c0);color:var(--tx100,#27394f);box-shadow:0 2px 6px rgba(44,74,107,.16)}'
+      + 'html.light #rcFight .pnb{background:#cdd9ec;color:var(--tx100,#27394f);border:1px solid var(--bd700,#8099c0)}';
     document.head.appendChild(st);
   })();
 
@@ -34536,7 +34543,7 @@ m.fflt = flt.join(' ');
     suspend(function () {
       (async function () {
         try {
-          await window.__mp.battle(r.id);
+          await window.__mp.battle(r.id, 1);
           var mine = (simState.p1 && simState.p1.mineRec && simState.p1.mineRec.id === r.id) ? 1 : 2, opp = mine === 1 ? 2 : 1;
           window.__rcNpcInfo = { n: n, mine: mine, rid: r.id };   // 배틀이 끝나면 이 NPC의 승리/패배 대사를 띄움
           var pick = npcMatch(n.theme, mine);
@@ -34544,10 +34551,7 @@ m.fflt = flt.join(' ');
           await selectPokemon(opp, pick.k, 'ko', { shiny: !!(n.wild && n.wild.shiny) });
           npcTune(opp, pick.target);
           try { resetBattle(); } catch (e) {}
-          if (n.wild) { wildReal(n.wild); return; }
-          var A = window.AIMODE && window.AIMODE._state;
-          if (opp === 2) { window.__rcNpcFight = true; if (A && !A.bot2) window.AIMODE.toggle(2); toast(n.e + ' ' + n.nm + '이(가) 승부를 걸어왔어요!'); }
-          else toast(n.e + ' ' + n.nm + '과(와) 승부! 상대(P1)도 직접 조작해 보세요.');
+          wildReal(n.wild, !n.wild);   // NPC·야생 모두 바로 실전 모드로 (닫으면 6번 탭)
         } catch (e) { try { console.warn(e); } catch (e2) {} }
       })();
     });
@@ -38487,8 +38491,8 @@ m.fflt = flt.join(' ');
     S.wnear = near; if (near) b.textContent = near.m.shiny ? '✨ 이로치 대전하기' : '⚔️ 대전하기';
     b.style.display = near && !S.fpk ? 'block' : 'none';
   }
-  function wildReal(w) {   // 실사 배틀을 열고, 닫히면 6번 탭으로 복귀
-    window.REALMODE.open(); var seen = false, iv = setInterval(function () {
+  function wildReal(w, direct) {   // 실전 배틀을 열고, 닫히면 6번 탭으로 복귀
+    window.REALMODE.open({ direct: direct }); var seen = false, iv = setInterval(function () {
       var el = document.getElementById('rtRoot'), on = el && el.classList.contains('rt-on'); if (on) { seen = true; return; }
       clearInterval(iv); window.__rcNpcInfo = null; if (seen) window.__menuSwitchTab(6);
     }, 500);
