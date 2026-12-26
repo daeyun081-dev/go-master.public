@@ -1306,12 +1306,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         .mp-pt-w { --pc: 255,255,255; } .mp-pt-g { --pc: 110,231,150; } .mp-pt-b { --pc: 110,190,255; }
         html.light .mp-pt-w { --pc: 128,130,140; } html.light .mp-pt-g { --pc: 34,176,90; } html.light .mp-pt-b { --pc: 40,130,230; }
         .mp-glit-pur .mp-gs::before { background: radial-gradient(circle, rgba(var(--pc),.62), rgba(var(--pc),0) 66%); }
-        /* 반짝반짝 이펙트를 더 뚜렷하게 (테두리가 있든 없든): 금빛 테두리 아우라 · 별 · 빛줄기 */
-        html .mp-glit-fx::before { box-shadow: inset 0 0 17px rgba(255,192,28,1), inset 0 0 6px rgba(255,230,115,1), inset 0 0 33px rgba(255,176,20,.5); }
-        html.light body .mp-glit-fx:not(.mp-shy-fx)::before { box-shadow: inset 0 0 0 1px rgba(178,112,0,.72), inset 0 0 14px rgba(255,165,0,.98), inset 0 0 27px rgba(255,185,20,.52); filter: saturate(1.65); }
-        html .mp-glit-fx::after { filter: brightness(1.2) saturate(1.65); }
-        html .mp-glit-fx .mp-gs::before, html .rcx-f .mp-gs::before { background: radial-gradient(circle, rgba(255,204,60,.95), rgba(255,204,60,0) 70%); }
-        html.light .mp-glit-fx .mp-gs::before, html.light .rcx-f .mp-gs::before { background: radial-gradient(circle, rgba(255,160,0,.92), rgba(255,160,0,0) 70%); }
         .mp-glit-pur::before { box-shadow: inset 0 0 16px rgba(255,200,70,.68), inset 0 0 4px rgba(255,234,150,.92), inset 0 0 34px rgba(255,190,50,.20), inset 0 0 16px rgba(var(--pc),.30); }
         .mp-shy-fx.mp-glit-pur::before { box-shadow: none; mix-blend-mode: normal; opacity: 1; filter: drop-shadow(0 0 1.5px rgba(var(--pc),.95)); }
         /* ===== 내 포켓몬 이펙트 정체성 (각각 한눈에 구분) =====
@@ -1413,11 +1407,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
         .mp-glit-plain .mp-gs:nth-of-type(4) { scale: 1.1; animation: fxGsDotD 26s ease-in-out var(--l) infinite; }
         .mp-glit-plain .mp-gs:nth-of-type(5) { scale: 0.95; animation: fxGsDotE 31s ease-in-out var(--l) infinite; }
         .mp-glit-plain .mp-gs::before { display: none; }
-        /* 일반 반짝반짝 파티클: 6번 탭 카드 이펙트처럼 작은 금빛 알갱이가 아래에서 위로 떠오름 */
-        @keyframes fxGoldMote { 0% { top: 96%; opacity: 0; transform: scale(.6); } 20% { opacity: 1; transform: scale(1); } 75% { opacity: .9; } 100% { top: 8%; opacity: 0; transform: scale(.5); } }
-        html .mp-glit-plain .mp-gs:nth-of-type(n) { display: block; width: calc(var(--s) * .55); height: calc(var(--s) * .55); margin: 0 0 0 calc(var(--s) / -3.6); scale: 1; animation: fxGoldMote var(--d) linear var(--l) infinite; }
-        html body .mp-glit-plain .mp-gs:nth-of-type(n)::after { clip-path: none; border-radius: 50%; opacity: 1; filter: none; transform: none; background: radial-gradient(circle, #fffbe6 0 22%, #ffd84d 45%, rgba(255,184,20,.55) 68%, rgba(255,184,20,0) 100%); }
-        html.light body .mp-glit-plain .mp-gs:nth-of-type(n)::after { background: radial-gradient(circle, #fff6cc 0 18%, #ffbf1f 46%, rgba(214,134,0,.75) 68%, rgba(214,134,0,0) 100%); }
         /* 또렷한 알맹이(여드름 같은 점) 대신 '원 느낌의 형체': 가운데 심지 없이 속은 아주 옅고 가장자리 쪽이 살짝 더 맺히는 투명한 빛 구슬(보케),
            살짝 흐리게(blur) + 아주 약간 납작하게 해서 동그라미로 딱 떨어지지 않고 은은히 번진 형체로 */
         .mp-glit-plain .mp-gs::after { clip-path: none; border-radius: 50%; opacity: .8; filter: blur(1.3px); transform: scale(1.1, .92);
@@ -28386,9 +28375,6 @@ function formsCollect() {
         st.textContent = '@keyframes mpDmxD{0%,100%{filter:drop-shadow(0 0 2px rgba(239,68,68,.55)) drop-shadow(0 0 5px rgba(220,38,38,.3))}50%{filter:drop-shadow(0 0 4px rgba(239,68,68,.8)) drop-shadow(0 0 10px rgba(220,38,38,.5))}}'
             + '@keyframes mpDmxG{0%,100%{filter:drop-shadow(0 0 2px rgba(255,80,130,.6)) drop-shadow(0 0 5px rgba(255,140,40,.35))}50%{filter:drop-shadow(0 0 4px rgba(255,80,130,.85)) drop-shadow(0 0 11px rgba(255,140,40,.55))}}'
             + '.mp-dmx-d{animation:mpDmxD 3.6s ease-in-out infinite}.mp-dmx-g{animation:mpDmxG 3.6s ease-in-out infinite}'
-            + '@keyframes mpDmxDt{0%,100%{filter:drop-shadow(0 0 1.4px rgba(239,68,68,.55)) drop-shadow(0 0 3.5px rgba(220,38,38,.3))}50%{filter:drop-shadow(0 0 2.8px rgba(239,68,68,.8)) drop-shadow(0 0 7px rgba(220,38,38,.5))}}'
-            + '@keyframes mpDmxGt{0%,100%{filter:drop-shadow(0 0 1.4px rgba(255,80,130,.6)) drop-shadow(0 0 3.5px rgba(255,140,40,.35))}50%{filter:drop-shadow(0 0 2.8px rgba(255,80,130,.85)) drop-shadow(0 0 7.5px rgba(255,140,40,.55))}}'
-            + '.mp-glit-fx .mp-dmx-d{animation-name:mpDmxDt}.mp-glit-fx .mp-dmx-g{animation-name:mpDmxGt}'   /* 반짝반짝이면 다이맥스·거다이맥스 테두리도 얇게 */
             + 'img.mine-photo{object-fit:cover !important;padding:0 !important;}'
             + '.mine-nick{display:none;font-size:12px;font-weight:400;color:#67e8f9}html.light .mine-nick{color:#0a566a;font-weight:600}'
             + '@media (min-width:768px){.mine-nick{display:inline}}'
@@ -33649,6 +33635,9 @@ function ccResolveMon(name, DEX, known) {
 + '.rcx-h{position:absolute;inset:0}.rcx-h:before{content:"";position:absolute;inset:-16% -34% -6%;border-radius:50%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.55) 0,rgba(var(--hc),.26) 38%,rgba(var(--hc),0) 70%);animation:rcxGB 3.6s ease-in-out infinite}'
       + '.rcx-h.dm:before{inset:-24% -44% -10%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.62) 0,rgba(var(--hc),.3) 40%,rgba(var(--hc),0) 72%)}'
       + '.rcx-aum{position:absolute;left:var(--x);bottom:6%;width:var(--s);height:var(--s);margin-left:calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle,rgba(var(--hc),.8) 0,rgba(var(--hc),.3) 45%,rgba(var(--hc),0) 72%);opacity:0;animation:rcxAum var(--d) ease-out var(--l) infinite}'
+      + '.rcx-smk{position:absolute;left:var(--x);bottom:2%;width:76%;height:40%;margin-left:-38%;opacity:0;filter:blur(3px);animation:rcxSmk 6.3s ease-out var(--l) infinite;background:radial-gradient(ellipse 34% 40% at 32% 60%,rgba(255,214,70,.8),rgba(255,214,70,0) 100%),radial-gradient(ellipse 30% 48% at 54% 42%,rgba(255,232,135,.85),rgba(255,232,135,0) 100%),radial-gradient(ellipse 36% 34% at 70% 64%,rgba(255,190,30,.7),rgba(255,190,30,0) 100%)}'
+      + '@keyframes rcxSmk{0%{opacity:0;transform:translate(0,0) scale(.65)}25%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),calc(var(--rh,60px)*-.75)) scale(1.45)}}'
+      + '.rcx-f .mp-gs::before{background:radial-gradient(circle,rgba(255,204,60,.95),rgba(255,204,60,0) 70%)}'
       + '@keyframes rcxGB{0%,100%{opacity:.65;transform:scale(.98)}50%{opacity:1;transform:scale(1.05)}}'
       + '@keyframes rcxAum{0%{opacity:0;transform:translateY(0) scale(.6)}18%{opacity:.85}100%{opacity:0;transform:translateY(calc(var(--rh,60px)*-1)) scale(1.3)}}';
     document.head.appendChild(st);
@@ -33670,18 +33659,21 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
     var fb = document.createElement('div'); fb.className = 'rcx-b';
     hs.forEach(function (h) {
       var d = document.createElement('div'); d.className = 'rcx-h' + (h[2] ? ' dm' : '') + (h[0] === '255,196,40' ? ' au' : ''); d.style.setProperty('--hc', h[0]);
-      var q = ''; for (i = 0; i < h[1]; i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (5 + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
+      var smk = glit && !r.shiny && /^255,(196,40|206,84)$/.test(h[0]);   // 일반 반짝반짝: 동그란 알갱이 대신 연기
+      var q = ''; if (smk) [28, 68, 46].forEach(function (x, k) { q += '<i class="rcx-smk" style="--x:' + x + '%;--dx:' + [-9, 10, -4][k] + 'px;--l:-' + (k * 2.1).toFixed(1) + 's"></i>'; });
+      for (i = 0; i < (smk ? 0 : h[1]); i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (5 + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
       d.innerHTML = q; fb.appendChild(d);
     });
     m.fb = fb;
     if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
     // 그림 윤곽을 따라 번지는 빛 (6번 탭 카드와 같은 색)
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
-    (dm || kind ? ['1.5px 0', '-1.5px 0', '0 1.5px', '0 -1.5px'] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' 0 rgb(' + c0 + '))'); });   // 또렷한 테두리
-flt.push('drop-shadow(0 0 2px rgba(' + c0 + ',.95))', 'drop-shadow(0 0 7px rgba(' + c0 + ',.7))');
+    var bw = dm && glit ? '1px' : '1.5px';   // 월드: 반짝반짝 다이맥스는 테두리를 살짝 얇게
+    (dm || kind ? [bw + ' 0', '-' + bw + ' 0', '0 ' + bw, '0 -' + bw] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' 0 rgb(' + c0 + '))'); });   // 또렷한 테두리
+flt.push('drop-shadow(0 0 ' + (dm && glit ? 1.4 : 2) + 'px rgba(' + c0 + ',.95))', 'drop-shadow(0 0 ' + (dm && glit ? 5 : 7) + 'px rgba(' + c0 + ',.7))');
     if ((kind || dm) && glit) flt.push(r.shiny ? 'drop-shadow(0 0 8px rgba(255,204,70,.9))' : 'drop-shadow(0 0 8px rgba(255,188,20,1))');
     if (glit && !r.shiny && (kind || dm)) flt.push('drop-shadow(0 0 7px rgba(255,188,20,.85))');   // 일반 반짝: 금빛 오라 살짝 강화
-if (glit && !kind && !dm) flt.push('drop-shadow(0 0 8px rgba(255,190,30,.9))');
+if (glit && !kind && !dm) flt.push('drop-shadow(0 0 9px rgba(255,188,20,1))');
     m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
   }
