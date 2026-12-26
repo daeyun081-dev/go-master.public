@@ -31718,6 +31718,8 @@ function ccResolveMon(name, DEX, known) {
         else { box(col, x, y - 1, 1, 1); box(col, x - 1, y, 3, 1); box(col, x, y + 1, 1, 1); box(col === '#ffd93d' ? '#e8703a' : '#ffe45c', x, y, 1, 1); }
       }
       // 타입별 장식 [작은 것, 큰 것] — '.' 은 빈칸, 글자는 팔레트 순서(a, b, c)
+      function hs2(i, j) { var v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }
+      function nz(x, y) { var gx = x / 26, gy = y / 15, i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (hs2(i, j) * (1 - u) + hs2(i + 1, j) * u) * (1 - v) + (hs2(i, j + 1) * (1 - u) + hs2(i + 1, j + 1) * u) * v; }
       var DECO = {
         Normal: ['.a./aba/.c.', '..aaa../.abbba./abbbbba/.ccccc.', '#f4efe0 #d8b46a #6f9a55'],
         Fire: ['.a./aba/bbb', '...a.../..ab.../.abba../.abcba./cccccccc', '#ff6a2a #ffd23d #5a1f16'],
@@ -31738,15 +31740,16 @@ function ccResolveMon(name, DEX, known) {
         Steel: ['.a./aba/.a.', '..a.a../.aaaaa./aa.b.aa/.abbba./aa.b.aa/.aaaaa./..a.a..', '#5a6678 #dfe6f0 #3c4656'],
         Fairy: ['.a./aba/.a.', '...a.../..aaa../aaabaaa/.abbba./.aa.aa./.......', '#ff6fc0 #fff1a8 #ffffff']
       };
-      function deco(type, x, y, big, col) {
+      function deco(type, x, y, big, col, flip, sc, rot) {
         var d = DECO[type] || DECO.Normal, pal = d[2].split(' ');
-        d[big].split('/').forEach(function (row, j) { for (var i = 0; i < row.length; i++) { var n = 'abc'.indexOf(row[i]); if (n >= 0) box(pal[n], x + i, y + j, 1, 1); } });
+        d[big].split('/').forEach(function (row, j) { for (var i = 0; i < row.length; i++) { var n = 'abc'.indexOf(row[i]); if (n >= 0) box(pal[(n + (rot || 0)) % 3], x + (flip ? row.length - 1 - i : i) * (sc || 1), y + j * (sc || 1), sc || 1, sc || 1); } });
       }
       if (R.arena === 'Water') {   // 파도: 그늘 → 물마루 → 거품, 가까울수록 크게
         for (var wy = hz + 4, step = 5; wy < H; wy += step, step += 0.7) {
           var amp = 1 + (wy - hz) / (H - hz) * 2, len = 2.6 + (wy - hz) / (H - hz) * 2.5, ph = rn() * 40;
           for (var wx = 0; wx < W; wx++) {
             if (Math.sin((wx + ph * 7) / 17) + Math.sin((wx + wy * 3) / 29) < -0.45) continue;
+            var wz = nz(wx, wy); if (wz < 0.36) { if (rn() < 0.012) box('rgba(234,250,255,.7)', wx, wy, 3, 1); continue; } if (wz > 0.68 && rn() < 0.05) box('#eafaff', wx, wy - 2, 4, 2);
             var wv = Math.sin((wx + ph) / len), yy = Math.round(wy - Math.abs(wv) * amp);
             box('rgba(10,55,120,.28)', wx, yy + 1, 1, 2); box('rgba(150,225,250,.75)', wx, yy, 1, 1);
             if (Math.abs(wv) > 0.9 && Math.sin((wx + ph) / 9) > -0.2) { box('#eafaff', wx, yy - 1, 1, 2); if (rn() < 0.3) box('#ffffff', wx + 1, yy - 2, 1, 1); }
@@ -31767,9 +31770,21 @@ function ccResolveMon(name, DEX, known) {
             else { var col2 = rn() < 0.6 ? pal[0] : light; c.globalAlpha = 0.6; for (var t = 0, L2 = 3 + Math.floor(rn() * 3); t < L2; t++) { box(dark, x, y + 1, 3, 1); box(col2, x, y, 3, 1); x += 3; y += rn() < 0.5 ? -1 : 1; } c.globalAlpha = 1; }   // 이어진 선
           }
         }
-        for (var yy2 = hz + 3, row = 0; yy2 < H; yy2 += 8, row++) for (var xx = (row % 2) * 5 - 3; xx < W; xx += 11) {
-          var mx = Math.round(xx + rn() * 6), my = Math.round(yy2 + rn() * 4), m = rn();
-          if (m < 0.78) deco(R.arena, mx, my, m < 0.55 ? 1 : 0);
+        // 구역 음영
+        for (y = hz + 2; y < H; y += 2) for (x = 0; x < W; x += 3) { var zz = nz(x + Math.sin(y / 3) * 3, y); if (zz > 0.66) box('rgba(255,255,255,.07)', x, y, 3, 2); else if (zz < 0.34) box('rgba(0,0,0,.11)', x, y, 3, 2); }
+        // 굽이치는 물줄기·용암·길 (굵기와 굽이가 계속 달라짐)
+        var RV = { Fire: ['#3a120c', '#e8501c', '#ffc23a'], Dragon: ['#2a2470', '#5a4fc0', '#8fdcff'], Ice: ['#5fa9d6', '#9fdcf5', '#ffffff'], Poison: ['#3d1458', '#7a2fa8', '#c77af0'], Ghost: ['#1c1233', '#4a3578', '#9d7bff'], Psychic: ['#5a2a78', '#b060c8', '#ffc0ee'], Electric: ['#4a4520', '#c9a820', '#fff38a'] };
+        var rv = RV[R.arena] || ['rgba(0,0,0,.2)', 'rgba(255,240,200,.2)', 'rgba(255,240,200,.14)'];
+        var riverY = function (x) { return hz + gh * 0.42 + Math.sin(x / 31) * gh * 0.13 + Math.sin(x / 11 + 2) * 3 + (nz(x, 7) - 0.5) * 14; };
+        for (x = 0; x < W; x++) { var ry = Math.round(riverY(x)), th = 2 + Math.round(nz(x * 1.7, 40) * 7); box(rv[0], x, ry - 1, 1, th + 2); box(rv[1], x, ry, 1, th); if (Math.sin(x / 4 + nz(x, 3) * 9) > 0) box(rv[2], x, ry + Math.floor(th / 2), 1, 1); }
+        // 장식: 빈터 · 드문 구역 · 빽빽한 구역
+        for (var yy2 = hz + 3; yy2 < H; yy2 += 7) for (var xx = Math.floor(rn() * 12) - 6; xx < W; xx += 8 + Math.floor(rn() * 9)) {
+          var mx = Math.round(xx + rn() * 5), my = Math.round(yy2 + rn() * 7 - 2), zn = nz(mx, my), m = rn(), r0 = riverY(mx);
+          if (zn < 0.4 || (my > r0 - 7 && my < r0 + 9)) continue;
+          var fl = rn() < 0.5, rot = rn() < 0.18 ? 1 : 0, big = zn > 0.58 ? 1 : 0;
+          if (!big && m < 0.45) continue;
+          if (m > 0.9) { box('rgba(0,0,0,.25)', mx - 1, my + 3, 9, 2); box(pal[2], mx, my, 5, 4); box(pal[0], mx + 1, my - 1, 3, 2); box(pal[1], mx + 1, my, 2, 1); box(pal[2], mx + 6, my + 2, 2, 2); }   // 돌무더기
+          else deco(R.arena, mx, my, big, null, fl, zn > 0.72 && m < 0.2 ? 2 : 1, rot);
         }
       })();
       if (T) (function () {   // 넓은 화면(PC·태블릿 가로): 지형 얼룩 + 큰 지형물로 반복 느낌 없애기
@@ -31796,6 +31811,7 @@ function ccResolveMon(name, DEX, known) {
       for (var gy = hz + 5; gy < H; gy += 9) for (var gx = 0; gx < W; gx += 11) {
         var px = Math.round(gx + rn() * 10), py = Math.round(gy + rn() * 8), k = rn(), col = FL[Math.floor(rn() * FL.length)];
         if (R.arena === 'Water') { continue; }
+        if (!T && nz(px, py) < 0.42 && k < 0.52) continue;   // 빈터
         if (T) continue;   // 타입 배경은 위에서 촘촘하게 그림   // 타입 전용 배경: 타입에 맞는 장식
         if (k < 0.3) tuft(px, py);
         else if (k < 0.4) weed(px, py);
