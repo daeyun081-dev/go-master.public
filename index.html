@@ -33629,7 +33629,9 @@ function ccResolveMon(name, DEX, known) {
     if (document.getElementById('rcxCss')) return;
     var st = document.createElement('style'); st.id = 'rcxCss';
     st.textContent = '.rcx-b,.rcx-f{position:absolute;pointer-events:none;display:none}'
-      + '.rcx-h{position:absolute;inset:0}.rcx-h:before{content:"";position:absolute;inset:-16% -34% -6%;border-radius:50%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.55) 0,rgba(var(--hc),.26) 38%,rgba(var(--hc),0) 70%);animation:rcxGB 3.6s ease-in-out infinite}'
+      + '.rcx-f.boost.mp-glit-plain .mp-gs::after{opacity:1!important;filter:blur(.4px)!important;background:radial-gradient(circle,rgba(255,250,215,.95) 0,rgba(255,214,70,.85) 40%,rgba(255,176,0,.55) 65%,rgba(255,176,0,0) 90%)!important}'
++ '.rcx-h.au:before{background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.7) 0,rgba(var(--hc),.36) 40%,rgba(var(--hc),0) 72%)!important}'
++ '.rcx-h{position:absolute;inset:0}.rcx-h:before{content:"";position:absolute;inset:-16% -34% -6%;border-radius:50%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.55) 0,rgba(var(--hc),.26) 38%,rgba(var(--hc),0) 70%);animation:rcxGB 3.6s ease-in-out infinite}'
       + '.rcx-h.dm:before{inset:-24% -44% -10%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.62) 0,rgba(var(--hc),.3) 40%,rgba(var(--hc),0) 72%)}'
       + '.rcx-aum{position:absolute;left:var(--x);bottom:6%;width:var(--s);height:var(--s);margin-left:calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle,rgba(var(--hc),.8) 0,rgba(var(--hc),.3) 45%,rgba(var(--hc),0) 72%);opacity:0;animation:rcxAum var(--d) ease-out var(--l) infinite}'
       + '@keyframes rcxGB{0%,100%{opacity:.65;transform:scale(.98)}50%{opacity:1;transform:scale(1.05)}}'
@@ -33648,23 +33650,23 @@ function ccResolveMon(name, DEX, known) {
 if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine.gold({ glit: 1, shiny: !!r.shiny }) : null; } catch (e) {} }
     if (!kind && !glit && !dm) return;
     if (dm) hs.push([dm === 'g' ? '200,90,255' : '255,70,100', 7, 1]);
-    if (kind) hs.push([kind, glit ? 4 : 7, glit ? 0 : 1]);
-    if (glit) hs.push(['255,190,20', kind ? 13 : 5, kind ? 1 : 0]);   // 정화·그림자와 겹치면 금빛을 더 진하게
+    if (kind) hs.push([kind, 7, 1]);
+    if (glit) hs.push(!r.shiny && (kind || dm) ? ['255,196,40', 11, 0] : ['255,206,84', 5, 0]);   // 일반 반짝은 금빛 알갱이를 더 많이
     var fb = document.createElement('div'); fb.className = 'rcx-b';
     hs.forEach(function (h) {
-      var d = document.createElement('div'); d.className = 'rcx-h' + (h[2] ? ' dm' : ''); d.style.setProperty('--hc', h[0]);
+      var d = document.createElement('div'); d.className = 'rcx-h' + (h[2] ? ' dm' : '') + (h[0] === '255,196,40' ? ' au' : ''); d.style.setProperty('--hc', h[0]);
       var q = ''; for (i = 0; i < h[1]; i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (5 + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
       d.innerHTML = q; fb.appendChild(d);
     });
     m.fb = fb;
-    if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; m.ff = ff; }
+    if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
     // 그림 윤곽을 따라 번지는 빛 (6번 탭 카드와 같은 색)
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
-if (kind && glit) ['2px 0', '-2px 0', '0 2px', '0 -2px'].forEach(function (o) { flt.push('drop-shadow(' + o + ' 0 rgb(255,188,0))'); });   // 안쪽 금테 (바깥은 정화·그림자 색)
     (dm || kind ? ['1.5px 0', '-1.5px 0', '0 1.5px', '0 -1.5px'] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' 0 rgb(' + c0 + '))'); });   // 또렷한 테두리
 flt.push('drop-shadow(0 0 2px rgba(' + c0 + ',.95))', 'drop-shadow(0 0 7px rgba(' + c0 + ',.7))');
-    if (kind && glit) flt.push('drop-shadow(0 0 9px rgba(255,190,20,.95))');
-    m.fflt = flt.join(' ');
+    if ((kind || dm) && glit) flt.push(r.shiny ? 'drop-shadow(0 0 8px rgba(255,214,110,.55))' : 'drop-shadow(0 0 8px rgba(255,196,40,.85))');
+    if (glit && !r.shiny && (kind || dm)) flt.push('drop-shadow(0 0 7px rgba(255,196,40,.55))');   // 일반 반짝: 금빛 오라 살짝 강화
+m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
   }
   function rcxDel(m) { if (m.fb) { m.fb.remove(); m.fb = null; } if (m.ff) { m.ff.remove(); m.ff = null; } }
