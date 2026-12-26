@@ -33668,9 +33668,11 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
     if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
     // 그림 윤곽을 따라 번지는 빛 (6번 탭 카드와 같은 색)
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
+    var gl1 = glit && !kind && !dm;   // 반짝만: 흰빛 도는 금색 테두리 + 바로 바깥에 진한 호박색 선으로 아우라와 구분
     var bw = glit ? '1.2px' : '1.5px';   // 월드: 반짝반짝이면 테두리 0.8배. 반짝만이면 금빛 테두리, 다른 테두리 효과가 있으면 그 색으로 교체
-    (dm || kind || glit ? [bw + ' 0', '-' + bw + ' 0', '0 ' + bw, '0 -' + bw] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' 0 rgb(' + c0 + '))'); });   // 또렷한 테두리
-flt.push('drop-shadow(0 0 ' + (glit ? 1.6 : 2) + 'px rgba(' + c0 + ',.95))', 'drop-shadow(0 0 ' + (glit ? 5.6 : 7) + 'px rgba(' + c0 + ',.7))');
+    (dm || kind || glit ? [bw + ' 0', '-' + bw + ' 0', '0 ' + bw, '0 -' + bw] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' 0 rgb(' + (gl1 ? '255,250,215' : c0) + '))'); });   // 또렷한 테두리
+if (gl1) flt.push('drop-shadow(0 0 .8px rgb(205,128,0))', 'drop-shadow(0 0 .8px rgb(205,128,0))', 'drop-shadow(0 0 7px rgba(' + c0 + ',.7))');
+    else flt.push('drop-shadow(0 0 ' + (glit ? 1.6 : 2) + 'px rgba(' + c0 + ',.95))', 'drop-shadow(0 0 ' + (glit ? 5.6 : 7) + 'px rgba(' + c0 + ',.7))');
     if ((kind || dm) && glit) flt.push(r.shiny ? 'drop-shadow(0 0 8px rgba(255,204,70,.9))' : 'drop-shadow(0 0 8px rgba(255,188,20,1))');
     if (glit && !r.shiny && (kind || dm)) flt.push('drop-shadow(0 0 7px rgba(255,188,20,.85))');   // 일반 반짝: 금빛 오라 살짝 강화
 if (glit && !kind && !dm) flt.push('drop-shadow(0 0 9px rgba(255,188,20,1))');
