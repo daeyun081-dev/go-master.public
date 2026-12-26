@@ -33676,6 +33676,10 @@ if (gl1) flt.push('drop-shadow(0 0 1px rgba(255,196,30,.9))', 'drop-shadow(0 0 7
     if ((kind || dm) && glit) flt.push(r.shiny ? 'drop-shadow(0 0 8px rgba(255,204,70,.9))' : 'drop-shadow(0 0 8px rgba(255,188,20,1))');
     if (glit && !r.shiny && (kind || dm)) flt.push('drop-shadow(0 0 7px rgba(255,188,20,.85))');   // 일반 반짝: 금빛 오라 살짝 강화
 if (glit && !kind && !dm) flt.push('drop-shadow(0 0 9px rgba(255,188,20,1))');
+    if (glit && (kind || dm)) {   // 테두리 효과 + 반짝(그림자·정화·에이팩스·다이맥스 모두): 금빛을 조금 더 얹음
+      flt.push('drop-shadow(0 0 4px rgba(255,192,24,.85))', 'drop-shadow(0 0 10px rgba(255,180,10,.6))');
+      var gh = document.createElement('div'); gh.className = 'rcx-h au'; gh.style.setProperty('--hc', '255,190,20'); fb.appendChild(gh);
+    }
     m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
   }
