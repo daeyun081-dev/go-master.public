@@ -33658,7 +33658,7 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
     if (glit) hs.push(!r.shiny && (kind || dm) ? ['255,196,40', 11, 0] : ['255,206,84', 5, 0]);   // 일반 반짝은 금빛 알갱이를 더 많이
     var fb = document.createElement('div'); fb.className = 'rcx-b';
     hs.forEach(function (h) {
-      var d = document.createElement('div'); d.className = 'rcx-h' + (h[2] ? ' dm' : '') + (h[0] === '255,196,40' ? ' au' : ''); d.style.setProperty('--hc', h[0]);
+      var d = document.createElement('div'); d.className = 'rcx-h' + (h[2] && !glit ? ' dm' : '') + (h[0] === '255,196,40' ? ' au' : ''); d.style.setProperty('--hc', h[0]);
       var smk = glit && !r.shiny && /^255,(196,40|206,84)$/.test(h[0]);   // 일반 반짝반짝: 동그란 알갱이 대신 연기
       var q = ''; if (smk) [28, 68, 46].forEach(function (x, k) { q += '<i class="rcx-smk" style="--x:' + x + '%;--dx:' + [-9, 10, -4][k] + 'px;--l:-' + (k * 2.1).toFixed(1) + 's"></i>'; });
       for (i = 0; i < (smk ? 0 : h[1]); i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (5 + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
@@ -33677,8 +33677,7 @@ if (gl1) flt.push('drop-shadow(0 0 1px rgba(255,196,30,.9))', 'drop-shadow(0 0 7
     if (glit && !r.shiny && (kind || dm)) flt.push('drop-shadow(0 0 7px rgba(255,188,20,.85))');   // 일반 반짝: 금빛 오라 살짝 강화
 if (glit && !kind && !dm) flt.push('drop-shadow(0 0 9px rgba(255,188,20,1))');
     if (glit && (kind || dm)) {   // 테두리 효과 + 반짝(그림자·정화·에이팩스·다이맥스 모두): 금빛을 조금 더 얹음
-      flt.push('drop-shadow(0 0 4px rgba(255,192,24,.85))', 'drop-shadow(0 0 10px rgba(255,180,10,.6))');
-      var gh = document.createElement('div'); gh.className = 'rcx-h au'; gh.style.setProperty('--hc', '255,190,20'); fb.appendChild(gh);
+      flt.push('drop-shadow(0 0 4px rgba(255,192,24,.85))', 'drop-shadow(0 0 6px rgba(255,180,10,.6))');
     }
     m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
