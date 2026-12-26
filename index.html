@@ -31746,6 +31746,7 @@ function ccResolveMon(name, DEX, known) {
         for (var wy = hz + 4, step = 5; wy < H; wy += step, step += 0.7) {
           var amp = 1 + (wy - hz) / (H - hz) * 2, len = 2.6 + (wy - hz) / (H - hz) * 2.5, ph = rn() * 40;
           for (var wx = 0; wx < W; wx++) {
+            if (Math.sin((wx + ph * 7) / 17) + Math.sin((wx + wy * 3) / 29) < -0.45) continue;
             var wv = Math.sin((wx + ph) / len), yy = Math.round(wy - Math.abs(wv) * amp);
             box('rgba(10,55,120,.28)', wx, yy + 1, 1, 2); box('rgba(150,225,250,.75)', wx, yy, 1, 1);
             if (Math.abs(wv) > 0.9 && Math.sin((wx + ph) / 9) > -0.2) { box('#eafaff', wx, yy - 1, 1, 2); if (rn() < 0.3) box('#ffffff', wx + 1, yy - 2, 1, 1); }
@@ -31769,6 +31770,27 @@ function ccResolveMon(name, DEX, known) {
         for (var yy2 = hz + 3, row = 0; yy2 < H; yy2 += 8, row++) for (var xx = (row % 2) * 5 - 3; xx < W; xx += 11) {
           var mx = Math.round(xx + rn() * 6), my = Math.round(yy2 + rn() * 4), m = rn();
           if (m < 0.78) deco(R.arena, mx, my, m < 0.55 ? 1 : 0);
+        }
+      })();
+      if (T) (function () {   // 넓은 화면(PC·태블릿 가로): 지형 얼룩 + 큰 지형물로 반복 느낌 없애기
+        var a = R.arena, pal = (DECO[a] || DECO.Normal)[2].split(' ');
+        function oval(col, cx, cy, rx, ry) { for (var y = -ry; y <= ry; y++) { var w = Math.round(rx * Math.sqrt(1 - y * y / (ry * ry + 0.5))); box(col, cx - w, cy + y, w * 2 + 1, 1); } }
+        function pool(x, y, r, rim, mid, core) { var h = Math.max(3, Math.round(r * 0.34)); oval(rim, x, y, r + 2, h + 1); oval(mid, x, y, r, h); oval(mid, x + Math.round(r * 0.7), y + 2, Math.round(r * 0.5), h - 1); oval(core, x - 2, y - 1, Math.round(r * 0.55), Math.max(1, h - 2)); for (var i = 0; i < 4; i++) box('rgba(255,255,255,.55)', x - r + 2 + Math.floor(rn() * r * 1.7), y - 1 + Math.floor(rn() * 3), 2, 1); }
+        function spire(x, y, h, dk, md, lt) { var w = Math.max(2, Math.round(h * 0.28)); for (var j = 0; j < h; j++) { var k = Math.max(1, Math.round(w * (j + 1) / h)); box(dk, x - k, y - h + j, k * 2 + 1, 1); box(md, x - k + 1, y - h + j, k, 1); } box(lt, x, y - h, 1, Math.round(h * 0.6)); }
+        function cluster(x, y, h, dk, md, lt) { oval('rgba(0,0,0,.22)', x, y, Math.round(h * 0.7), 2); spire(x - Math.round(h * 0.4), y, Math.round(h * 0.6), dk, md, lt); spire(x + Math.round(h * 0.45), y, Math.round(h * 0.45), dk, md, lt); spire(x, y, h, dk, md, lt); }
+        function mound(x, y, r, dk, md, top) { oval('rgba(0,0,0,.22)', x, y + 1, r + 3, 3); for (var j = 0; j < r; j++) { var k = Math.round(r - j * 0.75 + rn() * 2); box(dk, x - k, y - j, k * 2, 1); box(md, x - k + 1, y - j, Math.round(k * 0.7), 1); } box(top, x - 2, y - r, 4, 2); box(top, x, y - r + 2, 1, 3 + Math.floor(rn() * 4)); }
+        function circle(x, y, r, col) { for (var t = 0; t < 6.28; t += 0.09) { box(col, Math.round(x + Math.cos(t) * r), Math.round(y + Math.sin(t) * r * 0.38), 1, 1); if (Math.floor(t * 5) % 4 === 0) box(col, Math.round(x + Math.cos(t) * r * 0.65), Math.round(y + Math.sin(t) * r * 0.25), 2, 1); } }
+        function bones(x, y) { oval('rgba(0,0,0,.2)', x, y + 1, 13, 2); box('#e8dfc8', x - 11, y, 22, 2); for (var i = -8; i <= 4; i += 4) { var h = 8 - Math.abs(i + 2) / 2; box('#e8dfc8', x + i, y - Math.round(h), 2, Math.round(h)); box('#e8dfc8', x + i + 1, y - Math.round(h) - 1, 3, 1); } box('#f6f0de', x + 10, y - 4, 6, 5); box('#3a2f2a', x + 13, y - 3, 2, 2); }
+        var i, x, y, q;
+        for (q = 0; q < W * (H - hz) / 1400; q++) oval(rn() < 0.6 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.07)', Math.floor(rn() * W), hz + 8 + Math.floor(rn() * (H - hz - 8)), 12 + Math.floor(rn() * 24), 3 + Math.floor(rn() * 6));
+        for (y = hz + 14, i = 0; y < H + 8; y += 30, i++) for (x = (i % 2) * 28 + 10; x < W; x += 52 + Math.floor(rn() * 24)) {
+          var fx = x + Math.floor(rn() * 18 - 9), fy = y + Math.floor(rn() * 14 - 7), r = Math.round((9 + Math.floor(rn() * 10)) * (W > 130 ? 1 : 0.65)), k = Math.floor(rn() * 3);   // 모바일은 작게
+          if (a === 'Fire') { if (k === 0) pool(fx, fy, r + 3, '#3a120c', '#e8501c', '#ffc23a'); else if (k === 1) mound(fx, fy, r, '#3d1a14', '#6e3020', '#ff8a2a'); else { pool(fx, fy, 6, '#3a120c', '#ff6a2a', '#ffe27a'); cluster(fx + 13, fy + 2, 7, '#2a100c', '#57251a', '#ff9a3d'); } }
+          else if (a === 'Dragon') { if (k === 0) cluster(fx, fy, r + 6, '#3c3494', '#6f62d8', '#c9efff'); else if (k === 1) { circle(fx, fy, r + 6, 'rgba(140,215,255,.75)'); spire(fx, fy + 1, 6, '#5a4fc0', '#7fd0ff', '#ffffff'); } else bones(fx, fy); }
+          else if (a === 'Water') { if (k === 0) mound(fx, fy, Math.round(r * 0.7), '#3f5870', '#6d8aa3', '#eafaff'); else if (k === 1) { oval('rgba(8,45,105,.3)', fx, fy, r, 2); box('rgba(8,45,105,.3)', fx + r, fy - 2, 3, 5); } else cluster(fx, fy, 8, '#b5486a', '#ef7f98', '#ffd0d8'); }
+          else if (k === 0) pool(fx, fy, r, 'rgba(0,0,0,.28)', pal[2], pal[0]);
+          else if (k === 1) cluster(fx, fy, r + 2, pal[2], pal[0], pal[1]);
+          else mound(fx, fy, Math.round(r * 0.8), 'rgba(0,0,0,.38)', 'rgba(255,255,255,.18)', pal[0]);
         }
       })();
       for (var gy = hz + 5; gy < H; gy += 9) for (var gx = 0; gx < W; gx += 11) {
@@ -34025,14 +34047,12 @@ function ccResolveMon(name, DEX, known) {
     [7, 11].forEach(function (x, i) {
       if (es === 0) { b(ink, x, 9, 2, 2); b('#fff', x, 9, 1, 1); }
       else if (es === 1) { b(ink, x, 9, 2, 1); b(ink, x - (i ? 0 : 1), 10, 1, 1); b(ink, x + (i ? 2 : 1), 10, 1, 1); }   // 웃는 눈
-      else if (es === 2) { b(ink, x, 10, 2, 1); }   // 가는 눈
+      else if (es === 2) { b('#fff', x, 9, 2, 2); b(ink, x + (i ? 0 : 1), 9, 1, 2); }   // 흰자 있는 눈
       else if (es === 3) { b(ink, x, 8, 2, 3); b('#fff', x, 8, 1, 1); }   // 큰 눈
       else if (es === 4) { b(ink, x + (i ? 0 : 1), 9, 1, 2); }   // 점 눈
       else if (i) { b(ink, x, 10, 2, 1); } else { b(ink, x, 9, 2, 2); b('#fff', x, 9, 1, 1); }   // 윙크
     });
-    if (br === 1) { b(n.hair, 7, 7, 2, 1); b(n.hair, 11, 7, 2, 1); }
-    else if (br === 2) { b(ink, 6, 8, 3, 1); b(ink, 11, 8, 3, 1); if (es === 3) b(n.skin, 6, 8, 1, 1); }
-    else if (br === 3) { b(ink, 6, 7, 1, 1); b(ink, 7, 8, 2, 1); b(ink, 11, 8, 2, 1); b(ink, 13, 7, 1, 1); }
+    if (br === 1 && (es === 0 || es === 2 || es === 4)) { b('rgba(90,55,40,.38)', 7, 7, 2, 1); b('rgba(90,55,40,.38)', 11, 7, 2, 1); }   // 눈썹: 옅게, 눈과 한 칸 띄움
     if (ex === 0) { b('#f08a8a', 5, 11, 2, 1); b('#f08a8a', 13, 11, 2, 1); }   // 볼터치
     else if (ex === 1) { [[5, 11], [7, 11], [12, 11], [14, 11]].forEach(function (p) { b('#a9714b', p[0], p[1], 1, 1); }); }   // 주근깨
     else if (ex === 2) { b(ink, 13, 12, 1, 1); }   // 점
