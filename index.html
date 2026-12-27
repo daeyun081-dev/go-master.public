@@ -33743,8 +33743,8 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
     var gl1 = glit && !kind && !dm;   // 반짝만: 아우라보다 진한 금색 테두리로 구분 (가장자리는 살짝 부드럽게)
     var bw = glit ? '1.05px' : '1.5px';   // 월드: 반짝반짝이면 테두리 0.7배. 반짝만이면 금빛 테두리, 다른 테두리 효과가 있으면 그 색으로 교체
-    (dm || kind || glit ? [bw + ' 0', '-' + bw + ' 0', '0 ' + bw, '0 -' + bw] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' ' + (gl1 ? '.7px' : glit ? '.8px' : '1px') + ' ' + (gl1 ? 'rgba(255,208,76,.92)' : 'rgba(' + c0 + ',.82)') + ')'); });   // 또렷한 테두리
-if (gl1) flt.push('drop-shadow(0 0 2px rgba(255,200,55,.85))', 'drop-shadow(0 0 8.4px rgba(' + c0 + ',.6))');
+    (dm || kind || glit ? [bw + ' 0', '-' + bw + ' 0', '0 ' + bw, '0 -' + bw] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' ' + (gl1 ? '.5px' : glit ? '.8px' : '1px') + ' ' + (gl1 ? 'rgba(255,222,118,.96)' : 'rgba(' + c0 + ',.82)') + ')'); });   // 또렷한 테두리
+if (gl1) flt.push('drop-shadow(0 0 1.5px rgba(255,216,102,.88))', 'drop-shadow(0 0 8.4px rgba(' + c0 + ',.6))');
     else flt.push('drop-shadow(0 0 ' + (glit ? 1.6 : 2) + 'px rgba(' + c0 + ',.95))', 'drop-shadow(0 0 ' + (glit ? ((kind || dm) ? 4 : 5.6) : 7) + 'px rgba(' + c0 + ',.7))');
     if ((kind || dm) && glit) flt.push(r.shiny ? 'drop-shadow(0 0 5.6px rgba(255,204,70,.9))' : 'drop-shadow(0 0 5.6px rgba(255,188,20,1))');
     if (glit && !r.shiny && (kind || dm)) flt.push('drop-shadow(0 0 5px rgba(255,188,20,.85))');   // 일반 반짝: 금빛 오라 살짝 강화
