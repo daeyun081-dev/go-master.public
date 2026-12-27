@@ -28240,7 +28240,7 @@ function formsCollect() {
                 var r = parseInt(h.substr(1, 2), 16) / 255, g = parseInt(h.substr(3, 2), 16) / 255, b = parseInt(h.substr(5, 2), 16) / 255, hi = Math.max(r, g, b), d = hi - Math.min(r, g, b), l = hi - d / 2;
                 var hue = !d ? 0 : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4, sat = !d ? 0 : d / (1 - Math.abs(2 * l - 1)), y = lm(h);
                 var t = hue * 60, c = sat < 0.2 ? 225 : t >= 345 || t < 20 ? 215 : t < 45 ? 220 : t < 70 ? 255 : t < 160 ? 275 : t < 200 ? 340 : t < 250 ? 38 : t < 290 ? 45 : 222;   // 분홍→파랑, 빨강·주황→파랑, 노랑→남보라, 초록→보라, 하늘→로즈, 파랑→주황, 보라→금색
-                return 'hsl(' + c + ',68%,' + (y > 0.45 ? 45 : 60) + '%)';
+                return 'hsl(' + c + ',60%,' + (y > 0.45 ? 45 : 60) + '%)';
             };
             var vs = { '--inv': inv(t1), '--inv2': inv((isGold || tc[1]) ? t2 : t1), '--t1': t1, '--t2': t2, '--t1l': mx(t1, 60, '#fff'), '--t2b': (isGold || tc[1]) ? t2 : t1, '--bar-bd2': isGold ? '#a86a00' : mx(t1, 48, '#2a2a2a'), '--t1xl': mx(t1, 28, '#fff'), '--t2l': mx(t2, 60, '#fff'), '--tfg': L ? '#2a1d08' : '#ffffff', '--barf1': barf1, '--barf2': barf2,
                 '--sh-bg': isGold ? 'linear-gradient(180deg,#fff3c2,#ffd23d 42%,#d98c08 100%)' : 'linear-gradient(180deg,' + mx(t1, 80, '#ffffff') + ',' + mx(tc[1] ? t2 : t1, tc[1] ? 80 : 88, '#ffffff') + ')',   // 베이지 대신 타입 색이 뚜렷하게 (듀얼은 위 첫째 타입 → 아래 둘째 타입). 반짝반짝이면 윤기있는 금색 시트. 평소엔 반짝 시트에 가깝게 채도를 더 높임
