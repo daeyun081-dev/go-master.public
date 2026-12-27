@@ -33291,6 +33291,31 @@ function ccResolveMon(name, DEX, known) {
   }
   function put(src, x, y, z) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; S.world.appendChild(im); }
   function putS(src, x, y, z, w, h) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; if (w) { im.style.width = w + 'px'; im.style.height = h + 'px'; } S.world.appendChild(im); return im; }
+  function snowUI() {   // ❄️ 눈이 오면 바닥·나무·구조물 위에 눈이 서서히 쌓이고, 그치면 서서히 녹음
+    var w = S.world; if (!w) return;
+    var on = !!(S.wx && S.wx.kind === 'snow'), c = S.snowCv;
+    if (!c || c.parentNode !== w) {
+      if (!on) return;
+      var src = w.querySelector('canvas'); if (!src) return;
+      c = S.snowCv = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+      c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity 25s linear';
+      try {
+        var W2 = src.width, H2 = src.height, a = src.getContext('2d').getImageData(0, 0, W2, H2).data, g = c.getContext('2d'), out = g.createImageData(W2, H2), o = out.data, x, y, i;
+        var lum = function (k) { return a[k] * 0.3 + a[k + 1] * 0.59 + a[k + 2] * 0.11; };
+        var put = function (k, al) { if (al > o[k + 3]) { o[k] = 246; o[k + 1] = 250; o[k + 2] = 255; o[k + 3] = al; } };
+        for (y = 3; y < H2 - 2; y++) for (x = 0; x < W2; x++) {
+          i = (y * W2 + x) * 4;
+          if (a[i + 3] < 200 || a[i + 2] > a[i] + 55) continue;   // 물처럼 새파란 곳엔 안 쌓임
+          var n = Math.sin((x >> 3) * 12.9898 + (y >> 3) * 78.233) * 43758.5453; n -= Math.floor(n);   // 얼룩덜룩 쌓인 눈
+          put(i, n > 0.55 ? 120 : 75);
+          if (Math.abs(lum(i) - lum(i - W2 * 4)) > 24) { put(i, 250); put(i + W2 * 4, 235); if ((x + y) % 3) put(i + W2 * 8, 170); }   // 윗모서리(나뭇가지·지붕·바위 위)에는 두껍게
+        }
+        g.putImageData(out, 0, 0);
+      } catch (e) { return; }
+      w.insertBefore(c, src.nextSibling); c.offsetWidth;
+    }
+    var op = on ? '1' : '0'; if (c.style.opacity !== op) c.style.opacity = op;
+  }
   function drawMap(cv) {
     var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
     (S.rk || []).forEach(function (m0) { if (m0.el) m0.el.remove(); }); S.rk = []; S.rkM = {}; S.rkN = {}; S.rkNat = {}; S.rkCc = {}; S.rkOwn = {};
@@ -34721,10 +34746,14 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   function getWeather() {
     var go = function (lat, lon, where) {
       if (!S.open) return;
-      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(2) + '&longitude=' + lon.toFixed(2) + '&current=weather_code,temperature_2m,snowfall&daily=sunrise,sunset&timezone=auto&forecast_days=1')
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(2) + '&longitude=' + lon.toFixed(2) + '&current=weather_code,temperature_2m,relative_humidity_2m,precipitation,snowfall&hourly=weather_code,snowfall&past_hours=1&forecast_hours=2&daily=sunrise,sunset&timezone=auto&forecast_days=1')
         .then(function (r) { if (!r.ok) throw 0; return r.json(); })
         .then(function (j) {
-          var c = j.current.weather_code, cold = j.current.snowfall > 0 || (c >= 51 && c <= 82 && j.current.temperature_2m <= 1.5);   // 눈이 쌓이는 값이 있거나, 영상 1.5° 이하의 강수는 눈으로 봄
+          var u = j.current, c = u.weather_code, T = u.temperature_2m, R = u.relative_humidity_2m, H = j.hourly || {};
+          var wb = T * Math.atan(0.151977 * Math.sqrt(R + 8.313659)) + Math.atan(T + R) - Math.atan(R - 1.676331) + 0.00391838 * Math.pow(R, 1.5) * Math.atan(0.023101 * R) - 4.686035;   // 습구온도: 눈/비를 가르는 기준
+          var near = (H.snowfall || []).some(function (v) { return v > 0; }) || (H.weather_code || []).some(function (v) { return (v >= 71 && v <= 77) || v === 85 || v === 86; });   // 앞뒤 1~2시간에 눈 예보
+          var wet = (c >= 51 && c <= 82) || u.precipitation > 0;
+          var cold = u.snowfall > 0 || (wet && (wb <= 1.5 || T <= 2.5)) || (near && T <= 3);
           S.wx = { kind: c >= 95 ? 'storm' : cold || (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 45 ? 'fog' : c >= 2 ? 'cloud' : 'clear', temp: Math.round(j.current.temperature_2m), rise: +new Date(j.daily.sunrise[0]), set: +new Date(j.daily.sunset[0]), where: where };
           wxUI();
         }).catch(function () { S.wx = { kind: 'none' }; wxUI(); });
@@ -36023,14 +36052,14 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; c.style.width = W2 + 'px'; c.style.height = H2 + 'px'; }
     var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(Q, 0, 0, Q, 0, 0);
-    var dSoft = ph === 'dusk' && duskRel() <= 0, mbm = dSoft ? 'color' : '';   // 해 지기 전 노을: 막을 씌우는 대신 color 블렌드로 블록·유닛의 색 자체를 노을빛으로 재채색 (날씨와 무관하게 적용)
+    var mbm = '';   // 해 지기 전 노을: 막을 씌우는 대신 color 블렌드로 블록·유닛의 색 자체를 노을빛으로 재채색 (날씨와 무관하게 적용)
     if (c.style.mixBlendMode !== mbm) c.style.mixBlendMode = mbm;
     if (ph === 'night') nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, 1, '6,12,50');
     if (ph === 'dusk') { var rl = duskRel(); if (rl > 0) { var tk = duskEase(rl / 40); nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, tk, [120 - 114 * tk, 56 - 44 * tk, 40 + 10 * tk].map(Math.round).join(',')); } }   // 해 진 뒤: 보랏빛 땅거미 → 밤으로 자연스럽게 (딱 끊기던 것 방지)
     if (ph === 'dawn') { var dk = S.dawnK; nightLayer(g, t, W2, H2, s, px, py, cx0, cy0, dk, '46,34,100'); dawnGlow(g, W2, H2, px, py, 1 - dk); }   // 새벽: 보랏빛 어둠 → 분홍빛 해돋이
-    if (k === 'cloud' || k === 'rain' || k === 'storm') all(ph === 'dusk' ? 'rgba(200,85,20,' + (k === 'cloud' ? 0.1 : 0.14) + ')' : 'rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');   // 🌇 황혼엔 회청색 막 대신 따뜻한 갈색 막
-    if (k === 'fog') all(ph === 'dusk' ? 'rgba(240,200,170,.36)' : 'rgba(225,230,235,.45)');
-    if (ph === 'dusk') duskGlow(g, t, W2, H2, s, px, py, duskRel(), dSoft);   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
+    if (k === 'cloud' || k === 'rain' || k === 'storm') all(ph === 'dusk' ? 'rgba(120,45,0,' + (k === 'cloud' ? 0.04 : 0.08) + ')' : 'rgba(50,65,90,' + (k === 'cloud' ? 0.18 : 0.3) + ')');   // 🌇 황혼엔 회청색 막 대신 따뜻한 갈색 막
+    if (k === 'fog') all(ph === 'dusk' ? 'rgba(240,170,120,.16)' : 'rgba(225,230,235,.45)');
+    var dk0 = $('rcDusk'); if (dk0) { var dr = ph === 'dusk' ? duskRel() : null, op = dr === null ? '0' : (dr <= 0 ? duskEase(Math.min(1, (1 + dr / 40) * 1.6)) : duskEase(1 - dr / 30)).toFixed(3); if (dk0.style.opacity !== op) dk0.style.opacity = op; }   // 🌇 사물·NPC가 주황빛을 받은 모습 (곱하기 블렌드라 뿌옇지 않음)   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
     if (ph !== 'night' && k !== 'storm') cloudShadows(g, t, W2, H2, s);   // ☁️ 낮에는 구름 그림자가 지나가며 '하늘이 있다'는 입체감을 더함
     if (k === 'rain' || k === 'storm' || k === 'snow') {
       wxFall(g, t, W2, H2, k);   // 비·눈: 방울마다 속도·길이·밝기·떨어지는 자리가 제각각이고, 바람결에 살랑 기울어요
@@ -37357,7 +37386,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     S.root.style.display = ''; S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     S.keys = {}; S.hold = null; S.last = 0;
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
-    getWeather(); S.wxT = setInterval(getWeather, 900000);
+    getWeather(); S.wxT = setInterval(getWeather, 300000);
     S.raf = requestAnimationFrame(tick); SND.enter(); dkSync();
     return true;
   }
@@ -37407,7 +37436,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       css.textContent += '#rcEvt{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 94px);z-index:3;display:none;background:#7c3aed;color:#fff;font-size:13px}#rcEvt.dis{background:#475569}#rcEvM{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:5;display:none;grid-template-columns:1fr 1fr;gap:4px;width:224px;padding:6px}#rcEvM button{background:#7c3aed;border:0;border-radius:4px;color:#fff;font-weight:800;font-size:12px;padding:8px 2px}';
       document.head.appendChild(css); }
     var root = document.createElement('div'); root.id = 'rcRoot';
-    root.innerHTML = '<canvas id="rcWild"></canvas><div id="rcWorld"><div id="rcOuter"></div><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">🧰</button><button class="rc-b" id="rcTpB">🧭</button><button class="rc-b" id="rcSnd">🔊</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div><button class="rc-b" id="rcCall"></button><div id="rcWd" class="rc-b"></div><div id="rcHint" class="rc-b"></div>';
+    root.innerHTML = '<canvas id="rcWild"></canvas><div id="rcWorld"><div id="rcOuter"></div><canvas width="' + W + '" height="' + H + '"></canvas><canvas id="rcMe" width="20" height="26"></canvas></div><div id="rcDusk" style="position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:1;opacity:0;mix-blend-mode:multiply;background:radial-gradient(circle at 100% 78%,rgba(255,135,40,.75),rgba(255,135,40,0) 70%),linear-gradient(180deg,#d993b0 0%,#ffab68 45%,#ff9838 100%)"></div><canvas id="rcSky"></canvas><div id="rcWx" class="rc-b"></div><div id="rcJoy"><div id="rcKnob"></div></div><div id="rcTop"><button class="rc-b" id="rcX">✕ 나가기</button><div id="rcZone" class="rc-b"></div><button class="rc-b" id="rcWear">🧰</button><button class="rc-b" id="rcTpB">🧭</button><button class="rc-b" id="rcSnd">🔊</button></div><div id="rcTp" class="rc-b"></div><button id="rcMore" class="rc-b"></button><div id="rcPrompt" class="rc-b"></div><button class="rc-b" id="rcCall"></button><div id="rcWd" class="rc-b"></div><div id="rcHint" class="rc-b"></div>';
     document.body.appendChild(root); S.root = root; S.world = $('rcWorld'); S.prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     S.wild = $('rcWild'); S.wildCx = S.wild && S.wild.getContext('2d'); S.wildDPR = 0;
     $('rcOuter').style.cssText = 'display:none';   // 바깥 숲 띠는 끄고 와일드 에리어 바이옴이 바로 이어지게
@@ -37514,7 +37543,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
         else { S.shTap = { t: tn, x: e.clientX, y: e.clientY } }
       } return; } if (S.grab && e && S.grab.id === e.pointerId) S.grab = null; if (S.ptr && e) delete S.ptr[e.pointerId]; end(e); };
     root.oncontextmenu = function (e) { e.preventDefault(); };
-    wxUI(); getWeather(); S.wxT = setInterval(getWeather, 900000);
+    wxUI(); getWeather(); S.wxT = setInterval(getWeather, 300000);
     S.onKey = function (e) { SND.unlock(); if (S.de) return dkKeyDown(e); if (e.type === 'keydown' && e.key === 'Escape') return suspend(); if (e.type === 'keydown' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') && S.tool) { throwToy(); return; } /* 스페이스바 = 스킬 버튼 */ if (e.key === ' ') { var sid = !S.ride && SUITS[S.suit | 0] ? SUITS[S.suit | 0].id : '', tap = e.type === 'keydown' && !e.repeat; if (sid === 'bug' || sid === 'rock' || sid === 'dark' || sid === 'spirit' || sid === 'fairy' || sid === 'psychic' || shRiding()) { e.preventDefault(); if (tap) { if (sid === 'bug') S.wreq = 1; else if (sid === 'rock') S.rkReq = 1; else if (sid === 'dark') S.clReq = 1; else if (sid === 'psychic') { S.tkOn = !S.tkOn; hint(S.tkOn ? '🔮 염력 ON! 지형지물을 끌어 보세요' : '🔮 염력 OFF'); } else drwToggle(); } return; } if (sid === 'water') { e.preventDefault(); if (tap) { var now = Date.now(), dbl = now - (S.spT || 0) < 300; S.spT = dbl ? 0 : now; if (dbl || (S.dolOn !== true && !S.dolK)) { waterToggle(); S.spT = S.dolOn === true && !dbl ? 0 : S.spT; hint(S.dolOn === true ? '🌊 상어 ON · 스페이스 점프, 두 번 빠르게 누르면 OFF' : '🌊 상어 OFF'); return; } S.jreq = 1; } S.keys[' '] = e.type === 'keydown'; return; } } if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && (SUITS[S.suit | 0].id === 'fighting' || SUITS[S.suit | 0].id === 'dragon' || SUITS[S.suit | 0].id === 'water')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.jreq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && (SUITS[S.suit | 0].id === 'fire' || SUITS[S.suit | 0].id === 'ground')) e.preventDefault(); else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'steel') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) S.stReq = 1; } else if (e.key === ' ' && !S.ride && SUITS[S.suit | 0] && SUITS[S.suit | 0].id === 'ice') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) iceToggle(); } S.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
     addEventListener('keydown', S.onKey); addEventListener('keyup', S.onKey);
     if (sd) restoreState(sd);
@@ -40404,6 +40433,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     S.inP = !zone; rideBtn();
     try { callUI(!zone); } catch (e) { try { console.warn(e); } catch (e2) {} }
     try { evUI(); } catch (e) { try { console.warn(e); } catch (e2) {} }
+    try { snowUI(); } catch (e) { try { console.warn(e); } catch (e2) {} }
     if (zone !== S.zone) { S.zone = zone; try { zoneUI(); } catch (e) { try { console.warn(e); } catch (e2) {} } SND.zone(zone); }
     if (shGone()) best = null;
     else if (pk && pk.m) best = pk.m;   // 👆 직접 누른 포켓몬이 우선
