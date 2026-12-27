@@ -33291,9 +33291,26 @@ function ccResolveMon(name, DEX, known) {
   }
   function put(src, x, y, z) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; S.world.appendChild(im); }
   function putS(src, x, y, z, w, h) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rc-mon'; im.style.left = x + 'px'; im.style.top = y + 'px'; im.style.zIndex = z | 0; if (w) { im.style.width = w + 'px'; im.style.height = h + 'px'; } S.world.appendChild(im); return im; }
+  function flakeUI(on) {   // 펑펑 내리는 눈 (전용 레이어: 크기·속도·흔들림이 제각각)
+    var root = S.root, c = S.flakeCv; if (!root) return;
+    if (!on) { if (c) { c.remove(); S.flakeCv = null; } return; }
+    var W2 = root.clientWidth, H2 = root.clientHeight;
+    if (!c || c.parentNode !== root) { c = S.flakeCv = document.createElement('canvas'); c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:1'; root.insertBefore(c, $('rcWx')); }
+    if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
+    var g = c.getContext('2d'), t = Date.now() % 1e7, i, R = function (v) { var q = Math.sin(v * 127.1) * 43758.5453; return q - Math.floor(q); }, n = Math.min(320, Math.round(W2 * H2 / 2400));
+    g.clearRect(0, 0, W2, H2);
+    for (i = 0; i < n; i++) {
+      var d = R(i + 1), cyc = (H2 + 20) / (0.025 + d * d * 0.07), loc = t + R(i + 0.37) * cyc, y = (loc % cyc) / cyc * (H2 + 20) - 10;
+      var x = R(i * 1.7 + Math.floor(loc / cyc) * 3.1) * (W2 + 60) - 30 + Math.sin(t / (700 + R(i + 9) * 1300) + i) * (5 + d * 14) + Math.sin(t / 5000) * 24 * d;
+      var z = d > 0.88 ? 4 : d > 0.55 ? 3 : 2;
+      g.fillStyle = 'rgba(95,120,170,.35)'; g.fillRect(Math.round(x) + 1, Math.round(y) + 1, z, z);
+      g.fillStyle = 'rgba(255,255,255,' + (0.7 + d * 0.3).toFixed(2) + ')'; g.fillRect(Math.round(x), Math.round(y), z, z);
+    }
+  }
   function snowUI() {   // ❄️ 눈이 오면 바닥·나무·구조물 위에 눈이 서서히 쌓이고, 그치면 서서히 녹음
     var w = S.world; if (!w) return;
     var on = !!(S.wx && S.wx.kind === 'snow'), c = S.snowCv;
+    flakeUI(on);
     if (!c || c.parentNode !== w) {
       if (!on) return;
       var src = w.querySelector('canvas'); if (!src) return;
@@ -33303,12 +33320,19 @@ function ccResolveMon(name, DEX, known) {
         var W2 = src.width, H2 = src.height, a = src.getContext('2d').getImageData(0, 0, W2, H2).data, g = c.getContext('2d'), out = g.createImageData(W2, H2), o = out.data, x, y, i;
         var lum = function (k) { return a[k] * 0.3 + a[k + 1] * 0.59 + a[k + 2] * 0.11; };
         var put = function (k, al) { if (al > o[k + 3]) { o[k] = 246; o[k + 1] = 250; o[k + 2] = 255; o[k + 3] = al; } };
-        for (y = 3; y < H2 - 2; y++) for (x = 0; x < W2; x++) {
+        var H = function (x0, y0) { var q = Math.sin(x0 * 127.1 + y0 * 311.7) * 43758.5453; return q - Math.floor(q); };
+        var V = function (x0, y0, sc) { var fx = x0 / sc, fy = y0 / sc, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); var p0 = H(ix, iy), p1 = H(ix + 1, iy), p2 = H(ix, iy + 1), p3 = H(ix + 1, iy + 1); return p0 + (p1 - p0) * u + (p2 - p0) * v + (p0 - p1 - p2 + p3) * u * v; };   // 부드러운 불규칙 무늬
+        for (y = 4; y < H2 - 4; y++) for (x = 0; x < W2; x++) {
           i = (y * W2 + x) * 4;
           if (a[i + 3] < 200 || a[i + 2] > a[i] + 55) continue;   // 물처럼 새파란 곳엔 안 쌓임
-          var n = Math.sin((x >> 3) * 12.9898 + (y >> 3) * 78.233) * 43758.5453; n -= Math.floor(n);   // 얼룩덜룩 쌓인 눈
-          put(i, n > 0.55 ? 120 : 75);
-          if (Math.abs(lum(i) - lum(i - W2 * 4)) > 24) { put(i, 250); put(i + W2 * 4, 235); if ((x + y) % 3) put(i + W2 * 8, 170); }   // 윗모서리(나뭇가지·지붕·바위 위)에는 두껍게
+          var d = V(x, y * 1.7, 38) * 0.62 + V(x + 91, y * 1.4 + 37, 13) * 0.28 + V(x, y, 4) * 0.1;   // 크고 작은 눈더미가 뒤섞임
+          if (d > 0.66) put(i, 225); else if (d > 0.59) put(i, 165); else if (d > 0.53) put(i, 85); else put(i, 28);
+          if (d > 0.66 && V(x, (y - 3) * 1.7, 4) < 0.35) put(i, 160);   // 더미 안쪽 잔결
+          if (H(x, y) > 0.993) put(i, 190);
+          if (Math.abs(lum(i) - lum(i - W2 * 4)) > 38) {   // 윗모서리: 길이·두께가 들쭉날쭉한 눈 모자
+            var e = V(x, y, 7) * 0.7 + V(x + 17, y, 3) * 0.3;
+            if (e > 0.42) { var th = 1 + Math.floor((e - 0.42) * 9), j; for (j = -1; j < th && y + j < H2; j++) put(i + W2 * 4 * j, j === th - 1 ? 190 : 248); }
+          }
         }
         g.putImageData(out, 0, 0);
       } catch (e) { return; }
@@ -36062,7 +36086,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     var dk0 = $('rcDusk'); if (dk0) { var dr = ph === 'dusk' ? duskRel() : null, op = dr === null ? '0' : (dr <= 0 ? duskEase(Math.min(1, (1 + dr / 40) * 1.6)) : duskEase(1 - dr / 30)).toFixed(3); if (dk0.style.opacity !== op) dk0.style.opacity = op; }   // 🌇 사물·NPC가 주황빛을 받은 모습 (곱하기 블렌드라 뿌옇지 않음)   // 노을 (예전: 화면 전체에 주황 막 → 황사처럼 뿌옇게 보였음)
     if (ph !== 'night' && k !== 'storm') cloudShadows(g, t, W2, H2, s);   // ☁️ 낮에는 구름 그림자가 지나가며 '하늘이 있다'는 입체감을 더함
     if (k === 'rain' || k === 'storm' || k === 'snow') {
-      wxFall(g, t, W2, H2, k);   // 비·눈: 방울마다 속도·길이·밝기·떨어지는 자리가 제각각이고, 바람결에 살랑 기울어요
+      if (k !== 'snow') wxFall(g, t, W2, H2, k);   // 비·눈: 방울마다 속도·길이·밝기·떨어지는 자리가 제각각이고, 바람결에 살랑 기울어요
     }
     if (k === 'storm' && t % 7000 < 90) all('rgba(255,255,255,.3)');
     if (zn) amb(g, t, zn.type, W2, H2, s);
