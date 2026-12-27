@@ -37367,7 +37367,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     var tab = $('tab6'); if (S.open || !wantBack() || !tab || tab.classList.contains('hidden')) return;
     var list = (window.__mp && window.__mp.getList && window.__mp.getList()) || [];
     if (S.swallow || !list.length) { if (n < 30) setTimeout(function () { comeBack(n + 1); }, 300); return; }
-    if (S.sus) resume(); else open();
+    if (S.sus) resume(); if (!S.open) open();   // 이어 열기에 실패해도 월드는 다시 띄움
     notify();
   }
   function suspend(after) {   // 월드를 지우지 않고 숨김 (위치·불러 둔 포켓몬·타고 있던 것 모두 유지)
@@ -38526,10 +38526,16 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     S.wnear = near; if (near) b.textContent = near.m.shiny ? '✨ 이로치 대전하기' : '⚔️ 대전하기';
     b.style.display = near && !S.fpk ? 'block' : 'none';
   }
+  function goWorld(n) {   // 대전에서 돌아오면 6번 탭 목록이 아니라 월드까지 바로 열기
+    var tab = $('tab6'); if (S.open || !tab || tab.classList.contains('hidden')) return;
+    var list = (window.__mp && window.__mp.getList && window.__mp.getList()) || [];
+    if (S.swallow || !list.length) { if (n < 30) setTimeout(function () { goWorld(n + 1); }, 200); return; }
+    if (S.sus) resume(true); if (!S.open) open(); setBack(false);
+  }
   function wildReal(w, direct) {   // 실전 배틀을 열고, 닫히면 6번 탭으로 복귀
     window.REALMODE.open({ direct: direct }); var seen = false, iv = setInterval(function () {
       var el = document.getElementById('rtRoot'), on = el && el.classList.contains('rt-on'); if (on) { seen = true; return; }
-      clearInterval(iv); window.__rcNpcInfo = null; if (seen) window.__menuSwitchTab(6);
+      clearInterval(iv); window.__rcNpcInfo = null; if (seen) { setBack(true); window.__menuSwitchTab(6); goWorld(0); }
     }, 500);
   }
   function wildDone(w, res, mine) {
