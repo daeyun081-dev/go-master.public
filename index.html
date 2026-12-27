@@ -28243,8 +28243,7 @@ function formsCollect() {
                 var oh = { 225: 260, 215: 258, 220: 258, 255: 290, 275: 305, 340: 5, 38: 62, 45: 80, 222: 258 }[c];   // 눈에 보이는 밝기·진하기를 모든 색에서 똑같게 (oklch)
                 return 'oklch(' + ((y < 0.12 ? 0.74 : 0.64) - (end ? 0.05 : 0)) + ' 0.12 ' + (oh + (end ? 40 : 0)) % 360 + ')';
             };
-            var base = inv(t1).slice(6, -1).split(' '), gs = function (dl, dh) { return 'oklch(' + (+base[0] + dl).toFixed(2) + ' 0.13 ' + (+base[2] + dh + 360) % 360 + ')'; };
-            var g1 = isGold ? '#c87a08' : gs(0.12, -40), g2 = isGold ? '#f5b51a' : gs(0, 0), g3 = isGold ? '#ffdc50' : gs(-0.04, 45);   // 항상 세 가지 색이 흐르는 그라데이션
+            var g1 = isGold ? 'color-mix(in srgb,#ffd23d 80%,#fff)' : 'color-mix(in srgb,' + inv(t1) + ' 80%,#fff)', g2 = isGold ? '#ffd23d' : inv(t1), g3 = isGold ? '#c9820a' : tc[1] ? inv(t2) : inv(t1, true);   // 단일 타입은 끝색을 살짝 돌려 그라데이션
             var vs = { '--g1': g1, '--g2': g2, '--g3': g3, '--inv0': isGold ? '#eeb52c' : 'color-mix(in srgb,' + inv(t1) + ' 80%,#fff)', '--inv': isGold ? t1 : inv(t1), '--inv2': isGold ? t2 : tc[1] ? inv(t2) : inv(t1, true), '--t1': t1, '--t2': t2, '--t1l': mx(t1, 60, '#fff'), '--t2b': (isGold || tc[1]) ? t2 : t1, '--bar-bd2': isGold ? '#a86a00' : mx(t1, 48, '#2a2a2a'), '--t1xl': mx(t1, 28, '#fff'), '--t2l': mx(t2, 60, '#fff'), '--tfg': L ? '#2a1d08' : '#ffffff', '--barf1': barf1, '--barf2': barf2,
                 '--sh-bg': isGold ? 'linear-gradient(180deg,#fff3c2,#ffd23d 42%,#d98c08 100%)' : 'linear-gradient(180deg,' + mx(t1, 80, '#ffffff') + ',' + mx(tc[1] ? t2 : t1, tc[1] ? 80 : 88, '#ffffff') + ')',   // 베이지 대신 타입 색이 뚜렷하게 (듀얼은 위 첫째 타입 → 아래 둘째 타입). 반짝반짝이면 윤기있는 금색 시트. 평소엔 반짝 시트에 가깝게 채도를 더 높임
                 '--sh-fg': isGold ? '#3d2600' : mx(t1, 20, '#0d0a07'), '--sh-mu': isGold ? '#7a4e00' : mx(t1, 32, '#1a130d'), '--bar-bg': isGold ? '#fff0ad' : mx(t1, 22, '#ffffff'), '--bar-bd': isGold ? '#a86a00' : mx(t1, 70, '#555555') };
