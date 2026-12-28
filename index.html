@@ -27077,7 +27077,8 @@ welcome();
     function openTab() { if (typeof switchTab === 'function') switchTab(6); }
 
     function onUser(u) {
-        user = u; window.__myPokeOn = !!u;
+        var wasIn = !!user; user = u; window.__myPokeOn = !!u;
+        if (wasIn && !u) clearMineSlots();   // 로그아웃: 탭에 올려 둔 내 포켓몬 비우기
         var ico = $('gAuthIcon'), lab = $('gAuthLabel'), btn = $('gAuthBtn'), b6 = $('tabBtn6');
         if (ico) ico.className = u ? 'fa-solid fa-right-from-bracket w-4 text-center' : 'fa-solid fa-right-to-bracket w-4 text-center';
         if (lab) lab.textContent = u ? '로그아웃' : '로그인';
@@ -28913,6 +28914,23 @@ function formsCollect() {
                         var rs = $('rankSearch'); if (rs && !rs.value) rs.value = mineLabel(r);
         }
     }
+    function clearMineSlots() {
+        var reg = regLoad();
+        function same(t, p) { var e = reg[t]; return !!(e && p && (p.speciesId === e.sp || p.speciesId === e.form)); }
+        [1, 2].forEach(function (n) {
+            try { var p = simState['p' + n]; if (p && (p.mineId || same('p' + n, p))) clearPokemon(n); } catch (e) { console.warn(e); }
+        });
+        ['Attacker', 'Defender'].forEach(function (role) {
+            try { var p = calcState[role === 'Attacker' ? 'att' : 'def']; if (p && (p.mine || same(role, p))) clearCalcSide(role); } catch (e) { console.warn(e); }
+        });
+        try { var box = $('skillInfoBox'); if (box && box.querySelector('.mine-card, .mine-info')) window.__goBackReset(); } catch (e) { console.warn(e); }
+        try { if (same('rank', rankState.poke)) { $('rankSearch').value = 'reset'; filterRankPokemon(); } } catch (e) { console.warn(e); }
+        regSave({});
+    }
+    window.__clearBattleSlots = function () {   // 6번 탭 대결을 마치고 돌아올 때: 1번 탭 양쪽을 처음 상태로
+        [1, 2].forEach(function (n) { try { clearPokemon(n); } catch (e) { console.warn(e); } });
+        var reg = regLoad(); delete reg.p1; delete reg.p2; regSave(reg);
+    };
     function reapplyAll() {
         var reg = regLoad();
         Object.keys(reg).forEach(function (t) {
@@ -38624,7 +38642,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   function wildReal(w, direct) {   // 실전 배틀을 열고, 닫히면 6번 탭으로 복귀
     window.REALMODE.open({ direct: direct }); var seen = false, iv = setInterval(function () {
       var el = document.getElementById('rtRoot'), on = el && el.classList.contains('rt-on'); if (on) { seen = true; return; }
-      clearInterval(iv); window.__rcNpcInfo = null; if (seen) { setBack(true); window.__menuSwitchTab(6); goWorld(0); }
+      clearInterval(iv); window.__rcNpcInfo = null; if (seen) { try { window.__clearBattleSlots(); } catch (e) {} setBack(true); window.__menuSwitchTab(6); goWorld(0); }
     }, 500);
   }
   function wildDone(w, res, mine) {
