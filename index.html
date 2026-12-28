@@ -16047,7 +16047,7 @@ window.__TYPE_ICONS = {"Fire": "data:image/webp;base64,UklGRngsAABXRUJQVlA4WAoAA
 
     function isShinyImg(img) {
         var u = String(img.currentSrc || img.getAttribute('src') || '');
-        return /\/shiny\//.test(u) && !img.closest('.cv-wrap, .cv-panel, #rcWorld, .mp-th') && !img.classList.contains('rc-mon');   // 6번 탭 카드 그림(.mp-th)도 제외: 태블릿·PC에서도 모바일처럼 우측 상단 별 배지 없음   // 6번 탭 월드 안 포켓몬에는 별 배지를 붙이지 않음   // 덮개(눈 가리개) 화면은 자체 반짝임이 있으니 제외
+        return /\/shiny\//.test(u) && !/\/other\/(home|showdown)\//.test(u) && !img.closest('.cv-wrap, .cv-panel, #rcWorld, .mp-th') && !img.classList.contains('rc-mon');   // 6번 탭 카드 그림(.mp-th)도 제외: 태블릿·PC에서도 모바일처럼 우측 상단 별 배지 없음   // 6번 탭 월드 안 포켓몬에는 별 배지를 붙이지 않음   // 덮개(눈 가리개) 화면은 자체 반짝임이 있으니 제외
     }
     function makeBadge() {
         var b = document.createElement('span');
@@ -34583,34 +34583,42 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
 
   // ---------- NPC 대결 ----------
   function npcCpAt(d, lv, iv) { return computeCP(d.baseAtk, d.baseDef, d.baseHp, iv[0], iv[1], iv[2], getCPM(lv)); }
-  function npcMatch(theme, mine) {   // 내 포켓몬과 체급(CP)이 비슷한 상대 고르기 (약 30%는 전설·환상 우선)
-    var me = simState['p' + mine], num = function (id) { var v = parseFloat(document.getElementById('p' + mine + '_' + id).value); return isNaN(v) ? null : v; };
-    var lv = num('lvl') || 40, iv = [num('ivAtk'), num('ivDef'), num('ivHp')].map(function (v) { return v == null ? 15 : v; });
-    var target = npcCpAt(me, lv, iv), th = theme === 'rand' ? null : theme;
-    var all = Object.keys(POKEMON_DB).filter(function (k) { var d = POKEMON_DB[k]; return d && d.types && d.baseAtk && (!/[_-]/.test(k) || /_(mega(_[a-z])?|primal)$/.test(k)); }).map(function (k) {
-      var d = POKEMON_DB[k];
-      return { k: k, mg: /_(mega(_[a-z])?|primal)$/.test(k), leg: !!(window.__bstIsLegend && window.__bstIsLegend(d.dex)), th: !th || d.types.some(function (t) { return String(t).toLowerCase() === th; }), r: npcCpAt(d, lv, [15, 15, 15]) / target };
-    });
-    if (!all.length) return { k: 'pikachu', target: target };
-    var diff = function (o) { return Math.abs(o.r - 1); }, pool = [];
-    // 일반 포켓몬으로 체급이 너무 안 맞을 때만 메가·원시도 후보에 넣음
-    if (all.some(function (o) { return !o.mg && (!th || o.th) && diff(o) <= 0.08; })) all = all.filter(function (o) { return !o.mg; });
-    if (th) {   // 타입 NPC: 그 타입 포켓몬만 · 체급이 가장 가까운 6마리 중에서
-      pool = all.filter(function (o) { return o.th; }).sort(function (a, b) { return diff(a) - diff(b); }).slice(0, 6);
-    }
-    if (!pool.length) {   // 타입이 없는 대결(rand): 체급 비슷한 상대 (약 30%는 전설·환상 우선)
-      var near = all.filter(function (o) { return o.r >= 0.92 && o.r <= 1.15; });
-      var legs = near.filter(function (o) { return o.leg; });
-      pool = legs.length && Math.random() < 0.3 ? legs : near;
-      if (!pool.length) pool = all.sort(function (a, b) { return diff(a) - diff(b); }).slice(0, 12);
-    }
-    return { k: pool[Math.random() * pool.length | 0].k, target: target };
+  // 내 포켓몬의 CP로 리그를 정하고(슈퍼 1500 / 하이퍼 2500 / 그 위 마스터), 그 리그 안에서 체급이 맞는 상대를 고름
+  var NPC_LG = { great: { cap: 1500, floor: 1900 }, ultra: { cap: 2500, floor: 2900 }, master: { cap: Infinity, floor: 0 } };
+  function npcBestLv(d, iv, target, cap, max) {   // CP 제한을 넘지 않으면서 목표 CP에 가장 가까운 레벨
+    var best = 1, gap = Infinity;
+    for (var L = 1; L <= max; L += 0.5) { var c = npcCpAt(d, L, iv); if (c > cap) break; if (Math.abs(c - target) < gap) { gap = Math.abs(c - target); best = L; } }
+    return best;
   }
-  function npcTune(opp, target) {   // 상대 레벨을 내 CP에 가장 가깝게 맞춤 (개체값 15/15/15)
+  function npcIv(lg) {   // 슈퍼·하이퍼는 공격 낮고 방어·체력 높은 PvP형 개체, 마스터는 높은 개체
+    var r = function (a, b) { return a + (Math.random() * (b - a + 1) | 0); };
+    return lg === 'master' ? [r(13, 15), r(13, 15), r(13, 15)] : [r(0, 5), r(11, 15), r(11, 15)];
+  }
+  function npcMatch(theme, mine) {
+    var me = simState['p' + mine], target = me.cp || 1500;
+    var lg = target <= 1500 ? 'great' : (target <= 2500 ? 'ultra' : 'master'), G = NPC_LG[lg], iv = npcIv(lg);
+    var th = theme === 'rand' ? null : theme;
+    var want = Math.max(npcCpAt(me, 50, [15, 15, 15]), G.floor);   // 종족 자체의 체급 (50레벨 CP)
+    var all = Object.keys(POKEMON_DB).filter(function (k) {
+      var d = POKEMON_DB[k];
+      return d && d.types && d.baseAtk && d.fast && d.fast.length && d.charge && d.charge.length && !/[_-]/.test(k)
+        && (!th || d.types.some(function (t) { return String(t).toLowerCase() === th; }));
+    }).map(function (k) {
+      var d = POKEMON_DB[k], lv = npcBestLv(d, iv, target, G.cap, 50);
+      return { k: k, leg: !!(window.__bstIsLegend && window.__bstIsLegend(d.dex)), miss: Math.abs(npcCpAt(d, lv, iv) / target - 1), size: Math.abs(npcCpAt(d, 50, [15, 15, 15]) / want - 1) };
+    });
+    var fit = all.filter(function (o) { return o.miss <= 0.05; });   // 내 CP의 ±5%까지 맞출 수 있는 포켓몬
+    if (fit.length) fit.sort(function (a, b) { return a.size - b.size; });
+    else fit = all.sort(function (a, b) { return a.miss - b.miss; });   // 하나도 없으면 가장 가까운 순
+    var pool = fit.slice(0, th ? 8 : 20);
+    if (!th) { var legs = pool.filter(function (o) { return o.leg; }); if (legs.length && Math.random() < 0.3) pool = legs; }
+    return { k: pool.length ? pool[Math.random() * pool.length | 0].k : 'pikachu', target: target, lg: lg, iv: iv };
+  }
+  function npcTune(opp, pick) {   // 상대 레벨·개체값을 리그와 내 CP에 맞춤
     var p = simState['p' + opp], el = function (id) { return document.getElementById('p' + opp + '_' + id); };
-    var best = 1, max = Math.min(50, parseFloat(el('lvl').max) || 50);
-    for (var L = 1; L <= max; L += 0.5) if (Math.abs(npcCpAt(p, L, [15, 15, 15]) - target) < Math.abs(npcCpAt(p, best, [15, 15, 15]) - target)) best = L;
-    el('lvl').value = best; el('ivAtk').value = 15; el('ivDef').value = 15; el('ivHp').value = 15;
+    var max = Math.min(50, parseFloat(el('lvl').max) || 50);
+    el('lvl').value = npcBestLv(p, pick.iv, pick.target, NPC_LG[pick.lg].cap, max);
+    el('ivAtk').value = pick.iv[0]; el('ivDef').value = pick.iv[1]; el('ivHp').value = pick.iv[2];
     updatePokemonStats(opp);
   }
   function openFight(n) {
@@ -34627,7 +34635,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   window.__fillFoe = async function (mine) {   // 대전하기: 상대 칸이 비어 있으면 체급 맞는 상대를 채움
     var opp = mine === 1 ? 2 : 1; if (simState['p' + opp]) return;
     var pick = npcMatch('rand', mine);
-    await selectPokemon(opp, pick.k, 'ko'); npcTune(opp, pick.target);
+    await selectPokemon(opp, pick.k, 'ko'); npcTune(opp, pick);
     try { resetBattle(); } catch (e) {}
   };
   function npcResult(res) {   // 배틀이 끝나면 NPC가 이김/짐/비김 대사를 말풍선으로 (res: 'w' 내가 이김 · 'l' 내가 짐 · 'd' 무승부)
@@ -34646,10 +34654,10 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
           var pick = npcMatch(n.theme, mine);
           if (n.wild) pick.k = Object.keys(POKEMON_DB).filter(function (k) { return POKEMON_DB[k] && POKEMON_DB[k].dex === n.wild.dex && !/[_-]/.test(k); })[0] || pick.k;
           await selectPokemon(opp, pick.k, 'ko', { shiny: !!(n.wild && n.wild.shiny) });
-          npcTune(opp, pick.target);
+          npcTune(opp, pick);
           try { resetBattle(); } catch (e) {}
           wildReal(n.wild, !n.wild);   // NPC·야생 모두 바로 실전 모드로 (닫으면 6번 탭)
-        } catch (e) { try { console.warn(e); } catch (e2) {} }
+        } catch (e) { try { toast('대결 상대를 불러오지 못했어요: ' + (e && e.message || e)); } catch (e3) {}  try { console.warn(e); } catch (e2) {} }
       })();
     });
   }
@@ -38607,7 +38615,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   function wildReal(w, direct) {   // 실전 배틀을 열고, 닫히면 6번 탭으로 복귀
     window.REALMODE.open({ direct: direct }); var seen = false, iv = setInterval(function () {
       var el = document.getElementById('rtRoot'), on = el && el.classList.contains('rt-on'); if (on) { seen = true; return; }
-      clearInterval(iv); window.__rcNpcInfo = null; if (seen) { try { clearPokemon(1); clearPokemon(2); } catch (e) {} setBack(true); window.__menuSwitchTab(6); goWorld(0); }
+      clearInterval(iv); window.__rcNpcInfo = null; if (seen) { setBack(true); window.__menuSwitchTab(6); goWorld(0); }
     }, 500);
   }
   function wildDone(w, res, mine) {
@@ -38801,7 +38809,12 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   }
   function houseEnter(h) {
     var mine = h.b < 0, T0 = mine ? ['내', '#f3e6c8', '#b98a5a', '🪴'] : HOUSE_TH[h.b], data = null, edit = false;
-    if (mine) try { data = JSON.parse(localStorage.getItem('rcHouse')); } catch (e) {}
+    var hKey = 'rcHouse' + (S.uid ? '_' + S.uid : ''), hAt = 0, hLast = '', hReady = false, hDef = '';
+    if (mine) try {
+      var raw = localStorage.getItem(hKey);
+      if (!raw && S.uid) { raw = localStorage.getItem('rcHouse'); if (raw) { localStorage.setItem(hKey, raw); localStorage.removeItem('rcHouse'); } }   // 예전 기록은 처음 여는 계정으로 이사
+      data = JSON.parse(raw || 'null'); hAt = +localStorage.getItem(hKey + '_at') || 0;
+    } catch (e) {}
     var home = null; if (mine) { home = houseHome(data); home.cur = 'entry'; data = home.rooms.entry; }
     var HTH = { '🌼': ['🌿', '🧺'], '🌋': ['🔥', '🕯️'], '🐚': ['🐠', '🟦'], '💡': ['🖥️', '📻'], '🌿': ['🪴', '🧺'], '⛄': ['🔥', '🧸'], '🥋': ['🏆', '🔴'], '🧪': ['📚', '🕯️'], '🌵': ['🫖', '🧺'], '🎈': ['🎈', '🧸'], '🔮': ['🌙', '📚'], '🦋': ['🦋', '🪴'], '⛏️': ['⛏️', '🗄️'], '🕯️': ['🕰️', '🪞'], '🐉': ['🏆', '🔥'], '🌙': ['🌙', '🎹'], '⚙️': ['🔥', '🗄️'], '🌸': ['🌸', '🌼'] };
     var ex = HTH[T0[3]] || ['🪴', '📚'];
@@ -38821,7 +38834,42 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     var zone = function () { var zl = $('rcZone'); if (zl) zl.innerHTML = '<span>🏠 ' + (home ? HRMAP[home.cur].n : T0[0] + ' 집') + '</span>'; };   // 위쪽 줄 가운데: 안방·거실 같은 방 이름 (밖에서 '광장'이 뜨는 자리)
     var xb = $('rcX'); if (xb) xb.textContent = '🚪 나가기';
     var hbtn = null; if (mine && $('rcTop')) { hbtn = document.createElement('button'); hbtn.className = 'rc-b'; hbtn.id = 'rcHEdit'; hbtn.textContent = '🛠 꾸미기'; $('rcTop').insertBefore(hbtn, $('rcWear')); hbtn.onclick = function () { var e0 = bar.querySelector('[data-a=edit]'); if (e0) e0.click(); }; }
-    var save = function () { if (mine) try { localStorage.setItem('rcHouse', JSON.stringify(home)); } catch (e) {} };
+    // ---- ☁️ 내 집 계정 저장 (Firestore: users/{uid}/ranch/house) ----
+    var hRef = function () { try { var d = window.__mp.ranchDoc(); return mine && d && S.uid && d.parent.parent.id === S.uid ? d.parent.doc('house') : null; } catch (e) { return null; } };
+    var hFail = function (e) {
+      try { console.warn('[house cloud]', e); } catch (x) {}
+      toast(e && e.code === 'permission-denied' ? '내 집을 계정에 저장·불러오지 못했어요. Firestore 규칙에 ranch 부분을 추가해 주세요. (이 기기에는 남아 있어요)' : '내 집을 계정과 맞추지 못했어요. 이 기기에 저장된 내용은 그대로예요.');
+    };
+    var hKeep = function () { try { localStorage.setItem(hKey, JSON.stringify(home)); localStorage.setItem(hKey + '_at', String(hAt)); } catch (e) {} };
+    var hUpload = function () { clearTimeout(S.hct); var ref = hRef(); if (!ref) return; try { ref.set({ layout: JSON.stringify(home), at: hAt }).catch(hFail); } catch (e) { hFail(e); } };
+    var save = function () {
+      if (!mine) return;
+      var now = JSON.stringify(home.rooms), changed = now !== hLast;   // 방만 옮겨 다닌 건 '수정'으로 치지 않아요
+      if (changed) { hLast = now; hAt = Date.now(); }
+      hKeep();
+      if (changed && hReady) { clearTimeout(S.hct); S.hct = setTimeout(hUpload, 1200); }
+    };
+    var hSync = function () {   // 더 최근에 꾸민 쪽에 맞춰요 (계정 것을 확인하기 전에는 올리지 않아요)
+      var ref = hRef(); if (!ref) return;
+      var at0 = hAt;
+      try {
+        ref.get().then(function (snap) {
+          var c = snap.exists ? snap.data() : null;
+          if (c && c.layout && (c.at || 0) > at0) {
+            var got = houseHome(JSON.parse(c.layout)), cur = home.cur;
+            got.cur = got.rooms[cur] ? cur : 'entry'; home = got; hAt = c.at; hLast = JSON.stringify(home.rooms); hReady = true; hKeep();
+            if (ov.isConnected) { data = home.rooms[home.cur]; sel = null; guides = []; draw(); tabs(); menu(); say('☁️ 계정에 저장한 집을 불러왔어요'); }
+          } else {
+            hReady = true;
+            if (hAt && (!c || hAt > (c.at || 0))) hUpload();
+          }
+        }).catch(hFail);
+      } catch (e) { hFail(e); }
+    };
+    if (mine) {
+      hDef = JSON.stringify(houseHome(null).rooms); hLast = JSON.stringify(home.rooms);
+      if (!hAt && hLast !== hDef) hAt = 1;   // 이 기능 전에 꾸며 둔 집 (저장 시각 없음)
+    }
     var say = function (t) { msg.textContent = t; };
     var hint = '조이스틱으로 움직여서 물건에 다가가 보세요.' + (mine ? ' 벽에 있는 문 앞으로 가면 다른 방으로 가요 🚪' : '');
     var sel = null;
@@ -39181,7 +39229,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       if (t.dataset.add) { if (data.items.length < 60) { sel = [t.dataset.add, 50, HF[t.dataset.add].f && /🖼️|⚡|🪟|🦋|🌙/.test(t.dataset.add) ? 20 : 68]; data.items.push(sel); } else say('가구는 60개까지 놓을 수 있어요.'); }
       save(); draw(); menu();
     };
-    say(hint); draw(); menu(); tabs(); raf = requestAnimationFrame(walk);
+    say(hint); draw(); menu(); tabs(); raf = requestAnimationFrame(walk); if (mine) hSync();
   }
   function wildDraw(camx, camy, s) {   // 목장 바깥 지형 (목장 땅은 위 레이어가 덮음)
     var cv = S.wild, g = S.wildCx; if (!cv || !g) return;
@@ -40302,7 +40350,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
         S.htoy.style.zIndex = (p.y | 0) + zf + (hq[1] < 0 && S.ride ? 1 : hq[1]); S.htoy.style.transform = 'translate(-50%,-50%)';
       } else if (S.htoy) S.htoy.style.display = 'none';
     }
-    var rl1 = liqAt(p.x, p.y), dSink = !!S.dolK && S.dolOn === true && !S.wj && !S.wchg && !(rl1 && rl1 !== 'ice'); var cpm = swK ? (S.dolK ? (dSink ? 'inset(0 0 11px 0)' : '') : 'inset(0 0 8px 0)') : S.ride ? 'inset(0 0 5px 0)' : '';   // 🦈 상어 ON으로 바닥을 헤엄칠 땐 몸 아래 절반이 바닥 속에 잠김 (점프하면 풀림) if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🦈 상어는 앞·뒤 모습이 잘려 보여서 자르지 않음)
+    var rl1 = liqAt(p.x, p.y), dSink = !!S.dolK && S.dolOn === true && !S.wj && !S.wchg && !(rl1 && rl1 !== 'ice'); var cpm = swK ? (S.dolK ? (dSink ? 'inset(-80px -80px 11px -80px)' : '') : 'inset(-80px -80px 8px -80px)') : S.ride ? 'inset(-80px -80px 5px -80px)' : '';   // 🦈 상어 ON으로 바닥을 헤엄칠 땐 몸 아래 절반이 바닥 속에 잠김 (점프하면 풀림) if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🦈 상어는 앞·뒤 모습이 잘려 보여서 자르지 않음)
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
       if (S.pwk !== swK) { S.pwk = swK; S.pwv.className = 'rc-wv ' + swK; S.prip.className = 'rc-rip ' + swK; }
@@ -40436,9 +40484,12 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
         var nL = Math.round((m.x + ox) * s) / s + 'px', nT = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px', nZ = (m.y | 0) + (m.zb || 0), nF = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + (st === 'idle' && (S.vis || 0) > 40 ? sy.toFixed(2) : sy.toFixed(3)) + ')';
         if (nL !== m._l) { m._l = nL; e.left = nL; } if (nT !== m._t) { m._t = nT; e.top = nT; } if (nZ !== m._z) { m._z = nZ; e.zIndex = nZ; } if (nF !== m._f) { m._f = nF; e.transform = nF; }   // ⚡ 안 바뀐 값은 다시 쓰지 않음 (스타일 재계산 줄임)
         if (m.fb || m.ff) rcxSync(m, e, dig || (clipP > 0));
-        var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : '';
+        // 빛(반짝반짝·아우라)이 있는 포켓몬은 마스크를 쓰면 그림 상자 모양(사각형)으로 빛이 잘려서,
+        // 옆·위는 넉넉히 열어 두고 수면 아래만 자르는 clip-path 를 써요. 빛이 없으면 예전처럼 서서히 흐려짐
+        var glow = !!m.fflt;
+        var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : (glow && clipP > 0 ? 'inset(-80px -80px ' + (clipP | 0) + '% -80px)' : '');
         if (cp !== m.cp) { m.cp = cp; e.clipPath = cp; }
-        var mk = !dig && clipP > 0 ? 'linear-gradient(to bottom,#000 ' + Math.max(0, 100 - (clipP | 0) - 16) + '%,rgba(0,0,0,0) ' + (100 - (clipP | 0)) + '%)' : '';   // 물에 잠긴 부분은 서서히 흐려지게
+        var mk = !dig && !glow && clipP > 0 ? 'linear-gradient(to bottom,#000 ' + Math.max(0, 100 - (clipP | 0) - 16) + '%,rgba(0,0,0,0) ' + (100 - (clipP | 0)) + '%)' : '';   // 물에 잠긴 부분은 서서히 흐려지게
         if (mk !== m.mk) { m.mk = mk; e.webkitMaskImage = mk; e.maskImage = mk; }
         if (v.fade) e.opacity = (0.62 + 0.28 * Math.sin(t / 500 + m.ph)).toFixed(2);
         if (swim && clipP > 0) {
