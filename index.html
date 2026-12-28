@@ -34587,12 +34587,14 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     var me = simState['p' + mine], num = function (id) { var v = parseFloat(document.getElementById('p' + mine + '_' + id).value); return isNaN(v) ? null : v; };
     var lv = num('lvl') || 40, iv = [num('ivAtk'), num('ivDef'), num('ivHp')].map(function (v) { return v == null ? 15 : v; });
     var target = npcCpAt(me, lv, iv), th = theme === 'rand' ? null : theme;
-    var all = Object.keys(POKEMON_DB).filter(function (k) { var d = POKEMON_DB[k]; return d && d.types && d.baseAtk && !/[_-]/.test(k); }).map(function (k) {
+    var all = Object.keys(POKEMON_DB).filter(function (k) { var d = POKEMON_DB[k]; return d && d.types && d.baseAtk && (!/[_-]/.test(k) || /_(mega(_[a-z])?|primal)$/.test(k)); }).map(function (k) {
       var d = POKEMON_DB[k];
-      return { k: k, leg: !!(window.__bstIsLegend && window.__bstIsLegend(d.dex)), th: !th || d.types.some(function (t) { return String(t).toLowerCase() === th; }), r: npcCpAt(d, lv, [15, 15, 15]) / target };
+      return { k: k, mg: /_(mega(_[a-z])?|primal)$/.test(k), leg: !!(window.__bstIsLegend && window.__bstIsLegend(d.dex)), th: !th || d.types.some(function (t) { return String(t).toLowerCase() === th; }), r: npcCpAt(d, lv, [15, 15, 15]) / target };
     });
     if (!all.length) return { k: 'pikachu', target: target };
     var diff = function (o) { return Math.abs(o.r - 1); }, pool = [];
+    // 일반 포켓몬으로 체급이 너무 안 맞을 때만 메가·원시도 후보에 넣음
+    if (all.some(function (o) { return !o.mg && (!th || o.th) && diff(o) <= 0.08; })) all = all.filter(function (o) { return !o.mg; });
     if (th) {   // 타입 NPC: 그 타입 포켓몬만 · 체급이 가장 가까운 6마리 중에서
       pool = all.filter(function (o) { return o.th; }).sort(function (a, b) { return diff(a) - diff(b); }).slice(0, 6);
     }
@@ -38605,7 +38607,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   function wildReal(w, direct) {   // 실전 배틀을 열고, 닫히면 6번 탭으로 복귀
     window.REALMODE.open({ direct: direct }); var seen = false, iv = setInterval(function () {
       var el = document.getElementById('rtRoot'), on = el && el.classList.contains('rt-on'); if (on) { seen = true; return; }
-      clearInterval(iv); window.__rcNpcInfo = null; if (seen) { setBack(true); window.__menuSwitchTab(6); goWorld(0); }
+      clearInterval(iv); window.__rcNpcInfo = null; if (seen) { try { clearPokemon(1); clearPokemon(2); } catch (e) {} setBack(true); window.__menuSwitchTab(6); goWorld(0); }
     }, 500);
   }
   function wildDone(w, res, mine) {
