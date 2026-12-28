@@ -28521,6 +28521,7 @@ function formsCollect() {
         // 1번 탭의 리그를 이 포켓몬의 리그로 맞춘다 (포켓몬을 넣기 전에 바꿔야 저장해 둔 레벨·개체값이 리그 기본값에 덮이지 않는다)
         try { var lg = leagueOf(r); if (lg && typeof searchLeague !== 'undefined' && searchLeague !== lg) setSearchLeague(lg); } catch (e) {}
         if (!(await applyMine(slot, r))) return;
+        if (!forceSlot && window.__fillFoe) { try { await window.__fillFoe(slot); } catch (e) { try { console.warn(e); } catch (e2) {} } }
         switchTab(1);
         document.querySelectorAll('#p' + slot + 'Panel .setup-section').forEach(function (sec) { sec.classList.add('force-show'); });
         var tb = $('p' + slot + 'SetupToggleBtn'); if (tb) tb.innerHTML = '<i class="fa-solid fa-chevron-up"></i> 접기';
@@ -34621,6 +34622,12 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     var close = function () { ov.remove(); S.fpk = false; };
     ov.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { close(); return; } if (b.dataset.i != null) { var r = list[+b.dataset.i]; close(); npcFight(r, n); } };
   }
+  window.__fillFoe = async function (mine) {   // 대전하기: 상대 칸이 비어 있으면 체급 맞는 상대를 채움
+    var opp = mine === 1 ? 2 : 1; if (simState['p' + opp]) return;
+    var pick = npcMatch('rand', mine);
+    await selectPokemon(opp, pick.k, 'ko'); npcTune(opp, pick.target);
+    try { resetBattle(); } catch (e) {}
+  };
   function npcResult(res) {   // 배틀이 끝나면 NPC가 이김/짐/비김 대사를 말풍선으로 (res: 'w' 내가 이김 · 'l' 내가 짐 · 'd' 무승부)
     var i = window.__rcNpcInfo; window.__rcNpcInfo = null; if (!i || !i.n) return;
     if (i.n.wild) { wildDone(i.n.wild, res, i.mine); return; }
