@@ -34591,10 +34591,16 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       return { k: k, leg: !!(window.__bstIsLegend && window.__bstIsLegend(d.dex)), th: !th || d.types.some(function (t) { return String(t).toLowerCase() === th; }), r: npcCpAt(d, lv, [15, 15, 15]) / target };
     });
     if (!all.length) return { k: 'pikachu', target: target };
-    var near = all.filter(function (o) { return o.r >= 0.92 && o.r <= 1.15; });
-    var legs = near.filter(function (o) { return o.leg; }), themed = near.filter(function (o) { return o.th; });
-    var pool = legs.length && Math.random() < 0.3 ? legs : themed.length ? themed : near;
-    if (!pool.length) pool = all.sort(function (a, b) { return Math.abs(a.r - 1) - Math.abs(b.r - 1); }).slice(0, 12);
+    var diff = function (o) { return Math.abs(o.r - 1); }, pool = [];
+    if (th) {   // 타입 NPC: 그 타입 포켓몬만 · 체급이 가장 가까운 6마리 중에서
+      pool = all.filter(function (o) { return o.th; }).sort(function (a, b) { return diff(a) - diff(b); }).slice(0, 6);
+    }
+    if (!pool.length) {   // 타입이 없는 대결(rand): 체급 비슷한 상대 (약 30%는 전설·환상 우선)
+      var near = all.filter(function (o) { return o.r >= 0.92 && o.r <= 1.15; });
+      var legs = near.filter(function (o) { return o.leg; });
+      pool = legs.length && Math.random() < 0.3 ? legs : near;
+      if (!pool.length) pool = all.sort(function (a, b) { return diff(a) - diff(b); }).slice(0, 12);
+    }
     return { k: pool[Math.random() * pool.length | 0].k, target: target };
   }
   function npcTune(opp, target) {   // 상대 레벨을 내 CP에 가장 가깝게 맞춤 (개체값 15/15/15)
