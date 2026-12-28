@@ -31729,7 +31729,7 @@ function ccResolveMon(name, DEX, known) {
         rows.forEach(function (r, i) { box(i > 3 ? 'rgba(205,224,250,.9)' : 'rgba(255,255,255,.9)', x + Math.round(r[0] * k), y + i, Math.round(r[1] * k), 1); });
       }
       var y0 = Math.round(hz * 0.1), bx = Math.round(W * 0.09), by = Math.round(hz * 0.27);
-      cloud(2, y0, 1); cloud(Math.round(W * 0.27), Math.max(1, y0 - 5), 0.6); cloud(Math.round(W * 0.23), by + 12, 0.75);
+      cloud(2, y0, 1); cloud(Math.round(W * 0.27), Math.max(1, y0 - 5), 0.6); 
       [[2, 5], [1, 7], [0, 9], [0, 9], [0, 9], [1, 7], [2, 5], [3, 3]].forEach(function (r, i) { box('#ef5b63', bx + r[0], by + i, r[1], 1); });   // 풍선
       box('#ffd93d', bx + 3, by, 3, 7); box('#fff3b0', bx + 4, by + 1, 1, 5); box('#ffd93d', bx + 4, by + 7, 1, 1);
       box('#6b4a32', bx + 3, by + 8, 1, 2); box('#6b4a32', bx + 5, by + 8, 1, 2); box('#a56b3f', bx + 3, by + 10, 3, 2);   // 줄·바구니
@@ -32876,12 +32876,12 @@ function ccResolveMon(name, DEX, known) {
       var up = h >= T.rise - 0.3 && h <= T.set + 0.3, sun = st.querySelector('.rt-sun'), moon = $('rtMoon'), occl = clamp(1 - k.cover / 100 * 0.9 - k.rain * 0.5 - k.fog * 0.5 - k.snow * 0.5, 0, 1);
       if (up) {
         var fr = clamp((h - T.rise) / (T.set - T.rise), 0, 1), low = fr < 0.12 || fr > 0.88, sc = low ? '#ffb25a' : '#fff4c0';
-        sun.style.display = ''; sun.style.left = (10 + fr * 80) + '%'; sun.style.top = (41 - Math.sin(Math.PI * fr) * 27) + '%'; sun.style.opacity = occl * 0.88;
+        sun.style.display = ''; sun.style.left = (10 + fr * 80) + '%'; sun.style.top = (41 - Math.sin(Math.PI * fr) * 20) + '%'; sun.style.opacity = occl * 0.88;
         sun.style.background = 'radial-gradient(circle,#fffbe6 0%,' + sc + ' 45%,rgba(255,200,120,0) 72%)'; sun.style.boxShadow = '0 0 60px 20px ' + (low ? 'rgba(255,150,80,.5)' : 'rgba(255,220,140,.4)');
       } else sun.style.display = 'none';
       if (!up || dk > 0.6) {
         var len = 24 - (T.set - T.rise), hn = h >= T.set ? h - T.set : h + 24 - T.set, fn = clamp(hn / len, 0, 1);
-        moon.style.display = 'block'; moon.style.left = (10 + fn * 80) + '%'; moon.style.top = (41 - Math.sin(Math.PI * fn) * 24) + '%'; moon.style.opacity = clamp(occl * 1.1, 0, 1) * clamp((dk - 0.5) / 0.4, 0, 1);
+        moon.style.display = 'block'; moon.style.left = (10 + fn * 80) + '%'; moon.style.top = (41 - Math.sin(Math.PI * fn) * 20) + '%'; moon.style.opacity = clamp(occl * 1.1, 0, 1) * clamp((dk - 0.5) / 0.4, 0, 1);
         var ph = ((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853) % 1; if (ph < 0) ph += 1;
         var off = ph < 0.5 ? -46 * (ph * 2) : 46 * (1 - (ph - 0.5) * 2), sh = moon.firstChild; sh.style.background = sky[1]; sh.style.transform = 'translateX(' + off + 'px)';
       } else moon.style.display = 'none';
@@ -32891,7 +32891,7 @@ function ccResolveMon(name, DEX, known) {
       var n = Math.round(k.cover / 100 * 8), cc = mixC(mixC('#ffffff', '#6b7794', dk * 0.85), '#8e97a6', Math.min(1, k.rain * 0.6 + k.cover / 100 * 0.25)), sig = n + '|' + cc + '|' + (dk > 0.5 ? 'n' : 'd');
       if (sig !== ENV.sig) {
         ENV.sig = sig; var box = $('rtCls'), hx = hexRGB(cc), al = (0.42 + 0.2 * k.cover / 100).toFixed(2), html = '';
-        for (var i = 0; i < n; i++) html += '<div class="rt-cl" style="left:-170px;top:' + rnd(3, 34).toFixed(1) + '%;width:' + rnd(70, 170).toFixed(0) + 'px;height:' + rnd(14, 28).toFixed(0) + 'px;background:rgba(' + hx[0] + ',' + hx[1] + ',' + hx[2] + ',' + al + ');animation-duration:' + rnd(70, 150).toFixed(0) + 's;animation-delay:-' + rnd(0, 140).toFixed(0) + 's"></div>';
+        for (var i = 0; i < n; i++) html += '<div class="rt-cl" style="left:-170px;top:' + rnd(2, 10).toFixed(1) + '%;width:' + rnd(70, 170).toFixed(0) + 'px;height:' + rnd(14, 28).toFixed(0) + 'px;background:rgba(' + hx[0] + ',' + hx[1] + ',' + hx[2] + ',' + al + ');animation-duration:' + rnd(70, 150).toFixed(0) + 's;animation-delay:-' + rnd(0, 140).toFixed(0) + 's"></div>';
         box.innerHTML = html;
       }
       var fog = $('rtFog'); if (fog) fog.style.opacity = clamp(k.fog * 0.9 + k.rain * 0.15 + k.snow * 0.2, 0, 1);
@@ -34626,10 +34626,9 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       return { k: k, leg: !!(window.__bstIsLegend && window.__bstIsLegend(d.dex)), miss: Math.abs(npcCpAt(d, lv, iv) / target - 1), size: Math.abs(npcCpAt(d, 50, [15, 15, 15]) / want - 1) };
     });
     var fit = all.filter(function (o) { return o.miss <= 0.05; });   // 내 CP의 ±5%까지 맞출 수 있는 포켓몬
-    if (fit.length) fit.sort(function (a, b) { return a.size - b.size; });
-    else fit = all.sort(function (a, b) { return a.miss - b.miss; });   // 하나도 없으면 가장 가까운 순
-    var pool = fit.slice(0, th ? 8 : 20);
-    if (!th) { var legs = pool.filter(function (o) { return o.leg; }); if (legs.length && Math.random() < 0.3) pool = legs; }
+    if (!fit.length) fit = all.filter(function (o) { return o.miss <= Math.min.apply(null, all.map(function (x) { return x.miss; })) + 0.001; });   // 하나도 없으면 가장 가까운 것
+    var pool = fit.filter(function (o) { return o.size <= 0.1; });   // 타입 + 체급(종족 50레벨 CP ±10%)이 맞는 포켓몬 전부
+    if (!pool.length && fit.length) pool = [fit.reduce(function (a, b) { return b.size < a.size ? b : a; })];   // 체급이 맞는 게 없으면 제일 비슷한 한 마리
     return { k: pool.length ? pool[Math.random() * pool.length | 0].k : 'pikachu', target: target, lg: lg, iv: iv };
   }
   function npcTune(opp, pick) {   // 상대 레벨·개체값을 리그와 내 CP에 맞춤
