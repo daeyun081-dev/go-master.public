@@ -27029,14 +27029,14 @@ welcome();
             var goBtn = $('idLoginGo'); if (goBtn) { goBtn.disabled = true; goBtn.textContent = '로그인 중…'; }
             initFirebase().then(function () {
                 return auth.signInWithEmailAndPassword(email, pw).catch(function (e) {
-                    if (e && e.code === 'auth/user-not-found') return auth.createUserWithEmailAndPassword(email, pw);
+                    if (e && /^auth\/(user-not-found|invalid-credential|invalid-login-credentials)$/.test(e.code)) return auth.createUserWithEmailAndPassword(email, pw);
                     throw e;
                 });
             }).then(function () { done(); }).catch(function (e) {
                 if (goBtn) { goBtn.disabled = false; goBtn.textContent = '로그인'; }
                 var code = e && e.code;
                 err.textContent = code === 'auth/wrong-password' ? '비밀번호가 틀렸어요.'
-                    : code === 'auth/email-already-in-use' ? '이미 다른 비밀번호로 쓰이는 아이디예요.'
+                    : code === 'auth/email-already-in-use' ? '비밀번호가 틀렸어요. (새로 만들려면 다른 아이디를 써 주세요)'
                     : code === 'auth/weak-password' ? '비밀번호는 6자 이상이어야 해요.'
                     : code === 'auth/operation-not-allowed' ? '아이디 로그인이 아직 설정되지 않았어요. (Firebase 콘솔 → Authentication → 이메일/비밀번호 사용 설정 필요)'
                     : '로그인에 실패했어요: ' + (code || (e && e.message) || e);
