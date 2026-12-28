@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ko" class="dark">
 <head>
+<script>window.addEventListener('popstate', function (e) {   // 실전 배틀이 열려 있으면 뒤로가기를 가장 먼저 받음
+  var f = window.__rtIgnore; if (f) { window.__rtIgnore = null; e.stopImmediatePropagation(); f(); return; }
+  if (window.__rtBack && window.__rtBack(e)) e.stopImmediatePropagation();
+}, true);</script>
 <script>
 /* 기본 그림(포켓몬을 고르기 전에 보이는 그림) 도구 — 지금은 1번 탭 P1/P2만 픽셀 피카츄/뮤츠, 나머지는 이상해씨 일러스트
    - __SD_NAMES: Pokémon Showdown 3D 렌더 GIF 파일 이름표 (1~6세대 721종) — 내 포켓몬의 '3D' 대표 이미지에서 사용 */
@@ -16321,7 +16325,7 @@ var size = Math.max(11, Math.min(20, Math.round(Math.min(w, h) * 0.26)));
     }
     function save() {
         if (!ready || window.__aiBusy) return;   // AI 채팅이 계산하는 동안엔 저장하지 않는다 (AI가 바꾼 화면이 저장본에 남지 않게)
-        try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch (e) {}
+        try { const sn = snapshot(); if (localStorage.getItem('rcNpcTmp') === '1') sn.sim = { 1: null, 2: null }; localStorage.setItem(KEY, JSON.stringify(sn)); } catch (e) {}
     }
     function saveSoon() { if (!ready) return; clearTimeout(timer); timer = setTimeout(save, 400); }
 
@@ -16340,6 +16344,7 @@ var size = Math.max(11, Math.min(20, Math.round(Math.min(w, h) * 0.26)));
         searchLeague = 'master'; calcLeague = 'master';
 
         // 2) 1번 탭: 대전 설정
+        try { if (!given && localStorage.getItem('rcNpcTmp') === '1') { st.sim = null; localStorage.removeItem('rcNpcTmp'); } } catch (e) {}
         for (const n of [1, 2]) {
             const s = st.sim && st.sim[n];
             if (!s || !POKEMON_DB[s.id]) continue;
@@ -28959,7 +28964,11 @@ function formsCollect() {
         }
         var tries = 0, iv = setInterval(function () { reapplyAll(); if (++tries > 120) clearInterval(iv); }, 500);
         document.addEventListener('visibilitychange', function () { if (!document.hidden) reapplyAll(); });
-        window.addEventListener('pageshow', function () { reapplyAll(); });
+        window.addEventListener('pageshow', function (e) {
+            var rt = document.getElementById('rtRoot');
+            if (e.persisted && !(rt && rt.classList.contains('rt-on'))) dropNpcLeftover();
+            reapplyAll();
+        });
     })();
 
     // ---------- 목록 ----------
@@ -31449,18 +31458,19 @@ function ccResolveMon(name, DEX, known) {
   /* 뒤로가기 처리: 다른 중간 창들과 같은 원리(열려있는 동안 기록 1칸 유지) + 배틀이 진행된 상태일 때만 "초기화"가 끼어듦
      - 아직 배틀 시작 전(VS 설정 화면)이거나, 초기화로 막 되돌아와 다시 설정 화면인 상태 → 초기화할 게 없으므로 뒤로가기 = 바로 닫기
      - 배틀이 시작된 뒤(카운트다운~진행~결과 화면) → 첫 뒤로가기 = 배틀 초기화(설정 화면으로), 그 상태에서 한 번 더 뒤로가기 = 닫기 */
-  var backPushed = false, battleStarted = false;
-  function rtPushBack() { try { var hs = Object.assign({}, history.state || {}); hs.rt = 1; history.pushState(hs, ''); backPushed = true; } catch (e) { backPushed = false; } }
-  function onBackPop(e) {
-    if (!backPushed) return;
-    backPushed = false; e.stopImmediatePropagation();
+  var battleStarted = false, GUARD = 3;
+  function rtDepth() { return (history.state && history.state.rtg) || 0; }
+  function rtPushBack(max) {   // 여분 기록을 쌓아 둠. 화면을 터치한 순간에 쌓아야 브라우저가 건너뛰지 않음
+    try { for (var k = rtDepth() + 1; k <= max; k++) { var hs = Object.assign({}, history.state || {}); hs.rt = 1; hs.rtg = k; history.pushState(hs, ''); } } catch (e) {}
+  }
+  function rtArm() { rtPushBack(GUARD); }
+  function onBackPop() {
     if (battleStarted) {
       try { toast('뒤로가기 → 배틀 초기화 (한 번 더 누르면 닫혀요)'); } catch (er) {}
       try { prepare(); } catch (er) {}
-      rtPushBack();
-    } else {
-      api.close(true);
-    }
+      rtPushBack(1);
+    } else api.close();
+    return true;
   }
 
   /* ---------- 소리 ---------- */
@@ -32981,10 +32991,10 @@ function ccResolveMon(name, DEX, known) {
       };
       document.addEventListener('keydown', R.hkey, true);
       $('rtRoot').classList.add('rt-on'); $('rtRoot').setAttribute('aria-hidden', 'false');
-      battleStarted = false; rtPushBack(); window.addEventListener('popstate', onBackPop, true);
+      battleStarted = false; rtPushBack(1); window.__rtBack = onBackPop; ['touchend', 'pointerup', 'keydown'].forEach(function (n) { document.addEventListener(n, rtArm, true); });
       requestAnimationFrame(function () { fxResize(); wxResize(); envApply(); envFetch(); prepare(); });
     },
-    close: function (fromPop) {
+    close: function () {
       if (!R.built || !$('rtRoot').classList.contains('rt-on')) return;   // 두 번 눌러도 한 번만 닫기
             var hook = api.onClose; api.onClose = null;
             stopAll(); R.over = true; clearInterval(ENV.timer);
@@ -32992,14 +33002,13 @@ function ccResolveMon(name, DEX, known) {
             var done = false, after = function () { if (done || !hook) return; done = true; setTimeout(function () { try { hook.after(); } catch (e) { console.warn(e); } }, 0); };
       $('rtRoot').classList.remove('rt-on'); $('rtRoot').setAttribute('aria-hidden', 'true'); $('rtIntro').classList.remove('rt-on'); $('rtResult').classList.remove('rt-on');
       document.documentElement.style.overflow = ''; document.body.style.overflow = ''; if (R.hkey) { document.removeEventListener('keydown', R.hkey, true); R.hkey = null; }
-      window.removeEventListener('popstate', onBackPop, true); battleStarted = false;
-      if (backPushed && fromPop !== true && history.state && history.state.rt) {   // 뒤로가기가 아니라 ✕·닫기 버튼으로 닫을 때는 우리가 만든 기록 한 칸을 되돌린다
-        backPushed = false;
-        var ig = function (ev) { window.removeEventListener('popstate', ig, true); ev.stopImmediatePropagation(); after(); };
-        window.addEventListener('popstate', ig, true);
-        try { history.back(); } catch (er) { window.removeEventListener('popstate', ig, true); after(); }
-                setTimeout(after, 600);
-      } else { backPushed = false; after(); }
+      window.__rtBack = null; battleStarted = false; ['touchend', 'pointerup', 'keydown'].forEach(function (n) { document.removeEventListener(n, rtArm, true); });
+      var d = rtDepth();
+      if (d > 0) {   // 쌓아 둔 여분 기록을 한꺼번에 정리
+        window.__rtIgnore = after;
+        try { history.go(-d); } catch (er) { window.__rtIgnore = null; after(); }
+        setTimeout(function () { if (window.__rtIgnore === after) window.__rtIgnore = null; after(); }, 600);
+      } else after();
     },
     _throw: function (i) {
       var f = R.me; if (!f || !f.human || !R.running || R.over || !f.alive) return; var m = f.ch[i]; if (!m || f.q) return;
