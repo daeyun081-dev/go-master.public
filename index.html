@@ -8035,7 +8035,7 @@ html.tablet-vp .pkbox2 .pkb-stats { grid-column: 2; grid-row: 2; align-self: sta
                     simState.bondArmed = false;
                     try {   // NPC 대결이었다면 NPC가 이김/짐/비김 대사를 말함
                         const _ni = window.__rcNpcInfo;
-                        if (_ni && window.RANCH && window.RANCH.npcResult && simState['p' + _ni.mine] && simState['p' + _ni.mine].mineRec && simState['p' + _ni.mine].mineRec.id === _ni.rid) {
+                        if (_ni && window.RANCH && window.RANCH.npcResult && simState['p' + _ni.mine] && simState['p' + _ni.mine].mineId === _ni.rid) {
                             const _m = simState['p' + _ni.mine].currentHp > 0, _o = simState['p' + (_ni.mine === 1 ? 2 : 1)].currentHp > 0;
                             window.RANCH.npcResult(_m && !_o ? 'w' : !_m && _o ? 'l' : 'd');
                         }
@@ -32736,7 +32736,7 @@ function ccResolveMon(name, DEX, known) {
     } catch (e) {}
     try {   // 6번 탭 NPC 대결을 실전 모드로 끝낸 경우에도 NPC가 이김/짐/비김 대사를 말함
       var ni = window.__rcNpcInfo, sm = ni && (window.simState || simState)['p' + ni.mine];
-      if (ni && window.RANCH && window.RANCH.npcResult && sm && sm.mineRec && sm.mineRec.id === ni.rid)
+      if (ni && window.RANCH && window.RANCH.npcResult && sm && sm.mineId === ni.rid)
         window.RANCH.npcResult(ni.mine === 1 || out === 'd' ? out : out === 'w' ? 'l' : 'w');   // out은 P1 기준
     } catch (e) {}
     sfx(out === 'w' ? 'win' : 'faint'); banner(out === 'w' ? '🏆 승리!' : out === 'l' ? '쓰러졌다…' : '무승부', out === 'w' ? '#fde047' : '#fda4af');
@@ -34618,7 +34618,15 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     var p = simState['p' + opp], el = function (id) { return document.getElementById('p' + opp + '_' + id); };
     var max = Math.min(50, parseFloat(el('lvl').max) || 50);
     el('lvl').value = npcBestLv(p, pick.iv, pick.target, NPC_LG[pick.lg].cap, max);
-    el('ivAtk').value = pick.iv[0]; el('ivDef').value = pick.iv[1]; el('ivHp').value = pick.iv[2];
+    var iv = pick.iv, lv = parseFloat(el('lvl').value), gap = Math.abs(npcCpAt(p, lv, iv) - pick.target);
+    if (gap > pick.target * 0.05) {   // 레벨만으로 CP가 안 맞으면(낮은 CP 등) 개체값까지 바꿔서 가장 가까운 조합을 찾음
+      for (var a = 0; a <= 15; a++) for (var b = 0; b <= 15; b++) for (var c = 0; c <= 15; c++) {
+        var t = [a, b, c], L = npcBestLv(p, t, pick.target, NPC_LG[pick.lg].cap, max), g = Math.abs(npcCpAt(p, L, t) - pick.target);
+        if (g < gap) { gap = g; iv = t; lv = L; }
+      }
+      el('lvl').value = lv;
+    }
+    el('ivAtk').value = iv[0]; el('ivDef').value = iv[1]; el('ivHp').value = iv[2];
     updatePokemonStats(opp);
   }
   function openFight(n) {
@@ -34649,7 +34657,8 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       (async function () {
         try {
           await window.__mp.battle(r.id, 1);
-          var mine = (simState.p1 && simState.p1.mineRec && simState.p1.mineRec.id === r.id) ? 1 : 2, opp = mine === 1 ? 2 : 1;
+          var mine = 1, opp = 2;   // battle(id, 1) 이므로 내 포켓몬은 항상 P1
+          if (!simState.p1 || simState.p1.mineId !== r.id) throw new Error('내 포켓몬을 배틀에 올리지 못했어요');
           window.__rcNpcInfo = { n: n, mine: mine, rid: r.id };   // 배틀이 끝나면 이 NPC의 승리/패배 대사를 띄움
           var pick = npcMatch(n.theme, mine);
           if (n.wild) pick.k = Object.keys(POKEMON_DB).filter(function (k) { return POKEMON_DB[k] && POKEMON_DB[k].dex === n.wild.dex && !/[_-]/.test(k); })[0] || pick.k;
