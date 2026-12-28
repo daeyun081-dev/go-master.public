@@ -28934,6 +28934,13 @@ function formsCollect() {
         [1, 2].forEach(function (n) { try { clearPokemon(n); } catch (e) { console.warn(e); } });
         var reg = regLoad(); delete reg.p1; delete reg.p2; regSave(reg);
     };
+    function dropNpcLeftover() {   // NPC 대전 도중 앱이 꺼졌으면 1번 탭에 남은 기록을 지움
+        try {
+            if (localStorage.getItem('rcNpcTmp') !== '1') return;
+            window.__clearBattleSlots(); localStorage.removeItem('rcNpcTmp');
+            setTimeout(function () { try { window.__aiSaveSoon(); } catch (e) {} }, 1500);
+        } catch (e) { console.warn(e); }
+    }
     function reapplyAll() {
         var reg = regLoad();
         Object.keys(reg).forEach(function (t) {
@@ -28947,7 +28954,7 @@ function formsCollect() {
             var _ra = window.__restoreAppState;
             window.__restoreAppState = function () {
                 var pr = _ra.apply(this, arguments);
-                return Promise.resolve(pr).then(function (v) { try { reapplyAll(); } catch (e) {} setTimeout(reapplyAll, 300); return v; });
+                return Promise.resolve(pr).then(function (v) { dropNpcLeftover(); try { reapplyAll(); } catch (e) {} setTimeout(reapplyAll, 300); return v; });
             };
         }
         var tries = 0, iv = setInterval(function () { reapplyAll(); if (++tries > 120) clearInterval(iv); }, 500);
@@ -31447,7 +31454,7 @@ function ccResolveMon(name, DEX, known) {
   function onBackPop(e) {
     if (!backPushed) return;
     backPushed = false; e.stopImmediatePropagation();
-    if (battleStarted && !R.direct) {
+    if (battleStarted) {
       try { toast('뒤로가기 → 배틀 초기화 (한 번 더 누르면 닫혀요)'); } catch (er) {}
       try { prepare(); } catch (er) {}
       rtPushBack();
@@ -32954,7 +32961,7 @@ function ccResolveMon(name, DEX, known) {
 
   var api = {
     open: function (o) {
-      R.direct = !!(o && o.direct);   // NPC 대결: 뒤로가기 한 번에 바로 닫기
+      R.direct = !!(o && o.direct);   // NPC 대결 표시 (뒤로가기 동작은 실전 모드와 같음)
       var a = null, b = null; try { a = simState.p1; b = simState.p2; } catch (e) {}
       if (!a || !b) { toast('양쪽(P1·P2) 포켓몬을 먼저 골라주세요'); return; }
       if (!a.fastMove || !b.fastMove) { toast('평타 기술이 아직 정해지지 않았어요'); return; }
@@ -34681,6 +34688,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     suspend(function () {
       (async function () {
         try {
+          try { localStorage.setItem('rcNpcTmp', '1'); } catch (e) {}
           await window.__mp.battle(r.id, 1);
           var mine = 1, opp = 2;   // battle(id, 1) 이므로 내 포켓몬은 항상 P1
           if (!simState.p1 || simState.p1.mineId !== r.id) throw new Error('내 포켓몬을 배틀에 올리지 못했어요');
@@ -34691,7 +34699,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
           npcTune(opp, pick);
           try { resetBattle(); } catch (e) {}
           wildReal(n.wild, !n.wild);   // NPC·야생 모두 바로 실전 모드로 (닫으면 6번 탭)
-        } catch (e) { try { toast('대결 상대를 불러오지 못했어요: ' + (e && e.message || e)); } catch (e3) {}  try { console.warn(e); } catch (e2) {} }
+        } catch (e) { try { localStorage.removeItem('rcNpcTmp'); } catch (e4) {} try { toast('대결 상대를 불러오지 못했어요: ' + (e && e.message || e)); } catch (e3) {}  try { console.warn(e); } catch (e2) {} }
       })();
     });
   }
@@ -38640,17 +38648,21 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     S.wnear = near; if (near) b.textContent = near.m.shiny ? '✨ 이로치 대전하기' : '⚔️ 대전하기';
     b.style.display = near && !S.fpk ? 'block' : 'none';
   }
-  function goWorld(n) {   // 대전에서 돌아오면 6번 탭 목록이 아니라 월드까지 바로 열기
-    var tab = $('tab6'); if (S.open || !tab || tab.classList.contains('hidden')) return;
+  function goWorld(n) {   // 대전에서 돌아오면 6번 탭 목록이 아니라 월드까지 바로 열기 (열릴 때까지 다시 시도)
+    if (S.open) { setBack(false); return; }
+    var tab = $('tab6'), hid = !tab || tab.classList.contains('hidden');
+    if (hid) { try { window.switchTab(6); } catch (e) {} }
     var list = (window.__mp && window.__mp.getList && window.__mp.getList()) || [];
-    if (S.swallow || !list.length) { if (n < 30) setTimeout(function () { goWorld(n + 1); }, 200); return; }
-    if (S.sus) resume(true); if (!S.open) open(); setBack(false);
+    if (n === 8) S.swallow = false;   // 뒤로가기 신호가 끝내 안 오면 잠금을 풀어 줌
+    if (!hid && !S.swallow && list.length) { if (S.sus) resume(true); if (!S.open) open(); }
+    if (S.open) { setBack(false); return; }
+    if (n < 40) setTimeout(function () { goWorld(n + 1); }, 150);
   }
   function wildReal(w, direct) {   // 실전 배틀을 열고, 닫히면 6번 탭으로 복귀
     window.REALMODE.open({ direct: direct });
         var el = document.getElementById('rtRoot'); if (!el || !el.classList.contains('rt-on')) return;
         window.REALMODE.onClose = {
-            now: function () { window.__rcNpcInfo = null; window.__clearBattleSlots(); },
+            now: function () { window.__rcNpcInfo = null; window.__clearBattleSlots(); try { localStorage.removeItem('rcNpcTmp'); } catch (e) {} try { window.__aiSaveSoon(); } catch (e) {} },
             after: function () {   // 바로 전 화면(월드)으로
                 var guard = document.createElement('div'); guard.style.cssText = 'position:fixed;inset:0;z-index:2147483600';
                 document.body.appendChild(guard); setTimeout(function () { guard.remove(); }, 700);   // 연달아 누른 두 번째 터치는 무시
