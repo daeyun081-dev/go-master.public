@@ -33797,7 +33797,7 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
       var smk = glit && !r.shiny && /^255,(196,40|206,84)$/.test(h[0]);   // 일반 반짝반짝: 동그란 알갱이 대신 연기
       var q = ''; if (smk) [28, 68, 46].forEach(function (x, k) { q += '<i class="rcx-smk" style="--x:' + x + '%;--dx:' + [-9, 10, -4][k] + 'px;--l:-' + (k * 2.1).toFixed(1) + 's"></i>'; });
       for (i = 0; i < (smk ? 0 : h[1]); i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (5 + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
-      d.innerHTML = q; if ((dm && (h[0] === '200,90,255' || h[0] === '255,70,100')) || (glit && h[0] === '255,248,232')) d.style.opacity = '.75'; fb.appendChild(d);
+      d.innerHTML = q; if ((dm && (h[0] === '200,90,255' || h[0] === '255,70,100')) || (glit && h[0] === '255,248,232')) d.style.opacity = '.56'; fb.appendChild(d);
     });
     m.fb = fb;
     if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
@@ -33816,8 +33816,8 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (glit && (kind || dm)) {   // 테두리 효과 + 반짝(그림자·정화·에이팩스·다이맥스 모두): 금빛을 조금 더 얹음
       flt.push('drop-shadow(0 0 2.8px rgba(255,192,24,.85))', 'drop-shadow(0 0 4.2px rgba(255,180,10,.6))');
     }
-    if (dm || (glit && kind === '255,248,232')) {   // 눈부심 줄이기: 다이맥스 테두리·반짝반짝 정화 흰 테두리만 밝기 75%
-      flt = flt.map(function (f) { return f.replace('rgba(' + c0 + ',', 'rgba(' + c0 + ',.75*').replace(/\.75\*([\d.]+)/, function (x, v) { return (v * 0.75).toFixed(2); }); });
+    if (dm || (glit && kind === '255,248,232')) {   // 눈부심 줄이기: 다이맥스 테두리·반짝반짝 정화 흰 테두리만 밝기 56%
+      flt = flt.map(function (f) { return f.replace('rgba(' + c0 + ',', 'rgba(' + c0 + ',.56*').replace(/\.56\*([\d.]+)/, function (x, v) { return (v * 0.56).toFixed(2); }); });
     }
     m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
@@ -40438,7 +40438,8 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
         S.htoy.style.zIndex = (p.y | 0) + zf + (hq[1] < 0 && S.ride ? 1 : hq[1]); S.htoy.style.transform = 'translate(-50%,-50%)';
       } else if (S.htoy) S.htoy.style.display = 'none';
     }
-    var rl1 = liqAt(p.x, p.y), dSink = !!S.dolK && S.dolOn === true && !S.wj && !S.wchg && !(rl1 && rl1 !== 'ice'); var cpm = swK ? (S.dolK ? (dSink ? 'inset(-80px -80px 11px -80px)' : '') : 'inset(-80px -80px 8px -80px)') : S.ride ? 'inset(-80px -80px 5px -80px)' : '';   // 🦈 상어 ON으로 바닥을 헤엄칠 땐 몸 아래 절반이 바닥 속에 잠김 (점프하면 풀림) if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🦈 상어는 앞·뒤 모습이 잘려 보여서 자르지 않음)
+    var rl1 = liqAt(p.x, p.y), dSink = !!S.dolK && S.dolOn === true && !S.wj && !S.wchg && !(rl1 && rl1 !== 'ice'); var cpm = swK ? (S.dolK ? (dSink ? 'inset(-80px -80px 11px -80px)' : '') : 'inset(-80px -80px 8px -80px)') : S.ride ? 'inset(-80px -80px 5px -80px)' : '';   // 🦈 상어 ON으로 바닥을 헤엄칠 땐 몸 아래 절반이 바닥 속에 잠김 (점프하면 풀림) 
+    if (cpm !== S.mcp) { S.mcp = cpm; me.clipPath = cpm; }   // 수영 중엔 몸 아랫부분이 물에 잠김 (🦈 상어는 앞·뒤 모습이 잘려 보여서 자르지 않음)
     if (swK) {
       if (!S.pwv) { S.pwv = document.createElement('div'); S.world.appendChild(S.pwv); S.prip = document.createElement('div'); S.world.appendChild(S.prip); }
       if (S.pwk !== swK) { S.pwk = swK; S.pwv.className = 'rc-wv ' + swK; S.prip.className = 'rc-rip ' + swK; }
