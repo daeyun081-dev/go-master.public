@@ -33797,7 +33797,7 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
       var smk = glit && !r.shiny && /^255,(196,40|206,84)$/.test(h[0]);   // 일반 반짝반짝: 동그란 알갱이 대신 연기
       var q = ''; if (smk) [28, 68, 46].forEach(function (x, k) { q += '<i class="rcx-smk" style="--x:' + x + '%;--dx:' + [-9, 10, -4][k] + 'px;--l:-' + (k * 2.1).toFixed(1) + 's"></i>'; });
       for (i = 0; i < (smk ? 0 : h[1]); i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (5 + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
-      d.innerHTML = q; if ((dm && (h[0] === '200,90,255' || h[0] === '255,70,100')) || (glit && h[0] === '255,248,232')) d.style.opacity = '.56'; fb.appendChild(d);
+      d.innerHTML = q; if ((dm && (h[0] === '200,90,255' || h[0] === '255,70,100')) || (glit && h[0] === '255,248,232')) d.style.opacity = dm ? '.56' : '.75'; fb.appendChild(d);
     });
     m.fb = fb;
     if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
@@ -33816,8 +33816,8 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (glit && (kind || dm)) {   // 테두리 효과 + 반짝(그림자·정화·에이팩스·다이맥스 모두): 금빛을 조금 더 얹음
       flt.push('drop-shadow(0 0 2.8px rgba(255,192,24,.85))', 'drop-shadow(0 0 4.2px rgba(255,180,10,.6))');
     }
-    if (dm || (glit && kind === '255,248,232')) {   // 눈부심 줄이기: 다이맥스 테두리·반짝반짝 정화 흰 테두리만 밝기 56%
-      flt = flt.map(function (f) { return f.replace('rgba(' + c0 + ',', 'rgba(' + c0 + ',.56*').replace(/\.56\*([\d.]+)/, function (x, v) { return (v * 0.56).toFixed(2); }); });
+    if (dm || (glit && kind === '255,248,232')) {   // 눈부심 줄이기: 다이맥스 테두리·반짝반짝 정화 흰 테두리만 (다이맥스 56%, 반짝 정화 75%)
+      flt = flt.map(function (f) { return f.replace('rgba(' + c0 + ',', 'rgba(' + c0 + ',.56*').replace(/\.56\*([\d.]+)/, function (x, v) { return (v * (dm ? 0.56 : 0.75)).toFixed(2); }); });
     }
     m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
@@ -40576,10 +40576,21 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
         // 빛(반짝반짝·아우라)이 있는 포켓몬은 마스크를 쓰면 그림 상자 모양(사각형)으로 빛이 잘려서,
         // 옆·위는 넉넉히 열어 두고 수면 아래만 자르는 clip-path 를 써요. 빛이 없으면 예전처럼 서서히 흐려짐
         var glow = !!m.fflt;
-        var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : (glow && clipP > 0 ? 'inset(-80px -80px ' + (clipP | 0) + '% -80px)' : '');
+        // 빛나는 포켓몬도 부드럽게 잠기게: 마스크를 그림 상자보다 80px 넓게 써서 빛이 네모로 잘리지 않게 함 (지원 안 하는 기기는 예전 방식)
+        if (S.noClip === undefined) S.noClip = !!(window.CSS && CSS.supports && (CSS.supports('mask-clip', 'no-clip') || CSS.supports('-webkit-mask-clip', 'no-clip')));
+        var soft = glow && !dig && clipP > 0 && S.noClip;
+        var cp = dig ? 'inset(0 0 ' + (m.t > 0.3 ? 55 : 20) + '% 0)' : (glow && clipP > 0 && !soft ? 'inset(-80px -80px ' + (clipP | 0) + '% -80px)' : '');
         if (cp !== m.cp) { m.cp = cp; e.clipPath = cp; }
-        var mk = !dig && !glow && clipP > 0 ? 'linear-gradient(to bottom,#000 ' + Math.max(0, 100 - (clipP | 0) - 16) + '%,rgba(0,0,0,0) ' + (100 - (clipP | 0)) + '%)' : '';   // 물에 잠긴 부분은 서서히 흐려지게
-        if (mk !== m.mk) { m.mk = mk; e.webkitMaskImage = mk; e.maskImage = mk; }
+        var wl = 'calc(80px + (100% - 160px) * ' + ((100 - (clipP | 0)) / 100) + ' ';   // 수면 위치
+        var mk = soft ? 'linear-gradient(to bottom,#000 ' + wl + '- 12px),rgba(0,0,0,.45) ' + wl + '- 1px),rgba(0,0,0,0) ' + wl + '+ 9px))'
+            : (!dig && !glow && clipP > 0 ? 'linear-gradient(to bottom,#000 ' + Math.max(0, 100 - (clipP | 0) - 16) + '%,rgba(0,0,0,0) ' + (100 - (clipP | 0)) + '%)' : '');   // 물에 잠긴 부분은 서서히 흐려지게
+        if (mk !== m.mk) {
+          m.mk = mk; e.webkitMaskImage = mk; e.maskImage = mk;
+          e.webkitMaskClip = e.maskClip = soft ? 'no-clip' : '';
+          e.webkitMaskRepeat = e.maskRepeat = soft ? 'no-repeat' : '';
+          e.webkitMaskSize = e.maskSize = soft ? 'calc(100% + 160px) calc(100% + 160px)' : '';
+          e.webkitMaskPosition = e.maskPosition = soft ? '-80px -80px' : '';
+        }
         if (v.fade) e.opacity = (0.62 + 0.28 * Math.sin(t / 500 + m.ph)).toFixed(2);
         if (swim && clipP > 0) {
           var hh2 = el_h(m), wy = m.y - hop - lift - bnc + bob - (m.foot || 98) / 100 * hh2 + hh2 * (1 - clipP / 100);   // 수면 높이
