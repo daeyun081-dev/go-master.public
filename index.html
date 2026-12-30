@@ -32493,7 +32493,11 @@ function ccResolveMon(name, DEX, known) {
     var box = $('rtCtrl'), f = R.me, h = '';
     f.ch.forEach(function (m, i) { h += '<button type="button" class="rt-cb' + (f.human ? '' : ' rt-bot') + '" data-i="' + i + '" style="--c:' + (TCOL[cap(m.type)] || '#aaa') + '">' + new Array(Math.ceil(100 / Math.max(1, m.energy)) + 1).join('<i class="rt-f"></i>') + '<span>' + esc(m.name) + '</span><em>⚡' + m.energy + '</em></button>'; });
     box.innerHTML = h;
-    Array.prototype.forEach.call(box.querySelectorAll('.rt-cb[data-i]'), function (b) { b.onclick = function () { api._throw(parseInt(b.getAttribute('data-i'), 10)); }; });
+    Array.prototype.forEach.call(box.querySelectorAll('.rt-cb[data-i]'), function (b) {
+      var i = parseInt(b.getAttribute('data-i'), 10), used = false;
+      b.onpointerdown = function () { var me = R.me, m = me && me.ch[i]; used = !!(m && me.en < m.energy); if (used) api._fast(); };   // 덜 찬 원: 빈 곳처럼 누르는 순간 평타
+      b.onclick = function (e) { if (used && e.detail) { used = false; return; } used = false; api._throw(i); };
+    });
     ctrlUpdate();
   }
   var _rdy = {};
@@ -33042,7 +33046,7 @@ function ccResolveMon(name, DEX, known) {
     },
     _throw: function (i) {
       var f = R.me; if (!f || !f.human || !R.running || R.over || !f.alive) return; var m = f.ch[i]; if (!m || f.q) return;
-      if (f.en < m.energy) { toast('에너지가 부족해요 ⚡' + Math.floor(f.en) + ' / ' + m.energy); return; }
+      if (f.en < m.energy) { api._fast(); return; }   // 에너지가 덜 찬 스킬 원은 빈 곳처럼 평타
       f.q = m; f.qT = R.turn; dbg('스킬 누름: ' + f.name + '(' + m.name + ') 평타진행 ' + f.cd);
       // 평타가 막 맞은 직후(이번 턴)에 자동으로 다시 시작된 새 평타는 '진행 중인 평타'가 아니다 → 취소하고 다음 턴에 스킬이 바로 나가게 (2D와 같음)
       if (f.cd > 0 && f.landT === R.turn && f.cd >= Math.max(1, f.fast.turns || 1)) { cancelFastFx(f); f.cd = 0; f.fq = false; f.ls = false; dbg('방금 자동으로 다시 시작된 평타 취소 → 다음 턴에 스킬 발동'); } var b = $('rtCtrl').querySelector('.rt-cb[data-i="' + i + '"]'); if (b && b.animate) b.animate([{ transform: 'scale(.88)' }, { transform: 'scale(1)' }], { duration: 160 });
@@ -33775,9 +33779,8 @@ function ccResolveMon(name, DEX, known) {
 + '.rcx-h{position:absolute;inset:0}.rcx-h:before{content:"";position:absolute;inset:-16% -34% -6%;border-radius:50%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.55) 0,rgba(var(--hc),.26) 38%,rgba(var(--hc),0) 70%);animation:rcxGB 3.6s ease-in-out infinite}'
       + '.rcx-h.dm:before{inset:-24% -44% -10%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.62) 0,rgba(var(--hc),.3) 40%,rgba(var(--hc),0) 72%)}'
       + '.rcx-aum{position:absolute;left:var(--x);bottom:6%;width:var(--s);height:var(--s);margin-left:calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle,rgba(var(--hc),.8) 0,rgba(var(--hc),.3) 45%,rgba(var(--hc),0) 72%);opacity:0;animation:rcxAum var(--d) ease-out var(--l) infinite}'
-      + '.rcx-smk{position:absolute;left:var(--x);bottom:2%;width:76%;height:40%;margin-left:-38%;opacity:0;animation:rcxSmk 6.3s ease-out var(--l) infinite;background:radial-gradient(ellipse 34% 40% at 32% 60%,rgba(255,214,70,.8),rgba(255,214,70,0) 100%),radial-gradient(ellipse 30% 48% at 54% 42%,rgba(255,232,135,.85),rgba(255,232,135,0) 100%),radial-gradient(ellipse 36% 34% at 70% 64%,rgba(255,190,30,.7),rgba(255,190,30,0) 100%)}'
+      + '.rcx-smk{position:absolute;left:var(--x);bottom:2%;width:76%;height:40%;margin-left:-38%;opacity:0;filter:blur(3px);animation:rcxSmk 6.3s ease-out var(--l) infinite;background:radial-gradient(ellipse 34% 40% at 32% 60%,rgba(255,214,70,.8),rgba(255,214,70,0) 100%),radial-gradient(ellipse 30% 48% at 54% 42%,rgba(255,232,135,.85),rgba(255,232,135,0) 100%),radial-gradient(ellipse 36% 34% at 70% 64%,rgba(255,190,30,.7),rgba(255,190,30,0) 100%)}'
       + '@keyframes rcxSmk{0%{opacity:0;transform:translate(0,0) scale(.65)}25%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),calc(var(--rh,60px)*-.75)) scale(1.45)}}'
-      + '#rcWorld .rcx-f .mp-gs{mix-blend-mode:normal!important;filter:none!important}'
       + '.rcx-f .mp-gs::before{background:radial-gradient(circle,rgba(255,204,60,.95),rgba(255,204,60,0) 70%)}'
       + '.rcx-shy{position:absolute!important;inset:0;background:none!important;box-shadow:none!important}.rcx-shy::before,.rcx-shy::after{display:none!important}'
       + '.rcx-h.sm:before{inset:2% -9% 13%}'   /* 테두리 효과 + 반짝: 후광 범위 0.7배 */
@@ -33806,13 +33809,13 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
       var d = document.createElement('div'); d.className = 'rcx-h' + (h[2] && !glit ? ' dm' : '') + (glit && (kind || dm) ? ' sm' : '') + (glit && !kind && !dm ? ' lg' : '') + (h[0] === '255,196,40' ? ' au' : ''); d.style.setProperty('--hc', h[0]);
       var smk = glit && !r.shiny && /^255,(196,40|206,84)$/.test(h[0]);   // 일반 반짝반짝: 동그란 알갱이 대신 연기
       var q = ''; if (smk) [28, 68, 46].forEach(function (x, k) { q += '<i class="rcx-smk" style="--x:' + x + '%;--dx:' + [-9, 10, -4][k] + 'px;--l:-' + (k * 2.1).toFixed(1) + 's"></i>'; });
-      for (i = 0; i < (smk ? 0 : m.lite ? Math.ceil(h[1] * 0.6) : h[1]); i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + ((m.lite ? 7 : 5) + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
+      for (i = 0; i < (smk ? 0 : h[1]); i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (5 + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
       d.innerHTML = q; if ((dm && (h[0] === '200,90,255' || h[0] === '255,70,100')) || (glit && h[0] === '255,248,232')) d.style.opacity = dm ? '.56' : '.75'; fb.appendChild(d);
     });
     m.fb = fb;
     if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
     if (sh) { if (!m.ff) { m.ff = document.createElement('div'); m.ff.className = 'rcx-f'; } var sw = document.createElement('div'); sw.className = 'rcx-shy ' + sh.cls; sw.innerHTML = sh.stars; m.ff.appendChild(sw); }   // ✨ 이로치: 하얀 반짝임 + 금빛 별
-    if (!kind && !glit && !dm) { var w1 = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; if (m.lite) { m.gsh = [w1]; m.fflt = ''; } else { m.fflt = w1; m.el.style.filter = w1; } return; }
+    if (!kind && !glit && !dm) { m.fflt = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; m.el.style.filter = m.fflt; return; }
     // 그림 윤곽을 따라 번지는 빛 (6번 탭 카드와 같은 색)
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
     var gl1 = glit && !kind && !dm;   // 반짝만: 아우라보다 진한 금색 테두리로 구분 (가장자리는 살짝 부드럽게)
@@ -33829,28 +33832,79 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (dm || (glit && kind === '255,248,232')) {   // 눈부심 줄이기: 다이맥스 테두리·반짝반짝 정화 흰 테두리만 (다이맥스 56%, 반짝 정화 75%)
       flt = flt.map(function (f) { return f.replace('rgba(' + c0 + ',', 'rgba(' + c0 + ',.56*').replace(/\.56\*([\d.]+)/, function (x, v) { return (v * (dm ? 0.56 : 0.75)).toFixed(2); }); });
     }
-    if (m.lite) {   // ⚡ 월드: 번지는 빛은 그림을 불러올 때 한 번만 구워 두고(rcxBake), 움직이는 GIF 에는 흐림 없는 얇은 테두리 2겹만
-      var nEdge = (dm || kind || glit) ? 4 : 0;
-      m.gsh = flt.slice(nEdge);
-      var edge = gl1 ? 'rgba(255,222,118,.96)' : 'rgba(' + c0 + ',' + (dm ? '.5' : (glit && kind === '255,248,232') ? '.62' : '.82') + ')', w = parseFloat(bw);
-      flt = ['drop-shadow(' + w + 'px ' + w + 'px 0 ' + edge + ')', 'drop-shadow(-' + w + 'px -' + w + 'px 0 ' + edge + ')'];
-    }
     m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
   }
-  // ⚡ 빛 번짐을 캔버스에 한 번만 그려서 뒤에 깔아 둠 (GIF 가 한 칸 넘어갈 때마다 다시 계산하지 않음)
-  function rcxBake(m) {
-    if (!m.gsh || !m.fb || !m.fw || !m.fh) return;
-    var P = 28, W = m.fw, H = m.fh, cv = document.createElement('canvas'), g = cv.getContext('2d'), off = 4000;
-    cv.width = Math.ceil(W + P * 2); cv.height = Math.ceil(H + P * 2);
-    cv.style.cssText = 'position:absolute;left:-' + P + 'px;top:-' + P + 'px;width:' + cv.width + 'px;height:' + cv.height + 'px';
-    m.gsh.forEach(function (f, i) {
-      var x = /drop-shadow\(0 0 ([\d.]+)px (rgba\([^)]*\))\)/.exec(f); if (!x) return;
-      g.shadowColor = x[2]; g.shadowBlur = parseFloat(x[1]) * 2; g.shadowOffsetX = off; g.shadowOffsetY = 0;
-      for (var n = 0; n < (i ? 1 : 2); n++) { try { g.drawImage(m.el, P - off, P, W, H); } catch (e) {} }   // 그림은 캔버스 밖, 그림자만 안에 남음
+  // ⚡ 이펙트 필터를 GIF 의 각 칸에 '한 번만' 입혀 저장해 두고 그 그림을 넘겨 가며 보여 줌 (모양은 같고, 매번 다시 계산하지 않음)
+  //    지원하지 않는 기기나 불러오기에 실패한 그림은 예전 방식(실시간 필터) 그대로
+  var HD = { map: new Map(), live: new Set(), bytes: 0, MAX: 110 * 1048576, chain: Promise.resolve(), raf: 0, P: 36 };
+  var hdOK = !!(window.ImageDecoder && window.createImageBitmap && window.CanvasRenderingContext2D && 'filter' in CanvasRenderingContext2D.prototype);
+  if (hdOK && !document.getElementById('rcxHdCss')) { var hs0 = document.createElement('style'); hs0.id = 'rcxHdCss'; hs0.textContent = '#rcWorld img.rcx-hd-src{opacity:0!important;will-change:auto!important}'; document.head.appendChild(hs0); }
+  async function hdBake(url, flt, W, H) {
+    var res = await fetch(url, { mode: 'cors', cache: 'no-cache' }); if (!res.ok) throw new Error('fetch ' + res.status);
+    var dec = new ImageDecoder({ data: await res.arrayBuffer(), type: 'image/gif' });
+    try {
+      await dec.tracks.ready; await dec.completed;
+      var n = dec.tracks.selectedTrack.frameCount, k = Math.min(2, window.devicePixelRatio || 1), P = HD.P;
+      var cw = Math.ceil((W + P * 2) * k), ch = Math.ceil((H + P * 2) * k), bytes = cw * ch * 4 * n;
+      if (n < 2 || HD.bytes + bytes > HD.MAX) throw new Error('skip');
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      var g = cv.getContext('2d'), frames = [], ends = [], t = 0;
+      var f2 = flt.replace(/([\d.]+)px/g, function (x, v) { return (v * k).toFixed(2) + 'px'; });
+      for (var i = 0; i < n; i++) {
+        var img = (await dec.decode({ frameIndex: i })).image;
+        g.clearRect(0, 0, cw, ch); g.imageSmoothingEnabled = false; g.filter = f2;
+        g.drawImage(img, P * k, P * k, W * k, H * k);
+        t += (img.duration || 100000) / 1000; img.close();
+        frames.push(await createImageBitmap(cv)); ends.push(t);
+        await new Promise(function (r) { setTimeout(r, 0); });   // 게임이 멈추지 않게 한 칸씩 양보
+      }
+      HD.bytes += bytes;
+      return { frames: frames, ends: ends, total: t, cw: cw, ch: ch, k: k, bytes: bytes, ref: 0 };
+    } finally { dec.close(); }
+  }
+  function hdTrim() {   // 안 쓰는 저장분은 한도를 넘길 것 같으면 비움
+    HD.map.forEach(function (a, key) { if (a && a.frames && !a.ref && HD.bytes > HD.MAX * 0.6) { a.frames.forEach(function (b) { b.close(); }); HD.bytes -= a.bytes; HD.map.delete(key); } });
+  }
+  function hdDrop(m) {
+    var h = m.hd; if (!h) return; m.hd = null; HD.live.delete(m); h.a.ref--;
+    h.box.remove(); m.el.classList.remove('rcx-hd-src'); if (m.fflt) m.el.style.filter = m.fflt;
+  }
+  function hdTick(t) {
+    HD.live.forEach(function (m) {
+      var h = m.hd, el = m.el;
+      if (!el.isConnected) { hdDrop(m); return; }
+      var css = el.style.cssText;
+      if (css !== h.css) { h.css = css; h.box.style.cssText = css; h.box.style.height = m.fh + 'px'; h.box.style.width = m.fw + 'px'; if (el.nextSibling !== h.box) el.parentNode.insertBefore(h.box, el.nextSibling); }
+      if (m.off) return;   // 화면 밖은 안 그림
+      var a = h.a, x = (t + h.ph) % a.total, i = 0; while (i < a.ends.length - 1 && a.ends[i] <= x) i++;
+      if (i !== h.i) { h.i = i; h.g.clearRect(0, 0, a.cw, a.ch); h.g.drawImage(a.frames[i], 0, 0); }
     });
-    if (m.fg) m.fg.remove();
-    m.fg = cv; m.fb.insertBefore(cv, m.fb.firstChild); m._rk = null;
+    HD.raf = HD.live.size ? requestAnimationFrame(hdTick) : 0;
+  }
+  function rcxHD(m) {
+    hdDrop(m);
+    var url = m.el.currentSrc || m.el.src, flt = m.fflt, W = m.fw, H = m.fh;
+    if (!hdOK || !flt || !W || !H || !/\.gif(\?|$)/i.test(url)) return;
+    var key = url + '|' + flt + '|' + W + 'x' + H;
+    HD.chain = HD.chain.then(async function () {
+      if (!m.el.isConnected) return;
+      var a = HD.map.get(key);
+      if (a === undefined) {
+        hdTrim();
+        try { a = await hdBake(url, flt, W, H); } catch (e) { a = null; if (e.message !== 'skip') console.warn(e); }
+        if (a || HD.bytes < HD.MAX * 0.6) HD.map.set(key, a);
+      }
+      if (!a || !m.el.isConnected || m.hd || (m.el.currentSrc || m.el.src) !== url) return;
+      var box = document.createElement('div'), cv = document.createElement('canvas'), P = HD.P;
+      box.className = 'rc-mon'; cv.width = a.cw; cv.height = a.ch;
+      cv.style.cssText = 'position:absolute;max-width:none;left:-' + P + 'px;top:-' + P + 'px;width:' + (a.cw / a.k) + 'px;height:' + (a.ch / a.k) + 'px';
+      box.appendChild(cv); a.ref++;
+      m.hd = { a: a, box: box, g: cv.getContext('2d'), i: -1, css: null, ph: Math.random() * a.total };
+      m.el.style.filter = ''; m.el.classList.add('rcx-hd-src');
+      m.el.parentNode.insertBefore(box, m.el.nextSibling);
+      HD.live.add(m); if (!HD.raf) HD.raf = requestAnimationFrame(hdTick);
+    }).catch(function (e) { console.warn(e); });
   }
   window.__rcxMake = rcxMake;   // 실전 모드도 월드와 같은 효과를 씀
   function rcxDel(m) { if (m.fb) { m.fb.remove(); m.fb = null; } if (m.ff) { m.ff.remove(); m.ff = null; } }
@@ -33858,9 +33912,8 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (!m.el.isConnected) { rcxDel(m); return; }
     var on = !!m.fw && !m.off && e.visibility !== 'hidden',   // ⚡ 화면 밖 친구의 덧그림은 꺼 둠
         f = m.foot || 98, tr = 'translate(-50%,-' + f + '%)';
-    var rk = e.left + '|' + e.top + '|' + e.zIndex + '|' + (hide ? 1 : 0) + '|' + (on ? 1 : 0) + '|' + f + '|' + m.fw + '|' + m.fh + '|' + (m.fb ? 1 : 0) + (m.ff ? 1 : 0) + '|' + m.face;   // ⚡ 최적화: 안 바뀌었으면 덧그림 스타일 갱신 생략
+    var rk = e.left + '|' + e.top + '|' + e.zIndex + '|' + (hide ? 1 : 0) + '|' + (on ? 1 : 0) + '|' + f + '|' + m.fw + '|' + m.fh + '|' + (m.fb ? 1 : 0) + (m.ff ? 1 : 0);   // ⚡ 최적화: 안 바뀌었으면 덧그림 스타일 갱신 생략
     if (m._rk === rk) return; m._rk = rk;
-    if (m.fg) m.fg.style.transform = 'scaleX(' + (m.face < 0 ? -1 : 1) + ')';
     [m.fb, m.ff].forEach(function (o) {
       if (!o) return;
       if (!on) { o.style.display = 'none'; return; }
@@ -35050,10 +35103,10 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (sv && sv[0] > d.x + 40 && sv[0] < d.x + C * T - 40 && sv[1] > d.y + 48 && sv[1] < d.y + C * T - 32 && (!solidAt(sv[0], sv[1]) || (v.swim && S.liq[(sv[0] / T | 0) + ',' + (sv[1] / T | 0)] === v.swim))) { m.x = sv[0]; m.y = sv[1]; }
     if (sv) delete S.saved[r.id];
     el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
-    el.onload = function () { el.style.width = el.naturalWidth * 0.6 * rcxSz(r) + 'px'; el.style.visibility = ''; m.fw = el.offsetWidth; m.fh = el.offsetHeight; m.foot = /PokeAPI/.test(el.src) ? 82 : 98; el.style.transformOrigin = '50% ' + m.foot + '%'; rcxBake(m); };
+    el.onload = function () { el.style.width = el.naturalWidth * 0.6 * rcxSz(r) + 'px'; el.style.visibility = ''; m.fw = el.offsetWidth; m.fh = el.offsetHeight; m.foot = /PokeAPI/.test(el.src) ? 82 : 98; el.style.transformOrigin = '50% ' + m.foot + '%'; rcxHD(m); };
     el.onerror = function () { if (i < list.length) el.src = list[i++]; };
     if (list.length) el.src = list[i++];
-    m.lite = 1; rcxMake(m); if (m.fb) S.world.appendChild(m.fb); S.world.appendChild(el); if (m.ff) S.world.appendChild(m.ff); return m;
+    rcxMake(m); if (m.fb) S.world.appendChild(m.fb); S.world.appendChild(el); if (m.ff) S.world.appendChild(m.ff); return m;
   }
   function fill(d) {
     d.mons.forEach(function (m) { m.el.remove(); rcxDel(m); if (m.rip) m.rip.remove(); if (m.wv) m.wv.remove(); }); var rng = seeded(d.i + 99 + d.page);
