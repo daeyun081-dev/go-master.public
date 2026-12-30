@@ -35083,13 +35083,13 @@ function mgPic(id, px) {   // 8×8 도트 아이콘
   return '<img src="' + MGU[id] + '" style="width:' + (px || 20) + 'px;height:' + (px || 20) + 'px;image-rendering:pixelated;display:inline-block;vertical-align:middle">';
 }
 var MG = {
-  run:  ['👟', '달리기 코치', '박자를 맞춰 점프! 쿵 소리에 리듬을 타.'],
+  run:  ['👟', '달리기 코치', '장애물을 뛰어넘어 멀리 달려! 타입마다 코스가 달라.'],
   bag:  ['🥋', '샌드백 도장 사범', '10초 동안 때리고 에너지가 차면 스킬!'],
   guard:['🛡️', '타이밍 방어 수련가', '원에 닿는 순간 막아. 페이크 조심!'],
   tower:['🗼', '무한탑 관리인', '한 마리로 어디까지 버틸까? 회복은 조금뿐.'],
-  type: ['🎯', '상성 승부사', '상대를 3초 보고, 상성 좋은 포켓몬을 골라!'],
+  type: ['🎯', '상성 승부사', '상대 타입을 보고 효과 좋은 기술을 골라 쓰러뜨려!'],
   fruit:['🍉', '과수원 주인', '좌우로 끌어서 열매를 받아. 덩치가 크면 느려.'],
-  raid: ['👑', '레이드 대장', '3마리가 번갈아 공격! 45초 안에 잡아.']
+  raid: ['👑', '레이드 대장', '3마리 팀으로 도전! 필살기는 회피해.']
 };
 function mgNpcDefs(zs) {
   var spots = [{ box: [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h] }].concat(zs);
@@ -35119,7 +35119,7 @@ function mgOpen(n) {
   var eff = function (a, b) { return Math.max.apply(null, a.types.map(function (t) { return typeEff(t, b.types); })); };
   var name = function (r) { return npcEsc(r.nick || r.name || (POKEMON_DB[r.speciesId] || {}).name || '포켓몬'); };
   var rnd = function () { var a = Object.keys(POKEMON_DB), id = a[Math.random() * a.length | 0]; return { speciesId: id, dex: POKEMON_DB[id].dex }; };
-  var key = 'rcMg_' + k, best = 0; try { best = +localStorage.getItem(key) || 0; } catch (e) {}
+  var key = 'rcMg_' + (k === 'run' ? 'run_dino' : k), best = 0; try { best = +localStorage.getItem(key) || 0; } catch (e) {}
   var act = {}, gen = 0;
   ov.onpointerdown = function (e) { var b = e.target.closest('[data-b]'); if (!b) return; e.preventDefault(); var x = b.dataset.b; if (x === 'x') { ov.remove(); S.fpk = false; } else if (act[x]) act[x](); };
   var show = function (h) { ov.innerHTML = '<div class="pn-top"><b>' + mgPic(k) + ' ' + M[1] + '</b>' + B('x', '✕') + '</div><div id="mgB" style="flex:1;min-height:0;overflow:hidden;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(6px,1.4vh,12px);text-align:center">'
@@ -35169,28 +35169,91 @@ function mgOpen(n) {
   var load = function (r) { var im = new Image(), u = [], i = 0; im.dataset.mon = '1'; try { u = cands(r); } catch (e) {} im.onerror = function () { if (++i < u.length) im.src = u[i]; }; if (u[0]) im.src = u[0]; return im; };
   var pic = function (id) { mgPic(id); var im = new Image(); im.src = MGU[id]; return im; };
   var G = {};
-  G.run = function (p) {
-    var beat = 0.55, notes = [], t = 8, hp = 3, score = 0, combo = 0, tick = -1, jt = -9, hurt = -9, now = 0, agi = p.atk / (p.atk + p.tank / 2);
-    var me = load(p.r), rock = pic('rock'), heart = pic('heart'), V = stage(B('tap', '점프!'), '원에 바위가 들어올 때 탭');
-    var pats = [[1, 1], [2], [0.5, 0.5, 1], [1.5, 0.5], [1, 0.5, 0.5]];
-    act = { tap: function () { if (now - jt < 0.3) return; jt = now; var o = notes.filter(function (o) { return !o.st && Math.abs(o.at - now) < 0.17; })[0];
-      if (!o) { combo = 0; return; } var good = Math.abs(o.at - now) < 0.07; o.st = 1; combo++; score += Math.round((good ? 20 : 10) * (1 + agi)) + combo; V.pop(good ? '완벽!' : '좋아!', 70, 90, good ? '#facc15' : '#7dd3fc'); beep(good ? 880 : 660); } };
-    loop(function (s, dt) { now = s;
-      if (Math.floor(s / beat) !== tick) { tick = Math.floor(s / beat); beep(tick % 4 ? 220 : 330); }
-      while (t * beat < s + 3) { pats[Math.random() * pats.length | 0].forEach(function (d) { notes.push({ at: t * beat }); t += d; }); t += 1; }
-      notes.forEach(function (o) { if (!o.st && s > o.at + 0.17) { o.st = 2; hp--; combo = 0; hurt = s; V.sh = 0.25; V.pop('꽈당!', 70, 90, '#ef4444'); beep(110); } });
+  G.run = function (p) {   // 공룡게임식 달리기: 타입별 배경·장애물, 한 번 부딪히면 끝
+    // [하늘, 아래 하늘, 땅, 장식, 장애물들, 이름]
+    var TH = {
+      Normal: ['#7dd3fc', '#bae6fd', '#65a30d', 'cloud', 'rock tree stump crate', '들판'],
+      Grass: ['#86efac', '#bbf7d0', '#3f6212', 'leaf', 'tree stump mush rock', '숲'],
+      Water: ['#0369a1', '#075985', '#d6b370', 'bubble', 'reef weed rock shell', '바닷속'],
+      Fire: ['#7f1d1d', '#c2410c', '#292524', 'ember', 'flame rock stump flame', '화산'],
+      Electric: ['#1e293b', '#475569', '#a16207', 'bolt', 'pylon rock spark crate', '번개 평원'],
+      Ice: ['#bfdbfe', '#e0f2fe', '#f8fafc', 'snow', 'ice snowman rock pine', '설원'],
+      Fighting: ['#fdba74', '#fed7aa', '#92603a', 'cloud', 'crate stump rock pillar', '수련장'],
+      Poison: ['#581c87', '#7e22ce', '#365314', 'bubble', 'mush spark weed tomb', '독 늪'],
+      Ground: ['#fcd34d', '#fde68a', '#b45309', 'cloud', 'cactus rock cactus stump', '사막'],
+      Flying: ['#38bdf8', '#7dd3fc', '#f1f5f9', 'cloud', 'puff pillar puff kite', '구름 위'],
+      Psychic: ['#831843', '#be185d', '#4c1d95', 'star', 'crystal pillar crystal rock', '환상 공간'],
+      Bug: ['#a3e635', '#d9f99d', '#4d7c0f', 'leaf', 'mush web stump weed', '풀숲'],
+      Rock: ['#a8a29e', '#d6d3d1', '#57534e', 'cloud', 'rock pillar rock crystal', '바위산'],
+      Ghost: ['#1e1b4b', '#312e81', '#27272a', 'star', 'tomb deadtree tomb web', '묘지'],
+      Dragon: ['#312e81', '#6d28d9', '#44403c', 'star', 'crystal rock pillar flame', '용의 계곡'],
+      Dark: ['#020617', '#1e293b', '#18181b', 'star', 'deadtree rock tomb crate', '밤길'],
+      Steel: ['#64748b', '#94a3b8', '#334155', 'spark', 'gear crate pylon gear', '공장'],
+      Fairy: ['#f9a8d4', '#fbcfe8', '#a21caf', 'star', 'mush crystal tree flower', '꽃동산'] };
+    var t = TH[p.types[0]] || TH.Normal, kinds = t[4].split(' '), water = p.types[0] === 'Water', low = water || p.types[0] === 'Flying';
+    var v0 = low ? 310 : 440, grav = low ? 680 : 1350, air = 2 * v0 / grav;
+    var me = load(p.r), V = stage(B('tap', '점프!'), t[5] + ' · 화면을 누르거나 스페이스바'), y = 0, vy = 0, obs = [], dist = 0, gap = 260;
+    var jump = function () { if (y <= 0) { vy = v0; beep(520); } };
+    act = { tap: jump };
+    var onKey = function (e) { if (!ov.isConnected) { removeEventListener('keydown', onKey, true); return; } if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); if (act.tap === jump) jump(); } };
+    addEventListener('keydown', onKey, true);
+    var R = function (c, x, yy, w, h) { V.box(c, x, yy, Math.round(w), Math.round(h)); };
+    var poly = function (c, pts) { var g = V.g; g.fillStyle = c; g.strokeStyle = '#111827'; g.lineWidth = 2; g.beginPath(); pts.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.fill(); g.stroke(); };
+    var dot = function (c, x, yy, r) { var g = V.g; g.fillStyle = c; g.strokeStyle = '#111827'; g.lineWidth = 2; g.beginPath(); g.arc(x, yy, r, 0, 7); g.fill(); g.stroke(); };
+    var SIZE = { rock: [34, 26], tree: [28, 46], stump: [28, 22], crate: [28, 28], mush: [30, 30], reef: [34, 36], weed: [20, 44], shell: [32, 22], flame: [24, 34], pylon: [18, 46], spark: [26, 26], ice: [30, 34], snowman: [24, 38], pine: [28, 46], pillar: [20, 44], cactus: [26, 42], puff: [36, 24], kite: [24, 36], crystal: [28, 36], web: [34, 28], tomb: [24, 32], deadtree: [26, 44], gear: [32, 32], flower: [24, 34] };
+    var draw = function (k, x, w, h, s) {
+      var B0 = 162, T = B0 - h, m = x + w / 2, wob = Math.sin(s * 6 + x * 0.02) * 3, i;
+      var rock = function (c) { poly(c, [[x, B0], [x + w * 0.1, T + h * 0.45], [x + w * 0.4, T], [x + w * 0.75, T + h * 0.2], [x + w, B0]]); };
+      if (k === 'rock') rock('#78716c');
+      else if (k === 'tree' || k === 'deadtree') { R('#713f12', m - 4, T + h * 0.4, 8, h * 0.6); if (k === 'tree') { dot('#15803d', m, T + 14, 14); dot('#22c55e', m - 5, T + 10, 6); } else { R('#713f12', m - 4, T, 8, h * 0.4); R('#713f12', x, T + 8, w / 2, 4); R('#713f12', m, T + 18, w / 2, 4); } }
+      else if (k === 'stump') { R('#92400e', x, T, w, h); R('#fcd34d', x + 3, T, w - 6, 5); R('#713f12', x + 8, T + 8, 3, h - 8); }
+      else if (k === 'crate') { R('#b45309', x, T, w, h); R('#78350f', x, T + h / 2 - 2, w, 4); R('#78350f', m - 2, T, 4, h); }
+      else if (k === 'mush') { R('#fef3c7', m - 5, T + 12, 10, h - 12); poly('#dc2626', [[x, T + 16], [x + 7, T + 2], [m, T], [x + w - 7, T + 2], [x + w, T + 16]]); dot('#fff', m - 6, T + 9, 2); dot('#fff', m + 6, T + 9, 2); }
+      else if (k === 'reef') { var C = '#fb7185'; R(C, m - 4, T, 8, h); R(C, x, T + 8, 8, h - 16); R(C, x, B0 - 16, w / 2, 7); R(C, x + w - 8, T + 14, 8, h - 20); R(C, m, B0 - 12, w / 2, 7); }
+      else if (k === 'weed') { for (i = 0; i < h; i += 7) { R('#16a34a', m - 8 + Math.sin(s * 4 + i / 8) * 3, B0 - i - 8, 6, 8); R('#4ade80', m + 2 - Math.sin(s * 4 + i / 8) * 3, B0 - i - 8, 6, 8); } }
+      else if (k === 'shell') { poly('#f9a8d4', [[x, B0], [x + 2, T + 8], [m, T], [x + w - 2, T + 8], [x + w, B0]]); R('#be185d', m - 1, T + 4, 2, h - 4); }
+      else if (k === 'flame') { poly('#ef4444', [[x, B0], [x + 3, T + 14], [x + 9, T + 20], [m + wob, T], [x + w - 6, T + 18], [x + w, B0]]); poly('#facc15', [[x + 6, B0], [m - wob, T + 15], [x + w - 6, B0]]); }
+      else if (k === 'ice' || k === 'crystal') { var c = k === 'ice' ? '#7dd3fc' : '#c084fc'; poly(c, [[x, B0], [x + 4, T + 12], [x + 10, B0]]); poly(c, [[x + 6, B0], [m, T], [x + w - 6, B0]]); poly(c, [[x + w - 11, B0], [x + w - 4, T + 16], [x + w, B0]]); }
+      else if (k === 'snowman') { dot('#fff', m, B0 - 11, 11); dot('#fff', m, T + 9, 8); R('#111827', m - 4, T + 6, 2, 2); R('#111827', m + 2, T + 6, 2, 2); R('#f97316', m - 9, T + 10, 8, 3); }
+      else if (k === 'pine') { R('#713f12', m - 3, B0 - 10, 6, 10); poly('#166534', [[x, B0 - 8], [m, T + 12], [x + w, B0 - 8]]); poly('#15803d', [[x + 3, T + 24], [m, T], [x + w - 3, T + 24]]); }
+      else if (k === 'pillar') { R('#a8a29e', x + 3, T, w - 6, h); R('#e7e5e4', x, T, w, 6); R('#78716c', x, B0 - 6, w, 6); }
+      else if (k === 'cactus') { R('#15803d', m - 5, T, 10, h); R('#15803d', x, T + 12, 7, 16); R('#15803d', x, T + 24, w / 2, 6); R('#15803d', x + w - 7, T + 6, 7, 16); R('#15803d', m, T + 18, w / 2, 6); }
+      else if (k === 'puff') { dot('#94a3b8', x + 9, B0 - 9, 9); dot('#94a3b8', x + w - 9, B0 - 9, 9); dot('#94a3b8', m, B0 - 13, 11); }
+      else if (k === 'kite') { poly('#f43f5e', [[m + wob, T], [x + w, T + 14], [m, T + 26], [x, T + 14]]); R('#111827', m, T + 26, 1, h - 26); }
+      else if (k === 'web') { for (i = 0; i < 4; i++) { R('#f1f5f9', x + i * w / 3, T, 2, h); R('#f1f5f9', x, T + i * h / 3, w, 2); } dot('#3f3f46', m, T + h / 2, 5); }
+      else if (k === 'tomb') { poly('#a1a1aa', [[x, B0], [x, T + 8], [x + 7, T], [x + w - 7, T], [x + w, T + 8], [x + w, B0]]); R('#52525b', m - 2, T + 7, 4, 16); R('#52525b', m - 6, T + 11, 12, 4); }
+      else if (k === 'gear') { for (i = 0; i < 8; i++) { var an = s * 3 + i * 0.785; R('#cbd5e1', m + Math.cos(an) * 14 - 3, T + h / 2 + Math.sin(an) * 14 - 3, 6, 6); } dot('#94a3b8', m, T + h / 2, 12); dot('#334155', m, T + h / 2, 4); }
+      else if (k === 'pylon') { poly('#64748b', [[x, B0], [m - 3, T + 8], [m + 3, T + 8], [x + w, B0]]); dot('#facc15', m, T + 7, 6); }
+      else if (k === 'spark') { poly(p.types[0] === 'Poison' ? '#a855f7' : '#fde047', [[x, B0], [x + 5, T + 8], [x + 10, B0 - 10], [m + wob, T], [x + w - 8, B0 - 12], [x + w, T + 10], [x + w - 2, B0]]); }
+      else if (k === 'flower') { R('#15803d', m - 2, T + 10, 4, h - 10); for (i = 0; i < 5; i++) dot('#f472b6', m + Math.cos(i * 1.257) * 8, T + 10 + Math.sin(i * 1.257) * 8, 5); dot('#facc15', m, T + 10, 5); }
+      else rock('#78716c');
+    };
+    loop(function (s, dt) {
+      var speed = Math.min(390, 170 + s * 5);
+      dist += speed * dt; gap -= speed * dt;
+      if (gap <= 0) { var k = kinds[Math.random() * kinds.length | 0], sc = 0.85 + Math.random() * 0.3, sz = SIZE[k]; obs.push({ k: k, x: 330, w: Math.round(sz[0] * sc), h: Math.round(sz[1] * sc) }); gap = speed * air + 70 + Math.random() * 190; }
+      vy -= grav * dt; y += vy * dt; if (y <= 0) { y = 0; vy = 0; }
+      obs.forEach(function (o) { o.x -= speed * dt; });
+      obs = obs.filter(function (o) { return o.x > -50; });
+      var dead = obs.some(function (o) { return o.x + 5 < 84 && o.x + o.w - 5 > 56 && y < o.h - 7; });
+      var score = Math.floor(dist / 20);
       V.frame(dt, function () {
-        V.sky('#7dd3fc', '#86efac', '#b45309', s * 180);
-        V.box(s % beat < 0.1 ? '#facc15' : 'rgba(255,255,255,.6)', 52, 160, 36, 5);
-        notes.forEach(function (o) { var x = 70 + (o.at - s) * 180; if (x > -30 && x < 350) V.img(rock, x, 164, 30, 30); });
-        var j = s - jt < 0.34 ? Math.sin((s - jt) / 0.34 * Math.PI) * 52 : Math.abs(Math.sin(s / beat * Math.PI)) * 4;
-        if (s - hurt > 0.6 || Math.floor(s * 12) % 2) V.img(me, 70, 162 - j, 56, 56);
-        for (var i = 0; i < hp; i++) V.img(heart, 16 + i * 20, 24, 16, 16);
-        V.box('#111827', 100, 10, 130, 8); V.box('#22c55e', 102, 12, Math.round(126 * Math.min(1, s / 45)), 4);
-        V.text(score + '점', 278, 22); if (combo > 1) V.text(combo + ' 콤보', 160, 44, '#facc15', 18);
-        if (s < 4 * beat) V.text('준비…', 160, 90, '#fff', 28);
+        V.sky(t[0], t[1], t[2], dist); R(t[0], -8, -8, 336, 108); R(t[1], -8, 100, 336, 60);   // 기본 구름은 덮고 테마 장식으로
+        var i, x, yy, d = t[3];
+        for (i = 0; i < 9; i++) { x = ((i * 47 - dist * 0.25) % 360 + 360) % 360 - 20; yy = 20 + (i * 37) % 100;
+          if (d === 'bubble') dot('rgba(255,255,255,.35)', x, 150 - (s * 25 + i * 31) % 150, 2 + i % 4);
+          else if (d === 'snow') R('#fff', x, (s * 30 + yy) % 155, 3, 3);
+          else if (d === 'ember') R(i % 2 ? '#fb923c' : '#fde047', x, 155 - (s * 35 + yy) % 150, 3, 3);
+          else if (d === 'star' || d === 'spark') R('rgba(255,255,255,.8)', x, yy * 0.8, 2 + (s * 2 + i | 0) % 2, 2);
+          else if (d === 'leaf') R('#15803d', x, (s * 20 + yy) % 150, 6, 3);
+          else if (d === 'bolt' && (s * 1.5 + i * 0.7) % 4 < 0.15) poly('#fde047', [[x, 0], [x - 10, 45], [x, 40], [x - 6, 85], [x + 12, 30], [x + 2, 34], [x + 10, 0]]);
+          else if (d === 'cloud' && i < 5) { R('rgba(255,255,255,.75)', x, 18 + i * 13 % 50, 30, 8); R('rgba(255,255,255,.75)', x + 6, 12 + i * 13 % 50, 16, 8); } }
+        if (water) for (i = 0; i < 4; i++) { x = ((i * 100 - dist * 0.5) % 400 + 400) % 400 - 40; R('rgba(45,212,191,.35)', x, 100 + i % 2 * 20, 8, 62); R('rgba(45,212,191,.35)', x + 14, 120, 6, 42); }
+        obs.forEach(function (o) { draw(o.k, o.x, o.w, o.h, s); });
+        V.img(me, 70, 163 - y - (y ? 0 : Math.abs(Math.sin(s * 11)) * 3), 56, 56);
+        V.text(score + 'm', 280, 22, '#fff', 18); V.text('최고 ' + best + 'm', 60, 22, '#fff', 12);
       });
-      if (hp <= 0 || s > 45) { end(score, '점', hp > 0 ? '완주 성공!' : '넘어졌어…'); return false; }
+      if (dead) { removeEventListener('keydown', onKey, true); V.sh = 0.3; beep(110); end(score, 'm', '장애물에 부딪혔어!'); return false; }
     });
   };
   G.tower = function (p) {   // 실시간 탑: 적은 게이지가 차면 스스로 공격, 5층마다 보스
@@ -35257,16 +35320,39 @@ function mgOpen(n) {
       if (hp <= 0) { end(n, '번'); return false; }
     });
   };
-  G.type = function () {
-    var round = 0, score = 0;
-    var go = function () { if (++round > 5) { end(score, '점'); return; } var fr = rnd(), f = dat(fr);
-      show('<b>' + round + '/5 상대</b>' + img(fr, Math.min(140, innerHeight / 5)) + '<div>' + name(fr) + '<br>' + f.types.join(' / ') + '</div>'); act = {};
-      var g = ++gen; setTimeout(function () { if (g !== gen || !ov.isConnected) return;
-        pick('누구를 낼까? <b id="mgS"></b>', function (p) { gen++; var a = eff(p, f), d = eff(f, p), got = Math.max(0, Math.round((a - d + 1) * 50)); score += got;
-          show('<h2>+' + got + '점</h2><div>내 공격 ×' + a.toFixed(2) + ' · 상대 공격 ×' + d.toFixed(2) + '</div>' + B('n', '다음')); act = { n: go }; });
-        loop(function (s) { var el = $m('mgS'); if (el) el.textContent = Math.ceil(10 - s) + '초'; if (s > 10) { go(); return false; } });
-      }, 3000); };
-    go();
+  G.type = function (p) {   // 상성 배틀: 상대 타입을 보고 기술 타입을 골라 직접 싸움 (5마리 쓰러뜨리면 승리)
+    var ALL = 'Normal Fire Water Electric Grass Ice Fighting Poison Ground Flying Psychic Bug Rock Ghost Dragon Dark Steel Fairy'.split(' ');
+    var KO = '노말 불꽃 물 전기 풀 얼음 격투 독 땅 비행 에스퍼 벌레 바위 고스트 드래곤 악 강철 페어리'.split(' ');
+    var ko = function (t) { return KO[ALL.indexOf(t)] || t; };
+    var me = load(p.r), hp = 100, foe, fim, fhp, round = 0, score = 0, combo = 0, left, wait = 0, mine = 1, theirs = 1, opts;
+    var V = stage([0, 1, 2, 3].map(function (i) { return B('t' + i, '<span id="mgT' + i + '"></span>'); }).join(''), '<span id="mgI"></span>');
+    var mix = function (a) { return a.sort(function () { return Math.random() - 0.5; }); };
+    var turn = function () {   // 선택지: 효과 좋은 기술 최소 1개를 반드시 포함
+      var good = mix(ALL.filter(function (t) { return typeEff(t, foe.types) > 1; })), rest = mix(ALL.filter(function (t) { return t !== good[0]; }));
+      opts = mix((good.length ? [good[0]] : []).concat(rest).slice(0, 4)); left = 8;
+      opts.forEach(function (t, i) { $m('mgT' + i).textContent = ko(t); });
+    };
+    var spawn = function () { var r = rnd(); foe = dat(r); if (fim) fim.remove(); fim = load(r); fhp = 100; round++;
+      $m('mgI').textContent = round + '/5 ' + (r.speciesId && POKEMON_DB[r.speciesId].name || '상대') + ' · ' + foe.types.map(ko).join('/') + ' 타입'; turn(); };
+    var strike = function (msg) { var x = Math.max.apply(null, foe.types.map(function (t) { return typeEff(t, p.types); })); var d = Math.round(18 * Math.min(1.6, Math.max(0.6, x))); hp -= d; theirs = 0; V.sh = 0.25; V.pop(msg + ' -' + d, 85, 90, '#ef4444'); beep(120); };
+    var choose = function (i) {
+      if (wait > 0 || hp <= 0) return;
+      var x = typeEff(opts[i], foe.types), d = x > 1 ? (x > 2 ? 100 : 55) : x === 1 ? 25 : 10;
+      fhp -= d; mine = 0; wait = 0.8; beep(x > 1 ? 760 : 260);
+      V.pop(x > 1 ? '효과가 굉장했다! -' + d : x < 1 ? '효과가 별로… -' + d : '-' + d, 225, 80, x > 1 ? '#facc15' : '#fff');
+      if (x > 1) { combo++; score += 100 + combo * 20 + Math.ceil(left) * 5; } else { combo = 0; if (fhp > 0) strike('반격!'); }
+    };
+    act = {}; [0, 1, 2, 3].forEach(function (i) { act['t' + i] = function () { choose(i); }; });
+    spawn();
+    loop(function (s, dt) {
+      mine += dt; theirs += dt;
+      if (wait > 0) { wait -= dt; if (wait <= 0 && hp > 0) { if (fhp > 0) turn(); else if (round < 5) spawn(); else { end(score + Math.max(0, hp) * 5, '점', '승리! 5마리를 모두 이겼어'); return false; } } }
+      else if ((left -= dt) <= 0) { combo = 0; strike('시간 초과!'); wait = 0.8; }
+      if (hp <= 0) { end(score, '점', (round - 1) + '마리를 이기고 쓰러졌어…'); return false; }
+      var jab = function (t) { return t < 0.3 ? Math.sin(t / 0.3 * Math.PI) * 60 : 0; };
+      V.frame(dt, function () { V.sky('#0f766e', '#14b8a6', '#3f6212', 0); V.img(me, 80 + jab(mine), 164, 80, 80); if (fhp > 0) V.img(fim, 240 - jab(theirs), 164, 80, 80);
+        V.hp(10, 10, hp, 100, '나 ' + Math.max(0, hp)); V.hp(190, 10, fhp, 100, '상대'); V.text(Math.ceil(Math.max(0, left)) + '', 160, 24, '#fff', 20); if (combo > 1) V.text(combo + ' 연속', 160, 50, '#facc15', 16); });
+    });
   };
   G.fruit = function (p) {
     var big = Math.max(0, Math.min(1, (p.tank - 200) / 300)), w = 44 + big * 50, sp = 420 - big * 250, W = Math.min(300, innerWidth - 24), H = Math.max(160, Math.min(340, innerHeight - 230)), x = W / 2, to = W / 2, fr = [], wait = 0, score = 0;
@@ -35282,22 +35368,43 @@ function mgOpen(n) {
       if (s > 30) { end(score, '개'); return false; }
     });
   };
-  G.raid = function () {
-    var team = [], choose = function () { pick('레이드 팀 ' + (team.length + 1) + '/3', function (p) { team.push(p); if (team.length < Math.min(3, list.length)) choose(); else fight(); }); };
-    var fight = function () { var br = rnd(), boss = dat(br), bim = load(br), ims = team.map(function (p) { return load(p.r); }), max = 9000, hp = max, i = 0, ready = 0, now = 0, last = -1, at = -9;
-      var V = stage(B('tap', mgPic('raid') + ' 번갈아 공격'), name(br) + ' (' + boss.types.join('/') + ')');
-      act = { tap: function () { if (now < ready || hp <= 0) return; ready = now + 0.25; last = i++ % team.length; at = now; var p = team[last], x = eff(p, boss), d = Math.round(p.atk * 0.5 * x); hp -= d; V.pop('-' + d, 220 + Math.random() * 50, 80, x > 1 ? '#facc15' : '#fff'); V.sh = 0.08; beep(300); } };
-      loop(function (s, dt) { now = s;
-        V.frame(dt, function () { V.sky('#450a0a', '#7f1d1d', '#292524', 0); V.img(bim, 240, 168 + Math.sin(s * 3) * 3, 130, 130);
-          ims.forEach(function (im, k) { var go = k === last && s - at < 0.25 ? Math.sin((s - at) / 0.25 * Math.PI) * 90 : 0; V.img(im, 35 + k * 38 + go, 170 + k % 2 * 16, 52, 52); });
-          V.hp(190, 10, hp, max, 'BOSS'); V.text(Math.ceil(45 - s) + '초', 40, 24, '#fff', 18); });
-        if (hp <= 0) { end(Math.max(1, Math.round(45 - s)), '초 남김', mgPic('raid') + ' 칭호 획득: 레이드 정복자'); return false; }
-        if (s > 45) { end(0, '점', '보스가 도망갔어…'); return false; }
+  G.raid = function () {   // 3마리 팀 레이드: 보스가 반격함. 회피·스페셜·교체로 90초 안에 격파
+    var team = [], size = Math.min(3, list.length);
+    var choose = function () { pick('레이드 팀 ' + (team.length + 1) + '/' + size, function (p) { if (team.some(function (q) { return q.r === p.r; })) { toast('이미 고른 포켓몬이야'); return; } team.push(p); if (team.length < size) choose(); else fight(); }); };
+    var fight = function () {
+      var br = rnd(), boss = dat(br), bim = load(br), max = 6000 + (size - 1) * 2000, hp = max, cur = 0, en = 0, cd = 0, inv = 0, charge = 3, warn = 0, big = false, at = -9, now = 0;
+      team.forEach(function (p) { p.hp = p.max = Math.round(80 + p.tank / 4); p.im = load(p.r); });
+      var V = stage(B('a', '공격') + B('s', '스페셜') + B('d', '회피') + B('w', '교체'), '<b>' + name(br) + '</b> (' + boss.types.join('/') + ')<br><span id="mgI"></span>');
+      var next = function (from) { for (var k = 1; k <= team.length; k++) { var i = (from + k) % team.length; if (team[i].hp > 0) return i; } return -1; };
+      var hit = function (special) { var p = team[cur], x = eff(p, boss), d = Math.round(p.atk * (special ? 2.6 : 0.4) * x); hp -= d; at = now; V.sh = special ? 0.3 : 0.05;
+        V.pop('-' + d + (x > 1 ? ' 굉장해!' : x < 1 ? ' 별로…' : ''), 235, 78, special ? '#facc15' : '#fff'); beep(special ? 160 : 320); };
+      act = {
+        a: function () { if (cd > 0) return; cd = 0.4; en = Math.min(100, en + 12); hit(false); },
+        s: function () { if (cd > 0) return; if (en < 100) { V.pop('에너지 ' + en + '%', 80, 70, '#94a3b8'); return; } en = 0; cd = 0.9; hit(true); },
+        d: function () { if (cd > 0) return; cd = 0.7; inv = 0.5; },
+        w: function () { var i = next(cur); if (cd > 0 || i < 0 || i === cur) return; cur = i; cd = 0.8; V.pop('교체!', 80, 70, '#7dd3fc'); } };
+      loop(function (s, dt) {
+        now = s; cd -= dt; inv -= dt;
+        if (warn > 0) { warn -= dt; if (warn <= 0) {
+          var p = team[cur], d = Math.round((big ? 70 : 28) * Math.min(1.8, Math.max(0.6, eff(boss, p))) * (hp < max / 2 ? 1.25 : 1));
+          if (inv > 0) { d = Math.round(d * 0.15); en = Math.min(100, en + 20); V.pop('회피! -' + d, 80, 78, '#7dd3fc'); } else { V.pop('-' + d, 80, 78, '#ef4444'); V.sh = big ? 0.45 : 0.2; beep(110); }
+          p.hp -= d; charge = 1.4 + Math.random() * 1.6;
+          if (p.hp <= 0) { var i = next(cur); if (i < 0) { end(Math.round(100 * (1 - hp / max)), '% 깎음', '팀이 전멸했어…'); return false; } cur = i; V.pop('다음 포켓몬!', 80, 60, '#4ade80'); }
+        } }
+        else if ((charge -= dt) <= 0) { big = Math.random() < 0.3; warn = big ? 1.1 : 0.7; beep(big ? 90 : 200); }
+        if (hp <= 0) { end(Math.max(1, Math.round(90 - s)), '초 남김', '레이드 성공!'); return false; }
+        if (s > 90) { end(0, '점', '시간 초과, 보스가 도망갔어'); return false; }
+        var p = team[cur];
+        $m('mgI').textContent = '에너지 ' + en + '%' + (en >= 100 ? ' · 스페셜 준비!' : '') + ' · 남은 팀 ' + team.filter(function (q) { return q.hp > 0; }).length;
+        V.frame(dt, function () { V.sky('#450a0a', '#7f1d1d', '#292524', 0); V.img(bim, 235, 168 + Math.sin(s * 3) * 3, 130, 130);
+          V.img(p.im, 70 + (s - at < 0.25 ? 50 : 0) - (inv > 0 ? 40 : 0), 165, 72, 72);
+          V.hp(10, 10, p.hp, p.max, '나 ' + Math.max(0, p.hp)); V.hp(190, 10, hp, max, 'BOSS'); V.text(Math.ceil(90 - s) + '초', 160, 22, '#fff', 16);
+          if (warn > 0) V.text(big ? '필살기! 회피!' : '공격 온다!', 160, 62, big ? '#facc15' : '#fca5a5', big ? 22 : 17); });
       });
     };
     choose();
   };
-  var menu = function () { gen++; show(mgPic(k, 72) + '<div>최고 기록 ' + best + '</div>' + B('go', '시작')); act = { go: function () { if (ac) ac.resume(); if (k === 'type' || k === 'raid') G[k](); else pick('출전할 포켓몬을 골라!', G[k]); } }; };
+  var menu = function () { gen++; show(mgPic(k, 72) + '<div>최고 기록 ' + best + '</div>' + B('go', '시작')); act = { go: function () { if (ac) ac.resume(); if (k === 'raid') G[k](); else pick('출전할 포켓몬을 골라!', G[k]); } }; };
   menu();
 }
 function towerFight(r, n) {
