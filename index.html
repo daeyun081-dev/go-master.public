@@ -35089,11 +35089,7 @@ function mgPic(id, px) {   // 8×8 도트 아이콘
 var MG = {
   run:  ['👟', '달리기 코치', '장애물을 뛰어넘어 멀리 달려! 타입마다 코스가 달라.'],
   bag:  ['🥋', '샌드백 도장 사범', '10초 동안 때리고 에너지가 차면 스킬!'],
-  guard:['🛡️', '타이밍 방어 수련가', '원에 닿는 순간 막아. 페이크 조심!'],
-  tower:['🗼', '무한탑 관리인', '한 마리로 어디까지 버틸까? 회복은 조금뿐.'],
-  type: ['🎯', '상성 승부사', '상대 타입을 보고 효과 좋은 기술을 골라 쓰러뜨려!'],
-  fruit:['🍉', '과수원 주인', '좌우로 끌어서 열매를 받아. 덩치가 크면 느려.'],
-  raid: ['👑', '레이드 대장', '3마리 팀으로 도전! 필살기는 회피해.']
+  fruit:['🍉', '과수원 주인', '좌우로 끌어서 열매를 받아. 덩치가 크면 느려.']
 };
 function mgNpcDefs(zs) {
   var spots = [{ box: [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h] }].concat(zs);
@@ -35260,43 +35256,6 @@ function mgOpen(n) {
       if (dead) { removeEventListener('keydown', onKey, true); V.sh = 0.3; beep(110); end(score, 'm', '장애물에 부딪혔어!'); return false; }
     });
   };
-  G.tower = function (p) {   // 실시간 탑: 적은 게이지가 차면 스스로 공격, 5층마다 보스
-    var max = Math.round(p.tank * 1.5), hp = max, floor = 1, en = 0, f, fim, fnm, fhp, fmax, boss, gap, left;
-    var cd = 0, guard = 0, rest = 1, mine = 1, theirs = 1, shown = '';
-    var me = load(p.r), V = stage(B('a', mgPic('bag') + ' 공격') + B('s', mgPic('fire') + ' 스킬') + B('d', mgPic('guard') + ' 방어'), '<span id="mgE"></span>');
-    var spawn = function () { var r = rnd(); f = dat(r); if (fim) fim.remove(); fim = load(r); boss = floor % 5 === 0; fnm = (boss ? '보스 ' : '') + name(r);
-      fmax = fhp = Math.round(f.tank * (0.5 + floor * 0.08) * (boss ? 1.6 : 1)); gap = left = Math.max(1.2, 2.6 - floor * 0.07); };
-    var hit = function (skill) { var x = eff(p, f), d = Math.max(1, Math.round(p.atk * 0.45 * (skill ? 2.8 : 1) * x)); fhp -= d; mine = 0;
-      V.pop('-' + d + (x > 1 ? ' 굉장해!' : x < 1 ? ' 별로…' : ''), 240, 78, '#facc15'); V.sh = skill ? 0.3 : 0.08; beep(skill ? 160 : 300);
-      if (fhp > 0) return;
-      var heal = Math.round(max * (boss ? 0.4 : 0.15)); hp = Math.min(max, hp + heal); floor++; rest = 0.9; V.pop('돌파! +' + heal, 80, 60, '#4ade80'); beep(880); };
-    act = {
-      a: function () { if (rest > 0 || cd > 0) return; cd = 0.45; en = Math.min(100, en + 20); hit(false); },
-      s: function () { if (rest > 0 || cd > 0) return; if (en < 100) { V.pop('에너지 부족', 80, 70, '#94a3b8'); return; } cd = 0.6; en = 0; hit(true); },
-      d: function () { if (rest > 0 || cd > 0) return; cd = 0.7; guard = 0.55; } };
-    spawn();
-    loop(function (s, dt) {
-      cd -= dt; guard -= dt; mine += dt; theirs += dt;
-      if (rest > 0) { rest -= dt; if (rest <= 0 && fhp <= 0) spawn(); }
-      else if ((left -= dt) <= 0) {
-        var e = Math.max(1, Math.round(f.atk * (0.25 + floor * 0.02) * eff(f, p) * (boss ? 1.2 : 1) * (guard > 0 ? 0.2 : 1)));
-        if (guard > 0) { en = Math.min(100, en + 30); V.pop('막았다! -' + e, 80, 78, '#7dd3fc'); beep(700); }
-        else { V.pop('-' + e, 80, 78, '#ef4444'); V.sh = 0.2; beep(120); }
-        hp -= e; theirs = 0; left = gap;
-      }
-      if (hp <= 0) { end(floor - 1, '층 돌파'); return false; }
-      var jab = function (t) { return t < 0.3 ? Math.sin(t / 0.3 * Math.PI) * 60 : 0; };
-      V.frame(dt, function () {
-        V.sky(boss ? '#7f1d1d' : '#312e81', boss ? '#991b1b' : '#4c1d95', '#57534e', 0);
-        V.img(me, 80 + jab(mine), 164, 80, 80); if (fhp > 0) V.img(fim, 240 - jab(theirs), 164, 80, 80);
-        V.hp(10, 10, hp, max, '나 ' + Math.max(0, hp)); V.hp(190, 10, fhp, fmax, fnm); V.text(floor + 'F', 160, 22, '#facc15', 18);
-        if (fhp > 0 && rest <= 0) { V.box('#111827', 188, 42, 124, 8); V.box(left < 0.5 ? '#ef4444' : '#f8fafc', 190, 44, Math.round(120 * (1 - left / gap)), 4); if (left < 0.5) V.text('지금 방어!', 160, 66, '#f87171', 16); }
-        if (guard > 0) V.box('rgba(125,211,252,.7)', 128, 90, 8, 70);
-      });
-      var msg = '에너지 ' + en + '%' + (en >= 100 ? ' · 스킬 준비!' : ' · 흰 게이지가 빨개지면 방어');
-      if (msg !== shown) $m('mgE').textContent = shown = msg;
-    });
-  };
   G.bag = function (p) {
     var dmg = 0, en = 0, start = null, now = 0, sw = 0, hit = -9, me = load(p.r), V = stage(B('tap', mgPic('bag') + ' 연타') + B('s', mgPic('fire') + ' 스킬'), '첫 타격부터 10초!');
     var punch = function (d, c) { if (start === null) start = now; dmg += d; hit = now; sw = Math.min(40, sw + d / 8 + 6); V.pop('-' + d, 215 + Math.random() * 40, 80, c); };
@@ -35308,54 +35267,6 @@ function mgOpen(n) {
         V.box('#111827', 10, 10, 104, 10); V.box(en >= 100 ? '#facc15' : '#3b82f6', 12, 12, en, 6);
         V.text(Math.max(0, left).toFixed(1) + '초', 160, 24, '#fff', 18); V.text(dmg + '', 275, 24, '#facc15', 20); });
       if (left <= 0) { end(dmg, ' 데미지'); return false; }
-    });
-  };
-  G.guard = function (p) {
-    var hp = 3, n = 0, t = -1, dur = 1.5, fake = false, lock = false, sh = 0, me = load(p.r), fire = pic('fire'), heart = pic('heart'), V = stage(B('tap', mgPic('guard') + ' 막기'), '불꽃이 노란 선에 닿을 때! 흐려지면 페이크');
-    var next = function () { t = -0.3; lock = false; dur = Math.max(0.6, 1.5 - n * 0.05); fake = n > 3 && Math.random() < 0.35; };
-    act = { tap: function () { if (lock || t < 0) return; sh = 0.2; if (!fake && Math.abs(t - dur) < 0.13) { n++; V.pop('막았다!', 100, 90, '#7dd3fc'); beep(700); next(); } else { lock = true; V.pop('헛손질', 100, 90, '#94a3b8'); } } };
-    loop(function (s, dt) { t += dt; sh -= dt; var x = Math.max(0, t / dur);
-      if (fake && x > 0.75) { n++; V.pop('잘 참았어!', 100, 90, '#22c55e'); next(); }
-      else if (t > dur + 0.13) { hp--; V.sh = 0.3; V.pop('맞았다!', 70, 90, '#ef4444'); beep(110); next(); }
-      V.frame(dt, function () { V.sky('#1e3a8a', '#1e40af', '#334155', 0); V.img(me, 60, 165, 80, 80);
-        V.box('#facc15', 104, 90, 4, 72); if (sh > 0) V.box('rgba(125,211,252,.8)', 96, 85, 14, 80);
-        if (t >= 0) { V.g.globalAlpha = fake && x > 0.55 ? 0.35 : 1; V.img(fire, 106 + (1 - x) * 220, 142, 36, 36); V.g.globalAlpha = 1; }
-        for (var i = 0; i < hp; i++) V.img(heart, 16 + i * 20, 24, 16, 16); V.text(n + '번', 280, 24, '#fff', 18); });
-      if (hp <= 0) { end(n, '번'); return false; }
-    });
-  };
-  G.type = function (p) {   // 상성 배틀: 상대 타입을 보고 기술 타입을 골라 직접 싸움 (5마리 쓰러뜨리면 승리)
-    var ALL = 'Normal Fire Water Electric Grass Ice Fighting Poison Ground Flying Psychic Bug Rock Ghost Dragon Dark Steel Fairy'.split(' ');
-    var KO = '노말 불꽃 물 전기 풀 얼음 격투 독 땅 비행 에스퍼 벌레 바위 고스트 드래곤 악 강철 페어리'.split(' ');
-    var ko = function (t) { return KO[ALL.indexOf(t)] || t; };
-    var me = load(p.r), hp = 100, foe, fim, fhp, round = 0, score = 0, combo = 0, left, wait = 0, mine = 1, theirs = 1, opts;
-    var V = stage([0, 1, 2, 3].map(function (i) { return B('t' + i, '<span id="mgT' + i + '"></span>'); }).join(''), '<span id="mgI"></span>');
-    var mix = function (a) { return a.sort(function () { return Math.random() - 0.5; }); };
-    var turn = function () {   // 선택지: 효과 좋은 기술 최소 1개를 반드시 포함
-      var good = mix(ALL.filter(function (t) { return typeEff(t, foe.types) > 1; })), rest = mix(ALL.filter(function (t) { return t !== good[0]; }));
-      opts = mix((good.length ? [good[0]] : []).concat(rest).slice(0, 4)); left = 8;
-      opts.forEach(function (t, i) { $m('mgT' + i).textContent = ko(t); });
-    };
-    var spawn = function () { var r = rnd(); foe = dat(r); if (fim) fim.remove(); fim = load(r); fhp = 100; round++;
-      $m('mgI').textContent = round + '/5 ' + (r.speciesId && POKEMON_DB[r.speciesId].name || '상대') + ' · ' + foe.types.map(ko).join('/') + ' 타입'; turn(); };
-    var strike = function (msg) { var x = Math.max.apply(null, foe.types.map(function (t) { return typeEff(t, p.types); })); var d = Math.round(18 * Math.min(1.6, Math.max(0.6, x))); hp -= d; theirs = 0; V.sh = 0.25; V.pop(msg + ' -' + d, 85, 90, '#ef4444'); beep(120); };
-    var choose = function (i) {
-      if (wait > 0 || hp <= 0) return;
-      var x = typeEff(opts[i], foe.types), d = x > 1 ? (x > 2 ? 100 : 55) : x === 1 ? 25 : 10;
-      fhp -= d; mine = 0; wait = 0.8; beep(x > 1 ? 760 : 260);
-      V.pop(x > 1 ? '효과가 굉장했다! -' + d : x < 1 ? '효과가 별로… -' + d : '-' + d, 225, 80, x > 1 ? '#facc15' : '#fff');
-      if (x > 1) { combo++; score += 100 + combo * 20 + Math.ceil(left) * 5; } else { combo = 0; if (fhp > 0) strike('반격!'); }
-    };
-    act = {}; [0, 1, 2, 3].forEach(function (i) { act['t' + i] = function () { choose(i); }; });
-    spawn();
-    loop(function (s, dt) {
-      mine += dt; theirs += dt;
-      if (wait > 0) { wait -= dt; if (wait <= 0 && hp > 0) { if (fhp > 0) turn(); else if (round < 5) spawn(); else { end(score + Math.max(0, hp) * 5, '점', '승리! 5마리를 모두 이겼어'); return false; } } }
-      else if ((left -= dt) <= 0) { combo = 0; strike('시간 초과!'); wait = 0.8; }
-      if (hp <= 0) { end(score, '점', (round - 1) + '마리를 이기고 쓰러졌어…'); return false; }
-      var jab = function (t) { return t < 0.3 ? Math.sin(t / 0.3 * Math.PI) * 60 : 0; };
-      V.frame(dt, function () { V.sky('#0f766e', '#14b8a6', '#3f6212', 0); V.img(me, 80 + jab(mine), 164, 80, 80); if (fhp > 0) V.img(fim, 240 - jab(theirs), 164, 80, 80);
-        V.hp(10, 10, hp, 100, '나 ' + Math.max(0, hp)); V.hp(190, 10, fhp, 100, '상대'); V.text(Math.ceil(Math.max(0, left)) + '', 160, 24, '#fff', 20); if (combo > 1) V.text(combo + ' 연속', 160, 50, '#facc15', 16); });
     });
   };
   G.fruit = function (p) {
@@ -35372,43 +35283,7 @@ function mgOpen(n) {
       if (s > 30) { end(score, '개'); return false; }
     });
   };
-  G.raid = function () {   // 3마리 팀 레이드: 보스가 반격함. 회피·스페셜·교체로 90초 안에 격파
-    var team = [], size = Math.min(3, list.length);
-    var choose = function () { pick('레이드 팀 ' + (team.length + 1) + '/' + size, function (p) { if (team.some(function (q) { return q.r === p.r; })) { toast('이미 고른 포켓몬이야'); return; } team.push(p); if (team.length < size) choose(); else fight(); }); };
-    var fight = function () {
-      var br = rnd(), boss = dat(br), bim = load(br), max = 6000 + (size - 1) * 2000, hp = max, cur = 0, en = 0, cd = 0, inv = 0, charge = 3, warn = 0, big = false, at = -9, now = 0;
-      team.forEach(function (p) { p.hp = p.max = Math.round(80 + p.tank / 4); p.im = load(p.r); });
-      var V = stage(B('a', '공격') + B('s', '스페셜') + B('d', '회피') + B('w', '교체'), '<b>' + name(br) + '</b> (' + boss.types.join('/') + ')<br><span id="mgI"></span>');
-      var next = function (from) { for (var k = 1; k <= team.length; k++) { var i = (from + k) % team.length; if (team[i].hp > 0) return i; } return -1; };
-      var hit = function (special) { var p = team[cur], x = eff(p, boss), d = Math.round(p.atk * (special ? 2.6 : 0.4) * x); hp -= d; at = now; V.sh = special ? 0.3 : 0.05;
-        V.pop('-' + d + (x > 1 ? ' 굉장해!' : x < 1 ? ' 별로…' : ''), 235, 78, special ? '#facc15' : '#fff'); beep(special ? 160 : 320); };
-      act = {
-        a: function () { if (cd > 0) return; cd = 0.4; en = Math.min(100, en + 12); hit(false); },
-        s: function () { if (cd > 0) return; if (en < 100) { V.pop('에너지 ' + en + '%', 80, 70, '#94a3b8'); return; } en = 0; cd = 0.9; hit(true); },
-        d: function () { if (cd > 0) return; cd = 0.7; inv = 0.5; },
-        w: function () { var i = next(cur); if (cd > 0 || i < 0 || i === cur) return; cur = i; cd = 0.8; V.pop('교체!', 80, 70, '#7dd3fc'); } };
-      loop(function (s, dt) {
-        now = s; cd -= dt; inv -= dt;
-        if (warn > 0) { warn -= dt; if (warn <= 0) {
-          var p = team[cur], d = Math.round((big ? 70 : 28) * Math.min(1.8, Math.max(0.6, eff(boss, p))) * (hp < max / 2 ? 1.25 : 1));
-          if (inv > 0) { d = Math.round(d * 0.15); en = Math.min(100, en + 20); V.pop('회피! -' + d, 80, 78, '#7dd3fc'); } else { V.pop('-' + d, 80, 78, '#ef4444'); V.sh = big ? 0.45 : 0.2; beep(110); }
-          p.hp -= d; charge = 1.4 + Math.random() * 1.6;
-          if (p.hp <= 0) { var i = next(cur); if (i < 0) { end(Math.round(100 * (1 - hp / max)), '% 깎음', '팀이 전멸했어…'); return false; } cur = i; V.pop('다음 포켓몬!', 80, 60, '#4ade80'); }
-        } }
-        else if ((charge -= dt) <= 0) { big = Math.random() < 0.3; warn = big ? 1.1 : 0.7; beep(big ? 90 : 200); }
-        if (hp <= 0) { end(Math.max(1, Math.round(90 - s)), '초 남김', '레이드 성공!'); return false; }
-        if (s > 90) { end(0, '점', '시간 초과, 보스가 도망갔어'); return false; }
-        var p = team[cur];
-        $m('mgI').textContent = '에너지 ' + en + '%' + (en >= 100 ? ' · 스페셜 준비!' : '') + ' · 남은 팀 ' + team.filter(function (q) { return q.hp > 0; }).length;
-        V.frame(dt, function () { V.sky('#450a0a', '#7f1d1d', '#292524', 0); V.img(bim, 235, 168 + Math.sin(s * 3) * 3, 130, 130);
-          V.img(p.im, 70 + (s - at < 0.25 ? 50 : 0) - (inv > 0 ? 40 : 0), 165, 72, 72);
-          V.hp(10, 10, p.hp, p.max, '나 ' + Math.max(0, p.hp)); V.hp(190, 10, hp, max, 'BOSS'); V.text(Math.ceil(90 - s) + '초', 160, 22, '#fff', 16);
-          if (warn > 0) V.text(big ? '필살기! 회피!' : '공격 온다!', 160, 62, big ? '#facc15' : '#fca5a5', big ? 22 : 17); });
-      });
-    };
-    choose();
-  };
-  var menu = function () { gen++; show(mgPic(k, 72) + '<div>최고 기록 ' + best + '</div>' + B('go', '시작')); act = { go: function () { if (ac) ac.resume(); if (k === 'raid') G[k](); else pick('출전할 포켓몬을 골라!', G[k]); } }; };
+  var menu = function () { gen++; show(mgPic(k, 72) + '<div>최고 기록 ' + best + '</div>' + B('go', '시작')); act = { go: function () { if (ac) ac.resume(); pick('출전할 포켓몬을 골라!', G[k]); } }; };
   menu();
 }
 function towerFight(r, n) {
