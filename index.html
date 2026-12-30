@@ -34799,18 +34799,40 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (!list.length) { toast('내 포켓몬이 없어요. 6번 탭에서 먼저 추가해 주세요!'); return; }
     if (S.fpk) return; S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
     if (!S.pushed) pushHist();   // 뒤로가기 = 이 창만 닫기 (backLayer)
-    var ov = document.createElement('div'); ov.id = 'rcFight'; ov.style.overflowY = 'auto';
-    var sel = [], pool = list.map(towerFoe);
+    var ov = document.createElement('div'); ov.id = 'rcFight'; ov.style.overflow = 'hidden';
+    var page = 0, sel = [], pool = list.map(towerFoe);
     var nameOf = function (r) { return npcEsc(r.nick || r.name || '포켓몬'); };
     var byId = function (id) { return list.filter(function (r) { return r.id === id; })[0]; };
     var PX = 'border:3px solid #f8fafc;border-radius:0;box-shadow:0 0 0 3px #111827,4px 4px 0 3px rgba(0,0,0,.45);background:#1e293b;color:#fff;font-weight:900;';
-    var btn = function (x, label, on) { return '<button data-x="' + x + '" style="' + PX + 'padding:8px 12px;cursor:pointer;' + (on ? 'background:#b45309;' : '') + '">' + label + '</button>'; };
-    var row = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%;max-width:440px;padding:4px';
-    var top = document.createElement('div'), cv = document.createElement('canvas'), body = document.createElement('div');
+    var wide = false;
+    var btn = function (x, label, on) { return '<button data-x="' + x + '" style="' + PX + 'padding:clamp(3px,1vh,8px) 12px;cursor:pointer;' + (on ? 'background:#b45309;' : '') + '">' + label + '</button>'; };
+    var row = 'display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;max-width:440px;padding:3px';
+    var top = document.createElement('div'), main = document.createElement('div'), left = document.createElement('div'), cv = document.createElement('canvas'), body = document.createElement('div'), right = document.createElement('div');
     top.className = 'pn-top'; cv.width = 160; cv.height = 92;
-    cv.style.cssText = 'flex:none;width:calc(100% - 24px);max-width:440px;image-rendering:pixelated;border:4px solid #f8fafc;box-shadow:0 0 0 4px #111827';
-    body.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;padding-bottom:24px';
-    ov.appendChild(top); ov.appendChild(cv); ov.appendChild(body);
+    left.appendChild(cv); left.appendChild(body); main.appendChild(left); main.appendChild(right); ov.appendChild(top); ov.appendChild(main);
+    var layout = function () {   // 가로 화면: 왼쪽 경기장 + 오른쪽 세로로 긴 목록 / 세로 화면: 위아래
+      wide = innerWidth > innerHeight;
+      var col = 'display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,12px);min-width:0;min-height:0;';
+      main.style.cssText = 'flex:1;min-height:0;display:flex;gap:12px;width:100%;max-width:1100px;flex-direction:' + (wide ? 'row' : 'column');
+      left.style.cssText = col + (wide ? 'flex:1;justify-content:center' : 'flex:' + (TW ? '1;justify-content:center' : 'none'));
+      right.style.cssText = col + 'flex:1;padding:3px' + (TW ? ';display:none' : '');
+      body.style.cssText = col + 'width:100%';
+      cv.style.cssText = 'flex:none;image-rendering:pixelated;border:4px solid #f8fafc;box-shadow:0 0 0 4px #111827;width:min(calc(100% - 24px),440px,' + (wide ? 34 : 24) * 160 / 92 + 'vh)';
+    };
+    var grid = function () {   // 화면에 들어가는 만큼만 보여 주고 나머지는 ◀ ▶ 로 넘김 (스크롤 없음)
+      right.innerHTML = ''; if (TW) return;
+      var box = document.createElement('div'), nav = document.createElement('div');
+      box.style.cssText = 'flex:1;min-height:0;overflow:hidden;width:100%;display:grid;gap:10px;padding:3px;box-sizing:border-box';
+      nav.style.cssText = 'display:flex;gap:14px;align-items:center;flex:none;padding-bottom:6px';
+      nav.innerHTML = btn('prev', '◀') + '<b></b>' + btn('next', '▶');
+      right.appendChild(box); right.appendChild(nav);
+      var w = box.clientWidth - 6, h = box.clientHeight - 6, c = Math.max(2, Math.floor((w + 10) / 100)), rw = Math.max(1, Math.floor((h + 10) / 98)), per = c * rw, pages = Math.ceil(list.length / per);
+      page = Math.max(0, Math.min(pages - 1, page));
+      box.style.gridTemplateColumns = 'repeat(' + c + ',minmax(0,1fr))'; box.style.gridTemplateRows = 'repeat(' + rw + ',minmax(0,1fr))';
+      box.innerHTML = list.slice(page * per, (page + 1) * per).map(function (r, j) { var i = page * per + j, u = '', k = sel.indexOf(r.id); try { u = cands(r)[0] || ''; } catch (e) {}
+        return '<button data-x="p:' + i + '" style="' + PX + 'padding:4px;font-size:12px;cursor:pointer;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;' + (k >= 0 ? 'background:#b45309;' : '') + '"><img src="' + u + '" alt="" style="flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated"><span style="white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">' + (k >= 0 ? (k + 1) + '. ' : '') + nameOf(r) + '</span></button>'; }).join('');
+      nav.querySelector('b').textContent = (page + 1) + ' / ' + pages;
+    };
     var scene = function () { if (TW) towerScene(cv, TW.foes, TW.i); else towerScene(cv, pool.slice(0, Math.max(3, sel.length)), 0); };
     var say = function (who, text) { return '<div style="' + PX + 'width:calc(100% - 30px);max-width:434px;padding:10px 12px;text-align:left">' + who + '<div style="font-weight:700;margin-top:4px">' + text + '</div></div>'; };
     var draw = function () {
@@ -34824,28 +34846,27 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       } else {
         h = say('트레이너 태오', sel.length ? sel.length + '명이 줄을 섰어! 준비되면 붙어 보자.' : '같이 싸울 포켓몬을 골라. 고른 수만큼 상대해 줄게!')
           + '<div style="' + row + '">' + Object.keys(TW_D).map(function (k) { return btn('d:' + k, TW_D[k].nm + '<br><small>' + TW_D[k].desc + '</small>', TW_DIFF === k); }).join('') + '</div>'
-          + '<div style="' + row + '">' + btn('all', '전부') + btn('none', '비우기') + btn('start', '⚔️ 덤벼! (' + sel.length + ')', !!sel.length) + '</div>'
-          + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px;width:calc(100% - 24px);max-width:440px">'
-          + list.map(function (r, i) { var u = '', k = sel.indexOf(r.id); try { u = cands(r)[0] || ''; } catch (e) {}
-            return '<button data-x="p:' + i + '" style="' + PX + 'padding:6px;font-size:12px;cursor:pointer;' + (k >= 0 ? 'background:#b45309;' : '') + '"><img loading="lazy" src="' + u + '" alt="" style="width:56px;height:56px;object-fit:contain;image-rendering:pixelated;display:block;margin:auto">' + (k >= 0 ? (k + 1) + '. ' : '') + nameOf(r) + '</button>'; }).join('') + '</div>';
+          + '<div style="' + row + '">' + btn('all', '전부') + btn('none', '비우기') + btn('start', '⚔️ 덤벼! (' + sel.length + ')', !!sel.length) + '</div>';
       }
-      body.innerHTML = h; scene();
+      layout(); body.innerHTML = h; grid(); scene();
     };
     var close = function () { ov.remove(); S.fpk = false; };
     ov.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return; var x = b.dataset.x || '';
       if (x === 'close') { close(); return; }
+      if (x === 'prev') page--; if (x === 'next') page++;
       if (x === 'go') { var r = byId(TW.ids[TW.i]); close(); towerFight(r, n); return; }
       if (x === 'quit') TW = null;
       else if (x.indexOf('d:') === 0) TW_DIFF = x.slice(2);
       else if (x.indexOf('p:') === 0) { var id = list[+x.slice(2)].id, k = sel.indexOf(id); if (k >= 0) sel.splice(k, 1); else sel.push(id); }
       else if (x === 'all') list.forEach(function (r) { if (sel.indexOf(r.id) < 0) sel.push(r.id); });
       else if (x === 'none') sel = [];
-      else if (x === 'start') { if (!sel.length) { toast('출전할 포켓몬을 골라 주세요!'); return; } TW = { ids: sel.slice(), i: 0, diff: TW_DIFF, used: [], foes: sel.map(function (id, k) { return pool[k]; }) }; ov.scrollTop = 0; }
+      else if (x === 'start') { if (!sel.length) { toast('출전할 포켓몬을 골라 주세요!'); return; } TW = { ids: sel.slice(), i: 0, diff: TW_DIFF, used: [], foes: sel.map(function (id, k) { return pool[k]; }) }; }
       draw();
     };
     document.body.appendChild(ov); draw();
-    var tm = setInterval(function () { if (!ov.isConnected) { clearInterval(tm); return; } scene(); }, 180);
+    var tm = setInterval(function () { if (!ov.isConnected) { clearInterval(tm); removeEventListener('resize', draw); return; } scene(); }, 180);
+    addEventListener('resize', draw);
   }
   function towerFight(r, n) {
     suspend(function () {
