@@ -32484,7 +32484,7 @@ function ccResolveMon(name, DEX, known) {
     if (instant) { hl.style.transition = 'none'; hl.style.width = pct + '%'; void hl.offsetWidth; hl.style.transition = ''; } else hl.style.width = pct + '%';
     f.hud.querySelector('.rt-bt').textContent = Math.max(0, Math.ceil(f.hp)) + ' / ' + f.maxHp;
     f.hud.querySelector('.rt-enf').style.width = clamp(f.en, 0, 100) + '%';
-    var s = ''; for (var i = 0; i < f.sh0; i++) s += i < f.sh ? '🛡️' : '<span style="opacity:.25">🛡️</span>'; if (f.hud._sh !== s) f.hud.querySelector('.rt-shl').innerHTML = f.hud._sh = s;
+    var s = ''; if (window.__rtTower && f.side === 'me') s = '🛡️×' + f.sh; else for (var i = 0; i < f.sh0; i++) s += i < f.sh ? '🛡️' : '<span style="opacity:.25">🛡️</span>'; if (f.hud._sh !== s) f.hud.querySelector('.rt-shl').innerHTML = f.hud._sh = s;
     var rk = ''; if (f.atkRank) rk += '<i class="' + (f.atkRank > 0 ? 'up' : 'dn') + '">⚔' + (f.atkRank > 0 ? '+' : '') + f.atkRank + '</i>'; if (f.defRank) rk += '<i class="' + (f.defRank > 0 ? 'up' : 'dn') + '">🛡' + (f.defRank > 0 ? '+' : '') + f.defRank + '</i>';
     if (f.hud._rk !== rk) f.hud.querySelector('.rt-rk').innerHTML = f.hud._rk = rk;
     if (f === R.me) ctrlUpdate();
@@ -32676,7 +32676,7 @@ function ccResolveMon(name, DEX, known) {
     if (keep && def.hl) cancelFastFx(def);
     var dc = ctr(def); await Promise.race([playMotion(att, def, mv, tok), sleep(1900)]); if (tok !== R.token) return;
     if (shield) {
-      def.sh--; R.st.shield[def.side]++; setHp(def, 1); var b = def.el.querySelector('.rt-bub'); b.classList.remove('rt-on'); void b.offsetWidth; b.classList.add('rt-on'); sfx('shield');
+      def.sh--; R.st.shield[def.side]++; if (window.__rtTower && def.side === 'me') window.__rtTower.spend(def.sh); setHp(def, 1); var b = def.el.querySelector('.rt-bub'); b.classList.remove('rt-on'); void b.offsetWidth; b.classList.add('rt-on'); sfx('shield');
       impact(dc.x, dc.y, 'Steel', false); ring(dc.x, dc.y, '#9fe0ff', 90, 0.5, 5); pop(def, '🛡️ 쉴드!', 'rt-sh', ''); shake(5, 220);
       rtFormShield(def);   // 킬가르도: 실드를 쓰면 실드폼 복귀
     } else if (def.formFamily === 'mimikyu' && def.disguise) {
@@ -32809,6 +32809,12 @@ function ccResolveMon(name, DEX, known) {
       + '<button class="rt-go" id="rtAgain">⚔️ 다시 싸우기</button><button class="rt-go rt-2" id="rtBye">닫기</button></div>';
     L.classList.add('rt-on');
     $('rtAgain').onclick = function () { L.classList.remove('rt-on'); prepare(); }; $('rtBye').onclick = function () { api.close(); };
+    var T = window.__rtTower;
+    if (T) {
+      var again = $('rtAgain'), bye = $('rtBye');
+      if (T.more()) { again.textContent = out === 'w' ? '▶ 다음 경기' : '▶ 재경기'; again.onclick = function () { again.onclick = null; T.next(); api.close(); }; bye.textContent = '나가기'; }
+      else { again.remove(); bye.textContent = '광장으로'; }
+    }
   }
 
   /* ---------- 준비 / 시작 ---------- */
@@ -32819,7 +32825,7 @@ function ccResolveMon(name, DEX, known) {
   async function prepare() {
     battleStarted = false;
     stopAll(); R.over = false; R.turn = 0; R.st = { fast: { me: 0, foe: 0 }, charge: { me: 0, foe: 0 }, shield: { me: 0, foe: 0 } };
-    var me = mkFighter(1, 'me', $('rtMe')), foe = mkFighter(2, 'foe', $('rtFoe')); me.human = R.human; R.me = me; R.foe = foe;
+    var T = window.__rtTower, me = mkFighter(1, 'me', $('rtMe')), foe = mkFighter(2, 'foe', $('rtFoe')); if (T) { R.human = true; me.sh = me.sh0 = T.shields(); } me.human = R.human; R.me = me; R.foe = foe;
     try { arenaSet(arenaPick(me, foe)); } catch (e) { dbg('경기장 오류 ' + e); }   // 배경몬이면 첫 번째 타입 경기장으로 바꿈
     [me, foe].forEach(function (f) { try { f.body.getAnimations().forEach(function (a) { a.cancel(); }); f.img.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) {} f.img.classList.add('rt-hide'); });
     $('rtClock').textContent = '0.0s'; $('rtResult').classList.remove('rt-on'); fxResize(); hudInit(me); hudInit(foe); ctrlBuild(); intro(true);
@@ -32836,7 +32842,12 @@ function ccResolveMon(name, DEX, known) {
       + '<p>체력 — 나 ' + Math.ceil(me.hp) + '/' + me.maxHp + ' · 상대 ' + Math.ceil(foe.hp) + '/' + foe.maxHp + '<br>에너지 — 나 ' + me.en + ' · 상대 ' + foe.en + '<br>쉴드 — 나 ' + me.sh0 + '개 · 상대 ' + foe.sh0 + '개<br>화면의 빈 곳을 탭하면 평타, 에너지가 차면 아래 스킬 버튼을 눌러요.<br>(키보드: 스킬 1·2·3 · 그 외 아무 키 = 평타 · 쉴드 S·N)</p>'
       + '<button type="button" class="rt-go" id="rtStart"' + (loading ? ' disabled style="opacity:.55"' : '') + '>' + (loading ? '3D 모델 불러오는 중…' : '⚔️ 배틀 시작!') + '</button></div>';
     L.classList.add('rt-on');
-    Array.prototype.forEach.call(L.querySelectorAll('.rt-seg button[data-h]'), function (b) {
+    var T = window.__rtTower;
+      if (T) {   // 승부장: 봇 선택 없이 바로 내가 직접
+        Array.prototype.forEach.call(L.querySelectorAll('.rt-lbl,.rt-seg'), function (e) { e.remove(); });
+        L.querySelector('h2').textContent = '⚔️ ' + T.no + ' / ' + T.total + '번째 경기';
+      }
+      Array.prototype.forEach.call(L.querySelectorAll('.rt-seg button[data-h]'), function (b) {
       b.onclick = function () { R.human = b.getAttribute('data-h') === '1'; R.me.human = R.human; Array.prototype.forEach.call(L.querySelectorAll('.rt-seg button[data-h]'), function (x) { x.classList.toggle('rt-sel', x === b); }); hudInit(R.me); ctrlBuild(); };
     });
     if (!loading) $('rtStart').onclick = function () { start(); };
@@ -34841,7 +34852,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       var h = '';
       if (TW) {
         var f = TW.foes[TW.i];
-        h = say(f.nm, f.line) + '<div><b>' + (TW.i + 1) + '번째 승부 / ' + TW.ids.length + ' (' + TW_D[TW.diff].nm + ')</b></div><div>내 출전: ' + nameOf(byId(TW.ids[TW.i])) + '</div>'
+        h = say(f.nm, f.line) + '<div><b>' + (TW.i + 1) + '번째 승부 / ' + TW.ids.length + ' (' + TW_D[TW.diff].nm + ')</b><br>🛡️ 남은 실드 ' + TW.sh + '개</div><div>내 출전: ' + nameOf(byId(TW.ids[TW.i])) + '</div>'
           + '<div style="' + row + '">' + btn('go', '⚔️ 승부하기') + btn('quit', '그만두기') + '</div>';
       } else {
         h = say('트레이너 태오', sel.length ? sel.length + '명이 줄을 섰어! 준비되면 붙어 보자.' : '같이 싸울 포켓몬을 골라. 고른 수만큼 상대해 줄게!')
@@ -34861,7 +34872,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       else if (x.indexOf('p:') === 0) { var id = list[+x.slice(2)].id, k = sel.indexOf(id); if (k >= 0) sel.splice(k, 1); else sel.push(id); }
       else if (x === 'all') list.forEach(function (r) { if (sel.indexOf(r.id) < 0) sel.push(r.id); });
       else if (x === 'none') sel = [];
-      else if (x === 'start') { if (!sel.length) { toast('출전할 포켓몬을 골라 주세요!'); return; } TW = { ids: sel.slice(), i: 0, diff: TW_DIFF, used: [], foes: sel.map(function (id, k) { return pool[k]; }) }; }
+      else if (x === 'start') { if (!sel.length) { toast('출전할 포켓몬을 골라 주세요!'); return; } var N = sel.length; TW = { sh: 2 * N - (TW_DIFF === 'normal' ? Math.floor(N / 4) : TW_DIFF === 'hard' ? Math.floor(N / 2) : 0), ids: sel.slice(), i: 0, diff: TW_DIFF, used: [], foes: sel.map(function (id, k) { return pool[k]; }) }; }
       draw();
     };
     document.body.appendChild(ov); draw();
@@ -34876,11 +34887,19 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
           await window.__mp.battle(r.id, 1);
           if (!simState.p1 || simState.p1.mineId !== r.id) throw new Error('내 포켓몬을 배틀에 올리지 못했어요');
           window.__rcNpcInfo = { n: n, mine: 1, rid: r.id, tw: true };
+          window.__rtTower = { no: TW.i + 1, total: TW.ids.length,
+            shields: function () { return TW ? TW.sh : 0; }, spend: function (v) { if (TW) TW.sh = v; }, more: function () { return !!TW; },
+            next: function () {
+              window.__rtNext = function () {
+                var nr = TW && ((window.__mp.getList() || []).filter(function (x) { return x.id === TW.ids[TW.i]; })[0]);
+                if (nr) towerFight(nr, n); else goWorld(0);
+              };
+            } };
           var pick = towerMatch(1, TW.diff, TW.used); TW.foe = pick.k;
           await selectPokemon(2, pick.k, 'ko'); npcTune(2, pick);
           try { resetBattle(); } catch (e) {}
           wildReal(null, true);
-        } catch (e) { window.__rcNpcInfo = null; try { localStorage.removeItem('rcNpcTmp'); } catch (e4) {} try { toast('대결 상대를 불러오지 못했어요: ' + (e && e.message || e)); } catch (e3) {} }
+        } catch (e) { window.__rcNpcInfo = null; window.__rtTower = null; try { localStorage.removeItem('rcNpcTmp'); } catch (e4) {} try { toast('대결 상대를 불러오지 못했어요: ' + (e && e.message || e)); } catch (e3) {} }
       })();
     });
   }
@@ -38857,11 +38876,12 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     window.REALMODE.open({ direct: direct });
         var el = document.getElementById('rtRoot'); if (!el || !el.classList.contains('rt-on')) return;
         window.REALMODE.onClose = {
-            now: function () { window.__rcNpcInfo = null; window.__clearBattleSlots(); try { localStorage.removeItem('rcNpcTmp'); } catch (e) {} try { window.__aiSaveSoon(); } catch (e) {} },
+            now: function () { window.__rcNpcInfo = null; window.__rtTower = null; window.__clearBattleSlots(); try { localStorage.removeItem('rcNpcTmp'); } catch (e) {} try { window.__aiSaveSoon(); } catch (e) {} },
             after: function () {   // 바로 전 화면(월드)으로
                 var guard = document.createElement('div'); guard.style.cssText = 'position:fixed;inset:0;z-index:2147483600';
                 document.body.appendChild(guard); setTimeout(function () { guard.remove(); }, 700);   // 연달아 누른 두 번째 터치는 무시
-                setBack(true); window.__menuSwitchTab(6); goWorld(0);
+                setBack(true); window.__menuSwitchTab(6);
+              var nx = window.__rtNext; window.__rtNext = null; if (nx) nx(); else goWorld(0);
             }
         };
   }
