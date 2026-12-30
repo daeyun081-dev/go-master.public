@@ -33707,7 +33707,7 @@ function ccResolveMon(name, DEX, known) {
     return L[Math.random() * L.length | 0];
   }
   function fx(x, y, ch, dx, dy, size, life) {   // 잠깐 떴다 사라지는 작은 효과(💤 💦 거품 ✨ ...)
-    if (!S.world || (S.fxN || 0) > (S.opt ? 8 : 30)) return; S.fxN = (S.fxN || 0) + 1;
+    if (!S.world || (S.fxN || 0) > (S.opt ? 20 : 30)) return; S.fxN = (S.fxN || 0) + 1;
     var e = document.createElement('div'), bub = ch === '○';
     if (bub) { e.className = 'rc-bub'; e.style.width = e.style.height = ((size || 7) * 0.8).toFixed(1) + 'px'; } else e.textContent = ch;
     e.style.cssText += ';left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;z-index:9998;font-size:' + (size || 9) + 'px;line-height:1;opacity:1;transition:transform ' + life + 'ms ease-out,opacity ' + life + 'ms ease-in';
@@ -33773,9 +33773,9 @@ function ccResolveMon(name, DEX, known) {
   (function () {
     if (document.getElementById('rcxCss')) return;
     var st = document.createElement('style'); st.id = 'rcxCss';
-    st.textContent = '.rc-lowfx .rcx-aum,.rc-lowfx .rcx-smk,.rc-lowfx .rcx-f{display:none!important}'
-+ '.rc-lowfx .rcx-b *,.rc-lowfx .rcx-b *:before,.rc-lowfx .rcx-b *:after{animation:none!important}'
-+ '.rc-lowfx .rcx-lit{filter:drop-shadow(0 0 3px rgb(var(--lowc,255,255,255)))!important}'
+    st.textContent = '.rc-lowfx .rcx-aum:nth-child(even){display:none!important}'
++ '.rc-lowfx .rcx-lit{filter:drop-shadow(0 0 1.5px rgb(var(--lowc,255,255,255))) drop-shadow(0 0 6px rgba(var(--lowc,255,255,255),.8)) drop-shadow(0 0 7px var(--lowg,transparent))!important}'
++ '.rc-lowfx .rc-off{visibility:hidden!important;filter:none!important}.rc-lowfx .rc-off *,.rc-lowfx .rc-off *:before,.rc-lowfx .rc-off *:after{animation-play-state:paused!important;visibility:hidden!important}'
 + '.rcx-b,.rcx-f{position:absolute;pointer-events:none;display:none;contain:layout style}'
       + '.rcx-f.boost.mp-glit-plain .mp-gs::after{opacity:1!important;filter:blur(.4px)!important;background:radial-gradient(circle,rgba(255,250,215,.95) 0,rgba(255,214,70,.85) 40%,rgba(255,176,0,.55) 65%,rgba(255,176,0,0) 90%)!important}'
 + '.rcx-h.au:before{background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.7) 0,rgba(var(--hc),.36) 40%,rgba(var(--hc),0) 72%)!important}'
@@ -33821,7 +33821,7 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
     if (!kind && !glit && !dm) { m.fflt = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; m.el.style.filter = m.fflt; m.el.classList.add('rcx-lit'); return; }
     // 그림 윤곽을 따라 번지는 빛 (6번 탭 카드와 같은 색)
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
-    m.el.classList.add('rcx-lit'); m.el.style.setProperty('--lowc', c0);
+    m.el.classList.add('rcx-lit'); m.el.style.setProperty('--lowc', c0); if (glit) m.el.style.setProperty('--lowg', 'rgba(255,188,20,.9)');
     var gl1 = glit && !kind && !dm;   // 반짝만: 아우라보다 진한 금색 테두리로 구분 (가장자리는 살짝 부드럽게)
     var bw = glit ? (!dm && kind === '255,248,232' ? '1.25px' : '1.05px') : '1.5px';   // 월드: 반짝반짝이면 테두리 0.7배. 반짝만이면 금빛 테두리, 다른 테두리 효과가 있으면 그 색으로 교체
     (dm || kind || glit ? [bw + ' 0', '-' + bw + ' 0', '0 ' + bw, '0 -' + bw] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' ' + (gl1 ? '.5px' : glit ? '.8px' : '1px') + ' ' + (gl1 ? 'rgba(255,222,118,.96)' : 'rgba(' + c0 + ',.82)') + ')'); });   // 또렷한 테두리
@@ -35442,7 +35442,8 @@ function towerFight(r, n) {
     el.onload = function () { el.style.width = el.naturalWidth * 0.6 * rcxSz(r) + 'px'; el.style.visibility = ''; m.fw = el.offsetWidth; m.fh = el.offsetHeight; m.foot = /PokeAPI/.test(el.src) ? 82 : 98; el.style.transformOrigin = '50% ' + m.foot + '%'; rcxHD(m); };
     el.onerror = function () { if (i < list.length) el.src = list[i++]; };
     if (list.length) el.src = list[i++];
-    rcxMake(m); if (m.fb) S.world.appendChild(m.fb); S.world.appendChild(el); if (m.ff) S.world.appendChild(m.ff); return m;
+    rcxMake(m); if (m.fb) S.world.appendChild(m.fb); S.world.appendChild(el); if (m.ff) S.world.appendChild(m.ff);
+    if (window.IntersectionObserver) { if (!S.offIO) S.offIO = new IntersectionObserver(function (es) { es.forEach(function (en) { var q = en.target.__m; if (q) [q.el, q.fb, q.ff].forEach(function (d) { if (d) d.classList.toggle('rc-off', !en.isIntersecting); }); }); }, { rootMargin: '120px' }); el.__m = m; S.offIO.observe(el); } return m;
   }
   function fill(d) {
     d.mons.forEach(function (m) { m.el.remove(); rcxDel(m); if (m.rip) m.rip.remove(); if (m.wv) m.wv.remove(); }); var rng = seeded(d.i + 99 + d.page);
