@@ -34276,8 +34276,8 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     pick = tl.concat(ot).slice(0, N);
     for (i = 0; i < N; i++) slots.push(i);
     for (i = N - 1; i > 0; i--) { j = Math.random() * (i + 1) | 0; t = slots[i]; slots[i] = slots[j]; slots[j] = t; }
-      var op = { d: { id: 'tower', e: '🏰', nm: '배틀 운영자 태오', role: '배틀타워 접수처', fx: 0.5, fy: 0.32, skin: '#f6c9a0', hair: '#111827', shirt: '#1d4ed8', pants: '#111827', hat: 'cap', hc: '#facc15', acts: ['talk', 'tower'], bl: { tower: '⚔️ 배틀하기' },
-        lines: ['배틀타워에 어서 오세요! 🏰', '데려갈 포켓몬 수만큼 층이 생겨요.', '난이도는 쉬움·보통·어려움 중에 고르세요!', '한 번이라도 지면 1층부터 다시예요!'], win: ['아쉽네요! 다시 도전해 주세요 💪'] }, box: box, rad: 24 };   // 운영자는 늘 광장 가운데 근처
+      var op = { d: { id: 'tower', e: '⚔️', nm: '트레이너 태오', role: '픽셀 승부장 대장', fx: 0.5, fy: 0.32, skin: '#f6c9a0', hair: '#111827', shirt: '#1d4ed8', pants: '#111827', hat: 'cap', hc: '#facc15', acts: ['talk', 'tower'], bl: { tower: '⚔️ 겨루기' },
+        lines: ['눈 마주쳤지? 승부다! ⚔️', '데려온 포켓몬 수만큼 친구들이 상대해 줄게.', '쉬움·보통·어려움 중에 골라!', '한 번 지면 처음부터야!'], win: ['아깝다! 또 붙자 💪'] }, box: box, rad: 24 };   // 운영자는 늘 광장 가운데 근처
       return [op].concat(pick.map(function (d, k) {
         var c = Object.assign({}, d), sx = slots[k];
       c.fx = Math.min(0.94, Math.max(0.06, (sx + 0.5) / N + (Math.random() - 0.5) * 0.08));   // 가로로 N칸 나눠 한 칸에 한 명씩
@@ -34767,30 +34767,71 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (!pool.length) pool = all.sort(function (a, b) { return a.score - b.score; }).slice(0, 5);   // 딱 맞는 게 없으면 가장 가까운 5마리 중에서
     return { k: pool.length ? pool[Math.random() * pool.length | 0].k : 'pikachu', target: target, lg: 'master', iv: iv };   // lg master = CP 상한 없음
   }
+  function towerFoe() {   // 픽셀 도전자 한 명 (옷·머리 랜덤)
+    var p = function (a) { return a[Math.random() * a.length | 0]; };
+    return { nm: p(['꼬마', '짧은바지', '캠핑', '산악인', '낚시꾼', '연구원', '에이스', '괴력']) + ' ' + p(['민준', '서연', '도윤', '하은', '지호', '수아', '건우', '나은']),
+      skin: p(['#f6c9a0', '#e8b98a', '#c98e62']), hair: p(['#1f1a17', '#7c4a21', '#e5b567', '#6d28d9']), shirt: p(['#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#db2777', '#0891b2']), pants: p(['#1e293b', '#334155', '#713f12']), hat: p(['cap', 'beret', '']), hc: p(['#dc2626', '#facc15', '#22c55e', '#f8fafc']),
+      line: p(['눈이 마주쳤으니 승부다!', '내 파트너는 만만치 않아!', '기다리고 있었어. 덤벼!', '연습한 걸 보여 줄게!', '지고 울기 없기다!']) };
+  }
+  function towerScene(cv, foes, cur) {   // 160×92 도트 경기장
+    var g = cv.getContext('2d'), t = Date.now(), i, x, y;
+    var box = function (c, x0, y0, w, h) { g.fillStyle = c; g.fillRect(x0, y0, w, h); };
+    g.imageSmoothingEnabled = false;
+    box('#3b2f52', 0, 0, 160, 34);
+    for (y = 0; y < 34; y += 6) for (x = (y % 12 ? -6 : 0); x < 160; x += 12) box('#4a3b66', x + 1, y + 1, 10, 4);   // 벽돌
+    [22, 130].forEach(function (bx) { box('#b91c1c', bx, 4, 10, 18); box('#facc15', bx + 3, 9, 4, 4); box('#b91c1c', bx + 2, 22, 2, 3); box('#b91c1c', bx + 6, 22, 2, 3); });   // 깃발
+    [8, 150].forEach(function (tx) { box('#78350f', tx, 16, 2, 10); box((t / 180 | 0) % 2 ? '#fb923c' : '#fde047', tx - 1, 11 + (t / 180 | 0) % 2, 4, 5); });   // 횃불
+    for (y = 34; y < 92; y += 10) for (x = 0; x < 160; x += 10) box((x + y - 34) / 10 % 2 ? '#c9a06a' : '#b88c56', x, y, 10, 10);   // 바닥
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(22, 42, 116, 44);
+    g.beginPath(); g.arc(80, 64, 10, 0, 7); g.moveTo(80, 42); g.lineTo(80, 86); g.stroke();
+    var shown = foes.slice(Math.max(0, cur), Math.max(0, cur) + 6);
+    shown.forEach(function (f, k) {   // 줄 서 있는 도전자들 (맨 앞이 이번 상대)
+      if (!f.fr) f.fr = [npcFrame(f, 0), npcFrame(f, 1), npcFrame(f, 2)];
+      var fx0 = k ? 30 + (k - 1) * 24 : 104, fy = k ? 18 : 40, hop = (t / 300 + k | 0) % 2;
+      box('rgba(0,0,0,.25)', fx0 + 3, fy + 25, 14, 3); g.drawImage(f.fr[0], fx0, fy - hop);
+      if (!k) { box('#fff', fx0 + 6, fy - 14, 8, 11); box('#dc2626', fx0 + 9, fy - 12, 2, 5); box('#dc2626', fx0 + 9, fy - 6, 2, 2); }
+    });
+    var me = towerScene.me || (towerScene.me = npcFrame({ skin: '#f6c9a0', hair: '#3b2a1e', shirt: '#ef4444', pants: '#1d4ed8', hat: 'cap', hc: '#ef4444' }, 0));
+    box('rgba(0,0,0,.25)', 39, 77, 14, 3); g.drawImage(me, 36, 52);
+  }
   function openTower(n) {
     var list = []; try { list = (window.__mp && window.__mp.getList && window.__mp.getList()) || []; } catch (e) {}
     if (!list.length) { toast('내 포켓몬이 없어요. 6번 탭에서 먼저 추가해 주세요!'); return; }
     if (S.fpk) return; S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
-    var ov = document.createElement('div'); ov.id = 'rcFight'; var sel = [];
+    if (!S.pushed) pushHist();   // 뒤로가기 = 이 창만 닫기 (backLayer)
+    var ov = document.createElement('div'); ov.id = 'rcFight'; ov.style.overflowY = 'auto';
+    var sel = [], pool = list.map(towerFoe);
     var nameOf = function (r) { return npcEsc(r.nick || r.name || '포켓몬'); };
     var byId = function (id) { return list.filter(function (r) { return r.id === id; })[0]; };
-    var btn = function (x, label, on) { return '<button class="pnb" data-x="' + x + '"' + (on ? ' style="outline:3px solid #facc15;background:#a16207;color:#fff"' : '') + '>' + label + '</button>'; };
+    var PX = 'border:3px solid #f8fafc;border-radius:0;box-shadow:0 0 0 3px #111827,4px 4px 0 3px rgba(0,0,0,.45);background:#1e293b;color:#fff;font-weight:900;';
+    var btn = function (x, label, on) { return '<button data-x="' + x + '" style="' + PX + 'padding:8px 12px;cursor:pointer;' + (on ? 'background:#b45309;' : '') + '">' + label + '</button>'; };
+    var row = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%;max-width:440px;padding:4px';
+    var top = document.createElement('div'), cv = document.createElement('canvas'), body = document.createElement('div');
+    top.className = 'pn-top'; cv.width = 160; cv.height = 92;
+    cv.style.cssText = 'flex:none;width:calc(100% - 24px);max-width:440px;image-rendering:pixelated;border:4px solid #f8fafc;box-shadow:0 0 0 4px #111827';
+    body.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;padding-bottom:24px';
+    ov.appendChild(top); ov.appendChild(cv); ov.appendChild(body);
+    var scene = function () { if (TW) towerScene(cv, TW.foes, TW.i); else towerScene(cv, pool.slice(0, Math.max(3, sel.length)), 0); };
+    var say = function (who, text) { return '<div style="' + PX + 'width:calc(100% - 30px);max-width:434px;padding:10px 12px;text-align:left">' + who + '<div style="font-weight:700;margin-top:4px">' + text + '</div></div>'; };
     var draw = function () {
-      var top = ov.scrollTop, h = '<div class="pn-top"><b>🏰 배틀타워</b>' + btn('close', '✕ 닫기') + '</div>';
       if (TW && TW.ids.some(function (id) { return !byId(id); })) TW = null;
+      top.innerHTML = '<b>⚔️ 픽셀 승부장</b>' + btn('close', '✕');
+      var h = '';
       if (TW) {
-        h += '<div><b>' + TW_D[TW.diff].nm + ' · ' + (TW.i + 1) + '층 / ' + TW.ids.length + '층</b></div><div>이번 출전: ' + nameOf(byId(TW.ids[TW.i])) + '</div>'
-          + '<div class="pn-row">' + btn('go', '⚔️ ' + (TW.i + 1) + '층 배틀하기') + btn('quit', '포기하기') + '</div>';
+        var f = TW.foes[TW.i];
+        h = say(f.nm, f.line) + '<div><b>' + (TW.i + 1) + '번째 승부 / ' + TW.ids.length + ' (' + TW_D[TW.diff].nm + ')</b></div><div>내 출전: ' + nameOf(byId(TW.ids[TW.i])) + '</div>'
+          + '<div style="' + row + '">' + btn('go', '⚔️ 승부하기') + btn('quit', '그만두기') + '</div>';
       } else {
-        h += '<div class="pn-row">' + Object.keys(TW_D).map(function (k) { return btn('d:' + k, TW_D[k].nm + '<br><small>' + TW_D[k].desc + '</small>', TW_DIFF === k); }).join('') + '</div>'
-          + '<div>누른 순서대로 1층부터 출전해요</div><div class="pn-row">' + btn('all', '전부 선택') + btn('none', '선택 해제') + btn('start', '도전 시작 (' + sel.length + '층)') + '</div>'
+        h = say('트레이너 태오', sel.length ? sel.length + '명이 줄을 섰어! 준비되면 붙어 보자.' : '같이 싸울 포켓몬을 골라. 고른 수만큼 상대해 줄게!')
+          + '<div style="' + row + '">' + Object.keys(TW_D).map(function (k) { return btn('d:' + k, TW_D[k].nm + '<br><small>' + TW_D[k].desc + '</small>', TW_DIFF === k); }).join('') + '</div>'
+          + '<div style="' + row + '">' + btn('all', '전부') + btn('none', '비우기') + btn('start', '⚔️ 덤벼! (' + sel.length + ')', !!sel.length) + '</div>'
+          + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px;width:calc(100% - 24px);max-width:440px">'
           + list.map(function (r, i) { var u = '', k = sel.indexOf(r.id); try { u = cands(r)[0] || ''; } catch (e) {}
-            return '<button class="fp-r" data-x="p:' + i + '"' + (k >= 0 ? ' style="outline:3px solid #facc15"' : '') + '><img loading="lazy" src="' + u + '" alt=""><span>' + (k >= 0 ? (k + 1) + '층 · ' : '') + nameOf(r) + '</span></button>'; }).join('');
+            return '<button data-x="p:' + i + '" style="' + PX + 'padding:6px;font-size:12px;cursor:pointer;' + (k >= 0 ? 'background:#b45309;' : '') + '"><img loading="lazy" src="' + u + '" alt="" style="width:56px;height:56px;object-fit:contain;image-rendering:pixelated;display:block;margin:auto">' + (k >= 0 ? (k + 1) + '. ' : '') + nameOf(r) + '</button>'; }).join('') + '</div>';
       }
-      ov.innerHTML = h; ov.scrollTop = top;
+      body.innerHTML = h; scene();
     };
     var close = function () { ov.remove(); S.fpk = false; };
-    ov.style.overflowY = 'auto';
     ov.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return; var x = b.dataset.x || '';
       if (x === 'close') { close(); return; }
@@ -34800,10 +34841,11 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       else if (x.indexOf('p:') === 0) { var id = list[+x.slice(2)].id, k = sel.indexOf(id); if (k >= 0) sel.splice(k, 1); else sel.push(id); }
       else if (x === 'all') list.forEach(function (r) { if (sel.indexOf(r.id) < 0) sel.push(r.id); });
       else if (x === 'none') sel = [];
-      else if (x === 'start') { if (!sel.length) { toast('출전할 포켓몬을 골라 주세요!'); return; } TW = { ids: sel.slice(), i: 0, diff: TW_DIFF, used: [] }; }
+      else if (x === 'start') { if (!sel.length) { toast('출전할 포켓몬을 골라 주세요!'); return; } TW = { ids: sel.slice(), i: 0, diff: TW_DIFF, used: [], foes: sel.map(function (id, k) { return pool[k]; }) }; ov.scrollTop = 0; }
       draw();
     };
     document.body.appendChild(ov); draw();
+    var tm = setInterval(function () { if (!ov.isConnected) { clearInterval(tm); return; } scene(); }, 180);
   }
   function towerFight(r, n) {
     suspend(function () {
@@ -34826,10 +34868,10 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     var say;
     if (res === 'w') {
       TW.used.push(TW.foe); TW.i++;
-      if (TW.i >= TW.ids.length) { say = '🏆 ' + TW_D[TW.diff].nm + ' ' + TW.ids.length + '층 전부 클리어! 정말 대단해요!'; TW = null; }
-      else say = '승리! 다음은 ' + (TW.i + 1) + '층이에요. 배틀하기를 눌러 주세요.';
-    } else if (res === 'l') { say = (TW.i + 1) + '층에서 도전 종료! 다시 1층부터 도전해 보세요 💪'; TW = null; }
-    else say = '무승부! ' + (TW.i + 1) + '층을 다시 도전하세요.';
+      if (TW.i >= TW.ids.length) { say = '🏆 ' + TW.ids.length + '명 전부 이겼어! 네가 최고야!'; TW = null; }
+      else say = '이겼네! 다음 상대 ' + TW.foes[TW.i].nm + '이(가) 기다려. 겨루기를 눌러!';
+    } else if (res === 'l') { say = (TW.i + 1) + '번째에서 졌네! 처음부터 다시 붙자 💪'; TW = null; }
+    else say = '무승부! 한 번 더 붙자.';
     n.wantSay = say; n.wantHtml = null; n.wantT = 7; n.bt = 0; n.endSay = true; S.npcTalk = n;
   }
 
