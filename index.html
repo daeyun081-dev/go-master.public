@@ -34202,43 +34202,16 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     g.putImageData(im, 0, 0); return (PX_C[key] = c);
   }
   var PX_RE = /\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*/gu;
-  function pxWatch(root) {   // 패널 안의 이모지를 모두 도트 아이콘으로 바꿔요
-    if (!root || root.pxOn) return; root.pxOn = true;
-    var run = function () {
-      var w = document.createTreeWalker(root, 4), list = [], t;
-      while ((t = w.nextNode())) { PX_RE.lastIndex = 0; if (PX_RE.test(t.nodeValue)) list.push(t); }
-      list.forEach(function (node) {
-        var f = document.createDocumentFragment(), str = node.nodeValue, last = 0, hit = false;
-        str.replace(PX_RE, function (m) {
-          var at = arguments[arguments.length - 2]; if ('◀▶✔'.indexOf(m[0]) >= 0) return m;
-          f.appendChild(document.createTextNode(str.slice(last, at))); last = at + m.length; hit = true;
-          var im = document.createElement('img'); im.alt = m; im.src = pxIcon(m, 13).toDataURL();
-          im.style.cssText = 'width:1.45em;height:1.45em;vertical-align:-0.3em;image-rendering:pixelated;pointer-events:none';
-          f.appendChild(im); return m;
-        });
-        if (hit) { f.appendChild(document.createTextNode(str.slice(last))); node.parentNode.replaceChild(f, node); }
-      });
-    };
-    new MutationObserver(run).observe(root, { childList: true, subtree: true, characterData: true }); run();
-  }
-  var PX_ACT = { talk: 'd|P34|N66|💬,50,28,13,B', fact: 'r|P30|N62|📚,92,58,14|💡,64,20,11,B', care: 'r|P40|N62|M88|💖,52,22,11,B', snack: 'd|P34|N56|M84|🍎,46,48,11,B', dance: 'e|P28 X|N54 B|M82 X|🎵,42,20,10,B|🎶,72,16,10,B', paint: 'd|N34|P66|🖼️,90,46,20|🖌️,45,50,11,X', g: 'd|P30|N70|🎲,50,48,12,B|❓,50,22,11,B', luck: 'n|P32 s|N68 s|🔮,50,56,17|✨,50,34,9,B' };
-  function pxStory(line) {   // 이야기 내용의 낱말에 맞춰 배경과 소품을 골라요
-    var has = function (r) { return r.test(line); };
-    var bg = has(/바다|파도|항해|해변|물속|호수|낚/) ? 's' : has(/밤|별|달빛|유령|꿈/) ? 'n' : has(/눈보라|눈이|얼음|설산|겨울/) ? 'w' : has(/동굴|바위|광산|용암|화산/) ? 'c' : has(/숲|나무|풀|꽃/) ? 'f' : has(/노을|저녁|사막/) ? 'e' : 'd';
-    var K = [[/별/, '🌟'], [/불|용암|화산/, '🔥'], [/전기|번개/, '⚡'], [/꽃/, '🌷'], [/열매|나무/, '🍒'], [/바위|광산/, '🪨'], [/배를|항해/, '⛵'], [/물|비가|파도/, '💧'], [/얼음|눈/, '❄️'], [/유령|그림자/, '👻'], [/책|도감|기록/, '📖'], [/노래|음악|소리/, '🎵'], [/훈련|승부|대결|배틀/, '💪'], [/밥|간식|음식/, '🍙'], [/친구|마음|사랑/, '💖'], [/바람|하늘/, '🍃']];
-    var got = K.filter(function (k) { return has(k[0]); }).slice(0, 3);
-    if (!got.length) got = [[0, '💭']];
-    return bg + '|P28|N52|M80|' + got.map(function (k, i) { return k[1] + ',' + (30 + i * 27) + ',' + (20 + i % 2 * 8) + ',14,B'; }).join('|');
-  }
+  var PX_ACT = { fact: 'r|P30|N62|📚,92,58,14|💡,64,20,11,B', care: 'r|P40|N62|M88|💖,52,22,11,B', snack: 'd|P34|N56|M84|🍎,46,48,11,B', dance: 'e|P28 X|N54 B|M82 X|🎵,42,20,10,B|🎶,72,16,10,B', paint: 'd|N34|P66|🖼️,90,46,20|🖌️,45,50,11,X', g: 'd|P30|N70|🎲,50,48,12,B|❓,50,22,11,B', luck: 'n|P32 s|N68 s|🔮,50,56,17|✨,50,34,9,B' };
   function pxShow(n, spec, line) {
     var body = npcPanel(n, '그림일기'); pxScene(body, spec, n, nearMons(320)[0]);
     if (line) gmText(body, line).style.wordBreak = 'keep-all';
   }
 
   function pxScene(body, spec, n, mon) {
-    var W = 112, H = 76, cv = document.createElement('canvas'), g;
-    cv.width = W; cv.height = H; g = cv.getContext('2d');
-    cv.style.cssText = 'width:100%;max-width:280px;image-rendering:pixelated;border:3px solid #5b4636;border-radius:4px;flex:none';
+    var W = 112, H = 76, K8 = 8, cv = document.createElement('canvas'), g;
+    cv.width = W * K8; cv.height = H * K8; g = cv.getContext('2d'); g.setTransform(K8, 0, 0, K8, 0, 0); g.imageSmoothingEnabled = false;
+    cv.style.cssText = 'width:100%;max-width:280px;border:3px solid #5b4636;border-radius:4px;flex:none';
     body.appendChild(cv);
     var part = spec.split('|'), bg = part.shift(), sea = part[0] === 's', cave = part[0] === 'c';
     if ((sea && bg !== 's') || (cave && bg === 'w')) part.shift();
@@ -34279,7 +34252,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
         x = Math.round(a.x + dx); y = Math.round(68 + dy);
         box('rgba(0,0,0,.2)', x - 8, 68, 16, 2);
         if (a.w !== 'M') { var h = sit ? 21 : 26; g.drawImage(a.c, 0, 0, 20, h, x - 10, y - h + 1, 20, h); }
-        else if (mon && mon.el && mon.el.complete && mon.el.naturalWidth) { var r = Math.min(24 / mon.el.naturalWidth, 24 / mon.el.naturalHeight), w = mon.el.naturalWidth * r, hh = mon.el.naturalHeight * r; g.drawImage(mon.el, x - w / 2, y - hh + 2, w, hh); }
+        else if (mon && mon.el && mon.el.complete && mon.el.naturalWidth) { var r = Math.min(30 / mon.el.naturalWidth, 30 / mon.el.naturalHeight), w = mon.el.naturalWidth * r, hh = mon.el.naturalHeight * r; g.imageSmoothingEnabled = /\/other\/(home|official-artwork)\/|\/sprites\/(?:xy)?ani/.test(mon.el.src); g.imageSmoothingQuality = 'high'; g.drawImage(mon.el, x - w / 2, y - hh + 2, w, hh); g.imageSmoothingEnabled = false; }
         else { g.drawImage(pxIcon('🐾', 13), x - 9, y - 16); }
       });
       props.forEach(function (v, i) {
@@ -34337,7 +34310,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   // 🎲 놀이는 별도 창 없이 월드의 NPC 상호작용 박스(#rcPrompt) 안에서 바로 진행해요
   function npcEndPlay(n) { S.npcPlay = null; if (n && S.npcShown === n) npcPrompt(n); }
   function npcPanel(n, title) {
-    var p = $('rcPrompt'); pxWatch(p); S.npcPlay = n;
+    var p = $('rcPrompt'); S.npcPlay = n;
     p.innerHTML = '<div class="nm">' + n.e + ' ' + n.nm + ' · ' + title + '</div><div class="gm-body" style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin-top:5px"></div><div class="bt" style="margin-top:6px"><button data-gx="1" style="background:#334155;font-size:11px;padding:5px 2px">✕ 그만하기</button></div>';
     p.style.display = 'block';
     p.querySelector('[data-gx]').onclick = function (e) { e.stopPropagation(); npcEndPlay(n); };
@@ -34825,8 +34798,8 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     else if (S.npcShown) { S.npcShown = null; S.npcPlay = null; if (!S.target) $('rcPrompt').style.display = 'none'; }
   }
   function npcPrompt(n) {
-    var p = $('rcPrompt'); pxWatch(p);
-    p.innerHTML = '<div class="nm">' + (n.mg ? mgPic(n.mg) : n.e) + ' ' + n.nm + '</div><div class="sb">' + n.role + '</div><div class="bt">' + (n.acts.indexOf('talk') < 0 ? ['talk'].concat(n.acts) : n.acts).map(function (k) { return '<button' + (k === 'fight' || k === 'tower' ? ' class="g"' : '') + ' data-n="' + k + '">' + ((n.bl && n.bl[k]) || (k === 'tale' && NPC_TALE[n.nm] && NPC_TALE[n.nm].b) || NPC_BTN[k]) + '</button>'; }).join('') + '</div>';
+    var p = $('rcPrompt');
+    p.innerHTML = '<div class="nm">' + n.e + ' ' + n.nm + '</div><div class="sb">' + n.role + '</div><div class="bt">' + (n.acts.indexOf('talk') < 0 ? ['talk'].concat(n.acts) : n.acts).map(function (k) { return '<button' + (k === 'fight' || k === 'tower' ? ' class="g"' : '') + ' data-n="' + k + '">' + ((n.bl && n.bl[k]) || (k === 'tale' && NPC_TALE[n.nm] && NPC_TALE[n.nm].b) || NPC_BTN[k]) + '</button>'; }).join('') + '</div>';
     p.style.display = 'block';
   }
   function nearMons(maxD) {
@@ -34836,12 +34809,12 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     return out;
   }
   function npcAct(k, n) {
-    if (PX_ACT[k] && k.length > 1 && k !== 'luck' || k === 'story') {
+    if (PX_ACT[k] && k.length > 1 && k !== 'luck') {   // 대화·이야기는 그림 없이 대화창만
       var ck = { care: 'cdCare', snack: 'cdSnack', dance: 'cdDance' }[k], before = ck && S[ck];
       setTimeout(function () {
       if (S.npcs.indexOf(n) < 0 || (ck && S[ck] === before)) return;   // 포켓몬이 없거나 대기 중이면 그림도 없음
-      var line = (k === 'talk' || k === 'story' || k === 'fact') ? (n.wantSay || '') : '';
-      pxShow(n, k === 'story' || (k === 'talk' && line) ? pxStory(line) : PX_ACT[k], line);
+      var line = k === 'fact' ? (n.wantSay || '') : '';
+      pxShow(n, PX_ACT[k], line);
       }, 300);
     }
     var now = Date.now(), ms, list = [], i, m, f;
@@ -35107,7 +35080,7 @@ var MGU = {};
 function mgPic(id, px) {   // 8×8 도트 아이콘
   if (!MGU[id]) { var c = document.createElement('canvas'); c.width = c.height = 8; var g = c.getContext('2d');
     MGA[id].split('/').forEach(function (row, y) { row.split('').forEach(function (ch, x) { if (MGC[ch]) { g.fillStyle = MGC[ch]; g.fillRect(x, y, 1, 1); } }); }); MGU[id] = c.toDataURL(); }
-  return '<img src="' + MGU[id] + '" style="width:' + (px || 20) + 'px;height:' + (px || 20) + 'px;image-rendering:pixelated;vertical-align:middle">';
+  return '<img src="' + MGU[id] + '" style="width:' + (px || 20) + 'px;height:' + (px || 20) + 'px;image-rendering:pixelated;display:inline-block;vertical-align:middle">';
 }
 var MG = {
   run:  ['👟', '달리기 코치', '박자를 맞춰 점프! 쿵 소리에 리듬을 타.'],
@@ -35133,7 +35106,7 @@ function mgOpen(n) {
   if (!list.length) { toast('6번 탭에서 포켓몬을 먼저 추가해 주세요!'); return; }
   if (S.fpk) return; S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
   if (!S.pushed) pushHist();
-  var k = n.mg, M = MG[k], ov = document.createElement('div'); ov.id = 'rcFight'; document.body.appendChild(ov); pxWatch(ov);
+  var k = n.mg, M = MG[k], ov = document.createElement('div'); ov.id = 'rcFight'; document.body.appendChild(ov);
   var PX = 'border:3px solid #f8fafc;border-radius:0;box-shadow:0 0 0 3px #111827,4px 4px 0 3px rgba(0,0,0,.45);background:#1e293b;color:#fff;font-weight:900;';
   var css = PX + 'padding:clamp(3px,1vh,8px) 12px;min-width:0;min-height:0;font-family:inherit;touch-action:none;overflow:hidden;';
   ov.style.overflow = 'hidden'; var face = npcFrame(n, 0).toDataURL();
