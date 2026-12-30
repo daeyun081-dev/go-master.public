@@ -33769,7 +33769,7 @@ function ccResolveMon(name, DEX, known) {
   (function () {
     if (document.getElementById('rcxCss')) return;
     var st = document.createElement('style'); st.id = 'rcxCss';
-    st.textContent = '.rcx-b,.rcx-f{position:absolute;pointer-events:none;display:none}'
+    st.textContent = '.rcx-b,.rcx-f{position:absolute;pointer-events:none;display:none;contain:layout style}'
       + '.rcx-f.boost.mp-glit-plain .mp-gs::after{opacity:1!important;filter:blur(.4px)!important;background:radial-gradient(circle,rgba(255,250,215,.95) 0,rgba(255,214,70,.85) 40%,rgba(255,176,0,.55) 65%,rgba(255,176,0,0) 90%)!important}'
 + '.rcx-h.au:before{background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.7) 0,rgba(var(--hc),.36) 40%,rgba(var(--hc),0) 72%)!important}'
 + '.rcx-h{position:absolute;inset:0}.rcx-h:before{content:"";position:absolute;inset:-16% -34% -6%;border-radius:50%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.55) 0,rgba(var(--hc),.26) 38%,rgba(var(--hc),0) 70%);animation:rcxGB 3.6s ease-in-out infinite}'
@@ -33835,7 +33835,8 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   function rcxDel(m) { if (m.fb) { m.fb.remove(); m.fb = null; } if (m.ff) { m.ff.remove(); m.ff = null; } }
   function rcxSync(m, e, hide) {
     if (!m.el.isConnected) { rcxDel(m); return; }
-    var on = !!m.fw && e.visibility !== 'hidden', f = m.foot || 98, tr = 'translate(-50%,-' + f + '%)';
+    var on = !!m.fw && !m.off && e.visibility !== 'hidden',   // ⚡ 화면 밖 친구의 덧그림은 꺼 둠
+        f = m.foot || 98, tr = 'translate(-50%,-' + f + '%)';
     var rk = e.left + '|' + e.top + '|' + e.zIndex + '|' + (hide ? 1 : 0) + '|' + (on ? 1 : 0) + '|' + f + '|' + m.fw + '|' + m.fh + '|' + (m.fb ? 1 : 0) + (m.ff ? 1 : 0);   // ⚡ 최적화: 안 바뀌었으면 덧그림 스타일 갱신 생략
     if (m._rk === rk) return; m._rk = rk;
     [m.fb, m.ff].forEach(function (o) {
@@ -40687,9 +40688,9 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
           var ex = (x < bx0 + 10 && m.vx < 0) || (x > bx1 - 10 && m.vx > 0), ey = (y < by0 + 20 && m.vy < 0) || (y > by1 - 4 && m.vy > 0);   // 경계 밖으로 나가려는 축만 반대로 (이미 밖에 있어도 안쪽으로는 걸어 나올 수 있음)
           if (!okm) m.st = 'idle'; else if (ex || ey) { if (ex) m.vx = -m.vx; if (ey) m.vy = -m.vy; } else { m.x = x; m.y = y; if (Math.abs(m.vx) > 1) m.face = m.vx > 0 ? -1 : 1; }
         }
-        if (cold) { if (m.wc) { m.wc = 0; e.willChange = ''; } return; }   // ⚡ 화면 밖이면 그리지 않음
+        if (cold) { if (m.wc) { m.wc = 0; e.willChange = ''; } if (!m.off && (m.fb || m.ff)) { m.off = true; rcxSync(m, e); } return; }   // ⚡ 화면 밖이면 그리지 않음
         visN++;
-        var inV = m.x > vx0 && m.x < vx1 && m.y > vy0 && m.y < vy1; if (inV !== !!m.wc) { m.wc = inV ? 1 : 0; e.willChange = inV ? 'transform' : ''; }   // ⚡ 화면 안 친구만 자기 레이어로 → GIF 한 칸 넘어갈 때 월드 전체가 다시 그려지지 않음
+        var inV = m.x > vx0 && m.x < vx1 && m.y > vy0 && m.y < vy1; m.off = !inV; if (inV !== !!m.wc) { m.wc = inV ? 1 : 0; e.willChange = inV ? 'transform' : ''; }   // ⚡ 화면 안 친구만 자기 레이어로 → GIF 한 칸 넘어갈 때 월드 전체가 다시 그려지지 않음
         if (S.ride !== m && (S.vis || 0) > 40) {   // ⚡ 많이 모였을 땐 먼 친구일수록 그림 갱신을 더 드물게 (움직임 계산은 그대로)
           var cr = S.vis > 130 ? 3 : S.vis > 70 ? 2 : 1, pf = fi + ((m.ph * 10) | 0);
           if (near > 150 ? pf % (cr === 1 ? 2 : cr === 2 ? 3 : 5) : near > 90 ? (cr > 1 && pf % (cr === 2 ? 2 : 3)) : (cr > 2 && near > 50 && (pf & 1))) return;
