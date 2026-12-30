@@ -34369,7 +34369,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
   }
   function npcMake() {
     var out = [];
-    plazaNpcDefs().concat(zoneNpcDefs()).forEach(function (o) {
+    (function (zs) { return plazaNpcDefs().concat(zs, mgNpcDefs(zs)); })(zoneNpcDefs()).forEach(function (o) {
       var d = o.d, bx = o.box, wb = o.wbox || bx, n = Object.assign({}, d), x0 = bx[0] + (bx[2] - bx[0]) * d.fx, y0 = bx[1] + (bx[3] - bx[1]) * d.fy, x = x0, y = y0, k, a, rr;
       for (k = 0; k < 40 && solidAt(x, y); k++) { a = k * 2.4; rr = 8 + k * 4; x = x0 + Math.cos(a) * rr; y = y0 + Math.sin(a) * rr; }
       if (x < wb[0] + 12 || x > wb[2] - 12 || y < wb[1] + 24 || y > wb[3] - 8 || solidAt(x, y)) {   // 시작 자리가 지역 밖이거나 막혀 있으면 지역 안 빈자리를 다시 찾음
@@ -34385,7 +34385,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
       n.el = el; n.cx = el.getContext('2d'); S.world.appendChild(el); out.push(n);
     });
     out.forEach(function (n) { n.acts = (n.acts || ['talk']).filter(function (k) { return k.indexOf('g_') !== 0; }); });   // 대화 + 컨셉 상호작용만 (랜덤 미니게임 제거)
-    if (S.list && S.list.length) npcShuffle(out.filter(function (n) { return n.acts.indexOf('fight') < 0 && n.id !== 'tower'; })).slice(0, 2)
+    if (S.list && S.list.length) npcShuffle(out.filter(function (n) { return n.acts.indexOf('fight') < 0 && n.id !== 'tower' && !n.mg; })).slice(0, 2)
       .forEach(function (n) { n.want = S.list[Math.random() * S.list.length | 0]; });   // 보고 싶어 하는 포켓몬은 월드에 2명만
     return out;
   }
@@ -34718,6 +34718,7 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (k === 'paint') { var c = nearMons(260)[0]; openPaint(c || null); return; }
     if (k === 'fight') { openFight(n); return; }
     if (k === 'tower') { openTower(n); return; }
+    if (k === 'mg') { mgOpen(n); return; }
     if (k === 'fact') { npcFact(n); return; }
     if (k === 'care') {
       if (now - (S.cdCare || 0) < 40000) { toast('조금 있다가 다시 와 주세요 💖'); return; }
@@ -34950,7 +34951,141 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     var tm = setInterval(function () { if (!ov.isConnected) { clearInterval(tm); removeEventListener('resize', draw); return; } scene(); }, 180);
     addEventListener('resize', draw);
   }
-  function towerFight(r, n) {
+  /* 🎮 미니게임 NPC 7명 */
+var MG = {
+  run:  ['👟', '달리기 코치', '박자를 맞춰 점프! 쿵 소리에 리듬을 타.'],
+  bag:  ['🥋', '샌드백 도장 사범', '10초 동안 때리고 에너지가 차면 스킬!'],
+  guard:['🛡️', '타이밍 방어 수련가', '원에 닿는 순간 막아. 페이크 조심!'],
+  tower:['🗼', '무한탑 관리인', '한 마리로 어디까지 버틸까? 회복은 조금뿐.'],
+  type: ['🎯', '상성 승부사', '상대를 3초 보고, 상성 좋은 포켓몬을 골라!'],
+  fruit:['🍉', '과수원 주인', '좌우로 끌어서 열매를 받아. 덩치가 크면 느려.'],
+  raid: ['👑', '레이드 대장', '3마리가 번갈아 공격! 45초 안에 잡아.']
+};
+function mgNpcDefs(zs) {
+  var spots = [{ box: [PLZ.x, PLZ.y, PLZ.x + PLZ.w, PLZ.y + PLZ.h] }].concat(zs);
+  return Object.keys(MG).map(function (k, i) {
+    var s = spots[Math.random() * spots.length | 0], m = MG[k];
+    return { d: { id: 'mg_' + k, mg: k, e: m[0], nm: m[1], role: '미니게임', fx: 0.15 + Math.random() * 0.7, fy: 0.2 + Math.random() * 0.6,
+      skin: '#f6c9a0', hair: '#3b2a1e', shirt: ['#ef4444','#f8fafc','#2563eb','#7c3aed','#db2777','#16a34a','#f59e0b'][i], pants: '#1e293b',
+      hat: ['cap','bandana','glasses','beret','cap','straw','bandana'][i], hc: '#111827', acts: ['mg'], bl: { mg: m[0] + ' 도전' }, lines: [m[2]] },
+      box: s.box, wbox: s.wbox, rad: 40 };
+  });
+}
+function mgOpen(n) {
+  var list = []; try { list = window.__mp.getList() || []; } catch (e) {}
+  if (!list.length) { toast('6번 탭에서 포켓몬을 먼저 추가해 주세요!'); return; }
+  if (S.fpk) return; S.fpk = true; S.keys = {}; S.hold = null; try { stick(null); } catch (e) {}
+  if (!S.pushed) pushHist();
+  var k = n.mg, M = MG[k], ov = document.createElement('div'); ov.id = 'rcFight'; document.body.appendChild(ov);
+  var css = 'font-weight:900;font-size:16px;font-family:inherit;border:3px solid #f8fafc;background:#1e293b;color:#fff;padding:10px 14px;min-width:0;touch-action:none;';
+  var B = function (id, t) { return '<button data-b="' + id + '" style="' + css + '">' + t + '</button>'; };
+  var img = function (r, px) { var u = ''; try { u = cands(r)[0] || ''; } catch (e) {} return '<img src="' + u + '" style="width:' + px + 'px;height:' + px + 'px;object-fit:contain;image-rendering:pixelated">'; };
+  var cap = function (t) { t = String(t); return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
+  var dat = function (r) { var d = POKEMON_DB[r.speciesId] || {}; return { atk: d.baseAtk || 150, tank: (d.baseDef || 130) + (d.baseHp || 150), types: (d.types || ['normal']).map(cap).filter(function (t) { return t !== 'None'; }), r: r }; };
+  var eff = function (a, b) { return Math.max.apply(null, a.types.map(function (t) { return typeEff(t, b.types); })); };
+  var name = function (r) { return npcEsc(r.nick || r.name || (POKEMON_DB[r.speciesId] || {}).name || '포켓몬'); };
+  var rnd = function () { var a = Object.keys(POKEMON_DB), id = a[Math.random() * a.length | 0]; return { speciesId: id, dex: POKEMON_DB[id].dex }; };
+  var key = 'rcMg_' + k, best = 0; try { best = +localStorage.getItem(key) || 0; } catch (e) {}
+  var act = {}, gen = 0;
+  ov.onpointerdown = function (e) { var b = e.target.closest('[data-b]'); if (!b) return; e.preventDefault(); var x = b.dataset.b; if (x === 'x') { ov.remove(); S.fpk = false; } else if (act[x]) act[x](); };
+  var show = function (h) { ov.innerHTML = '<div style="display:flex;justify-content:space-between;width:100%;max-width:420px;align-items:center"><b>' + M[0] + ' ' + M[1] + '</b>' + B('x', '✕') + '</div><div id="mgB" style="flex:1;min-height:0;overflow:auto;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;text-align:center">' + h + '</div>'; };
+  var $m = function (id) { return ov.querySelector('#' + id); };
+  var loop = function (fn) { var g = ++gen, t0 = performance.now(), last = t0; (function f() { if (g !== gen || !ov.isConnected) return; var t = performance.now(), dt = Math.min(0.05, (t - last) / 1000); last = t; if (fn((t - t0) / 1000, dt) !== false) requestAnimationFrame(f); })(); };
+  var end = function (score, unit, msg) { gen++; var nw = score > best; if (nw) { best = score; try { localStorage.setItem(key, score); } catch (e) {} }
+    show('<h2>' + score + unit + (nw ? ' 🎉 신기록!' : '') + '</h2><div>' + (msg || '') + '<br>최고 기록 ' + best + unit + '</div>' + B('re', '다시 하기')); act = { re: menu }; };
+  var pick = function (title, done) { var page = 0; var draw = function () {
+      var per = 9, pages = Math.ceil(list.length / per);
+      show('<div>' + title + '</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%">' + list.slice(page * per, page * per + per).map(function (r, j) { return B('p' + j, img(r, 52) + '<br><small>' + name(r) + '</small>'); }).join('') + '</div><div>' + B('pv', '◀') + ' ' + (page + 1) + '/' + pages + ' ' + B('nx', '▶') + '</div>');
+      act = { pv: function () { page = (page + pages - 1) % pages; draw(); }, nx: function () { page = (page + 1) % pages; draw(); } };
+      list.slice(page * per, page * per + per).forEach(function (r, j) { act['p' + j] = function () { done(dat(r)); }; });
+    }; draw(); };
+  var ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  var beep = function (f) { if (!ac) return; var o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.15, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.09); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.1); };
+  var G = {};
+  G.run = function (p) {
+    var beat = 0.55, notes = [], t = 4, hp = 3, score = 0, combo = 0, tick = -1, i = 0, agi = p.atk / (p.atk + p.tank / 2);
+    var pats = [[1, 1], [2], [0.5, 0.5, 1], [1.5, 0.5], [1, 0.5, 0.5]];
+    show('<div id="mgS"></div><div style="position:relative;width:100%;height:120px;border-bottom:4px solid #94a3b8;overflow:hidden" id="mgT"><div style="position:absolute;left:40px;bottom:0" id="mgP">' + img(p.r, 56) + '</div></div>' + B('j', '점프! (장애물이 발밑에 올 때)'));
+    var T = $m('mgT'), P = $m('mgP'), jt = -9, now = 0;
+    act = { j: function () { jt = now; var o = notes.filter(function (o) { return !o.done && Math.abs(o.at - now) < 0.16; })[0]; if (o) { o.done = 1; combo++; score += Math.round((Math.abs(o.at - now) < 0.07 ? 20 : 10) * (1 + agi)) + combo; o.el.remove(); } else combo = 0; } };
+    loop(function (s) { now = s;
+      if (Math.floor(s / beat) !== tick) { tick = Math.floor(s / beat); beep(tick % 4 ? 330 : 520); }
+      while (t * beat < s + 2) { pats[Math.random() * pats.length | 0].forEach(function (d) { var el = document.createElement('div'); el.textContent = '🪨'; el.style.cssText = 'position:absolute;bottom:0;font-size:24px'; T.appendChild(el); notes.push({ at: t * beat, el: el }); t += d; }); t += 1; }
+      for (; i < notes.length && (notes[i].done || s > notes[i].at + 0.16); i++) if (!notes[i].done) { hp--; combo = 0; notes[i].el.remove(); beep(110); }
+      notes.slice(i).forEach(function (o) { o.el.style.left = (56 + (o.at - s) * 150) + 'px'; });
+      P.style.bottom = (s - jt < 0.3 ? Math.sin((s - jt) / 0.3 * Math.PI) * 46 : 0) + 'px';
+      $m('mgS').textContent = '❤️'.repeat(Math.max(0, hp)) + ' ' + score + '점 · ' + combo + '콤보';
+      if (hp <= 0 || s > 45) { end(score, '점', hp > 0 ? '완주!' : '꽈당!'); return false; }
+    });
+  };
+  G.bag = function (p) {
+    var dmg = 0, en = 0, start = 0;
+    show('<div id="mgS">첫 타격부터 10초!</div><div style="font-size:80px">🥊</div>' + img(p.r, 90) + B('a', '👊 연타') + B('s', '💥 스킬'));
+    act = { a: function () { if (!start) { start = 1; loop(function (s) { $m('mgS').textContent = (10 - s).toFixed(1) + '초 · 데미지 ' + dmg + ' · 에너지 ' + en + '%'; if (s >= 10) { end(dmg, ' 데미지'); return false; } }); } dmg += Math.round(p.atk / 20); en = Math.min(100, en + 7); },
+      s: function () { if (en >= 100) { en = 0; dmg += Math.round(p.atk); beep(200); } } };
+  };
+  G.guard = function (p) {
+    var hp = 3, n = 0, t = 0, dur = 1.5, fake = false, lock = false;
+    show('<div id="mgS"></div><div style="position:relative;width:100%;height:100px"><div style="position:absolute;left:20px;top:8px;border:4px dashed #facc15;border-radius:50%;padding:4px">' + img(p.r, 64) + '</div><div id="mgO" style="position:absolute;top:30px;font-size:32px">🔥</div></div>' + B('g', '🛡️ 막기'));
+    var next = function () { t = 0; lock = false; dur = Math.max(0.6, 1.5 - n * 0.05); fake = n > 3 && Math.random() < 0.35; };
+    act = { g: function () { if (lock) return; if (!fake && Math.abs(t - dur) < 0.13) { n++; beep(600); next(); } else lock = true; } };
+    next(); loop(function (s, dt) { t += dt; var x = t / dur;
+      if (fake && x > 0.75) { n++; next(); return; }
+      if (t > dur + 0.13) { hp--; beep(110); next(); }
+      $m('mgO').style.left = (64 + (1 - x) * 260) + 'px'; $m('mgO').style.opacity = fake && x > 0.55 ? 0.4 : 1;
+      $m('mgS').textContent = '❤️'.repeat(Math.max(0, hp)) + ' ' + n + '번 성공 (흐려지면 페이크)';
+      if (hp <= 0) { end(n, '번'); return false; }
+    });
+  };
+  G.tower = function (p) {
+    var max = Math.round(p.tank * 1.5), hp = max, floor = 1, en = 0, f, fr, fhp, fmax;
+    var spawn = function () { fr = rnd(); f = dat(fr); fmax = fhp = Math.round(f.tank * (0.5 + floor * 0.08)); };
+    var draw = function () { show('<b>' + floor + '층</b><div>' + img(fr, 90) + '<br>' + name(fr) + ' HP ' + fhp + '/' + fmax + '</div><div>' + img(p.r, 90) + '<br>내 HP ' + hp + '/' + max + ' · 에너지 ' + en + '%</div><div>' + B('a', '👊 공격') + ' ' + B('s', '💥 스킬') + ' ' + B('d', '🛡️ 방어') + '</div>'); };
+    var turn = function (m, guard) { fhp -= Math.round(p.atk * 0.45 * m * eff(p, f));
+      if (fhp <= 0) { floor++; hp = Math.min(max, hp + Math.round(max * 0.15)); spawn(); } else { hp -= Math.round(f.atk * (0.25 + floor * 0.02) * eff(f, p) * (guard ? 0.35 : 1)); }
+      if (hp <= 0) end(floor - 1, '층 돌파'); else draw(); };
+    act = { a: function () { en = Math.min(100, en + 25); turn(1); }, s: function () { if (en >= 100) { en = 0; turn(2.8); } }, d: function () { en = Math.min(100, en + 35); turn(0, true); } };
+    spawn(); draw();
+  };
+  G.type = function () {
+    var round = 0, score = 0;
+    var go = function () { if (++round > 5) { end(score, '점'); return; } var fr = rnd(), f = dat(fr);
+      show('<b>' + round + '/5 상대</b>' + img(fr, 140) + '<div>' + name(fr) + '<br>' + f.types.join(' / ') + '</div>'); act = {};
+      var g = ++gen; setTimeout(function () { if (g !== gen || !ov.isConnected) return;
+        pick('누구를 낼까? <b id="mgS"></b>', function (p) { gen++; var a = eff(p, f), d = eff(f, p), got = Math.max(0, Math.round((a - d + 1) * 50)); score += got;
+          show('<h2>+' + got + '점</h2><div>내 공격 ×' + a.toFixed(2) + ' · 상대 공격 ×' + d.toFixed(2) + '</div>' + B('n', '다음')); act = { n: go }; });
+        loop(function (s) { var el = $m('mgS'); if (el) el.textContent = Math.ceil(10 - s) + '초'; if (s > 10) { go(); return false; } });
+      }, 3000); };
+    go();
+  };
+  G.fruit = function (p) {
+    var big = Math.max(0, Math.min(1, (p.tank - 200) / 300)), w = 44 + big * 50, sp = 420 - big * 250, x = 130, to = 130, fr = [], wait = 0, score = 0;
+    show('<div id="mgS"></div><div id="mgT" style="position:relative;width:300px;height:340px;background:#14532d;overflow:hidden;touch-action:none"><div id="mgP" style="position:absolute;bottom:0">' + img(p.r, w) + '</div></div>');
+    var T = $m('mgT'), P = $m('mgP'); act = {};
+    T.onpointerdown = T.onpointermove = function (e) { to = Math.max(0, Math.min(300 - w, e.clientX - T.getBoundingClientRect().left - w / 2)); };
+    loop(function (s, dt) { x += Math.max(-sp * dt, Math.min(sp * dt, to - x)); P.style.left = x + 'px';
+      if ((wait -= dt) < 0) { wait = 0.55; var el = document.createElement('div'), bad = Math.random() < 0.2; el.textContent = bad ? '🪨' : ['🍎', '🍊', '🍉', '🍓'][Math.random() * 4 | 0]; el.style.cssText = 'position:absolute;font-size:26px'; T.appendChild(el); fr.push({ el: el, x: Math.random() * 270, y: -30, bad: bad }); }
+      fr = fr.filter(function (o) { o.y += (150 + s * 4) * dt; o.el.style.left = o.x + 'px'; o.el.style.top = o.y + 'px';
+        if (o.y > 340 - w && o.y < 325 && o.x + 26 > x && o.x < x + w) { score = Math.max(0, score + (o.bad ? -3 : 1)); o.el.remove(); return false; }
+        if (o.y > 340) { o.el.remove(); return false; } return true; });
+      $m('mgS').textContent = Math.ceil(30 - s) + '초 · ' + score + '개';
+      if (s > 30) { end(score, '개'); return false; }
+    });
+  };
+  G.raid = function () {
+    var team = [], choose = function () { pick('레이드 팀 ' + (team.length + 1) + '/3', function (p) { team.push(p); if (team.length < Math.min(3, list.length)) choose(); else fight(); }); };
+    var fight = function () { var br = rnd(), boss = dat(br), max = 9000, hp = max, i = 0, ready = 0, now = 0;
+      show('<div id="mgS"></div>' + img(br, 150) + '<div>👑 ' + name(br) + ' (' + boss.types.join('/') + ')</div><progress id="mgH" max="' + max + '" value="' + max + '" style="width:90%"></progress><div id="mgW"></div>' + B('a', '⚔️ 번갈아 공격'));
+      var who = function () { $m('mgW').innerHTML = '다음: ' + img(team[i % team.length].r, 64); }; who();
+      act = { a: function () { if (now < ready) return; ready = now + 0.25; var p = team[i++ % team.length]; hp -= Math.round(p.atk * 0.5 * eff(p, boss)); $m('mgH').value = hp; who(); beep(300); if (hp <= 0) { var sec = Math.round(45 - now); end(Math.max(1, sec), '초 남김', '🏆 칭호 획득: 레이드 정복자'); } } };
+      loop(function (s) { now = s; $m('mgS').textContent = Math.ceil(45 - s) + '초'; if (s > 45) { end(0, '점', '보스가 도망갔어…'); return false; } });
+    };
+    choose();
+  };
+  var menu = function () { gen++; show('<div style="font-size:56px">' + M[0] + '</div><div>' + M[2] + '<br>최고 기록 ' + best + '</div>' + B('go', '시작')); act = { go: function () { if (ac) ac.resume(); if (k === 'type' || k === 'raid') G[k](); else pick('출전할 포켓몬을 골라!', G[k]); } }; };
+  menu();
+}
+function towerFight(r, n) {
     suspend(function () {
       (async function () {
         try {
