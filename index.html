@@ -33775,8 +33775,9 @@ function ccResolveMon(name, DEX, known) {
 + '.rcx-h{position:absolute;inset:0}.rcx-h:before{content:"";position:absolute;inset:-16% -34% -6%;border-radius:50%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.55) 0,rgba(var(--hc),.26) 38%,rgba(var(--hc),0) 70%);animation:rcxGB 3.6s ease-in-out infinite}'
       + '.rcx-h.dm:before{inset:-24% -44% -10%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.62) 0,rgba(var(--hc),.3) 40%,rgba(var(--hc),0) 72%)}'
       + '.rcx-aum{position:absolute;left:var(--x);bottom:6%;width:var(--s);height:var(--s);margin-left:calc(var(--s)/-2);border-radius:50%;background:radial-gradient(circle,rgba(var(--hc),.8) 0,rgba(var(--hc),.3) 45%,rgba(var(--hc),0) 72%);opacity:0;animation:rcxAum var(--d) ease-out var(--l) infinite}'
-      + '.rcx-smk{position:absolute;left:var(--x);bottom:2%;width:76%;height:40%;margin-left:-38%;opacity:0;filter:blur(3px);animation:rcxSmk 6.3s ease-out var(--l) infinite;background:radial-gradient(ellipse 34% 40% at 32% 60%,rgba(255,214,70,.8),rgba(255,214,70,0) 100%),radial-gradient(ellipse 30% 48% at 54% 42%,rgba(255,232,135,.85),rgba(255,232,135,0) 100%),radial-gradient(ellipse 36% 34% at 70% 64%,rgba(255,190,30,.7),rgba(255,190,30,0) 100%)}'
+      + '.rcx-smk{position:absolute;left:var(--x);bottom:2%;width:76%;height:40%;margin-left:-38%;opacity:0;animation:rcxSmk 6.3s ease-out var(--l) infinite;background:radial-gradient(ellipse 34% 40% at 32% 60%,rgba(255,214,70,.8),rgba(255,214,70,0) 100%),radial-gradient(ellipse 30% 48% at 54% 42%,rgba(255,232,135,.85),rgba(255,232,135,0) 100%),radial-gradient(ellipse 36% 34% at 70% 64%,rgba(255,190,30,.7),rgba(255,190,30,0) 100%)}'
       + '@keyframes rcxSmk{0%{opacity:0;transform:translate(0,0) scale(.65)}25%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),calc(var(--rh,60px)*-.75)) scale(1.45)}}'
+      + '#rcWorld .rcx-f .mp-gs{mix-blend-mode:normal!important;filter:none!important}'
       + '.rcx-f .mp-gs::before{background:radial-gradient(circle,rgba(255,204,60,.95),rgba(255,204,60,0) 70%)}'
       + '.rcx-shy{position:absolute!important;inset:0;background:none!important;box-shadow:none!important}.rcx-shy::before,.rcx-shy::after{display:none!important}'
       + '.rcx-h.sm:before{inset:2% -9% 13%}'   /* 테두리 효과 + 반짝: 후광 범위 0.7배 */
@@ -33805,13 +33806,13 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
       var d = document.createElement('div'); d.className = 'rcx-h' + (h[2] && !glit ? ' dm' : '') + (glit && (kind || dm) ? ' sm' : '') + (glit && !kind && !dm ? ' lg' : '') + (h[0] === '255,196,40' ? ' au' : ''); d.style.setProperty('--hc', h[0]);
       var smk = glit && !r.shiny && /^255,(196,40|206,84)$/.test(h[0]);   // 일반 반짝반짝: 동그란 알갱이 대신 연기
       var q = ''; if (smk) [28, 68, 46].forEach(function (x, k) { q += '<i class="rcx-smk" style="--x:' + x + '%;--dx:' + [-9, 10, -4][k] + 'px;--l:-' + (k * 2.1).toFixed(1) + 's"></i>'; });
-      for (i = 0; i < (smk ? 0 : h[1]); i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + (5 + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
+      for (i = 0; i < (smk ? 0 : m.lite ? Math.ceil(h[1] * 0.6) : h[1]); i++) q += '<i class="rcx-aum" style="--x:' + (14 + Math.random() * 72).toFixed(0) + '%;--s:' + ((m.lite ? 7 : 5) + Math.random() * 7).toFixed(0) + 'px;--d:' + (3.5 + Math.random() * 3).toFixed(1) + 's;--l:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
       d.innerHTML = q; if ((dm && (h[0] === '200,90,255' || h[0] === '255,70,100')) || (glit && h[0] === '255,248,232')) d.style.opacity = dm ? '.56' : '.75'; fb.appendChild(d);
     });
     m.fb = fb;
     if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
     if (sh) { if (!m.ff) { m.ff = document.createElement('div'); m.ff.className = 'rcx-f'; } var sw = document.createElement('div'); sw.className = 'rcx-shy ' + sh.cls; sw.innerHTML = sh.stars; m.ff.appendChild(sw); }   // ✨ 이로치: 하얀 반짝임 + 금빛 별
-    if (!kind && !glit && !dm) { m.fflt = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; m.el.style.filter = m.fflt; return; }
+    if (!kind && !glit && !dm) { var w1 = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; if (m.lite) { m.gsh = [w1]; m.fflt = ''; } else { m.fflt = w1; m.el.style.filter = w1; } return; }
     // 그림 윤곽을 따라 번지는 빛 (6번 탭 카드와 같은 색)
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
     var gl1 = glit && !kind && !dm;   // 반짝만: 아우라보다 진한 금색 테두리로 구분 (가장자리는 살짝 부드럽게)
@@ -33828,8 +33829,28 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (dm || (glit && kind === '255,248,232')) {   // 눈부심 줄이기: 다이맥스 테두리·반짝반짝 정화 흰 테두리만 (다이맥스 56%, 반짝 정화 75%)
       flt = flt.map(function (f) { return f.replace('rgba(' + c0 + ',', 'rgba(' + c0 + ',.56*').replace(/\.56\*([\d.]+)/, function (x, v) { return (v * (dm ? 0.56 : 0.75)).toFixed(2); }); });
     }
+    if (m.lite) {   // ⚡ 월드: 번지는 빛은 그림을 불러올 때 한 번만 구워 두고(rcxBake), 움직이는 GIF 에는 흐림 없는 얇은 테두리 2겹만
+      var nEdge = (dm || kind || glit) ? 4 : 0;
+      m.gsh = flt.slice(nEdge);
+      var edge = gl1 ? 'rgba(255,222,118,.96)' : 'rgba(' + c0 + ',' + (dm ? '.5' : (glit && kind === '255,248,232') ? '.62' : '.82') + ')', w = parseFloat(bw);
+      flt = ['drop-shadow(' + w + 'px ' + w + 'px 0 ' + edge + ')', 'drop-shadow(-' + w + 'px -' + w + 'px 0 ' + edge + ')'];
+    }
     m.fflt = flt.join(' ');
     m.el.style.filter = m.fflt;
+  }
+  // ⚡ 빛 번짐을 캔버스에 한 번만 그려서 뒤에 깔아 둠 (GIF 가 한 칸 넘어갈 때마다 다시 계산하지 않음)
+  function rcxBake(m) {
+    if (!m.gsh || !m.fb || !m.fw || !m.fh) return;
+    var P = 28, W = m.fw, H = m.fh, cv = document.createElement('canvas'), g = cv.getContext('2d'), off = 4000;
+    cv.width = Math.ceil(W + P * 2); cv.height = Math.ceil(H + P * 2);
+    cv.style.cssText = 'position:absolute;left:-' + P + 'px;top:-' + P + 'px;width:' + cv.width + 'px;height:' + cv.height + 'px';
+    m.gsh.forEach(function (f, i) {
+      var x = /drop-shadow\(0 0 ([\d.]+)px (rgba\([^)]*\))\)/.exec(f); if (!x) return;
+      g.shadowColor = x[2]; g.shadowBlur = parseFloat(x[1]) * 2; g.shadowOffsetX = off; g.shadowOffsetY = 0;
+      for (var n = 0; n < (i ? 1 : 2); n++) { try { g.drawImage(m.el, P - off, P, W, H); } catch (e) {} }   // 그림은 캔버스 밖, 그림자만 안에 남음
+    });
+    if (m.fg) m.fg.remove();
+    m.fg = cv; m.fb.insertBefore(cv, m.fb.firstChild); m._rk = null;
   }
   window.__rcxMake = rcxMake;   // 실전 모드도 월드와 같은 효과를 씀
   function rcxDel(m) { if (m.fb) { m.fb.remove(); m.fb = null; } if (m.ff) { m.ff.remove(); m.ff = null; } }
@@ -33837,8 +33858,9 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (!m.el.isConnected) { rcxDel(m); return; }
     var on = !!m.fw && !m.off && e.visibility !== 'hidden',   // ⚡ 화면 밖 친구의 덧그림은 꺼 둠
         f = m.foot || 98, tr = 'translate(-50%,-' + f + '%)';
-    var rk = e.left + '|' + e.top + '|' + e.zIndex + '|' + (hide ? 1 : 0) + '|' + (on ? 1 : 0) + '|' + f + '|' + m.fw + '|' + m.fh + '|' + (m.fb ? 1 : 0) + (m.ff ? 1 : 0);   // ⚡ 최적화: 안 바뀌었으면 덧그림 스타일 갱신 생략
+    var rk = e.left + '|' + e.top + '|' + e.zIndex + '|' + (hide ? 1 : 0) + '|' + (on ? 1 : 0) + '|' + f + '|' + m.fw + '|' + m.fh + '|' + (m.fb ? 1 : 0) + (m.ff ? 1 : 0) + '|' + m.face;   // ⚡ 최적화: 안 바뀌었으면 덧그림 스타일 갱신 생략
     if (m._rk === rk) return; m._rk = rk;
+    if (m.fg) m.fg.style.transform = 'scaleX(' + (m.face < 0 ? -1 : 1) + ')';
     [m.fb, m.ff].forEach(function (o) {
       if (!o) return;
       if (!on) { o.style.display = 'none'; return; }
@@ -35028,10 +35050,10 @@ if (glit && !kind && !dm) flt.push('drop-shadow(0 0 10.8px rgba(255,188,20,1))')
     if (sv && sv[0] > d.x + 40 && sv[0] < d.x + C * T - 40 && sv[1] > d.y + 48 && sv[1] < d.y + C * T - 32 && (!solidAt(sv[0], sv[1]) || (v.swim && S.liq[(sv[0] / T | 0) + ',' + (sv[1] / T | 0)] === v.swim))) { m.x = sv[0]; m.y = sv[1]; }
     if (sv) delete S.saved[r.id];
     el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
-    el.onload = function () { el.style.width = el.naturalWidth * 0.6 * rcxSz(r) + 'px'; el.style.visibility = ''; m.fw = el.offsetWidth; m.fh = el.offsetHeight; m.foot = /PokeAPI/.test(el.src) ? 82 : 98; el.style.transformOrigin = '50% ' + m.foot + '%'; };
+    el.onload = function () { el.style.width = el.naturalWidth * 0.6 * rcxSz(r) + 'px'; el.style.visibility = ''; m.fw = el.offsetWidth; m.fh = el.offsetHeight; m.foot = /PokeAPI/.test(el.src) ? 82 : 98; el.style.transformOrigin = '50% ' + m.foot + '%'; rcxBake(m); };
     el.onerror = function () { if (i < list.length) el.src = list[i++]; };
     if (list.length) el.src = list[i++];
-    rcxMake(m); if (m.fb) S.world.appendChild(m.fb); S.world.appendChild(el); if (m.ff) S.world.appendChild(m.ff); return m;
+    m.lite = 1; rcxMake(m); if (m.fb) S.world.appendChild(m.fb); S.world.appendChild(el); if (m.ff) S.world.appendChild(m.ff); return m;
   }
   function fill(d) {
     d.mons.forEach(function (m) { m.el.remove(); rcxDel(m); if (m.rip) m.rip.remove(); if (m.wv) m.wv.remove(); }); var rng = seeded(d.i + 99 + d.page);
