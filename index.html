@@ -33707,7 +33707,7 @@ function ccResolveMon(name, DEX, known) {
     return L[Math.random() * L.length | 0];
   }
   function fx(x, y, ch, dx, dy, size, life) {   // 잠깐 떴다 사라지는 작은 효과(💤 💦 거품 ✨ ...)
-    if (!S.world || (S.fxN || 0) > 30) return; S.fxN = (S.fxN || 0) + 1;
+    if (!S.world || (S.fxN || 0) > (S.opt ? 8 : 30)) return; S.fxN = (S.fxN || 0) + 1;
     var e = document.createElement('div'), bub = ch === '○';
     if (bub) { e.className = 'rc-bub'; e.style.width = e.style.height = ((size || 7) * 0.8).toFixed(1) + 'px'; } else e.textContent = ch;
     e.style.cssText += ';left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;z-index:9998;font-size:' + (size || 9) + 'px;line-height:1;opacity:1;transition:transform ' + life + 'ms ease-out,opacity ' + life + 'ms ease-in';
@@ -33773,7 +33773,10 @@ function ccResolveMon(name, DEX, known) {
   (function () {
     if (document.getElementById('rcxCss')) return;
     var st = document.createElement('style'); st.id = 'rcxCss';
-    st.textContent = '.rcx-b,.rcx-f{position:absolute;pointer-events:none;display:none;contain:layout style}'
+    st.textContent = '.rc-lowfx .rcx-aum,.rc-lowfx .rcx-smk,.rc-lowfx .rcx-f{display:none!important}'
++ '.rc-lowfx .rcx-b *,.rc-lowfx .rcx-b *:before,.rc-lowfx .rcx-b *:after{animation:none!important}'
++ '.rc-lowfx .rcx-lit{filter:drop-shadow(0 0 3px rgb(var(--lowc,255,255,255)))!important}'
++ '.rcx-b,.rcx-f{position:absolute;pointer-events:none;display:none;contain:layout style}'
       + '.rcx-f.boost.mp-glit-plain .mp-gs::after{opacity:1!important;filter:blur(.4px)!important;background:radial-gradient(circle,rgba(255,250,215,.95) 0,rgba(255,214,70,.85) 40%,rgba(255,176,0,.55) 65%,rgba(255,176,0,0) 90%)!important}'
 + '.rcx-h.au:before{background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.7) 0,rgba(var(--hc),.36) 40%,rgba(var(--hc),0) 72%)!important}'
 + '.rcx-h{position:absolute;inset:0}.rcx-h:before{content:"";position:absolute;inset:-16% -34% -6%;border-radius:50%;background:radial-gradient(ellipse at 50% 58%,rgba(var(--hc),.55) 0,rgba(var(--hc),.26) 38%,rgba(var(--hc),0) 70%);animation:rcxGB 3.6s ease-in-out infinite}'
@@ -33815,9 +33818,10 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
     m.fb = fb;
     if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
     if (sh) { if (!m.ff) { m.ff = document.createElement('div'); m.ff.className = 'rcx-f'; } var sw = document.createElement('div'); sw.className = 'rcx-shy ' + sh.cls; sw.innerHTML = sh.stars; m.ff.appendChild(sw); }   // ✨ 이로치: 하얀 반짝임 + 금빛 별
-    if (!kind && !glit && !dm) { m.fflt = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; m.el.style.filter = m.fflt; return; }
+    if (!kind && !glit && !dm) { m.fflt = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; m.el.style.filter = m.fflt; m.el.classList.add('rcx-lit'); return; }
     // 그림 윤곽을 따라 번지는 빛 (6번 탭 카드와 같은 색)
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
+    m.el.classList.add('rcx-lit'); m.el.style.setProperty('--lowc', c0);
     var gl1 = glit && !kind && !dm;   // 반짝만: 아우라보다 진한 금색 테두리로 구분 (가장자리는 살짝 부드럽게)
     var bw = glit ? (!dm && kind === '255,248,232' ? '1.25px' : '1.05px') : '1.5px';   // 월드: 반짝반짝이면 테두리 0.7배. 반짝만이면 금빛 테두리, 다른 테두리 효과가 있으면 그 색으로 교체
     (dm || kind || glit ? [bw + ' 0', '-' + bw + ' 0', '0 ' + bw, '0 -' + bw] : []).forEach(function (o) { flt.push('drop-shadow(' + o + ' ' + (gl1 ? '.5px' : glit ? '.8px' : '1px') + ' ' + (gl1 ? 'rgba(255,222,118,.96)' : 'rgba(' + c0 + ',.82)') + ')'); });   // 또렷한 테두리
@@ -37039,7 +37043,8 @@ function towerFight(r, n) {
     var fo = toyInfo('flash'); hd += '<button data-t="flash"' + (S.torch ? ' class="on"' : '') + '>' + fo.e + ' <b>' + fo.n + '</b>' + (S.torch ? ' ✔' : '') + '</button>';
     hd += ['stick', 'ball', 'disc', 'yarn', 'whistle'].map(toyInfo).filter(Boolean).map(function (o) { var on = o.id === 'stick' ? S.stickOn : S.tool === o.id; return '<button data-t="' + o.id + '"' + (on ? ' class="on"' : '') + '>' + (o.id === 'whistle' ? whistleImg(14) : o.e) + ' <b>' + o.n + '</b>' + (on ? ' ✔' : '') + '</button>'; }).join('');
     var su = '<div style="font-size:10px;opacity:.7;' + sep + '">👕 옷</div>' + SUITS.map(function (u, i) { return '<button data-i="' + i + '"' + (i === S.suit ? ' class="on"' : '') + '>' + u.e + ' <b>' + u.n + '</b>' + (i === S.suit ? ' ✔' : '') + '</button>'; }).join('');
-    var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🛠 실용 도구</div><button data-x="draw">🎨 <b>그림 그리기</b></button><div style="font-size:10px;opacity:.7;' + sep + '">🔌 켜고 끄는 도구</div>' + '<button data-ui="1"' + (S.autoUI !== false ? ' class="on"' : '') + '>💬 <b>상호작용 창 자동 표시</b> ' + (S.autoUI !== false ? 'ON ✔' : 'OFF') + '</button>';
+    var fl = '<div style="font-size:10px;opacity:.7;' + sep + '">🔌 켜고 끄는 도구</div>' + '<button data-ui="1"' + (S.autoUI !== false ? ' class="on"' : '') + '>💬 <b>상호작용 창 자동 표시</b> ' + (S.autoUI !== false ? 'ON ✔' : 'OFF') + '</button>';
+    fl += '<button data-opt="1"' + (S.opt ? ' class="on"' : '') + '>⚡ <b>최적화 머신</b> ' + (S.opt ? 'ON ✔' : 'OFF') + '</button>';
     GEAR.forEach(function (g) { var on = S.gear && S.gear[g.id]; fl += '<button data-g="' + g.id + '"' + (on ? ' class="on"' : '') + '>' + g.e + ' <b>' + g.n + '</b> ' + (on ? 'ON ✔' : 'OFF') + '</button>'; });
     $('rcWd').innerHTML = hd + su + fl + '<button data-deco="1">🎨 <b>꾸미기 키트</b></button>';
   }
@@ -38282,7 +38287,7 @@ function towerFight(r, n) {
     }
     S.suit = 0; try { var sid = localStorage.getItem('ranchSuit'); SUITS.forEach(function (u, i) { if (u.id === sid) S.suit = i; }); } catch (e) {}
     try { S.flash = localStorage.getItem('ranchFlash') === '1'; } catch (e) { S.flash = false; }
-    S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } try { S.zoomV = clamp(+localStorage.getItem('ranchZoomV') || 0, -130, 130); } catch (e) { S.zoomV = 0; } S.labs = null; S.scL = null; try { S.autoUI = localStorage.getItem('ranchAutoUI') !== '0'; } catch (e) { S.autoUI = true; } S.pick = null; S.tap2 = null;
+    S.gear = {}; try { S.gear = JSON.parse(localStorage.getItem('ranchGear') || '{}') || {}; } catch (e) { S.gear = {}; } try { S.zoomV = clamp(+localStorage.getItem('ranchZoomV') || 0, -130, 130); } catch (e) { S.zoomV = 0; } S.labs = null; S.scL = null; try { S.autoUI = localStorage.getItem('ranchAutoUI') !== '0'; } catch (e) { S.autoUI = true; } try { S.opt = localStorage.getItem('ranchOpt') === '1'; } catch (e) {} document.documentElement.classList.toggle('rc-lowfx', !!S.opt); S.pick = null; S.tap2 = null;
     S.pois = 0; S.alt = 0; S.cl = 0; S.clh = 0; S.fe = 0; S.wf = 0; S.fsh = null; S.tool = null; S.stickOn = false; S.hold = null; S.htoy = null; S.toy = null; S.ride = null; S.rideH = 0; S.stk = null;
     try { S.torch = localStorage.getItem('ranchTorch') === '1'; } catch (e) { S.torch = false; }
     if (!$('rcStyle2')) { var c2 = document.createElement('style'); c2.id = 'rcStyle2'; c2.textContent = '#rcWd{max-height:min(38vh,280px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rc-toy{font-size:15px;line-height:1;transform-origin:50% 100%;text-shadow:0 1px 0 rgba(0,0,0,.45)}.rc-wand{image-rendering:pixelated;filter:drop-shadow(0 0 2px rgba(60,130,255,.35))}#rcSkill,#rcJump{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#b23a1f;text-align:center}#rcSkill small,#rcJump small{display:block;font-size:11px}#rcThrow{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:3;display:none;width:70px;height:70px;border-radius:50%;font-size:28px;line-height:1.1;padding:0;background:#0e7490;text-align:center}#rcThrow small{display:block;font-size:10px;font-family:monospace}'; document.head.appendChild(c2); }
@@ -38296,6 +38301,7 @@ function towerFight(r, n) {
       if (b.dataset.x) { toolAct(b.dataset.x); return; }
       if (b.dataset.g) { toggleGear(b.dataset.g); return; }
       if (b.dataset.ui) { toggleAutoUI(); return; }
+      if (b.dataset.opt) { S.opt = !S.opt; try { localStorage.setItem('ranchOpt', S.opt ? '1' : '0'); } catch (x) {} document.documentElement.classList.toggle('rc-lowfx', S.opt); wdRender(); hint(S.opt ? '⚡ 최적화 머신 ON — 이펙트를 가볍게 바꿨어요' : '⚡ 최적화 머신 OFF — 원래 이펙트로 돌아왔어요'); return; }
       if (b.dataset.f) { S.flash = !S.flash; try { localStorage.setItem('ranchFlash', S.flash ? '1' : '0'); } catch (x) {} wdRender(); hint(S.flash ? '🏮 랜턴 ON — 어두울 때 주변이 더 넓게 보여요' : '🏮 랜턴 OFF'); return; }
       if (b.dataset.t === 'flash') { if (!S.torch && handsFull()) return; S.torch = !S.torch; try { localStorage.setItem('ranchTorch', S.torch ? '1' : '0'); } catch (x) {} $('rcWd').style.display = 'none'; hint(S.torch ? '🏮 랜턴을 오른손에 들었어요! 내 주변이 환해져요. 다른 도구는 왼손에 들어요 (다시 누르면 내려놓기)' : '🏮 랜턴을 내려놓았어요'); return; }
       if (b.dataset.t === 'stick') { if (!S.stickOn && heldN() >= 2 && S.torch && S.tool) { S.tool = null; S.stickOn = true; toyUI(); $('rcWd').style.display = 'none'; return; }   // 랜턴이 1순위: 손이 가득 차면 랜턴은 두고 다른 도구끼리 교체
