@@ -28240,7 +28240,7 @@ function formsCollect() {
             + '';   // 반짝반짝은 별도 덮개 없이 서식지 그림 색만 금빛으로 바꿈 (habHtml)
         var dmxCls = dmxOn(r) ? (r.gmax ? ' mp-dmx-g' : ' mp-dmx-d') : '', szK = mpSizeK(r);
         var typeChips = tys.map(function (k) { return '<span class="mpi-chip" style="background:' + pal[k] + ';color:#fff;border-color:rgba(0,0,0,.2);text-shadow:0 1px 1px rgba(0,0,0,.45)">' + esc(MPI_TYKO[k] || k) + '</span>'; }).join('');
-        var tags = [gtxt, szH != null ? '키 ' + szH + 'm' : '', szW != null ? '몸무게 ' + szW + 'kg' : '', r.xxs ? 'XXS' : '', r.xxl ? 'XXL' : '', cpTxt, r.bp ? '🎖️' : ''].filter(Boolean).map(function (t) { return '<span class="mpi-chip">' + esc(t) + '</span>'; }).join('');
+        var tags = [gtxt, szH != null ? '키 ' + szH + 'm' : '', szW != null ? '몸무게 ' + szW + 'kg' : '', r.xxs ? 'XXS' : '', r.xxl ? 'XXL' : '', cpTxt].filter(Boolean).map(function (t) { return '<span class="mpi-chip">' + esc(t) + '</span>'; }).join('');
         // (색 변수는 이 장(ov)에만 입혀서 옆 장마다 자기 타입 색을 가짐)
         (function () {   // 정보창 전체 색(버튼·배지·막대·아래 창)을 타입 색에 맞춤. 타입 정보가 없으면 예전 노란 색. 반짝반짝이면 타입 색 대신 윤기있는 금색
             var isGold = (gl === 'g' || gl === 'c');   // 반짝반짝일 때만 금색 (이로치만 있고 반짝반짝은 없을 때는 평범한 타입 색 그대로)
@@ -28265,7 +28265,7 @@ function formsCollect() {
             + (ord.length > 1 ? '<button type="button" class="mpi-arw l" aria-label="이전 포켓몬">‹</button><button type="button" class="mpi-arw r" aria-label="다음 포켓몬">›</button>' : '')
             + '<div class="mpi-stage">' + (r.level != null ? '<div class="mpi-lv"><small>LV</small><b>' + esc(r.level) + '</b></div>' : '') + '<div class="mpi-no">No.' + esc(dex) + '</div>'
             + '<div class="mpi-sh"></div><div class="mpi-bob' + dmxCls + '" style="scale:' + szK + '"><div class="mpi-fl"><div class="mpi-rot"></div></div></div></div>'
-            + '<div class="mpi-sheet"><div class="mpi-h"><span class="mpi-nm">' + esc(nm) + (r.shiny ? ' ✨' : '') + mpMarks(r) + '</span>' + (r.nick ? '<i>“' + esc(r.nick) + '”</i>' : '') + '</div>'
+            + '<div class="mpi-sheet"><div class="mpi-h"><span class="mpi-nm">' + esc(nm) + (r.shiny ? ' ✨' : '') + (r.bp ? ' 🎖️' : '') + mpMarks(r) + '</span>' + (r.nick ? '<i>“' + esc(r.nick) + '”</i>' : '') + '</div>'
             + bar('공격', r.atk) + bar('방어', r.def) + bar('체력', r.hp)
             + (pct != null ? '<div class="mpi-row"><span class="l">개체값</span><div class="mpi-bar' + (pct === 100 ? ' full' : '') + '"' + (pct === 100 ? fullD() : '') + '><b style="width:' + pct + '%"></b></div><span class="v' + (pct === 100 ? ' full' : '') + '">' + pct + '%</span></div>' : '')
             + (typeChips ? '<div class="mpi-chips" style="margin-top:6px">' + typeChips + '</div>' : '') + (tags ? '<div class="mpi-chips">' + tags + '</div>' : '') + (mv ? '<div class="mpi-chips">' + mv + '</div>' : '')
