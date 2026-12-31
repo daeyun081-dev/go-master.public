@@ -18701,6 +18701,25 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         if (__ccl && __ccl.single && __ccl.single.raw) RAW_S = __ccl.single.raw;
         if (__ccl && __ccl.double && __ccl.double.raw) RAW_D = __ccl.double.raw;
         var lists = { single: parseRaw(RAW_S), double: parseRaw(RAW_D) };
+        var smogonLists = lists, GR = window.__CC_GAME, gameOn = { single: false, double: false };
+        if (GR) {
+            lists = { single: smogonLists.single, double: smogonLists.double };
+            ['single', 'double'].forEach(function (k) {
+                var g = GR[k]; if (!g || !g.rows || !g.rows.length) return;
+                gameOn[k] = true;
+                lists[k] = g.rows.map(function (x) {
+                    var same = smogonLists[k].filter(function (s) { return s.dex === x.dex; });
+                    var hit = same.filter(function (s) { return x.slug ? s.slug === x.slug : (!s.slug && !s.flag); })[0];
+                    var mega = x.flag ? null : same.filter(function (s) { return s.flag && s.flag.charAt(0) === 'M'; }).sort(function (a, b) { return b.use - a.use; })[0];
+                    var isMega = !!(mega && (!hit || mega.use > hit.use));
+                    var ref = isMega ? mega : hit;
+                    var base = (typeof KO_DEX !== 'undefined' && KO_DEX[x.dex]) || x.en;
+                    var f = x.flag || '';
+                    var name = (hit && hit.name) || (f.charAt(0) === 'M' ? '메가 ' + base + f.slice(1) : f === 'H' ? '히스이 ' + base : f === 'A' ? '알로라 ' + base : f === 'G' ? '가라르 ' + base : f === 'F' ? base + ' (암컷)' : x.slug ? base + ' (' + x.en + ')' : base);
+                    return { r: x.r, flag: f, dex: x.dex, name: name, base: base, use: ref ? ref.use : null, refMega: isMega, types: x.types, slug: x.slug };
+                });
+            });
+        }
         window.__ccRankLists = lists;
         window.__ccRankFind = function (nm) { var ms = ['single', 'double']; for (var a = 0; a < ms.length; a++) for (var b = 0; b < lists[ms[a]].length; b++) if (lists[ms[a]][b].name === nm) return lists[ms[a]][b]; return null; };
         window.__ccRankItem = function (e) { return itemFor(e); };
@@ -18723,7 +18742,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             MODES[k].url = 'https://www.smogon.com/stats/' + d.month + '/';
             MODES[k].src = '출처: Smogon ' + (d.label || '') + ' 래더 사용률 (' + ym[0] + '년 ' + (+ym[1]) + '월, ' + d.rating + '+ 구간, ' + Number(d.battles || 0).toLocaleString('ko-KR') + '전 집계, 전체 ' + lists[k].length + '위).';
         });
-        var curMode = 'single', list = lists[curMode], maxUse = list[0].use;
+        var curMode = 'single', list = lists[curMode], maxUse = list[0].use || 1;
         function artFor(e) {
             var id = e.slug.replace(/-/g, '_');
             if (e.slug && typeof FORM_ID_MAP !== 'undefined' && !FORM_ID_MAP[id]) id = id.replace(/_paldea_/, '_paldean_');   // tauros-paldea-… → tauros_paldean_…
@@ -19174,16 +19193,17 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             var b = enBaseByDex(e.dex); return b ? b.charAt(0).toUpperCase() + b.slice(1) : e.name;
         }
         function rowHtml(e) {
-            var t = tierOf(e.use);
+            var g = gameOn[curMode];
+            var t = g ? TIERS[e.r <= 10 ? 0 : e.r <= 30 ? 1 : e.r <= 60 ? 2 : e.r <= 100 ? 3 : 4] : tierOf(e.use);
             var chips = e.types.map(function (k) { return '<span class="cc-chip inline-block px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background:' + TC[k] + 'cc;--lt:' + TCL[k] + '">' + TK[k] + '</span>'; }).join(' ');
-            var w = Math.max(3, Math.round(e.use / maxUse * 100));
+            var w = g ? 0 : Math.max(3, Math.round(e.use / maxUse * 100));
             var it = itemFor(e);
             var itemHtml = '<div class="cc-item">' + (it ? '<img src="' + IT_ICON + it + '.png" loading="lazy" alt="" onerror="this.style.visibility=\'hidden\'">' : '') + '</div>';
             return '<div data-cc="' + esc(e.name) + '" data-q="' + esc((e.name + ' ' + e.base + ' ' + e.types.map(function (k) { return TK[k]; }).join(' ')).toLowerCase()) + '" class="cc-row bg-poke-inner border border-gray-800 rounded-xl px-2 py-1.5 flex items-center gap-2">'
-                + '<div class="w-8 shrink-0 text-center"><div class="font-black text-sm ' + (e.r <= 3 ? 'text-yellow-400' : 'text-gray-300') + '">' + e.r + '</div><div class="cc-tc text-[9px] font-black" style="color:' + t[2] + ';--tl:' + t[3] + '">' + t[0] + '</div></div>'
+                + '<div class="w-8 shrink-0 text-center"><div class="font-black text-sm ' + (e.r <= 3 ? 'text-yellow-400' : 'text-gray-300') + '">' + e.r + '</div><div class="cc-tc text-[9px] font-black" style="color:' + t[2] + ';--tl:' + t[3] + '">' + (g ? '위' : t[0]) + '</div></div>'
                 + '<img src="' + artFor(e) + '" ' + (e.slug ? 'data-slug="' + e.slug + '" ' : '') + 'data-dex="' + e.dex + '" loading="lazy" onerror="handleImageError(this)" class="w-12 h-12 shrink-0 bg-gray-900 rounded-lg p-0.5 object-contain">'
-                + '<div class="cc-info min-w-0 flex-1"><div class="cc-nt"><div class="text-sm font-bold text-white truncate">' + esc(rowName(e)) + '</div><div class="flex items-center justify-between gap-1 mt-0.5"><div class="flex gap-1 flex-nowrap">' + chips + '</div><span class="cc-pct cc-tc" style="color:' + t[2] + ';--tl:' + t[3] + '">' + e.use.toFixed(1) + '%</span></div></div>'
-                + '<div class="cc-use"><div class="cc-bar"><div class="cc-fill cc-tf" style="width:' + w + '%;background:' + t[2] + ';--tl:' + t[3] + '"></div></div></div></div>'
+                + '<div class="cc-info min-w-0 flex-1"><div class="cc-nt"><div class="text-sm font-bold text-white truncate">' + esc(rowName(e)) + '</div><div class="flex items-center justify-between gap-1 mt-0.5"><div class="flex gap-1 flex-nowrap">' + chips + '</div><span class="cc-pct cc-tc" style="color:' + t[2] + ';--tl:' + t[3] + '">' + (g ? (e.use == null ? '' : '<span style="font-size:9px;font-weight:400;opacity:.75">Smogon' + (e.refMega ? ' 메가' : '') + '</span> ' + e.use.toFixed(1) + '%') : e.use.toFixed(1) + '%') + '</span></div></div>'
+                + (g ? '</div></div>' : '<div class="cc-use"><div class="cc-bar"><div class="cc-fill cc-tf" style="width:' + w + '%;background:' + t[2] + ';--tl:' + t[3] + '"></div></div></div></div>')
                 + mvHtml(e)
                 + itemHtml
                 + '<button type="button" onclick="ccRankBattle(\'' + esc(e.name) + '\')" title="대전하기" aria-label="대전하기" class="cc-battle bg-cyan-600 hover:bg-cyan-500 text-white whitespace-nowrap"><span>⚔️</span><span>대전하기</span></button></div>';
@@ -19255,7 +19275,7 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             var html = '', last = '';
             (q ? ccSearch(raw) : list).forEach(function (e) {
                 var t = tierOf(e.use);
-                if (!q && t[0] !== last) { last = t[0]; html += '<div class="flex items-center gap-2 mt-2"><span class="cc-tbadge w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm" style="background:' + t[2] + '22;color:' + t[2] + ';border:1px solid ' + t[2] + '55;--tl:' + t[3] + '">' + t[0] + '</span><span class="text-[11px] text-gray-500">' + (t[1] ? '사용률 ' + t[1] + '% 이상' : '사용률 2% 미만') + '</span></div>'; }
+                if (!gameOn[curMode] && !q && t[0] !== last) { last = t[0]; html += '<div class="flex items-center gap-2 mt-2"><span class="cc-tbadge w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm" style="background:' + t[2] + '22;color:' + t[2] + ';border:1px solid ' + t[2] + '55;--tl:' + t[3] + '">' + t[0] + '</span><span class="text-[11px] text-gray-500">' + (t[1] ? '사용률 ' + t[1] + '% 이상' : '사용률 2% 미만') + '</span></div>'; }
                 html += rowHtml(e);
             });
             rows.innerHTML = html || '<div class="text-gray-500 text-center py-8 text-xs">검색 결과가 없어요.</div>';
@@ -19277,17 +19297,18 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         }
         document.getElementById('ccRankSearch').addEventListener('input', function () { draw(this.value); });
         function applyMode(m) {
-            curMode = m; list = lists[m]; maxUse = list[0].use;
+            curMode = m; list = lists[m]; maxUse = (list[0] && list[0].use) || 1;
             var M = MODES[m], $ = function (id) { return document.getElementById(id); };
             $('ccRankMode_single').className = m === 'single' ? BTN_ON : BTN_OFF;
             $('ccRankMode_double').className = m === 'double' ? BTN_ON : BTN_OFF;
             try { ['single', 'double'].forEach(function (k) { var sp = $('ccRankMode_' + k).querySelector('span'); if (sp) sp.textContent = '전체 ' + lists[k].length; }); } catch (e) {}
-            $('ccRankInfo').textContent = '총 ' + list.length + '종 · 사용률 = ' + M.info;
+            $('ccRankInfo').textContent = '총 ' + list.length + '종 · ' + (gameOn[m] ? '순위 = 게임 내 랭크배틀 순위 (% 는 Smogon 참고치)' : '사용률 = ' + M.info);
             try { if (window.__ccPaintStatus) window.__ccPaintStatus(); } catch (e) {}
+            try { if (window.__ccPaintGame) window.__ccPaintGame(); } catch (e) {}
             if ($('ccRankDescMode')) $('ccRankDescMode').textContent = M.label;
             if ($('ccRankDescFmt')) $('ccRankDescFmt').textContent = M.fmt;
             if ($('ccRankDescLink')) $('ccRankDescLink').href = M.url;
-            if ($('ccRankSrc')) $('ccRankSrc').textContent = M.src + ' 티어(S~D)는 사용률 구간 기준이며 공식 통계가 아닌 참고 자료입니다.';
+            if ($('ccRankSrc')) $('ccRankSrc').textContent = gameOn[m] ? '순위: Battle data provided by Pokémon Champions Battle Data (비공식 팬 사이트). % 는 ' + M.src : M.src + ' 티어(S~D)는 사용률 구간 기준이며 공식 통계가 아닌 참고 자료입니다.';
             rows.querySelectorAll('.cc-show').forEach(function (r) { r.classList.remove('cc-show'); });
             draw($('ccRankSearch').value);
         }
@@ -31198,6 +31219,66 @@ function ccResolveMon(name, DEX, known) {
   }
   window.__ccPaintStatus = ccPaintStatus;
   window.__ccForceLive = function () { if (ccBusy) return; try { localStorage.setItem(CC_LS_AT, '0'); } catch (e) {} ccTryLiveCrawlAndCache(); };
+  /* ---------- 포챔스 : 게임 순위 (Champions Battle Data API) ---------- */
+  var GR_API = 'https://championsbattledata.com/api/rankings', GR_KEY = 'ccGameRankV1';
+  var GR_GAP = 10 * 60 * 1000, grAt = 0, grNext = 0, grBusy = false, grErr = '', grDex = null;
+  function grGet(format) {
+    var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 20000);
+    return fetch(GR_API + '?format=' + format + '&limit=400', { cache: 'no-store', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (j) { clearTimeout(to); return j; });
+  }
+  function grRows(j) {
+    var out = [], seen = {}, miss = [];
+    (j.rankings || []).forEach(function (x) {
+      var sp = grDex[ccToID(x.showdownId)] || grDex[ccToID(x.slug)] || grDex[ccToID(x.name)];
+      var m = sp && ccResolveMon(sp.name, grDex, {});
+      if (!m) { miss.push(x.name); return; }
+      var key = m.dex + '|' + m.flag + '|' + m.slug; if (seen[key]) return; seen[key] = 1;
+      out.push({ r: +x.position, dex: m.dex, flag: m.flag, slug: m.slug, types: m.types, en: sp.name });
+    });
+    if (miss.length) console.warn('게임 순위에서 못 알아본 이름:', miss);
+    out.sort(function (a, b) { return a.r - b.r; });
+    return { rows: out, season: j.season || '', miss: miss.length };
+  }
+  function grStamp(ms) { var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function grPaint() {
+    var box = document.getElementById('ccRankInfo'); if (!box) return;
+    var el = document.getElementById('ccGameStat');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'ccGameStat'; el.className = 'mt-0.5';
+      el.innerHTML = '<span></span> <a href="#" style="text-decoration:underline">지금 확인</a> · <a href="https://championsbattledata.com/" target="_blank" rel="noopener" style="text-decoration:underline">Battle data provided by Pokémon Champions Battle Data</a>';
+      el.querySelector('a').onclick = function (ev) { ev.preventDefault(); grCheck(); };
+      box.appendChild(el);
+    }
+    var mode = window.__ccRankGetMode ? window.__ccRankGetMode() : 'single';
+    var g = window.__CC_GAME && window.__CC_GAME[mode];
+    var left = Math.max(0, Math.round((grNext - Date.now()) / 1000));
+    var txt = '🎮 ' + (g ? '게임 순위' + (g.season ? ' · 시즌 ' + g.season : '') + (g.miss ? ' · ' + g.miss + '종 인식 실패' : '') : '게임 순위를 아직 못 받았어요');
+    if (grAt) txt += ' · 마지막 확인 ' + grStamp(grAt);
+    if (grBusy) txt += ' · 확인 중…';
+    else if (grErr) txt += ' · 확인 실패(' + grErr + ')';
+    if (!grBusy && grNext) txt += ' · 다음 확인 ' + Math.floor(left / 60) + '분 ' + (left % 60) + '초 뒤';
+    el.firstChild.textContent = txt;
+  }
+  window.__ccPaintGame = grPaint;
+  function grCheck() {
+    if (grBusy) return; grBusy = true; grPaint();
+    var dex = grDex ? Promise.resolve(grDex) : ccFetch(CC_SD + 'pokedex.json', 'json');
+    dex.then(function (d) { grDex = d; return Promise.all([grGet('Singles'), grGet('Doubles')]); }).then(function (r) {
+      var next = { single: grRows(r[0]), double: grRows(r[1]) };
+      if (next.single.rows.length < 30 || next.double.rows.length < 30) throw new Error('응답 형식이 달라요');
+      var changed = JSON.stringify(next) !== JSON.stringify(window.__CC_GAME);
+      window.__CC_GAME = next; grAt = Date.now(); grErr = '';
+      try { localStorage.setItem(GR_KEY, JSON.stringify({ at: grAt, data: next })); } catch (e) {}
+      if (changed) refreshChamps();
+    }).catch(function (e) { grErr = String(e && e.message || e); console.warn('게임 순위 확인 실패', e); })
+      .then(function () { grBusy = false; grNext = Date.now() + GR_GAP; grPaint(); });
+  }
+  try { var grSaved = JSON.parse(localStorage.getItem(GR_KEY) || 'null'); if (grSaved) { window.__CC_GAME = grSaved.data; grAt = grSaved.at; } } catch (e) {}
+  setInterval(function () { if (grNext && Date.now() >= grNext) grCheck(); grPaint(); }, 1000);
+  setTimeout(grCheck, 0);
+
   (function initLiveChamps() {
     try { var cached = JSON.parse(localStorage.getItem(CC_LS_KEY) || 'null'); if (cached) applyChamps(cached); } catch (e) {}
     try { if (ccDue()) ccTryLiveCrawlAndCache(); } catch (e) { ccTryLiveCrawlAndCache(); }
