@@ -18707,6 +18707,8 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
             lists = { single: smogonLists.single, double: smogonLists.double };
             ['single', 'double'].forEach(function (k) {
                 var g = GR[k]; if (!g || !g.rows || !g.rows.length) return;
+                var lv = window.__CC_LIVE && window.__CC_LIVE[k];
+                if (lv && lv.format && !/^gen\d+champions/.test(lv.format)) return;   // 새 게임 랭킹이 오면 Smogon 순위를 그대로 쓴다
                 gameOn[k] = true;
                 lists[k] = g.rows.map(function (x) {
                     var det = (window.__CC_DET || {})[k + ':' + x.sid];
@@ -30851,7 +30853,30 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
     return (o.single || o.double) ? o : null;
   }
   function sigOf(o) { return ['single', 'double'].map(function (k) { var d = o[k]; return d ? d.format + d.month + d.battles : '-'; }).join('|') + '|' + o.updated; }
+  var koBusy = false, koTried = {};
+  function ccKoDex() {   // 내장 표에 없는 새 도감번호 → PokeAPI 에서 한글 이름(없으면 영문)
+    if (koBusy || typeof KO_DEX === 'undefined') return;
+    try { var sv = JSON.parse(localStorage.getItem('ccKoDexV1') || '{}'); Object.keys(sv).forEach(function (k) { KO_DEX[k] = sv[k]; }); } catch (e) {}
+    var need = {};
+    ['single', 'double'].forEach(function (k) {
+      var d = window.__CC_LIVE && window.__CC_LIVE[k];
+      String((d && d.raw) || '').split(';').forEach(function (ln) { var n = +ln.split(',')[0]; if (n && !KO_DEX[n] && !koTried[n]) need[n] = 1; });
+    });
+    if (!Object.keys(need).length) return;
+    koBusy = true;
+    fetch(CC_PKAPI + 'pokemon_species_names.csv').then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
+      var ko = {}, en = {};
+      ccParseCsv(t).forEach(function (f) { if (!need[f[0]]) return; if (f[1] === '3') ko[f[0]] = f[2]; else if (f[1] === '9') en[f[0]] = f[2]; });
+      var sv = {}; try { sv = JSON.parse(localStorage.getItem('ccKoDexV1') || '{}'); } catch (e) {}
+      var got = 0;
+      Object.keys(need).forEach(function (n) { koTried[n] = 1; if (ko[n]) sv[n] = ko[n]; if (ko[n] || en[n]) { KO_DEX[n] = ko[n] || en[n]; got++; } });
+      try { localStorage.setItem('ccKoDexV1', JSON.stringify(sv)); } catch (e) {}
+      koBusy = false; if (got) refreshChamps();
+    }).catch(function () { koBusy = false; });
+  }
+  setTimeout(ccKoDex, 2000);
   function refreshChamps() {
+    setTimeout(ccKoDex, 0);
     var box = document.getElementById('ccRankList');
     if (!box || !box.dataset.done || !window.ccRankPrepare) return;   // 아직 안 열었으면, 열 때 새 데이터로 그려진다
     try {
@@ -30905,7 +30930,22 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
   var CC_SERIES_KO = { champions: '포챔스', legends: '레전드 시리즈' };
   var CC_FILE_RE = /^(gen(\d+)([a-z]*?)(bss|vgc|battlestadiumsingles|battlestadiumdoubles)(\d{4})?(?:reg)?([a-z0-9]*?)(bo3)?)-(\d+)\.json$/;
   var CC_MAX_TRY = 8;   // 한 모드에서 최대 몇 개 후보까지 내려받아 볼지 (표본이 모자란 신규 규정이 연달아 있어도 무한정 받지 않게)
-  var ccDiscP = null;
+  var ccDiscP = null, ccSeenGen = 0, ccRankGen = 0;
+  function ccWarnText() {   // 자동 전환이 멈춘 것 같으면 이유를 알려준다
+    var out = [], g = null, mode = window.__ccRankGetMode ? window.__ccRankGetMode() : 'single';
+    try { g = JSON.parse(localStorage.getItem('ccGenSeenV1') || 'null'); } catch (e) {}
+    if (g && g.seen > g.rank) out.push(g.seen + '세대 통계는 올라왔는데 랭크 래더 파일을 못 찾았어요 (아직 없거나 이름 규칙이 바뀜)');
+    var d = window.__CC_LIVE && window.__CC_LIVE[mode], m = /^(\d{4})-(\d{2})/.exec(String((d && d.month) || '')), now = new Date();
+    if (m && (now.getFullYear() - +m[1]) * 12 + now.getMonth() + 1 - +m[2] > 3) out.push('Smogon 데이터가 ' + m[1] + '년 ' + +m[2] + '월에서 멈춰 있어요');
+    return out.join(' · ');
+  }
+  setInterval(function () {
+    var box = document.getElementById('ccRankInfo'); if (!box) return;
+    var el = document.getElementById('ccStaleWarn'), t = ccWarnText();
+    if (!el) { if (!t) return; el = document.createElement('div'); el.id = 'ccStaleWarn'; el.style.cssText = 'margin-top:2px;color:#f59e0b;font-weight:700'; }
+    if (el.parentNode !== box) box.appendChild(el);
+    el.textContent = t ? '⚠ ' + t : '';
+  }, 3000);
   function ccParseFile(f) {
     var m = String(f).match(CC_FILE_RE); if (!m || m[7]) return null;   // bo3 제외
     var rating = +m[8]; if (CC_RATING_PREF.indexOf(rating) < 0) return null;
@@ -30990,7 +31030,8 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
           return ccFetch(CC_STATS + month + '/chaos/', 'text').then(function (html) {
             var byFormat = {};
             ccHrefs(html).forEach(function (h) {
-              var c = ccParseFile(h); if (!c) return; c.month = month;
+              var gm = /^gen(\d+)/.exec(h); if (gm) ccSeenGen = Math.max(ccSeenGen, +gm[1]);
+                var c = ccParseFile(h); if (!c) return; ccRankGen = Math.max(ccRankGen, c.gen); c.month = month;
               var cur = byFormat[c.format];   // 같은 규정은 가장 높은 실력대 파일 하나만
               if (!cur || CC_RATING_PREF.indexOf(c.rating) < CC_RATING_PREF.indexOf(cur.rating)) byFormat[c.format] = c;
             });
@@ -30998,7 +31039,10 @@ html.tablet-vp .cc-hd .cc-fix-btn { grid-column: 2; grid-row: 1 / span 2; align-
           }).catch(function () {});
         });
       });
-      return chain.then(function () { return all; });
+      return chain.then(function () {
+        if (ccSeenGen) try { localStorage.setItem('ccGenSeenV1', JSON.stringify({ seen: ccSeenGen, rank: ccRankGen })); } catch (e) {}
+        return all;
+      });
     }).catch(function (e) { ccDiscP = null; throw e; }));
   }
   function ccDiscover(kind) {   // kind('single'|'double')의 후보를 '가장 최신 게임·규정' 순으로
@@ -31262,6 +31306,9 @@ function ccResolveMon(name, DEX, known) {
       box.appendChild(el);
     }
     var mode = window.__ccRankGetMode ? window.__ccRankGetMode() : 'single';
+    var lv = window.__CC_LIVE && window.__CC_LIVE[mode];
+    if (lv && lv.format && !/^gen\d+champions/.test(lv.format)) { el.style.display = 'none'; return; }
+    el.style.display = '';
     var g = window.__CC_GAME && window.__CC_GAME[mode];
     var left = Math.max(0, Math.round((grNext - Date.now()) / 1000));
     var txt = '🎮 ' + (g ? '게임 순위' + (g.season ? ' · 시즌 ' + g.season : '') + (g.miss ? ' · ' + g.miss + '종 인식 실패' : '') : '게임 순위를 아직 못 받았어요');
