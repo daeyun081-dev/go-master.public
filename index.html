@@ -31623,7 +31623,7 @@ function ccResolveMon(name, DEX, known) {
       });
     });
   }
-  function impact(x, y, ty, big) { var col = TCOL[ty] || '#fff'; typeHit(x, y, ty, big); burst(x, y, col, big ? 14 : 4, big ? 340 : 200, big ? 9 : 6); ring(x, y, '#fff', big ? 120 : 56, big ? 0.5 : 0.3, big ? 6 : 3); if (big) ring(x, y, col, 170, 0.65, 3); if (ty === 'Electric') for (var i = 0; i < (big ? 5 : 2); i++) { var a = rnd(0, 6.28), L = rnd(40, big ? 120 : 70); FX.bolts.push({ x1: x, y1: y, x2: x + Math.cos(a) * L, y2: y + Math.sin(a) * L, col: col, t: 0, dur: 0.22 }); } fxKick(); }
+  function impact(x, y, ty, big) { var col = TCOL[ty] || '#fff'; burst(x, y, col, big ? 44 : 14, big ? 340 : 200, big ? 9 : 6); ring(x, y, '#fff', big ? 120 : 56, big ? 0.5 : 0.3, big ? 6 : 3); if (big) ring(x, y, col, 170, 0.65, 3); if (ty === 'Electric') for (var i = 0; i < (big ? 5 : 2); i++) { var a = rnd(0, 6.28), L = rnd(40, big ? 120 : 70); FX.bolts.push({ x1: x, y1: y, x2: x + Math.cos(a) * L, y2: y + Math.sin(a) * L, col: col, t: 0, dur: 0.22 }); } fxKick(); }
   function projectile(from, to, ty, dur, sm, tag, mid) { return new Promise(function (res) { FX.projs.push({ tag: tag, x0: from.x, y0: from.y, x1: to.x, y1: to.y, t: 0, dur: dur, ty: ty, res: res, arc: sm ? rnd(-8, 8) : rnd(-30, -60), sm: sm || 1, k: mid ? shotKind(mid, ty) : null }); if (!sm) sfx('charge'); fxKick(); }); }
 
   /* ---------- 기술별 모션 (본가 느낌: 광선 · 베기 · 물기 · 타격 · 번개 · 낙하 · 지진 · 분사 · 속성별 구체) ---------- */
@@ -32737,7 +32737,7 @@ function ccResolveMon(name, DEX, known) {
     var dl = 0, ml = isMelee(mv); if (!f.hl) { if (ml) { lunge(f, o); dl = 150; } else { shoot(f, o); dl = 190; } }
     else if (ml && f.body.animate) { try { if (f.fxAnim) { f.fxAnim.cancel(); f.fxAnim = null; } } catch (e) {} f.body.animate([{ transform: f.pk || 'translate(0,0) scale(1)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 220, easing: 'ease-out' }); }
     f.hl = false;
-    setTimeout(function () { var c = ctr(o); impact(c.x, c.y, cap(mv.type), false); try { fastMark(o, mv, f); } catch (e3) {} flash(o, 2.2); recoil(o, f, false); sfx('hit'); pop(o, '-' + r.dmg, r.eff > 1.05 ? 'rt-eff' : r.eff < 0.95 ? 'rt-res' : '', effLabel(r.eff)); sfx('fast'); }, dl);
+    setTimeout(function () { var c = ctr(o), ht = cap(mv.type); typeHit(c.x, c.y, ht, false); burst(c.x, c.y, TCOL[ht] || '#fff', 4, 200, 6); ring(c.x, c.y, '#fff', 56, 0.3, 3); try { fastMark(o, mv, f); } catch (e3) {} flash(o, 2.2); recoil(o, f, false); sfx('hit'); pop(o, '-' + r.dmg, r.eff > 1.05 ? 'rt-eff' : r.eff < 0.95 ? 'rt-res' : '', effLabel(r.eff)); sfx('fast'); }, dl);
   }
   async function doCharge(att, def, mv, tok, disc) {   // disc: 한쪽만 던진 턴 → 상대에게 '평타 할인'(2D 배틀과 동일)
     var col = TCOL[cap(mv.type)] || '#fff', ty = cap(mv.type);
@@ -32745,12 +32745,13 @@ function ccResolveMon(name, DEX, known) {
     cancelFastFx(att); if (keep) holdFast(def); else cancelFastFx(def);
     att.en -= mv.energy; att.cd = 0; att.q = null; R.st.charge[att.side]++; hudUpdate(att);
     rtFormChargeStart(att);   // 킬가르도: 차징을 쓰는 순간 블레이드폼 (이 기술은 블레이드폼 공격력으로 나감)
-    dim(true); banner(att.side === 'me' ? mv.name + '!' : '상대의 기술!', col);
+    dim(true); var hideNm = def.human && def.sh > 0; banner(hideNm ? '상대의 차징기술!' : mv.name + '!', col);   // 내가 쉴드를 고를 때만 기술 이름을 숨김
     var ac = ctr(att); FX.emit.push({ x: ac.x, y: ac.y, t: 0, d: 0.9, ty: ty }); fxKick(); var au = att.el.querySelector('.rt-aura'); au.style.background = 'radial-gradient(circle,#fff 0%,' + col + ' 40%,transparent 70%)'; au.classList.remove('rt-on'); void au.offsetWidth; au.classList.add('rt-on'); sfx('charge');
     var q = 'excellent'; await sleep(att.human ? 600 : 900);   // 2D 배틀과 같이 항상 엑설런트
     if (tok !== R.token) return;
         var shield = false;
     if (def.sh > 0) { if (def.human) shield = await shieldPrompt(mv, def); else { await sleep(350); shield = botShield(def, att, mv); } }
+    if (hideNm && tok === R.token) banner(mv.name + '!', col);   // 쉴드 선택 후 기술 이름 공개
     if (tok !== R.token) return;
     dbg('스킬 처리: ' + att.name + ' ' + mv.name + ' → ' + def.name + (shield ? ' (쉴드 사용)' : ' (피격)') + (disc ? ' · 상대 할인 평타 대상' : ' · 동시 스킬(CMP)'));
     // ★ 평타 할인 (2D 배틀 stepBattleTurn 과 동일): 차징이 상대를 쓰러뜨리지 않을 때만, 상대의 평타가 즉시 1번 들어가고(에너지·데미지)
