@@ -33254,15 +33254,15 @@ function ccResolveMon(name, DEX, known) {
     fighting: { k: '격투', e: '🥊', h: '도장', g: 0xb08a60, s: 0xe0c9a0, a: 0xc22e28, p: ['dummy', 'banner', 'pillar', 'weights', 'bamboo', 'dummy', 'sandbag', 'lantern', 'rock', 'banner'], dn: 0.13, cv: ['mat', 'pebble', 'mat', 'chalk'], cn: 0.22 },
     poison:   { k: '독', e: '☠️', h: '독 늪', g: 0x5a3a6a, s: 0x6a4a80, a: 0xb04fd0, p: ['mush', 'deadtree', 'bigmush', 'mush', 'bigmush'], dn: 0.15, cv: ['spore', 'spore'], cn: 0.22 },
     ground:   { k: '땅', e: '🏜️', h: '사막', g: 0xd2ad52, s: 0xf0d9a0, a: 0xb8863a, p: ['cactus', 'mesa', 'rock', 'cactus', 'palm', 'dunerock', 'totem', 'bones', 'cactus', 'dunerock'], dn: 0.17, cv: ['pebble', 'pebble', 'bones'], cn: 0.26 },
-    flying:   { k: '비행', e: '🕊️', h: '하늘 정원', g: 0xb8e0c8, s: 0x9cc8ff, a: 0x5a9bdb, p: ['floatisle', 'cloud', 'windmill', 'balloon', 'nest', 'cloud', 'floatisle', 'pillar'], dn: 0.2, cv: ['sparkle', 'sparkle'], cn: 0.22 },
+    flying:   { k: '비행', e: '🕊️', h: '하늘 정원', g: 0xb8e0c8, s: 0x9cc8ff, a: 0x5a9bdb, p: ['floatisle', 'cloud', 'windmill', 'balloon', 'nest', 'pillar'], dn: 0.14, cv: ['sparkle'], cn: 0.14 },
     psychic:  { k: '에스퍼', e: '🔮', h: '수정 숲', g: 0x7a4a8a, s: 0xc78ad0, a: 0xff6fb0, p: ['crystalL', 'crystal', 'rock', 'crystal', 'crystalL'], dn: 0.16, cv: ['sparkle', 'sparkle', 'pebble'], cn: 0.24 },
     bug:      { k: '벌레', e: '🐛', h: '곤충 숲', g: 0x6f9a34, s: 0xc8e88a, a: 0x8cc63f, p: ['bigmush', 'treeL', 'log', 'mush', 'treeL', 'bush', 'fern', 'treeL'], dn: 0.26, cv: ['tuft', 'fern', 'tuft'], cn: 0.34 },
-    rock:     { k: '바위', e: '🪨', h: '바위 협곡', g: 0x9c8a6e, s: 0xd9c9a8, a: 0x8f7a5e, p: ['rock', 'rock', 'mesa', 'rock', 'mountain', 'crag', 'rock', 'mesa'], dn: 0.18, cv: ['pebble', 'pebble', 'pebble'], cn: 0.3 },
-    ghost:    { k: '고스트', e: '👻', h: '묘지', g: 0x3a3050, s: 0x2a2040, a: 0x9a7ae0, p: ['tomb', 'deadtreeL', 'torch', 'tomb', 'deadtree', 'deadtreeL'], dn: 0.16, cv: ['spore', 'spore'], cn: 0.18 },
+    rock:     { k: '바위', e: '🪨', h: '바위 협곡', g: 0x9c8a6e, s: 0xd9c9a8, a: 0x8f7a5e, p: ['mountain', 'crag', 'mesa', 'mountain', 'crag', 'rock', 'mesa', 'mountain', 'crag', 'rock'], dn: 0.26, cv: ['pebble'], cn: 0.1 },
+    ghost:    { k: '고스트', e: '👻', h: '묘지', g: 0x3a3050, s: 0x2a2040, a: 0x9a7ae0, p: ['tomb', 'deadtreeL', 'torch', 'tomb', 'deadtree', 'deadtreeL'], dn: 0.14, cv: ['spore', 'pebble'], cn: 0.08 },
     dragon:   { k: '드래곤', e: '🐉', h: '용의 봉우리', g: 0x4a5a7a, s: 0x5a6a9a, a: 0x5a7cff, p: ['mesa', 'crystal', 'rock', 'crystalL', 'dragonbone', 'ruinpillar', 'shrine', 'dragonbone'], dn: 0.18, cv: ['pebble', 'sparkle', 'sparkle'], cn: 0.24 },
     dark:     { k: '악', e: '🌑', h: '어둠의 숲', g: 0x2a2a30, s: 0x1a1a26, a: 0x5a4a6a, p: ['deadtreeL', 'deadtree', 'thorn', 'deadtreeL', 'thorn', 'crystal', 'deadtreeL'], dn: 0.24, cv: ['spore', 'pebble'], cn: 0.14 },
     steel:    { k: '강철', e: '⚙️', h: '강철 도시', g: 0x9aa4ad, s: 0xcdd6de, a: 0x8fa0b0, p: ['pillar', 'pylon', 'gear', 'rock', 'gear', 'girder', 'tank', 'vent', 'pillar', 'girder'], dn: 0.17, cv: ['pebble', 'sparkle'], cn: 0.16 },
-    fairy:    { k: '페어리', e: '🧚', h: '요정 정원', g: 0xf3b6d6, s: 0xffd9ef, a: 0xff8fc8, p: ['mush', 'crystal', 'flower', 'treeL', 'flower', 'bush', 'flowers', 'treeL'], dn: 0.15, cv: ['flowers', 'sparkle', 'tuft', 'flowers'], cn: 0.32 }
+    fairy:    { k: '페어리', e: '🧚', h: '요정 정원', g: 0xf3b6d6, s: 0xffd9ef, a: 0xff8fc8, p: ['mush', 'crystal', 'treeL', 'bush', 'flower', 'treeL', 'crystal', 'bush'], dn: 0.15, cv: ['sparkle', 'tuft', 'flowers'], cn: 0.16 }
   };
   var S = { open: false };
   var $ = function (id) { return document.getElementById(id); };
@@ -33388,13 +33388,13 @@ function ccResolveMon(name, DEX, known) {
     dummy: [24, 40], banner: [20, 52], weights: [28, 18], bamboo: [30, 56], sandbag: [20, 38], lantern: [18, 34], mat: [22, 14], chalk: [16, 8],
     tesla: [28, 56], transformer: [30, 36], wirepole: [28, 64], battery: [22, 30], turbine: [40, 70], generator: [34, 32], cable: [24, 8], scorch: [20, 10],
     tuft: [14, 10], bigfern: [32, 22], starfish: [14, 10], cinder: [16, 10], frost: [14, 10], pebble: [14, 8], spore: [14, 12], sparkle: [12, 12],
-    mountain: [58, 72], crag: [34, 46], girder: [34, 56], tank: [26, 38], vent: [24, 44],
+    mountain: [58, 72], mountainG: [140, 172], crag: [34, 46], girder: [34, 56], tank: [26, 38], vent: [24, 44],
     floatisle: [50, 30], windmill: [30, 60], balloon: [34, 46], nest: [26, 18],
     dragonbone: [40, 60], ruinpillar: [20, 48], shrine: [26, 34],
     dunerock: [34, 22], bones: [22, 14], totem: [20, 50] },
     GC = { cable: 1, scorch: 1, mat: 1, chalk: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1, nest: 1, bones: 1 },   // 바닥에 그려지는 낮은 소품(그림자 없음)
     TREEK = { tree: 1, treeL: 1, jtree: 1, jgiant: 1, palm: 1, palmL: 1, snowtree: 1, snowtreeL: 1, deadtree: 1, deadtreeL: 1 },   // 🌳 정글 수트로 오를 수 있는 나무
-    MTNK = { mountain: 1, mesa: 1, crag: 1 },   // ⛰ 바위 수트로 오를 수 있는 산
+    MTNK = { mountain: 1, mountainG: 1, mesa: 1, crag: 1 },   // ⛰ 바위 수트로 오를 수 있는 산
     NONSOLID = { cable: 1, scorch: 1, mat: 1, chalk: 1, cloud: 1, flowers: 1, fern: 1, shell: 1, tuft: 1, bigfern: 1, starfish: 1, cinder: 1, frost: 1, pebble: 1, spore: 1, sparkle: 1, nest: 1, bones: 1 };
   function prop(k, a) { return propC(k, a).toDataURL(); }
   function propC(k, a) {
@@ -33463,6 +33463,11 @@ function ccResolveMon(name, DEX, known) {
       else if (k === 'crag') {   // 작은 바위 더미(산기슭): 뾰족한 돌기둥 3개
         P.peak(a, 7, 22, 44, 6, 6, 7); P.peak(a, 28, 26, 44, 6, 7, 8);
         P.peak(a, 17, 2, 44, 12, 13, 6);
+      }
+      else if (k === 'mountainG') {   // 🏔 지역 한가운데 우뚝 솟은 거대한 산 (여러 봉우리가 겹친 모습)
+        P.peak(a, 22, 24, 168, 20, 18, 11); P.peak(a, 118, 30, 168, 18, 22, 12);
+        P.peak(a, 70, 0, 170, 44, 48, 13);
+        P.peak(a, 12, 132, 172, 13, 13, 14); P.peak(a, 128, 136, 172, 12, 13, 15);
       }
       else if (k === 'girder') {   // 강철 골조 타워: X자 가새가 있는 철골
         P.box('#4b5563', 6, 6, 4, 50); P.box('#4b5563', 24, 6, 4, 50);
@@ -33793,7 +33798,9 @@ function ccResolveMon(name, DEX, known) {
       var hy = function (x) { return Math.round(sy + (vn(x, 0, 17, zi + 1) - vn(sx, 0, 17, zi + 1)) * 26); };
       var vx = function (y) { return Math.round(sx + (vn(0, y, 17, zi + 2) - vn(0, sy, 17, zi + 2)) * 24); };
       var by0 = Math.round(sy < mT / 2 ? mT * 0.78 : mT * 0.2), bdir = r() < 0.5;
+      var ROAD_OK = { electric: 1, grass: 1, water: 1 };   // 길이 어울리는 타입만 오솔길을 둠 (드래곤·바위·고스트 등은 길 없음)
       var isRoad = function (x, y) {
+        if (!ROAD_OK[t]) return false;
         var a = hy(x), b = vx(y); if (y === a || y === a + 1 || x === b || x === b + 1) return true;
         var c = Math.round(by0 + (vn(x, 40, 13, zi + 3) - 0.5) * 18); return (y === c || y === c + 1) && (bdir ? x >= vx(c) : x <= vx(c));
       };
@@ -33802,8 +33809,10 @@ function ccResolveMon(name, DEX, known) {
       var LQT = { water: ['water', 0.47, 0], fire: ['lava', 0.68, 2.2], grass: ['water', 0.71, 2], normal: ['water', 0.73, 1.8], ice: ['ice', 0.6, 0], poison: ['poison', 0.6, 0],
         ground: ['water', 0.77, 0], electric: ['water', 0.74, 1.5], ghost: ['spirit', 0.69, 0], bug: ['water', 0.7, 0], fairy: ['water', 0.72, 1.7], psychic: ['spirit', 0.73, 0], dragon: ['spirit', 0.77, 2.2], rock: ['water', 0.79, 1.6] }[t];
       var rvx = r() < 0.5 ? 0.2 : 0.8;
+      var coastM = t === 'water' ? function (x, y) { return 2 + vn(x, y, 9, zi + 50) * 6; } : function () { return 2; };   // 물 지형은 테두리 해변 폭을 들쭉날쭉하게 (1자 해변 방지)
       liq = function (x, y) {
-        if (!LQT || x < 2 || y < 3 || x >= nT - 2 || y >= mT - 2 || isRoad(x, y)) return null;
+        var cm = coastM(x, y);
+        if (!LQT || x < cm || y < cm + 1 || x >= nT - cm || y >= mT - cm || isRoad(x, y)) return null;
         if (Math.hypot(x - AR.x, y - AR.y) < 6) return null;
         if (fb(x, y, 13, zi + 11) > LQT[1]) return LQT[0];
         if (LQT[2] && Math.abs(x - (nT * rvx + (vn(0, y, 21, zi + 7) - 0.5) * 34 + (vn(0, y, 7, zi + 8) - 0.5) * 8)) < LQT[2] + vn(0, y, 9, 3)) return LQT[0];
@@ -33843,7 +33852,8 @@ function ccResolveMon(name, DEX, known) {
           var grove = fb(tx, ty, 10, zi + 31) + (/^(grass|bug)$/.test(t) ? 0.07 : 0), edge = Math.min(tx, ty, nT - 1 - tx, mT - 1 - ty) < 4;
           if (th.cv && hsh(tx + 91, ty + 17) < th.cn * (vn(tx, ty, 6, zi + 33) > 0.55 ? 1.8 : 0.35)) { var c0 = get(th.cv[hsh(tx + 5, ty + 71) * th.cv.length | 0]); list.push([c0, Math.round(u - c0.width / 2), Math.round(v - c0.height / 2), v]); }
           var UG = { normal: ['tuft', 'flowers', 'fern'], grass: ['bigfern', 'fern', 'tuft', 'bigfern', 'flowers'], bug: ['fern', 'tuft', 'bigfern'], fairy: ['flowers', 'tuft', 'flowers'], electric: ['tuft', 'tuft', 'flowers', 'fern'] }[t];
-          if (!UG && !wet && th.cv && hsh(tx + 63, ty + 29) < 0.16) { var c5 = get(th.cv[hsh(tx + 9, ty + 18) * th.cv.length | 0]); list.push([c5, Math.round(u - c5.width / 2), y + 16 - c5.height, y]); }   // 바닥 장식 더 촘촘히
+          var c5p = (t === 'rock' || t === 'ghost') ? 0.05 : 0.16;   // 바위·묘지는 바닥 잡동사니(자갈·꽃)를 훨씬 드물게
+          if (!UG && !wet && th.cv && hsh(tx + 63, ty + 29) < c5p) { var c5 = get(th.cv[hsh(tx + 9, ty + 18) * th.cv.length | 0]); list.push([c5, Math.round(u - c5.width / 2), y + 16 - c5.height, y]); }   // 바닥 장식 더 촘촘히
           if (UG && !wet && hsh(tx + 61, ty + 27) < (grove > 0.57 ? 0.55 : 0.1)) { var c2 = get(UG[hsh(tx + 8, ty + 19) * UG.length | 0]); list.push([c2, Math.round(u - c2.width / 2), y + 16 - c2.height + (hsh(ty, tx) * 6 | 0) - 3, y]); }
           var cell = 3, gx = tx / cell | 0, gy = ty / cell | 0;   // 칸 묶음마다 한 자리씩 → 뭉치거나 비지 않고 고르게
           if (wet || isRoad(tx, ty - 1) || isRoad(tx, ty + 1) || tx !== gx * cell + (hsh(gx + 33, gy + 9) * (cell - 1) | 0) || ty !== gy * cell + (hsh(gx + 7, gy + 51) * (cell - 1) | 0)) continue;
@@ -33867,6 +33877,23 @@ function ccResolveMon(name, DEX, known) {
           dkPed(ctx, t, lcx, lcy, spots);
           later(landmark(t), lcx - 36, lcy + 16 - 90, 72, 90); block([lcx - 24, lcy - 24, lcx + 24, lcy + 10]);
           out.lights.push({ x: lcx, y: lcy - 30, r: 84, a: 0.9, c: dkRgb(acc) });
+        }
+        if (t === 'rock') {   // 🏔 바위 지역 한가운데에 거대한 산 하나를 세움
+          var gc = null, gcx0 = nT / 2, gcy0 = mT / 2;
+          for (var grad = 0; grad < 9 && !gc; grad++) for (var gda = 0; gda < 8 && !gc; gda++) {
+            var gang = gda / 8 * 6.283, gx = clamp(Math.round(gcx0 + Math.cos(gang) * grad * 3), 8, nT - 9), gy = clamp(Math.round(gcy0 + Math.sin(gang) * grad * 3), 9, mT - 9);
+            var gok = Math.hypot(gx - AR.x, gy - AR.y) > 13 && spotsAt.every(function (p) { return Math.hypot(gx - p.x, gy - p.y) > 15; });
+            for (var gi = -6; gok && gi <= 6; gi++) for (var gj = -5; gj <= 5; gj++) if (liq(gx + gi, gy + gj) || isRoad(gx + gi, gy + gj)) { gok = false; break; }
+            if (gok) gc = { x: gx, y: gy };
+          }
+          if (gc) {
+            spotsAt.push(gc);
+            var gImg = get('mountainG'), gpx = gc.x * T, gpy = gc.y * T + 24, gbx = Math.round(gpx - gImg.width / 2), gby = gpy;
+            out.props.push({ url: gImg.toDataURL(), x: gbx, y: gby - gImg.height, w: gImg.width, h: gImg.height, by: gby, tx: gc.x, ty: gc.y });
+            block([gbx + gImg.width * 0.25, gby - 10, gbx + gImg.width * 0.75, gby - 10]);
+            out.climb.push({ tx: gc.x, ty: gc.y, kind: 'mtn', psz: [gImg.width, gImg.height] });
+            out.lights.push({ x: gpx, y: gby - gImg.height * 0.6, r: 90, a: 0.55, c: dkRgb(acc) });
+          }
         }
         scenes.forEach(function (sc) {
           if (!sc.at) return; var n = sc.list.length;
@@ -39500,15 +39527,15 @@ function towerFight(r, n) {
     ['#96704a', '#a27b52', 'rock pillar tuft', [56, 66, 296, 307, 447, 532]],   // 격투 수련장
     ['#4b3a5c', '#564269', 'bog mush dead', [23, 41, 88, 109, 316, 453]],   // 독 늪
     ['#c9a562', '#d4b16e', 'cactus rock dune', [27, 50, 104, 328, 449, 551]],   // 땅 사막
-    ['#93c4e0', '#a3cfe8', 'cloud cloud tuft', [21, 84, 276, 396, 580, 16]],   // 비행 하늘언덕
+    ['#93c4e0', '#a3cfe8', 'cloud tuft tuft', [21, 84, 276, 396, 580, 16]],   // 비행 하늘언덕
     ['#7c4a78', '#875483', 'crystal pillar flower', [63, 96, 177, 280, 325, 574]],   // 에스퍼 신비의 뜰
     ['#566b28', '#607630', 'mush tree tuft', [10, 13, 165, 167, 265, 540]],   // 벌레 수풀
-    ['#6f665c', '#7a7167', 'rock rock pillar', [74, 95, 299, 304, 524, 557]],   // 바위 산지
-    ['#2a2640', '#322d4b', 'grave dead grave', [92, 200, 353, 355, 562, 607]],   // 고스트 묘지
+    ['#6f665c', '#7a7167', 'rock pillar rock', [74, 95, 299, 304, 524, 557]],   // 바위 산지
+    ['#2a2640', '#322d4b', 'grave dead pillar', [92, 200, 353, 355, 562, 607]],   // 고스트 묘지
     ['#34407a', '#3c4988', 'crystal volcano pillar', [147, 371, 443, 610, 621, 633]],   // 드래곤 계곡
     ['#1f2229', '#282c34', 'dead rock tuft', [198, 215, 228, 261, 509, 570]],   // 악 어둠숲
     ['#77848e', '#828f99', 'pylon pillar crystal', [81, 304, 374, 436, 597, 599]],   // 강철 폐공장
-    ['#dba6bd', '#e5b3c8', 'flower flower mush', [35, 39, 173, 175, 209, 546]]   // 페어리 꽃밭
+    ['#dba6bd', '#e5b3c8', 'flower mush bush', [35, 39, 173, 175, 209, 546]]   // 페어리 꽃밭
   ];
   var WILD_PX = { G: '#1d5a2c', g: '#3f9a4a', l: '#7fd06a', t: '#6b4a2a', r: '#6d6a68', R: '#a9a5a0', w: '#e8f6ff', b: '#7cc4e8', o: '#ff7a1a', y: '#ffd93d', p: '#ff7fb0', m: '#a259c4', k: '#262330', s: '#8a7a5c', c: '#8ff0ff' };
   var WILD_ART = {
@@ -39534,6 +39561,7 @@ function towerFight(r, n) {
     grave: '..RRRR..|.RRRRRR.|.RkkkkR.|.RRkkRR.|.RRkkRR.|.rrrrrr.'
   };
   WILD_ART.pebble = '........|..RR....|.rrr..R.|......rr';
+  WILD_ART.bigmtn = '...RR...|..RRRR..|.RRrrRR.|RRrrrrRR|RrrrrrrR|rrrrrrrr|.rrrrrr.|..rrrr..';
   WILD_ART.bush = '..gg.gg.|.glgglgg|gllgggGg|ggggGGGG|.GGGGGG.';
   WILD_ART.stump = '..ssss..|.sttttts|..tttt..|..tttt..|.tt..tt.';
   WILD_ART.log = '........|.tttttts|tsssttts|.ttttttt';
@@ -39661,8 +39689,14 @@ function towerFight(r, n) {
       for (j = 3 + (rng() * 5 | 0); j > 0; j--) put(nm, 4 + (rng() * 3 | 0), gx + (rng() - 0.5) * 110, gy + (rng() - 0.5) * 90);
     }
     for (i = 14 + (rng() * 10 | 0); i > 0; i--) { x = rng() * WCELL; y = rng() * WCELL; put(any(x, y), 3 + (rng() * 2 | 0), x, y); }
-    for (i = 22; i > 0; i--) { x = rng() * WCELL; y = rng() * WCELL; var b = wildPick(ox + x, oy + y, rng()); put(b === 2 ? 'wave' : b === 9 ? 'cloud' : b === 1 || b === 8 || b === 13 || b === 15 ? 'pebble' : rng() < 0.6 ? 'tuft' : 'pebble', 2, x, y); }
+    for (i = 22; i > 0; i--) { x = rng() * WCELL; y = rng() * WCELL; var b = wildPick(ox + x, oy + y, rng()); put(b === 2 ? 'wave' : b === 9 ? 'cloud' : b === 12 ? (rng() < 0.82 ? 'tuft' : 'pebble') : b === 13 ? (rng() < 0.7 ? 'tuft' : 'pebble') : b === 1 || b === 8 || b === 15 ? 'pebble' : rng() < 0.6 ? 'tuft' : 'pebble', 2, x, y); }   // 바위·묘지는 자갈 비중을 크게 낮춤
     for (i = 4; i > 0; i--) { x = rng() * WCELL; y = rng() * WCELL; var e = wildPick(ox + x, oy + y, rng()); if (e !== 1 && e !== 2 && e !== 9) put(['bush', 'stump', 'log', 'bush', 'sign', 'tent', 'fire'][rng() * (rng() < 0.85 ? 4 : 7) | 0], 3, x, y); }
+    (function () {   // 🏔 바위 지형이 중심인 칸에는 거대한 산 + 크고 작은 산들을 밀집해서 세움
+      var cbx = ox + WCELL / 2, cby = oy + WCELL / 2;
+      if (wildPick(cbx, cby, 0.5) !== 12) return;
+      if (wildHash(cx * 7 + 3, cy * 5 + 9) < 0.45) put('bigmtn', 10, WCELL / 2 - 40 + (rng() - 0.5) * 60, WCELL / 2 - 50 + (rng() - 0.5) * 60);
+      for (var mi = 4 + (rng() * 5 | 0); mi > 0; mi--) put(rng() < 0.6 ? 'rock' : 'pillar', 4 + (rng() * 2 | 0), rng() * WCELL, rng() * WCELL);
+    })();
     if (wildVil(cx, cy)) items = items.filter(function (it) { return it.px === 2; });
     items.sort(function (p, q) { return p.y - q.y; }).forEach(function (it) {
       var flip = it.flip = rng() < 0.5;
@@ -39673,7 +39707,7 @@ function towerFight(r, n) {
     WILD_TILE.set(key, cv); if (WILD_TILE.size > 80) WILD_TILE.delete(WILD_TILE.keys().next().value);
     return cv;
   }
-  var WILD_HARD = { tree: 1, pine: 1, rock: 1, coral: 1, pylon: 1, crystal: 1, pillar: 1, volcano: 1, cactus: 1, dead: 1, grave: 1, mush: 1, bush: 1, stump: 1, log: 1, sign: 1, tent: 1, fire: 1 };
+  var WILD_HARD = { tree: 1, pine: 1, rock: 1, coral: 1, pylon: 1, crystal: 1, pillar: 1, volcano: 1, cactus: 1, dead: 1, grave: 1, mush: 1, bush: 1, stump: 1, log: 1, sign: 1, tent: 1, fire: 1, bigmtn: 1 };
   function wildSolid(x, y) {
     if (NOWILD || x > 100000) return false;   // 타입 지역은 내 월드와 같은 S.solid 판정을 씀
    // 목장 바깥의 나무·바위·집 등에 부딪히는지 (풀·꽃·물결 같은 바닥 무늬는 통과)
@@ -39701,7 +39735,8 @@ function towerFight(r, n) {
   function wildVil(cx, cy) {
     if (cx * WCELL > 100000) return false;   // 8칸(2560px)마다 2x2칸짜리 마을 (바다·화산 위에는 없음)
     if (((cx % 8) + 8) % 8 < 6 || ((cy % 8) + 8) % 8 < 6) return false;
-    var b = wildPick((Math.floor(cx / 8) * 8 + 7) * WCELL, (Math.floor(cy / 8) * 8 + 7) * WCELL, 0.5); return b !== 1 && b !== 2;
+    var b = wildPick((Math.floor(cx / 8) * 8 + 7) * WCELL, (Math.floor(cy / 8) * 8 + 7) * WCELL, 0.5);
+    return b === 2 || b === 3 || b === 4;   // 길(마을)은 물·전기·풀 지형에만 (나머지는 야생이니 길 없이)
   }
   function wildVillage(g, rng) {   // 길 + 집 3채 + 우물 + 울타리
     var r = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, i;
