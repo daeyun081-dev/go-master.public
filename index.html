@@ -33710,10 +33710,9 @@ function ccResolveMon(name, DEX, known) {
       bug:    [[0.78, 0.80, 0.13, 0.10, 'water']],
       fairy:  [[0.80, 0.78, 0.15, 0.12, 'water']]
     };
-    var FT = null;   // 타입 지역을 그릴 때 칸 전체를 이 타입으로
     function liq(tx, ty) {
       if (tx < 0 || ty < 0 || tx >= COLS * C || ty >= ROWS * C) return null;
-      var cx = tx / C | 0, cy = ty / C | 0, id = FT ? ORDER.indexOf(FT) : CELLS[cy * COLS + cx]; if (id < 0) return null;
+      var cx = tx / C | 0, cy = ty / C | 0, id = CELLS[cy * COLS + cx]; if (id < 0) return null;
       var t = ORDER[id], lx = tx - cx * C, ly = ty - cy * C, vo = VO[ly], ho = HO[lx], P = PONDS[t], i;
       if (lx === RC + vo || lx === RC + 1 + vo || ly === RC + ho || ly === RC + 1 + ho) return null;   // 길 = 다리/부두
       if (inLM(id, tx * T + 8, ty * T + 8)) return null;
@@ -33773,55 +33772,104 @@ function ccResolveMon(name, DEX, known) {
       }
     };
     dkStart(RD, GLOW, DRAW);
-    S.pzPaint = function (t, cv2) {   // 타입 지역: 내 월드의 그 서식지 규칙(바닥·길·물·용암·소품·심볼)을 그대로 넓게 사용
-      var ctx = cv2.getContext('2d'), oldG = g, th = TH[t], base = hex(th.g), acc = hex(th.a), zi = ORDER.indexOf(t), r = seeded(5 + zi), cc = {};
+    S.pzPaint = function (t, cv2) {   // 타입 지역: 내 월드의 블록·구조물로 꾸민 자연스러운 야생 지형 (반복 무늬 없음)
+      var ctx = cv2.getContext('2d'), oldG = g, oldLiq = liq, th = TH[t], base = hex(th.g), acc = hex(th.a), zi = ORDER.indexOf(t);
+      var nT = COLS * C, mT = ROWS * C, r = seeded(900 + zi * 37), cc = {};
       var out = { solid: {}, liq: {}, road: {}, climb: [], lights: [] };
-      var R = LM[zi], lcx = R.x + R.w / 2, lcy = R.y + R.h - 16;
       var get = function (k) { return cc[k] || (cc[k] = propC(k, acc)); };
       var block = function (q) { for (var a = q[0] / T | 0; a <= (q[2] / T | 0); a++) for (var b = q[1] / T | 0; b <= (q[3] / T | 0); b++) out.solid[a + ',' + b] = 1; };
       var later = function (url, x, y, w, h) { var im = new Image(); im.onload = function () { cv2.getContext('2d').drawImage(im, x, y, w, h); }; im.src = url; };
+      var vn = function (x, y, sc, k) {   // 부드러운 불규칙 값 (0~1)
+        var fx = x / sc + k * 17.3, fy = y / sc + k * 9.1, ix = Math.floor(fx), iy = Math.floor(fy), a = fx - ix, b = fy - iy; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
+        var p = hsh(ix, iy), q = hsh(ix + 1, iy), m = hsh(ix, iy + 1), n = hsh(ix + 1, iy + 1); return p + (q - p) * a + (m - p) * b + (p - q - m + n) * a * b;
+      };
+      var fb = function (x, y, sc, k) { return vn(x, y, sc, k) * 0.7 + vn(x, y, sc / 2.6, k + 5) * 0.3; };
+      // 굽이치는 오솔길: 가로·세로 한 줄씩 + 샛길
+      var sx = Math.round(nT * (0.3 + r() * 0.4)), sy = Math.round(mT * (0.3 + r() * 0.4));
+      var hy = function (x) { return Math.round(sy + (vn(x, 0, 17, zi + 1) - vn(sx, 0, 17, zi + 1)) * 26); };
+      var vx = function (y) { return Math.round(sx + (vn(0, y, 17, zi + 2) - vn(0, sy, 17, zi + 2)) * 24); };
+      var by0 = Math.round(sy < mT / 2 ? mT * 0.78 : mT * 0.2), bdir = r() < 0.5;
+      var isRoad = function (x, y) {
+        var a = hy(x), b = vx(y); if (y === a || y === a + 1 || x === b || x === b + 1) return true;
+        var c = Math.round(by0 + (vn(x, 40, 13, zi + 3) - 0.5) * 18); return (y === c || y === c + 1) && (bdir ? x >= vx(c) : x <= vx(c));
+      };
+      var AR = { x: vx(sy), y: hy(vx(sy)) };
+      // 지형별 액체: [종류, 호수 기준(낮을수록 넓음), 강 폭]
+      var LQT = { water: ['water', 0.47, 0], fire: ['lava', 0.68, 2.2], grass: ['water', 0.71, 2], normal: ['water', 0.73, 1.8], ice: ['ice', 0.6, 0], poison: ['poison', 0.6, 0],
+        ground: ['water', 0.77, 0], ghost: ['spirit', 0.69, 0], bug: ['water', 0.7, 0], fairy: ['water', 0.72, 1.7], psychic: ['spirit', 0.73, 0], dragon: ['spirit', 0.77, 2.2], rock: ['water', 0.79, 1.6] }[t];
+      var rvx = r() < 0.5 ? 0.2 : 0.8;
+      liq = function (x, y) {
+        if (!LQT || x < 2 || y < 3 || x >= nT - 2 || y >= mT - 2 || isRoad(x, y)) return null;
+        if (Math.hypot(x - AR.x, y - AR.y) < 6) return null;
+        if (fb(x, y, 13, zi + 11) > LQT[1]) return LQT[0];
+        if (LQT[2] && Math.abs(x - (nT * rvx + (vn(0, y, 21, zi + 7) - 0.5) * 34 + (vn(0, y, 7, zi + 8) - 0.5) * 8)) < LQT[2] + vn(0, y, 9, 3)) return LQT[0];
+        return null;
+      };
+      // 쉼터·유적 같은 볼거리 자리 (서로 떨어뜨려 놓음)
+      var SC = { normal: [['well', 'sign'], ['picnic'], ['campfire', 'tent']], fire: [['campfire', 'tent'], ['statue', 'wall'], ['chest']], water: [['campfire', 'tent'], ['chest'], ['sign', 'lantern2']],
+        electric: [['sign', 'chest'], ['campfire', 'tent'], ['statue']], grass: [['campfire', 'tent'], ['wall', 'statue'], ['chest']], ice: [['snowman', 'snowman'], ['campfire', 'tent'], ['xmas']],
+        fighting: [['gate'], ['statue', 'wall'], ['campfire', 'sign']], poison: [['wall', 'chest'], ['sign'], ['well']], ground: [['campfire', 'tent'], ['well'], ['chest', 'wall']], flying: [['arch'], ['picnic'], ['swing']],
+        psychic: [['arch', 'statue'], ['lantern2', 'lantern2'], ['chest']], bug: [['campfire', 'tent'], ['pumpkin', 'pumpkin', 'sign'], ['well']], rock: [['campfire', 'tent'], ['wall', 'wall', 'chest'], ['sign']],
+        ghost: [['wall', 'statue'], ['pumpkin', 'pumpkin'], ['chest']], dragon: [['statue', 'statue'], ['wall', 'chest'], ['campfire']], dark: [['campfire'], ['wall', 'wall'], ['chest', 'sign']],
+        steel: [['cart'], ['sign', 'chest'], ['statue']], fairy: [['arch'], ['picnic', 'sunflower'], ['swing', 'topiary']] }[t] || [];
+      var spotsAt = [];
+      var free = function () {
+        for (var n = 0; n < 300; n++) {
+          var x = 7 + (r() * (nT - 14) | 0), y = 8 + (r() * (mT - 14) | 0), ok = Math.hypot(x - AR.x, y - AR.y) > 14 && spotsAt.every(function (p) { return Math.hypot(x - p.x, y - p.y) > 17; });
+          for (var i = -4; ok && i <= 4; i++) for (var j = -3; j <= 3; j++) if (liq(x + i, y + j) || isRoad(x + i, y + j)) { ok = false; break; }
+          if (ok) { var p = { x: x, y: y }; spotsAt.push(p); return p; }
+        }
+        return null;
+      };
+      var LS = free(), scenes = SC.map(function (l) { return { at: free(), list: l }; }), ringAt = t === 'fighting' ? free() : null;
+      var clear = function (x, y) { return Math.hypot(x - AR.x, y - AR.y) < 5 || spotsAt.some(function (p) { return Math.hypot((x - p.x) * 0.8, y - p.y) < 5.5; }); };
       var list = [];
-      g = ctx; FT = t; S.pzT = t;
+      g = ctx; S.pzT = t;
       try {
-        for (var ty = 0; ty < ROWS * C; ty++) for (var tx = 0; tx < COLS * C; tx++) {
-          var x = tx * T, y = ty * T, lx = tx % C, ly = ty % C, vo = VO[ly], ho = HO[lx], key = tx + ',' + ty;
-          var vb = lx === RC + vo || lx === RC + 1 + vo, hb = ly === RC + ho || ly === RC + 1 + ho;
-          var u = x + (r() * 10 | 0) + 2, v = y + (r() * 10 | 0) + 2, q = r();
-          box(base, x, y, T, T); box(shade(base, 0.04), x, y, 8, 8); box(shade(base, 0.02), x + 8, y + 8, 8, 8);
-          if (vb || hb) { out.road[key] = RD[t].k; roadTile(t, x, y, { u: u, v: v, q: q, tx: tx, ty: ty, vert: vb, horz: hb, door: false, el: vb && !hb && lx === RC + vo, er: vb && !hb && lx === RC + 1 + vo, et: hb && !vb && ly === RC + ho, eb: hb && !vb && ly === RC + 1 + ho }); continue; }
+        for (var ty = 0; ty < mT; ty++) for (var tx = 0; tx < nT; tx++) {
+          var x = tx * T, y = ty * T, key = tx + ',' + ty, u = x + (hsh(tx, ty) * 10 | 0) + 2, v = y + (hsh(ty + 7, tx + 3) * 10 | 0) + 2, q = hsh(tx * 3 + 1, ty * 5 + 2);
+          box(base, x, y, T, T);
+          var tint = fb(tx, ty, 9, zi + 21); if (tint > 0.56) box('rgba(255,255,255,' + Math.min(0.11, (tint - 0.56) * 0.5).toFixed(3) + ')', x, y, T, T); else if (tint < 0.44) box('rgba(0,0,0,' + Math.min(0.12, (0.44 - tint) * 0.5).toFixed(3) + ')', x, y, T, T);
+          if (isRoad(tx, ty)) { out.road[key] = RD[t].k; var el = !isRoad(tx - 1, ty), er = !isRoad(tx + 1, ty), et = !isRoad(tx, ty - 1), eb = !isRoad(tx, ty + 1); roadTile(t, x, y, { u: u, v: v, q: q, tx: tx, ty: ty, vert: el || er, horz: et || eb, door: false, el: el, er: er, et: et, eb: eb }); continue; }
           var lk = liq(tx, ty);
           if (lk) { drawLiquid(lk, x, y, tx, ty, u, v, q); out.liq[key] = lk; if (lk !== 'ice') out.solid[key] = 2; if ((tx + ty) % 3 === 0 && lk !== 'water' && lk !== 'ice') out.lights.push({ x: x + 8, y: y + 8, r: 34, a: 0.7, c: lk === 'lava' ? '255,120,40' : lk === 'poison' ? '200,100,255' : '90,255,200' }); continue; }
           deco(t, th, base, x, y, u, v, q, tx, ty);
-          [[0, -1, x, y, T, 3], [1, 0, x + T - 3, y, 3, T], [0, 1, x, y + T - 3, T, 3], [-1, 0, x, y, 3, T]].forEach(function (d) { var l = liq(tx + d[0], ty + d[1]); if (l) box(LQ[l].w, d[2], d[3], d[4], d[5]); });
-          if (RING && zi === RING.id && tx >= RING.t0 && tx <= RING.t1 && ty >= RING.u0 && ty <= RING.u1) continue;
-          var ic = inLM(zi, x + 8, y + 8);
-          if (!ic && th.cv && r() < th.cn) { var c0 = get(th.cv[r() * th.cv.length | 0]); list.push([c0, Math.round(u - c0.width / 2), Math.round(v - c0.height / 2), v]); }
-          if (ic || r() > th.dn) continue;
-          var k = th.p[r() * th.p.length | 0], c1 = get(k), psz = PSZ[k] || [24, 36], cx = x + 8, by = y + 16;
+          var wet = false; [[0, -1, x, y, T, 3], [1, 0, x + T - 3, y, 3, T], [0, 1, x, y + T - 3, T, 3], [-1, 0, x, y, 3, T]].forEach(function (d) { var l = liq(tx + d[0], ty + d[1]); if (l) { wet = true; box(LQ[l].w, d[2], d[3], d[4], d[5]); } });
+          if (clear(tx, ty) || ty < 2) continue;
+          var grove = fb(tx, ty, 10, zi + 31), edge = Math.min(tx, ty, nT - 1 - tx, mT - 1 - ty) < 4;
+          if (th.cv && hsh(tx + 91, ty + 17) < th.cn * (vn(tx, ty, 6, zi + 33) > 0.55 ? 1.8 : 0.35)) { var c0 = get(th.cv[hsh(tx + 5, ty + 71) * th.cv.length | 0]); list.push([c0, Math.round(u - c0.width / 2), Math.round(v - c0.height / 2), v]); }
+          var den = edge ? 0.42 : grove > 0.6 ? th.dn * 2.4 : grove < 0.46 ? th.dn * 0.08 : th.dn * 0.5;
+          if (wet || isRoad(tx, ty - 1) || isRoad(tx, ty + 1) || hsh(tx + 33, ty + 9) >= den) continue;
+          var kn = hsh(tx + 13, ty + 44) < 0.72 ? vn(tx, ty, 12, zi + 41) * 1.8 - 0.4 : hsh(tx + 3, ty + 8);   // 가까운 곳엔 같은 종류가 모임
+          var k = th.p[clamp(kn * th.p.length | 0, 0, th.p.length - 1)], c1 = get(k), psz = PSZ[k] || [24, 36], cx = x + 8 + (hsh(tx + 2, ty + 2) * 7 | 0) - 3, by = y + 16;
           list.push([c1, Math.round(cx - c1.width / 2), by - c1.height, NONSOLID[k] ? 0 : by]);
           if (NONSOLID[k]) continue;
-          block([cx, by - 8, cx, by - 8]);
-          var cl = TREEK[k] ? 'tree' : MTNK[k] ? 'mtn' : null; if (cl) out.climb.push({ tx: cx / T | 0, ty: (by - 8) / T | 0, kind: cl, psz: psz });
+          block([x + 8, by - 8, x + 8, by - 8]);
+          var cl = TREEK[k] ? 'tree' : MTNK[k] ? 'mtn' : null; if (cl) out.climb.push({ tx: tx, ty: (by - 8) / T | 0, kind: cl, psz: psz });
           var lit = GLOW[k]; if (lit && (k !== 'bigmush' || t === 'poison' || t === 'fairy')) out.lights.push({ x: cx, y: by - psz[1] * lit.h, r: lit.r, a: 0.8, c: lit.c || dkRgb(acc) });
         }
         list.sort(function (a, b) { return a[3] - b[3]; }).forEach(function (o) { ctx.drawImage(o[0], o[1], o[2]); });
-        if (RING && zi === RING.id) dkRing(ctx, RING.cx, RING.cy);
-        // 심볼(대표 건물) + 받침대 + 주변 소품 + 등불: 내 월드와 같은 자리
-        var spots = [], lr = seeded(zi + 313), cvL = th.cv || [], i;
-        for (i = 0; i < 12 && cvL.length; i++) { var la = lr() * 6.283, c3 = get(cvL[lr() * cvL.length | 0]); spots.push([c3, Math.round(lcx + Math.cos(la) * (48 + lr() * 8) - c3.width / 2), Math.round(lcy + Math.sin(la) * (15 + lr() * 5) - c3.height / 2)]); }
-        dkPed(ctx, t, lcx, lcy, spots);
-        var PL = (th.p || []).filter(function (k0) { var z0 = PSZ[k0] || [24, 36]; return z0[0] <= 36 && z0[1] <= 52; });
-        if (PL.length) [[-42, -4], [42, -4], [-34, 10], [34, 10], [-46, -26], [46, -26]].forEach(function (o2, n2) {
-          var c4 = get(PL[(n2 + zi) % PL.length]), px = lcx + o2[0] - c4.width / 2, py = lcy + o2[1] + 4 - c4.height;
-          ctx.drawImage(c4, Math.round(px), Math.round(py)); block(dkRect(px, py, c4.width, c4.height));
+        if (ringAt) dkRing(ctx, ringAt.x * T, ringAt.y * T);
+        if (LS) {   // 심볼(대표 건물): 빈터 한 곳
+          var lcx = LS.x * T, lcy = LS.y * T + 24, spots = [], cvL = th.cv || [], i;
+          for (i = 0; i < 12 && cvL.length; i++) { var la = r() * 6.283, c3 = get(cvL[r() * cvL.length | 0]); spots.push([c3, Math.round(lcx + Math.cos(la) * (48 + r() * 8) - c3.width / 2), Math.round(lcy + Math.sin(la) * (15 + r() * 5) - c3.height / 2)]); }
+          dkPed(ctx, t, lcx, lcy, spots);
+          later(landmark(t), lcx - 36, lcy + 16 - 90, 72, 90); block([lcx - 24, lcy - 24, lcx + 24, lcy + 10]);
+          out.lights.push({ x: lcx, y: lcy - 30, r: 84, a: 0.9, c: dkRgb(acc) });
+        }
+        scenes.forEach(function (sc) {
+          if (!sc.at) return; var n = sc.list.length;
+          sc.list.forEach(function (name, i) {
+            var N = DK_NEW[name]; if (!N) return;
+            var w = Math.round(N.w * N.k), h = Math.round(N.h * N.k), cx = sc.at.x * T + (i - (n - 1) / 2) * 54, by = sc.at.y * T + 16 + (i % 2) * 14, x0 = Math.round(cx - w / 2), y0 = by - h;
+            later(art(N.w, N.h, N.d), x0, y0, w, h);
+            if (!N.flat) block(w <= 40 ? [cx, by - 8, cx, by - 8] : dkRect(x0, y0, w, h));
+            if (N.lit) out.lights.push({ x: cx, y: by - h * 0.55, r: Math.max(40, w * 0.9), a: 0.85, c: N.lit });
+          });
         });
-        later(landmark(t), R.x, R.y, R.w, R.h);
-        block([R.x + 12, R.y + R.h * 0.55, R.x + R.w - 12, R.y + R.h - 6]);
-        out.lights.push({ x: lcx, y: R.y + R.h * 0.5, r: 84, a: 0.9, c: dkRgb(acc) });
-        var lamp = art(10, 22, function (P) { P.box('#475569', 4, 8, 2, 12); P.ball(acc, 5, 6, 4); P.r('#fff', 4, 5, 2, 2); });
-        [-26, 26].forEach(function (dx) { later(lamp, lcx + dx - 7, lcy + 8 - 30, 14, 30); block([lcx + dx, lcy + 6, lcx + dx, lcy + 6]); out.lights.push({ x: lcx + dx, y: lcy - 16, r: 48, a: 0.85, c: '255,229,138' }); });
         drawHedge(true);
-      } finally { g = oldG; FT = null; S.pzT = null; }
+      } finally { g = oldG; liq = oldLiq; S.pzT = null; }
+      out.start = { x: AR.x * T + 16, y: AR.y * T + 16 };
       return out;
     };
     for (var ty = 0; ty < ROWS * C; ty++) for (var tx = 0; tx < COLS * C; tx++) {
@@ -39462,7 +39510,8 @@ function towerFight(r, n) {
     if (!m) {
       if (wildHash(cx + 31, cy + 57) > 0.5 && !wildVil(cx, cy)) return;
       var hx = cx * WCELL + 60 + wildHash(cx, cy + 41) * 200, hy = cy * WCELL + 60 + wildHash(cx + 43, cy) * 200, b = wildPick(hx, hy, 0.5);
-      if ((hx > -90 && hx < W + 90 && hy > -60 && hy < H + 90) || b === 1 || b === 2 || hx < WX0 || hx > WX1 || hy < WY0 || hy > WY1) return;
+      if (S.wz != null && (S.liq[(hx / T | 0) + ',' + (hy / T | 0)] || S.solid[(hx / T | 0) + ',' + (hy / T | 0)])) return;
+      if ((hx > -90 && hx < W + 90 && hy > -60 && hy < H + 90) || (S.wz == null && (b === 1) ) || (S.wz == null && b === 2) || hx < WX0 || hx > WX1 || hy < WY0 || hy > WY1) return;
       var el = document.createElement('div'), say = document.createElement('div'), seed = cx * 13 + cy * 7;
       say.textContent = WILD_SAY[wildHash(seed, 9) * WILD_SAY.length | 0];
       say.style.cssText = 'display:none;position:absolute;bottom:28px;left:10px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#222;font-size:8px;padding:2px 5px;border-radius:5px';
@@ -39482,7 +39531,7 @@ function towerFight(r, n) {
   function pzGo(i) {   // 텔레포트 메뉴에서 타입 지역으로
     var c = pzCenter(i); S.wz = i; NOWILD = false; WX0 = c.x - W / 2 + 24; WX1 = c.x + W / 2 - 24; WY0 = c.y - H / 2 + 60; WY1 = c.y + H / 2 - 16;
     if (S.wm) Object.keys(S.wm).forEach(function (k) { S.wm[k].el.remove(); delete S.wm[k]; });
-    pzApply(i); S.p = { x: c.x + T * C / 2, y: c.y }; S.ivx = S.ivy = 0; S.target = null;   // 길 위에 도착
+    pzApply(i); var st = pzMap(i).start; S.p = { x: c.x - W / 2 + st.x, y: c.y - H / 2 + st.y }; S.ivx = S.ivy = 0; S.target = null;   // 길 위에 도착
   }
   function pzReset() { S.wz = null; NOWILD = true; WX0 = 0; WY0 = 0; WX1 = W; WY1 = H; }
   function wildMix(x, y) {   // 이 좌표에 섞이는 바이옴 [번호, 비율] 4개. 경계는 구불구불 휘고 넓게 섞임
@@ -40278,6 +40327,7 @@ function towerFight(r, n) {
     if (S.wmW !== S.world) { S.wmW = S.world; S.wm = {}; }
     if (NOWILD) { for (var k0 in S.wm) { S.wm[k0].el.remove(); delete S.wm[k0]; } wildAsk(null); wildLoot(t); wildHouses(camx, camy, s); return; }
     var P = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/', keep = {};
+    if (S.wz != null) { pzMons(camx, camy, s, t); return; }
     var near = null, best = 55; var x1 = camx + vw() / s + 80, y1 = camy + vh() / s + 80;
     for (var cy = Math.floor((camy - 80) / WCELL); cy * WCELL < y1; cy++) for (var cx = Math.floor((camx - 80) / WCELL); cx * WCELL < x1; cx++) { wildPeople(cx, cy, t, keep); for (var n = 0; n < WMON; n++) {
       var k = cx + ',' + cy + ',' + n, m = S.wm[k];
@@ -40310,6 +40360,84 @@ function towerFight(r, n) {
     }
     wildAsk(near); wildLoot(t); wildHouses(camx, camy, s);
     for (var key in S.wm) if (!keep[key]) { S.wm[key].el.remove(); delete S.wm[key]; }
+  }
+  var DEXT = null;
+  function dexTypes(dex) {
+    if (!DEXT) { DEXT = {}; Object.keys(POKEMON_DB).forEach(function (k) { var d = POKEMON_DB[k]; if (d && d.types && !/[_-]/.test(k) && !DEXT[d.dex]) DEXT[d.dex] = d.types.map(function (x) { return String(x).toLowerCase(); }); }); }
+    return DEXT[dex] || [];
+  }
+  function lqAt(x, y) { return S.liq[(x / T | 0) + ',' + (y / T | 0)] || null; }
+  function pzOk(m, x, y) {   // 이 포켓몬이 갈 수 있는 곳인지
+    if (x < WX0 || x > WX1 || y < WY0 || y > WY1) return false;
+    if (m.v.fly) return true;
+    var lq = lqAt(x, y);
+    if (lq && lq !== 'ice') return m.v.swim === lq;
+    return !m.wet && S.solid[(x / T | 0) + ',' + (y / T | 0)] !== 1;
+  }
+  function pzSpawn(cx, cy, n, k) {
+    var gn = ((S.pzGen && S.pzGen[k]) || 0) * 7.31, list = wildList(S.wz), dex = list[wildHash(cx - 11 + n + gn, cy + 5 - n * 3) * list.length | 0];
+    var ty = dexTypes(dex), v = Object.assign({}, MV[ty[0]] || MV[WILD_TY[S.wz]]);
+    if (ty.indexOf('water') >= 0) { v.swim = 'water'; v.aq = 1; v.shallow = 0; }
+    if (ty.indexOf('flying') >= 0) { v.hover = 8; v.fly = 1; }
+    var m = { v: v, dex: dex, wet: false, ph: wildHash(cx + n, cy + 9) * 6.28, w: 0, face: 1, wait: wildHash(n, cx) * 3 }, i, x, y, found = false;
+    var want = v.swim && !v.fly && (v.aq || wildHash(cx + n, cy + gn) < 0.35);   // 물·용암·독 포켓몬은 주로 그 속에서
+    for (i = 0; i < 60 && !found; i++) {
+      x = cx * WCELL + wildHash(cx + i * 3.7 + n + gn, cy) * WCELL; y = cy * WCELL + wildHash(cx, cy + i * 5.3 + n + gn) * WCELL;
+      if (want && i < 45) found = lqAt(x, y) === v.swim && lqAt(x - 10, y) === v.swim && lqAt(x + 10, y) === v.swim && x > WX0 && x < WX1 && y > WY0 && y < WY1;
+      else found = pzOk(m, x, y) && !(lqAt(x, y) && !v.fly);
+    }
+    if (!found) return null;
+    m.wet = !v.fly && !!lqAt(x, y) && lqAt(x, y) === v.swim;
+    m.x = m.tx = m.hx = x; m.y = m.ty = m.hy = y;
+    m.shiny = wildHash(cx * 3 + n + 0.7 + gn, cy * 5 - n + 0.3) < 1 / 125;
+    var P = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/', sd = (m.shiny ? 'shiny/' : '') + dex, el = m.el = document.createElement('img');
+    el.className = 'rc-mon'; el.alt = ''; el.draggable = false; el.style.visibility = 'hidden';
+    el.onload = function () { m.w = this.naturalWidth * 0.6; m.h = this.naturalHeight * 0.6; this.style.width = m.w + 'px'; this.style.visibility = ''; };
+    el.onerror = function () { this.onerror = null; this.src = P + sd + '.png'; };
+    el.src = P + 'versions/generation-v/black-white/animated/' + sd + '.gif';
+    if (m.shiny) el.style.filter = 'drop-shadow(0 0 3px #ffe066) drop-shadow(0 0 6px #ffe066)';
+    el.remove = function () { if (m.wv) m.wv.remove(); if (m.rip) m.rip.remove(); Element.prototype.remove.call(this); };
+    S.world.appendChild(el);
+    return m;
+  }
+  function pzMons(camx, camy, s, t) {
+    var keep = {}, near = null, best = 55, x1 = camx + vw() / s + 80, y1 = camy + vh() / s + 80, dt = Math.min(0.05, Math.max(0, (t - (S.pzLast || t)) / 1000));
+    S.pzLast = t;
+    for (var cy = Math.floor((camy - 80) / WCELL); cy * WCELL < y1; cy++) for (var cx = Math.floor((camx - 80) / WCELL); cx * WCELL < x1; cx++) {
+      wildPeople(cx, cy, t, keep);
+      for (var n = 0; n < WMON; n++) {
+        var k = cx + ',' + cy + ',' + n;
+        if (S.gone && S.gone[k]) continue;
+        var m = S.wm[k] || pzSpawn(cx, cy, n, k); if (!m) continue;
+        S.wm[k] = m; keep[k] = 1;
+        var v = m.v, dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy), moving = false;
+        if (d < 2) {
+          m.wait -= dt;
+          if (m.wait <= 0) { var a = Math.random() * 6.283, l = 20 + Math.random() * 60; m.tx = m.hx + Math.cos(a) * l; m.ty = m.hy + Math.sin(a) * l * 0.7; m.wait = 1 + Math.random() * 3; }
+        } else {
+          var st = Math.min(d, v.spd * dt), nx = m.x + dx / d * st, ny = m.y + dy / d * st;
+          if (pzOk(m, nx, ny)) { m.x = nx; m.y = ny; moving = true; if (Math.abs(dx) > 1) m.face = dx > 0 ? -1 : 1; } else { m.tx = m.x; m.ty = m.y; }
+        }
+        var lq = lqAt(m.x, m.y), swim = !v.fly && !!v.swim && lq === v.swim, clip = swim ? (v.shallow ? 22 : 40) : 0;
+        var lift = v.hover ? v.hover + Math.sin(t / 400 + m.ph) * v.hover * 0.4 : 0, bob = swim ? 2 + Math.sin(t / 300 + m.ph) * 1.5 : 0;
+        var hop = moving && !swim && !v.hover ? Math.abs(Math.sin(t / 110 + m.ph)) * 2 : 0, e = m.el.style, top = m.y - lift - hop + bob;
+        e.left = m.x + 'px'; e.top = top + 'px'; e.zIndex = m.y | 0;
+        e.transform = 'translate(-50%,-98%) scale(' + m.face + ',' + (1 + Math.sin(t / 380 + m.ph) * 0.025).toFixed(3) + ')';
+        var mk = clip ? 'linear-gradient(to bottom,#000 ' + (100 - clip - 14) + '%,rgba(0,0,0,0) ' + (100 - clip) + '%)' : '';
+        if (mk !== m.mk) { m.mk = mk; e.webkitMaskImage = mk; e.maskImage = mk; }
+        if (v.fade) e.opacity = (0.62 + 0.28 * Math.sin(t / 500 + m.ph)).toFixed(2);
+        if (swim && m.w) {
+          if (!m.wv) { m.wv = document.createElement('div'); m.rip = document.createElement('div'); S.world.appendChild(m.wv); S.world.appendChild(m.rip); }
+          if (m.wvK !== lq) { m.wvK = lq; m.wv.className = 'rc-wv ' + lq; m.rip.className = 'rc-rip ' + lq; }
+          m.wv.style.display = m.rip.style.display = '';
+          m.wv.style.width = Math.max(18, m.w * 0.95) + 'px'; m.wv.style.left = m.x + 'px'; m.wv.style.top = (top - 0.98 * m.h + m.h * (1 - clip / 100)) + 'px'; m.wv.style.zIndex = (m.y | 0) + 2;
+          m.rip.style.left = m.x + 'px'; m.rip.style.top = (m.y + 1) + 'px'; m.rip.style.zIndex = (m.y | 0) + 1;
+        } else if (m.wv) m.wv.style.display = m.rip.style.display = 'none';
+        var dd = Math.hypot(S.p.x - m.x, S.p.y - m.y); if (dd < best) { best = dd; near = { key: k, m: m }; }
+      }
+    }
+    wildAsk(near); wildLoot(t); wildHouses(camx, camy, s);
+    for (var key in S.wm) if (!keep[key]) { S.wm[key].el.remove(); delete S.wm[key]; if (S.gone) delete S.gone[key]; if (key.charAt(0) !== 'n') { S.pzGen = S.pzGen || {}; S.pzGen[key] = (S.pzGen[key] || 0) + 1; } }
   }
   function goHome(m) {
     var i, x, y; m.rt = 0;
