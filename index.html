@@ -18367,7 +18367,15 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
   var learnSets = {};   // 포켓몬id → { 기술id:1 } (메모리 캐시)
   function learnOf(slug) {   // 이 포켓몬의 포챔스 기술 목록(없으면 null = 걸러내지 않음)
     var L = st.learn; if (!L) return null;
-    var id = toID(slug), tries = [id, id.replace(/mega[xyz]?$/, '')];
+    // 폼 이름이 Showdown 과 달라도 찾도록: 정확한 이름 → 성별·팔데아 표기 변환 → 뒤의 폼 꼬리표를 하나씩 떼기 (지역폼 이름은 떼지 않음)
+    var parts = String(slug || '').toLowerCase().split(/[-_ ]+/).filter(function (x) { return x && x !== 'breed'; }), tries = [];
+    while (parts.length) {
+      var last = parts[parts.length - 1];
+      tries.push(toID(parts.join('')));
+      if (last === 'female') tries.push(toID(parts.slice(0, -1).join('')) + 'f');
+      if (/^(alola|alolan|galar|galarian|hisui|hisuian|paldea|paldean)$/.test(last)) { tries.push(toID(parts.join('').replace(/(alol|galar|hisu|paldea)(an|ian|n)$/, function (m, r) { return r === 'alol' ? 'alola' : r === 'hisu' ? 'hisui' : r; }))); break; }
+      parts.pop();
+    }
     for (var k = 0; k < tries.length; k++) {
       var t = tries[k];
       if (!t || !L[t]) continue;
@@ -22913,6 +22921,11 @@ window.GH_DATA_BASE = window.GH_DATA_BASE || 'https://raw.githubusercontent.com/
         return null;
     }
     function formNameOf(slug) {
+        var r = formNameRaw(slug);
+        if (r && /-female$/.test(slug)) r = { name: r.name.replace(/\s*\(?암컷\)?$/, '') + ' (암컷)', dex: r.dex };
+        return r;
+    }
+    function formNameRaw(slug) {
         if (/(^|-)power-construct(-|$)/.test(slug)) return null;   // 지가르데 10%·50% 의 '스웜 체인지' 중복 폼은 따로 보여주지 않는다 (10%폼 / 50%폼과 같은 포켓몬)
         var parts = slug.split('-');
         for (var k = parts.length - 1; k >= 1; k--) {
@@ -24217,7 +24230,9 @@ window.__ccIsGoOnlyForm = function (id) {
         var note = '', PR = window.__ccPatch;
         var getSlugs = (PR ? PR.ready().catch(function () {}) : Promise.resolve()).then(function () {   // 패치(기술 목록)를 읽은 뒤에 목록을 만든다
             var picked = pickMoveSlugs(json);
-            return picked.slugs.length ? picked.slugs :
+            if (/^basculegion-female$/.test(String(json.name || '')) && !(PR && PR.hasLearn(json.name)))
+          return getJson(API + 'pokemon/' + data.dex).then(function (b) { return picked.slugs.concat(pickMoveSlugs(b).slugs); }, function () { return picked.slugs; });
+        return picked.slugs.length ? picked.slugs :
                 getJson(API + 'pokemon/' + data.dex).then(function (b) { note = ' (기본 폼 기준)'; return pickMoveSlugs(b).slugs; });
         });
         getSlugs.then(function (slugs) {
