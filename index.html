@@ -31591,7 +31591,7 @@ function ccResolveMon(name, DEX, known) {
   function burst(x, y, col, n, sp, sz) { for (var i = 0; i < n; i++) { var a = rnd(0, 6.28), v = rnd(sp * 0.35, sp); FX.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.35, 0.8), age: 0, s: rnd(sz * 0.5, sz * 1.2), col: Math.random() < 0.5 ? col : '#fff' }); } fxKick(); }
   function ring(x, y, col, r1, dur, w) { FX.rings.push({ x: x, y: y, r0: 8, r1: r1, t: 0, dur: dur, col: col, w: w || 4 }); fxKick(); }
   function impact(x, y, ty, big) { var col = TCOL[ty] || '#fff'; burst(x, y, col, big ? 44 : 14, big ? 340 : 200, big ? 9 : 6); ring(x, y, '#fff', big ? 120 : 56, big ? 0.5 : 0.3, big ? 6 : 3); if (big) ring(x, y, col, 170, 0.65, 3); if (ty === 'Electric') for (var i = 0; i < (big ? 5 : 2); i++) { var a = rnd(0, 6.28), L = rnd(40, big ? 120 : 70); FX.bolts.push({ x1: x, y1: y, x2: x + Math.cos(a) * L, y2: y + Math.sin(a) * L, col: col, t: 0, dur: 0.22 }); } fxKick(); }
-  function projectile(from, to, ty, dur, sm, tag) { return new Promise(function (res) { FX.projs.push({ tag: tag, x0: from.x, y0: from.y, x1: to.x, y1: to.y, t: 0, dur: dur, ty: ty, res: res, arc: sm ? rnd(-8, 8) : rnd(-30, -60), sm: sm || 1 }); if (!sm) sfx('charge'); fxKick(); }); }
+  function projectile(from, to, ty, dur, sm, tag, mid) { return new Promise(function (res) { FX.projs.push({ tag: tag, x0: from.x, y0: from.y, x1: to.x, y1: to.y, t: 0, dur: dur, ty: ty, res: res, arc: sm ? rnd(-8, 8) : rnd(-30, -60), sm: sm || 1, k: mid ? shotKind(mid, ty) : null }); if (!sm) sfx('charge'); fxKick(); }); }
 
   /* ---------- 기술별 모션 (본가 느낌: 광선 · 베기 · 물기 · 타격 · 번개 · 낙하 · 지진 · 분사 · 속성별 구체) ---------- */
   function fxAdd(d, draw, o) { var e = o || {}; e.t = 0; e.d = d; e.draw = draw; FX.fx.push(e); fxKick(); return e; }
@@ -31724,7 +31724,59 @@ function ccResolveMon(name, DEX, known) {
       else if (ty === 'Steel') fxStar(b.x, b.y, col, false);
     }
   }
+  /* ---------- 평타 모션 종류 ---------- */
+  function mvKey(id) { return String(id || '').toLowerCase().replace(/-/g, '_'); }
+  function shotKind(id, ty) {   // 원거리 평타: 기술 이름 → 타입 순으로 모양 결정
+    id = mvKey(id);
+    var t = [[/whip|lash|constrict/, 'whip'], [/leaf|magical_leaf/, 'leaf'], [/bubble/, 'bubble'], [/water_gun|water_shuriken|splash/, 'beam'], [/seed|bullet|pin_|spike/, 'bullet'], [/shock|spark|volt|thunder|charge_beam/, 'zap'], [/air_slash|air_cutter|psycho_cut|gust|wing|wind|razor/, 'wind'], [/ice_shard|icicle|frost/, 'shard'], [/rock|stone|smack_down|mud/, 'rock'], [/confusion|extrasensory|sound|snarl|astonish|yawn|zen/, 'wave'], [/fire|ember|incinerate|flame|breath|powder_snow/, 'flame'], [/lock_on|beam|laser|mirror/, 'beam'], [/hex|curse|shadow|infestation/, 'wisp'], [/charm|fairy|geomancy/, 'star']];
+    for (var i = 0; i < t.length; i++) if (t[i][0].test(id)) return t[i][1];
+    return ({ Fire: 'flame', Water: 'bubble', Grass: 'leaf', Electric: 'zap', Ice: 'shard', Rock: 'rock', Ground: 'rock', Psychic: 'wave', Flying: 'wind', Ghost: 'wisp', Dark: 'wisp', Poison: 'bubble', Bug: 'bullet', Steel: 'shard', Fairy: 'star', Dragon: 'flame', Normal: 'bullet', Fighting: 'wave' })[ty] || null;
+  }
+  function drawShot(c, p, x, y, ue, pc) {
+    var dx = p.x1 - p.x0, dy = p.y1 - p.y0, L = Math.sqrt(dx * dx + dy * dy) || 1, ang = Math.atan2(dy, dx), nx = -dy / L, ny = dx / L, t = p.t, k = p.k, i, j;
+    function at(q, off) { q = clamp(q, 0, 1); return { x: p.x0 + dx * q + nx * (off || 0), y: p.y0 + dy * q + Math.sin(Math.PI * q) * p.arc + ny * (off || 0) }; }
+    function path(pts, col, w) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(function (v, n) { n ? c.lineTo(v.x, v.y) : c.moveTo(v.x, v.y); }); c.stroke(); }
+    function dot(v, r, col) { c.fillStyle = col; c.beginPath(); c.arc(v.x, v.y, r, 0, 6.28); c.fill(); }
+    function poly(v, rot, pts, col) { c.fillStyle = col; c.beginPath(); pts.forEach(function (q, n) { var a = rot + q[1], X = v.x + Math.cos(a) * q[0], Y = v.y + Math.sin(a) * q[0]; n ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); c.fill(); }
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (k === 'beam') { var seg = [at(ue - 0.45), { x: x, y: y }]; path(seg, pc, 16); path(seg, '#fff', 6); dot({ x: x, y: y }, 13, '#fff'); }
+    else if (k === 'zap') { var z = [{ x: p.x0, y: p.y0 }]; for (i = 1; i < 7; i++) z.push(at(ue * i / 7, rnd(-18, 18))); z.push({ x: x, y: y }); path(z, pc, 10); path(z, '#fff', 4); dot({ x: x, y: y }, 11, '#fff'); }
+    else if (k === 'whip') { var w = []; for (i = 0; i <= 14; i++) { var q = i / 14; w.push(at(ue * q, Math.sin(q * 3.14) * 46 * Math.cos(t * 14))); } path(w, pc, 11); path(w, '#fff', 3); dot(w[14], 10, pc); }
+    else if (k === 'wave') { for (i = 0; i < 3; i++) { var v = at(ue - i * 0.14); c.strokeStyle = i ? pc : '#fff'; c.lineWidth = 6 - i; c.beginPath(); c.arc(v.x, v.y, 26 - i * 5, ang - 1.15, ang + 1.15); c.stroke(); } }
+    else if (k === 'flame') { for (i = 6; i >= 0; i--) { var f = at(ue - i * 0.07, Math.sin(t * 40 + i * 2) * i * 2.4); dot(f, 17 - i * 1.6, i > 3 ? pc : i > 1 ? '#ffd36a' : '#fff'); if (i > 3) dot(f, 6, '#fff'); } }
+    else if (k === 'bubble') { for (i = 0; i < 5; i++) { var b = at(ue - i * 0.09, Math.sin(t * 18 + i * 1.7) * 18), r = 11 - i; dot(b, r, pc); dot({ x: b.x - r * 0.3, y: b.y - r * 0.3 }, r * 0.35, '#fff'); } }
+    else if (k === 'bullet') { for (i = 0; i < 5; i++) { var off = (i % 3 - 1) * 14, h = at(ue - i * 0.1, off), g = at(ue - i * 0.1 - 0.08, off); path([g, h], pc, 8); dot(h, 4.5, '#fff'); } }
+    else if (k === 'wind') { for (i = 0; i < 2; i++) { var m = at(ue - i * 0.18, (i ? -1 : 1) * 20), a = t * 22 + i * 3; c.strokeStyle = pc; c.lineWidth = 9; c.beginPath(); c.arc(m.x, m.y, 19, a, a + 2.5); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); } }
+    else if (k === 'wisp') { for (i = 0; i < 3; i++) for (j = 3; j >= 0; j--) { var s = at(ue - j * 0.05, Math.sin(t * 12 + i * 2.1 - j * 0.5) * 30); dot(s, 10 - j * 2, j ? pc : '#fff'); } }
+    else { for (i = 0; i < (k === 'star' ? 4 : 3); i++) { var o = at(ue - i * 0.11, (i % 2 ? -1 : 1) * (8 + i * 6)), rot = t * 16 + i;
+        if (k === 'leaf') { poly(o, rot, [[18, 0], [7, 1.57], [18, 3.14], [7, 4.71]], pc); path([{ x: o.x - Math.cos(rot) * 14, y: o.y - Math.sin(rot) * 14 }, { x: o.x + Math.cos(rot) * 14, y: o.y + Math.sin(rot) * 14 }], '#fff', 3); }
+        else if (k === 'shard') { poly(o, ang, [[21, 0], [7, 1.57], [12, 3.14], [7, 4.71]], pc); poly(o, ang, [[12, 0], [3, 1.57], [6, 3.14], [3, 4.71]], '#fff'); }
+        else if (k === 'star') { poly(o, rot * 0.4, [[16, 0], [4, 0.79], [16, 1.57], [4, 2.36], [16, 3.14], [4, 3.93], [16, 4.71], [4, 5.5]], i % 2 ? '#fff' : pc); }
+        else { poly(o, rot * 0.5, [[14, 0], [10, 1.1], [13, 2.2], [9, 3.2], [13, 4.2], [10, 5.3]], '#b79a72'); dot(o, 4, pc); } } }
+    c.restore();
+    if (Math.random() < 0.6) FX.parts.push({ x: x + rnd(-8, 8), y: y + rnd(-8, 8), vx: rnd(-50, 50), vy: rnd(-50, 50), life: 0.3, age: 0, s: rnd(2, 5), col: pc });
+  }
+  function meleeKind(id) {   // 근접 평타 종류
+    id = mvKey(id);
+    return /punch|jab|counter|force_palm|rock_smash/.test(id) ? 'punch' : /kick/.test(id) ? 'kick' : /peck|sting|fang_x|fury_attack/.test(id) ? 'peck' : /tail|sweep|wing|fury_cutter/.test(id) ? 'sweep' : /bite|fang/.test(id) ? 'bite' : /claw|scratch|slash/.test(id) ? 'claw' : /lick/.test(id) ? 'lick' : 'tackle';
+  }
+  function meleeMark(o, mv) {
+    var k = meleeKind(mv.id), b = ctr(o), col = TCOL[cap(mv.type)] || '#fff';
+    if (k === 'bite') fxBite(b.x, b.y, col);
+    else if (k === 'claw') { for (var i = -1; i <= 1; i++) fxSlash(b.x + i * 16, b.y + i * 4, col, -0.95, 100, 0); }
+    else if (k === 'punch') { fxStar(b.x - 14, b.y - 8, col, false); setTimeout(function () { fxStar(b.x + 16, b.y + 10, col, false); }, 90); }
+    else if (k === 'kick') { fxSlash(b.x, b.y, col, -1.5, 150, 0); ring(b.x, b.y, col, 80, 0.35, 7); }
+    else if (k === 'peck') { [[-18, -16], [15, 0], [-4, 18]].forEach(function (q, n) { setTimeout(function () { fxStar(b.x + q[0], b.y + q[1], col, false); }, n * 70); }); }
+    else if (k === 'sweep') { fxSlash(b.x, b.y - 10, col, 0.15, 160, 0); fxSlash(b.x, b.y + 16, col, 3.0, 150, 0.08); }
+    else if (k === 'lick') { fxSlash(b.x, b.y, '#ff7ab8', 1.57, 120, 0); fxSparkle(b, col); }
+    else { fxStar(b.x, b.y, col, true); ring(b.x, b.y + 30, '#e8d8b0', 90, 0.4, 6); }
+  }
+  function meleePose(mv, dx, dy) {   // 종류별 돌진 자세
+    var p = { punch: [0.5, 0, 0, 1.18], kick: [0.5, -34, -28, 1.1], peck: [0.62, -8, 18, 1.02], sweep: [0.45, -12, 34, 1.1], claw: [0.55, -30, -14, 1.14], bite: [0.56, -6, 0, 1.24], lick: [0.4, 0, 10, 1.05], tackle: [0.64, 0, 0, 1.2] }[meleeKind(mv.id)];
+    return 'translate(' + dx * p[0] + 'px,' + (dy * p[0] + p[1]) + 'px) rotate(' + (dx < 0 ? -p[2] : p[2]) + 'deg) scale(' + p[3] + ')';
+  }
   function fastMark(o, mv, f) {   // 평타가 맞는 순간 작은 모션
+    if (isMelee(mv)) { meleeMark(o, mv); return; }
     var st = mstyle(mv); if (st === 'slash' || st === 'bite' || st === 'strike') { if (st === 'slash') { var b = ctr(o), col = TCOL[cap(mv.type)] || '#fff'; fxSlash(b.x, b.y, col, -0.7 + rnd(-0.25, 0.25), 110, 0); fxSlash(b.x + 5, b.y + 8, col, -0.7 + rnd(-0.25, 0.25), 100, 0.07); } else motionAt(o, mv, st, f); }
     else if (st === 'bolt') { var b2 = ctr(o); fxBolt(b2.x, b2.y, TCOL[cap(mv.type)] || '#fff'); }
     else if (st === 'fall') { var b3 = ctr(o); fxFall(b3, TCOL[cap(mv.type)] || '#fff', 2, cap(mv.type) === 'Ice' ? 'ice' : 'rock', cap(mv.type)); }
@@ -31956,6 +32008,7 @@ function ccResolveMon(name, DEX, known) {
     for (i = FX.projs.length - 1; i >= 0; i--) {   // 날아가는 기술
       var p = FX.projs[i]; if (!p.hold) p.t += dt; var u = clamp(p.t / p.dur, 0, 1), ue = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
       var x = p.x0 + (p.x1 - p.x0) * ue, y = p.y0 + (p.y1 - p.y0) * ue + Math.sin(Math.PI * ue) * p.arc, pc = TCOL[p.ty] || '#fff'; p.cx = x; p.cy = y;
+      if (p.k) { drawShot(c, p, x, y, ue, pc); if (u >= 1) { FX.projs.splice(i, 1); p.res({ x: x, y: y }); } continue; }
       for (var q = 0; q < 3; q++) FX.parts.push({ x: x + rnd(-5, 5), y: y + rnd(-5, 5), vx: rnd(-40, 40), vy: rnd(-40, 40), life: rnd(0.25, 0.5), age: 0, s: rnd(3, 8), col: Math.random() < 0.5 ? pc : '#fff' });
       var rad = (17 + Math.sin(p.t * 30) * 2) * p.sm; g = c.createRadialGradient(x, y, 0, x, y, rad * 2.2); g.addColorStop(0, '#fff'); g.addColorStop(0.35, pc); g.addColorStop(1, 'rgba(0,0,0,0)');
       c.fillStyle = g; c.beginPath(); c.arc(x, y, rad * 2.2, 0, 6.28); c.fill();
@@ -32403,13 +32456,14 @@ function ccResolveMon(name, DEX, known) {
       if (!f || !f.img || !f.body) return;
       RT_RINGS.concat(['ring-bgd', 'ring-bgd-shadow-normal', 'ring-bgd-apex-shadow', 'ring-bgd-purified-soft', 'ring-bgd-apex-purified-soft', 'ring-bgd-apex-purified-lugia-soft']).forEach(function (c) { f.img.classList.remove(c); });
       Array.prototype.forEach.call(f.body.querySelectorAll('.rt-wfx'), function (e) { e.remove(); });
-      f.body.classList.remove('rt-fxo'); f.img.style.filter = '';
+      f.body.classList.remove('rt-fxo'); f.img.style.filter = ''; f.wfx = ''; f.img.classList.remove('rcx-lit'); f.img.style.removeProperty('--lowc'); f.img.style.removeProperty('--lowg');
       var r = Object.assign({}, f.mineRec || {}, f.mineRt || {});
       r.speciesId = f.speciesId || r.speciesId;
       r.shiny = !!(r.shiny || f.shiny || (f.mineRec && f.mineRec.fxShiny) || /shiny/.test(f.sprite || ''));
       r.glit = !!(r.glit || rtHas(f, 'glit'));
       var m = { r: r, el: f.img };
       try { if (window.__rcxMake) window.__rcxMake(m); } catch (e) { console.warn(e); }
+      f.img.classList.remove('rcx-lit');   // 실전은 그림이 2개뿐이라 최적화 모드에서도 원래 빛 그대로
       [m.fb, m.ff].forEach(function (o) {
         if (!o) return;
         o.classList.add('rt-wfx', 'rt-gsz'); o.style.display = 'block'; o.style.left = '50%'; o.style.bottom = '0';
@@ -32523,7 +32577,7 @@ function ccResolveMon(name, DEX, known) {
   var RANGED = /air_slash|psycho_cut|air_cutter|razor|bullet_seed|ice_shard|mud_|spark|charge_beam/, MELEE = /tackle|scratch|quick_attack|bite|wing_attack|peck|claw|punch|counter|kick|sweep|fury_cutter|rock_smash|lick|headbutt|tail|steel_wing|fang|jab|waterfall|feint|chop|pound|slash|smack|take_down|strike|rollout|bulldoze|bone|astonish|lunge|cut$/;
   function isMelee(mv) { var id = String(mv.id || '').toLowerCase(); return !RANGED.test(id) && MELEE.test(id); }
   function cast(f) { if (!f.body.animate) return; f.body.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-8px,2px) scale(1.06)', offset: 0.45 }, { transform: 'translate(0,0) scale(1)' }], { duration: 260, easing: 'ease-out', composite: 'add' }); }
-  function shoot(f, o) { var a = ctr(f), b = ctr(o); cast(f); projectile(a, b, cap(f.fast.type), 0.2, 0.45); }
+  function shoot(f, o) { var a = ctr(f), b = ctr(o); cast(f); projectile(a, b, cap(f.fast.type), 0.2, 0.45, undefined, f.fast.id); }
   function ctr0(f) { var sr = $('rtStage').getBoundingClientRect(), er = f.el.getBoundingClientRect(); return { x: er.left - sr.left + f.body.offsetLeft + f.body.offsetWidth / 2, y: er.top - sr.top + f.body.offsetTop + f.body.offsetHeight * 0.5 }; }   // 움직이는 중이어도 제자리 좌표
   /* ---------- 폼 체인지 (킬가르도 / 모르페코 / 따라큐 / 메테노) ----------
      1번 탭 2D 배틀과 같은 규칙을 실전 모드의 "배틀용 복사본(f)"에만 적용한다 (원본 simState 는 건드리지 않음 → 배틀 초기화하면 처음 폼으로 돌아옴)
@@ -32710,7 +32764,7 @@ function ccResolveMon(name, DEX, known) {
     FX.projs.forEach(function (p) { if (p.tag === f) { found = true; if (p.cx != null) { p.x0 = p.cx; p.y0 = p.cy; } p.x1 = to.x; p.y1 = to.y; p.t = 0; p.dur = 0.3; p.arc = 0; p.hold = false; } });
     if (isMelee(f.fast)) {
       try { var a = f.fxAnim; if (a) { var left = a.effect.getTiming().duration - a.currentTime; a.playbackRate = Math.max(0.1, left / 300); a.play(); } } catch (e) {}
-    } else if (!found) projectile(ctr(f), to, cap(f.fast.type), 0.3, 0.5, f);
+    } else if (!found) projectile(ctr(f), to, cap(f.fast.type), 0.3, 0.5, f, f.fast.id);
     fxKick();
   }
   function cancelFastFx(f) {
@@ -32725,7 +32779,7 @@ function ccResolveMon(name, DEX, known) {
     if (isMelee(f.fast)) {
       // 근접: 천천히 몸을 뒤로 당겨 기를 모으다가, 맞는 순간에 맞춰 앞으로 찌른다
       var dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L;
-      var back = 'translate(' + (-ux * 12) + 'px,' + (-uy * 8) + 'px) scale(.95)', peak = 'translate(' + dx * 0.55 + 'px,' + dy * 0.55 + 'px) scale(1.12)';
+      var back = 'translate(' + (-ux * 12) + 'px,' + (-uy * 8) + 'px) scale(.95)', peak = meleePose(f.fast, dx, dy);
       var hit = Math.min(190, ms * 0.4), w = 1 - hit / ms, from = (f.pk && performance.now() - (f.landedAt || 0) < 60) ? f.pk : null; f.pk = peak;
       var rest = 'translate(0,0) scale(1)', ret = Math.min(220 / ms, w * 0.4);   // 직전 평타의 돌진 위치에서 이어서 돌아옴
       var kf = (from ? [{ transform: from, offset: 0, easing: 'ease-out' }, { transform: rest, offset: ret, easing: 'ease-out' }] : [{ transform: rest, offset: 0, easing: 'ease-out' }])
@@ -32737,7 +32791,7 @@ function ccResolveMon(name, DEX, known) {
       cast(f);
       var gather = ms > 900 ? ms * 0.4 : 0;
       if (gather) { FX.emit.push({ x: a.x, y: a.y, t: 0, d: gather / 1000, ty: ty, k: 0.3, tag: f }); fxKick(); }
-      f.lt = setTimeout(function () { if (f.alive && f.cd > 0 && !R.over) projectile(ctr(f), ctr(o), ty, Math.max(0.15, (ms - gather) / 1000), 0.5, f); }, gather);
+      f.lt = setTimeout(function () { if (f.alive && f.cd > 0 && !R.over) projectile(ctr(f), ctr(o), ty, Math.max(0.15, (ms - gather) / 1000), 0.5, f, f.fast.id); }, gather);
     }
     f.hl = true;
   }
@@ -33707,7 +33761,7 @@ function ccResolveMon(name, DEX, known) {
     return L[Math.random() * L.length | 0];
   }
   function fx(x, y, ch, dx, dy, size, life) {   // 잠깐 떴다 사라지는 작은 효과(💤 💦 거품 ✨ ...)
-    if (!S.world || (S.fxN || 0) > (S.opt ? 20 : 30)) return; S.fxN = (S.fxN || 0) + 1;
+    if (!S.world || (S.fxN || 0) > (S.opt ? 26 : 30)) return; S.fxN = (S.fxN || 0) + 1;
     var e = document.createElement('div'), bub = ch === '○';
     if (bub) { e.className = 'rc-bub'; e.style.width = e.style.height = ((size || 7) * 0.8).toFixed(1) + 'px'; } else e.textContent = ch;
     e.style.cssText += ';left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;z-index:9998;font-size:' + (size || 9) + 'px;line-height:1;opacity:1;transition:transform ' + life + 'ms ease-out,opacity ' + life + 'ms ease-in';
@@ -33773,8 +33827,8 @@ function ccResolveMon(name, DEX, known) {
   (function () {
     if (document.getElementById('rcxCss')) return;
     var st = document.createElement('style'); st.id = 'rcxCss';
-    st.textContent = '.rc-lowfx .rcx-aum:nth-child(even){display:none!important}'
-+ '.rc-lowfx .rcx-lit{filter:drop-shadow(0 0 1.5px rgb(var(--lowc,255,255,255))) drop-shadow(0 0 6px rgba(var(--lowc,255,255,255),.8)) drop-shadow(0 0 7px var(--lowg,transparent))!important}'
+    st.textContent = '.rc-lowfx .rcx-aum:nth-child(3n){display:none!important}.rc-lowfx .rt-wfx .rcx-aum{display:block!important}'
++ '.rc-lowfx .rcx-lit{filter:drop-shadow(1px 1px .6px rgba(var(--lowc,255,255,255),.9)) drop-shadow(-1px -1px .6px rgba(var(--lowc,255,255,255),.9)) drop-shadow(0 0 6px rgba(var(--lowc,255,255,255),.8)) drop-shadow(0 0 7px var(--lowg,transparent))!important}'
 + '.rc-lowfx .rc-off{visibility:hidden!important;filter:none!important}.rc-lowfx .rc-off *,.rc-lowfx .rc-off *:before,.rc-lowfx .rc-off *:after{animation-play-state:paused!important;visibility:hidden!important}'
 + '.rcx-b,.rcx-f{position:absolute;pointer-events:none;display:none;contain:layout style}'
       + '.rcx-f.boost.mp-glit-plain .mp-gs::after{opacity:1!important;filter:blur(.4px)!important;background:radial-gradient(circle,rgba(255,250,215,.95) 0,rgba(255,214,70,.85) 40%,rgba(255,176,0,.55) 65%,rgba(255,176,0,0) 90%)!important}'
@@ -33818,7 +33872,7 @@ if (glit) { try { gd = window.__rtMine && window.__rtMine.gold ? window.__rtMine
     m.fb = fb;
     if (gd) { var ff = document.createElement('div'); ff.className = 'rcx-f' + (gd.plain ? ' mp-glit-plain' : ''); ff.innerHTML = gd.stars; if (kind || dm) ff.classList.add('boost');  m.ff = ff; }
     if (sh) { if (!m.ff) { m.ff = document.createElement('div'); m.ff.className = 'rcx-f'; } var sw = document.createElement('div'); sw.className = 'rcx-shy ' + sh.cls; sw.innerHTML = sh.stars; m.ff.appendChild(sw); }   // ✨ 이로치: 하얀 반짝임 + 금빛 별
-    if (!kind && !glit && !dm) { m.fflt = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; m.el.style.filter = m.fflt; m.el.classList.add('rcx-lit'); return; }
+    if (!kind && !glit && !dm) { m.fflt = 'drop-shadow(0 0 3px rgba(255,255,255,.75))'; m.el.style.filter = m.fflt; return; }
     // 그림 윤곽을 따라 번지는 빛 (6번 탭 카드와 같은 색)
     var c0 = dm ? (dm === 'g' ? '200,90,255' : '255,70,100') : kind || '255,206,84';
     m.el.classList.add('rcx-lit'); m.el.style.setProperty('--lowc', c0); if (glit) m.el.style.setProperty('--lowg', 'rgba(255,188,20,.9)');
