@@ -33833,7 +33833,6 @@ function ccResolveMon(name, DEX, known) {
         for (var ty = 0; ty < mT; ty++) for (var tx = 0; tx < nT; tx++) {
           var x = tx * T, y = ty * T, key = tx + ',' + ty, u = x + (hsh(tx, ty) * 10 | 0) + 2, v = y + (hsh(ty + 7, tx + 3) * 10 | 0) + 2, q = hsh(tx * 3 + 1, ty * 5 + 2);
           box(base, x, y, T, T);
-          var tint = fb(tx, ty, 9, zi + 21); if (tint > 0.56) box('rgba(255,255,255,' + Math.min(0.11, (tint - 0.56) * 0.5).toFixed(3) + ')', x, y, T, T); else if (tint < 0.44) box('rgba(0,0,0,' + Math.min(0.12, (0.44 - tint) * 0.5).toFixed(3) + ')', x, y, T, T);
           if (isRoad(tx, ty)) { out.road[key] = RD[look].k; var el = !isRoad(tx - 1, ty), er = !isRoad(tx + 1, ty), et = !isRoad(tx, ty - 1), eb = !isRoad(tx, ty + 1); roadTile(look, x, y, { u: u, v: v, q: q, tx: tx, ty: ty, vert: el || er, horz: et || eb, door: false, el: el, er: er, et: et, eb: eb }); continue; }
           var lk = liq(tx, ty);
           if (lk) { drawLiquid(lk, x, y, tx, ty, u, v, q); out.liq[key] = lk; if (lk !== 'ice') out.solid[key] = 2; if ((tx + ty) % 3 === 0 && lk !== 'water' && lk !== 'ice') out.lights.push({ x: x + 8, y: y + 8, r: 34, a: 0.7, c: lk === 'lava' ? '255,120,40' : lk === 'poison' ? '200,100,255' : '90,255,200' }); continue; }
@@ -33844,13 +33843,16 @@ function ccResolveMon(name, DEX, known) {
           var grove = fb(tx, ty, 10, zi + 31) + (/^(grass|bug)$/.test(t) ? 0.07 : 0), edge = Math.min(tx, ty, nT - 1 - tx, mT - 1 - ty) < 4;
           if (th.cv && hsh(tx + 91, ty + 17) < th.cn * (vn(tx, ty, 6, zi + 33) > 0.55 ? 1.8 : 0.35)) { var c0 = get(th.cv[hsh(tx + 5, ty + 71) * th.cv.length | 0]); list.push([c0, Math.round(u - c0.width / 2), Math.round(v - c0.height / 2), v]); }
           var UG = { normal: ['tuft', 'flowers', 'fern'], grass: ['bigfern', 'fern', 'tuft', 'bigfern', 'flowers'], bug: ['fern', 'tuft', 'bigfern'], fairy: ['flowers', 'tuft', 'flowers'], electric: ['tuft', 'tuft', 'flowers', 'fern'] }[t];
+          if (!UG && !wet && th.cv && hsh(tx + 63, ty + 29) < 0.16) { var c5 = get(th.cv[hsh(tx + 9, ty + 18) * th.cv.length | 0]); list.push([c5, Math.round(u - c5.width / 2), y + 16 - c5.height, y]); }   // 바닥 장식 더 촘촘히
           if (UG && !wet && hsh(tx + 61, ty + 27) < (grove > 0.57 ? 0.55 : 0.1)) { var c2 = get(UG[hsh(tx + 8, ty + 19) * UG.length | 0]); list.push([c2, Math.round(u - c2.width / 2), y + 16 - c2.height + (hsh(ty, tx) * 6 | 0) - 3, y]); }
-          var den = edge ? 0.42 : grove > 0.6 ? th.dn * 2.4 : grove < 0.46 ? th.dn * 0.08 : th.dn * 0.5;
-          if (wet || isRoad(tx, ty - 1) || isRoad(tx, ty + 1) || hsh(tx + 33, ty + 9) >= den) continue;
+          var cell = 3, gx = tx / cell | 0, gy = ty / cell | 0;   // 칸 묶음마다 한 자리씩 → 뭉치거나 비지 않고 고르게
+          if (wet || isRoad(tx, ty - 1) || isRoad(tx, ty + 1) || tx !== gx * cell + (hsh(gx + 33, gy + 9) * (cell - 1) | 0) || ty !== gy * cell + (hsh(gx + 7, gy + 51) * (cell - 1) | 0)) continue;
+          if (hsh(gx + 71, gy + 13) >= (UG ? clamp(th.dn * 3, 0.5, 0.88) : 0.86)) continue;
           var kn = hsh(tx + 13, ty + 44) < 0.72 ? vn(tx, ty, 12, zi + 41) * 1.8 - 0.4 : hsh(tx + 3, ty + 8);   // 가까운 곳엔 같은 종류가 모임
-          var k = th.p[clamp(kn * th.p.length | 0, 0, th.p.length - 1)], c1 = get(k), psz = PSZ[k] || [24, 36], cx = x + 8 + (hsh(tx + 2, ty + 2) * 7 | 0) - 3, by = y + 16;
+          var TR = UG && t !== 'electric' ? th.p.filter(function (n) { return TREEK[n]; }) : [];   // 숲 계열은 어디서나 나무 위주
+          var k = TR.length && hsh(tx + 17, ty + 93) < 0.85 ? TR[hsh(tx + 29, ty + 4) * TR.length | 0] : th.p[clamp(kn * th.p.length | 0, 0, th.p.length - 1)], c1 = get(k), psz = PSZ[k] || [24, 36], cx = x + 8 + (hsh(tx + 2, ty + 2) * 7 | 0) - 3, by = y + 16;
           if (NONSOLID[k]) { list.push([c1, Math.round(cx - c1.width / 2), by - c1.height, 0]); continue; }
-          var near = false; var gap = UG ? 1 : 2; for (var ai = -gap; ai <= gap; ai++) for (var aj = -gap; aj <= 1; aj++) if (out.solid[(tx + ai) + ',' + (((by - 8) / T | 0) + aj)] === 1) near = true;
+          var near = false; var gap = 1; for (var ai = -gap; ai <= gap; ai++) for (var aj = -gap; aj <= 1; aj++) if (out.solid[(tx + ai) + ',' + (((by - 8) / T | 0) + aj)] === 1) near = true;
           if (near) continue;   // 사이로 지나갈 수 있게 간격을 둠
           out.props.push({ url: urls[k] || (urls[k] = c1.toDataURL()), x: Math.round(cx - c1.width / 2), y: by - c1.height, w: c1.width, h: c1.height, by: by, tx: tx, ty: (by - 8) / T | 0 });
           block([x + 8, by - 8, x + 8, by - 8]);
@@ -39288,7 +39290,15 @@ function towerFight(r, n) {
     ov.innerHTML = '<div class="pn-top"><b>누구를 부를까요?</b><button class="pnb" data-x="1">✕ 닫기</button></div>'
       + list.map(function (r, i) { var u = ''; try { u = cands(r)[0] || ''; } catch (e) {} return '<button class="fp-r" data-i="' + i + '"><img loading="lazy" src="' + u + '" alt=""><span>' + String(r.nick || r.name || '포켓몬').replace(/</g, '&lt;') + (r.shiny ? ' ✨' : '') + (whOut(r) ? ' 📯↩' : '') + '</span></button>'; }).join('');
     document.body.appendChild(ov);
-    ov.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; ov.remove(); S.fpk = false; if (b.dataset.i != null) whistleCall(list[+b.dataset.i]); };
+    var LP_MS = 450;
+    ov.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest('.fp-r'); if (!b) return; ov._lp = false;
+      clearTimeout(ov._lpT);
+      ov._lpT = setTimeout(function () { ov._lp = true; ov.remove(); S.fpk = false; if (b.dataset.i != null) whistleFollow(list[+b.dataset.i]); }, LP_MS);
+    });
+    ov.addEventListener('pointerup', function () { clearTimeout(ov._lpT); });
+    ov.addEventListener('pointerleave', function () { clearTimeout(ov._lpT); }, true);
+    ov.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (ov._lp) { ov._lp = false; return; } ov.remove(); S.fpk = false; if (b.dataset.i != null) whistleCall(list[+b.dataset.i]); };
   }
   function leavePlaza(m) {   // 광장 호출 중에 호루라기로 부르면 그 친구는 모임 인원에서 빠짐
     var md = m.mode; if (!S.gs || !(md === 'plaza' || md === 'call' || (md === 'return' && m.dis))) return;
@@ -39320,9 +39330,39 @@ function towerFight(r, n) {
     SND.toy('whistle'); fx(S.p.x - 4, S.p.y - 34, '🎵', 0, -16, 12, 900);
     hint('호루라기를 불었어요! ' + (r.nick || r.name || '포켓몬') + ' 이리 와! 🎵');
   }
+  function whistleFollow(r) {   // 📯 꾹 눌러 부르면: 오고 나서 계속 일정 거리를 두고 따라옴 (다시 꾹 누르면 멈추고 집으로)
+    var m = null, dom = null;
+    S.doms.forEach(function (d) { if (d.list.some(function (x) { return x.id === r.id; })) dom = d; });
+    if (!dom) return;
+    if (!dom.built) { dom.built = true; fill(dom); }
+    dom.mons.forEach(function (x) { if (x.r.id === r.id && !x.dead) m = x; });
+    if (!m) { m = spawn(dom, r, seeded(dom.i + 777 + dom.list.length)); m.extra = 1; dom.mons.push(m); }
+    if (S.ride === m) { hint('🏇 지금 타고 있는 친구예요'); return; }
+    if (m.fl && m.fl.wh) {   // 이미 계속 따라오는 중이면 멈추고 집으로
+      SND.toy('whistle'); fx(S.p.x - 4, S.p.y - 34, '🎵', 0, -16, 12, 900);
+      stopFollow(m); m.wh = 0; m.wox = null; m.woy = null; m.gsp = 150; goHome(m);
+      hint('📯 ' + (r.nick || r.name || '포켓몬') + '을(를) 원래 지역으로 돌려보냈어요');
+      return;
+    }
+    if (m.ix) ixCancel(m); if (m.fl) stopFollow(m); m.tj = null; m.rt = 0;
+    leavePlaza(m);
+    S.doms.forEach(function (d0) { d0.mons.forEach(function (o) { if (o !== m && o.fl) stopFollow(o); }); });   // 동시에 따라오는 건 한 마리만
+    m.wh = 1; m.wox = m.x; m.woy = m.y;
+    startFollow(m); m.fl.wh = true;
+    SND.toy('whistle'); fx(S.p.x - 4, S.p.y - 34, '🎵', 0, -16, 12, 900);
+    hint('📯 ' + (r.nick || r.name || '포켓몬') + ' 이(가) 계속 곁에서 따라와요!');
+  }
   function throwToy() {
     var t = toyInfo(S.tool); if (!S.open || !t || t.id === 'stick' || t.id === 'flash' || Date.now() - (S.thT || 0) < 500) return;
-    if (t.id === 'whistle') { openWhistle(); return; }
+    if (t.id === 'whistle') {
+      if (S.wnear) {   // 📯 야생 포켓몬이 근처에 있으면 호루라기로 바로 불러내 대전 시작
+        var w = S.wnear; S.thT = Date.now();
+        SND.toy('whistle'); fx(S.p.x - 4, S.p.y - 34, '🎵', 0, -16, 12, 900);
+        openFight({ e: '⚔️', nm: '야생 포켓몬', theme: 'rand', wild: { key: w.key, dex: w.m.dex, shiny: w.m.shiny, x: w.m.x, y: w.m.y } });
+        return;
+      }
+      openWhistle(); return;
+    }
     if (S.toy && S.toy.kind === t.id) { hint('🤲 ' + t.e + ' 은(는) 지금 밖에 있어요! 직접 주워 오거나 친구가 가져다줄 때까지 기다려요'); return; }
     S.thT = Date.now(); clearToy();
     var fd = TDIR[S.dir] || [0, 1], dist = 105, sx = S.p.x, sy = S.p.y, tx = sx + fd[0] * dist, ty = sy + fd[1] * dist;
@@ -39597,6 +39637,8 @@ function towerFight(r, n) {
       for (i = -hw; i <= hw; i++) for (j = -up; j <= (tr ? 1 : 0); j++) { ck = (o.tx + ox + i) + ',' + (o.ty + oy + j); (S.top[ck] || (S.top[ck] = {}))[o.kind] = chh; }
     });
     pzClear(); S.objs = (S.objs || []).filter(function (o) { return o.l < 100000; });
+    m.cv.style.cssText = 'position:absolute;left:' + (ox * T) + 'px;top:0;pointer-events:none;image-rendering:pixelated';
+    S.world.insertBefore(m.cv, $('rcTrail') || $('rcMe')); S.pzEls.push(m.cv);
     m.props.forEach(function (o) {
       var e = document.createElement('img'), x = o.x + ox * T; e.src = o.url; e.alt = ''; e.className = 'rc-mon';
       e.style.cssText = 'left:' + x + 'px;top:' + o.y + 'px;width:' + o.w + 'px;height:' + o.h + 'px;z-index:' + (o.by - 2);
@@ -40336,7 +40378,7 @@ function towerFight(r, n) {
     var pw = Math.ceil(vw()), ph = Math.ceil(vh());
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     g.clearRect(0, 0, pw, ph); g.imageSmoothingEnabled = false;
-    if (S.wz != null) { var c = pzCenter(S.wz); g.fillStyle = '#0d0b16'; g.fillRect(0, 0, pw, ph); g.drawImage(pzMap(S.wz).cv, (c.x - W / 2 - camx) * s, (c.y - H / 2 - camy) * s, W * s, H * s); return; }
+    if (S.wz != null) { var c = pzCenter(S.wz); g.fillStyle = '#0d0b16'; g.fillRect(0, 0, pw, ph); return; }   // 지역 바닥은 rcWorld 안의 캔버스가 그대로 보여 줌 (확대해도 안 깨짐)
     for (var cy = Math.floor(camy / WCELL); cy * WCELL < camy + ph / s; cy++) for (var cx = Math.floor(camx / WCELL); cx * WCELL < camx + pw / s; cx++) {
       var x = cx * WCELL, y = cy * WCELL;
       if (x >= 0 && x + WCELL <= W && y >= 0 && y + WCELL <= H) continue;
@@ -40663,7 +40705,7 @@ function towerFight(r, n) {
   }
   function followStep(m, dt) {
     var f = m.fl, v = m.v, d = Math.hypot(S.p.x - m.x, S.p.y - m.y), sp, wp, dd, pth, lp;
-    if (!S.stickOn) { stopFollow(m); return; }
+    if (!S.stickOn && !(f && f.wh)) { stopFollow(m); return; }
     if (d > F_LOSE) { stopFollow(m, 1); return; }
     m.t = 9; m.dur = 0; m.soar = 0; m.jump = 0;
     if (d <= f.gap) { m.st = 'idle'; m.vx = m.vy = 0; f.blk = 0; f.path = null; m.face = S.p.x > m.x ? -1 : 1; return; }
@@ -41724,8 +41766,8 @@ function towerFight(r, n) {
       var qn = 0, qm, pp, qt0 = performance.now();   // 호출/해산 길찾기는 프레임당 약 4ms 안에서만 계산 (최소 1마리)
       while (S.pq.length && (qn === 0 || (qn < 6 && performance.now() - qt0 < 4)) && ++qn) { qm = S.pq.shift(); if (!qm.go || qm.dead) continue; pp = astar(qm.x, qm.y, qm.gx, qm.gy, qm.v); if (pp) { qm.path = pp; qm.pi = 0; } else { warp(qm); arrive(qm); } }
     } catch (e) { try { console.warn(e); } catch (e2) {} }
-    S.inP = !zone; rideBtn();
-    try { callUI(!zone); } catch (e) { try { console.warn(e); } catch (e2) {} }
+    S.inP = !zone && S.wz == null; rideBtn();
+    try { callUI(S.inP); } catch (e) { try { console.warn(e); } catch (e2) {} }
     try { evUI(); } catch (e) { try { console.warn(e); } catch (e2) {} }
     try { snowUI(); } catch (e) { try { console.warn(e); } catch (e2) {} }
     if (zone !== S.zone) { S.zone = zone; try { zoneUI(); } catch (e) { try { console.warn(e); } catch (e2) {} } SND.zone(zone); }
