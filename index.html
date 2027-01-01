@@ -34004,7 +34004,7 @@ function ccResolveMon(name, DEX, known) {
     S.pzPaint = function (t, cv2) {   // 타입 지역: 내 월드의 블록·구조물로 꾸민 자연스러운 야생 지형 (반복 무늬 없음)
       var ctx = cv2.getContext('2d'), oldG = g, oldLiq = liq, th = TH[t === 'all' ? 'psychic' : t], base = hex(th.g), acc = hex(th.a), zi = t === 'all' ? 18 : ORDER.indexOf(t);
       var nT = cv2.width / T | 0, mT = cv2.height / T | 0, r = seeded(900 + zi * 37), cc = {};
-      var out = { canopy: {}, solid: {}, liq: {}, road: {}, climb: [], lights: [], props: [] }, urls = {}, look = t;
+      var out = { bank: {}, canopy: {}, solid: {}, liq: {}, road: {}, climb: [], lights: [], props: [] }, urls = {}, look = t;
       if (t === 'electric') {   // 전기 서식지: 공장 대신 번개가 튀는 황금빛 초원
         look = 'normal'; base = '#8ea63e'; acc = '#ffe033';
         th = { p: ['tree', 'crystal', 'tree', 'bush', 'crystalL', 'treeL', 'rock', 'flower'], cv: ['tuft', 'sparkle', 'flowers', 'sparkle', 'tuft'], dn: 0.15, cn: 0.3, a: 0xffe033 };
@@ -34154,23 +34154,13 @@ function ccResolveMon(name, DEX, known) {
           for (var wy = 0; wy < mT; wy++) for (var wx = 0; wx < nT; wx++) {
             var wk = wx + ',' + wy, X0 = wx * T, Y0 = wy * T;
             if (Math.hypot(wx - LC.x, wy - LC.y) < 16 && !out.liq[wk] || bridge(wx, wy) && ld(wx, wy) < 1.05) out.raised[wk] = 1;
-            if (!out.liq[wk]) continue;
+            if (!out.liq[wk]) { out.bank[wk] = 1; continue; }
             var gone = function (dx, dy) { return !out.liq[(wx + dx) + ',' + (wy + dy)]; };
-            if (gone(-1, 0)) sides.push([wx, wy, 1]);   // 왼쪽이 땅
-            if (gone(1, 0)) sides.push([wx, wy, -1]);    // 오른쪽이 땅
+            if (gone(-1, 0)) { box('#4a4650', X0, Y0, 10, T); box('rgba(0,15,30,.4)', X0 + 10, Y0, 8, T); }
+            if (gone(1, 0)) { box('#4a4650', X0 + T - 10, Y0, 10, T); box('rgba(0,15,30,.4)', X0 - 2, Y0, 8, T); }
             if (gone(0, 1)) box('#8ff0d0', X0, Y0 + T - 2, T, 2);
             if (gone(0, -1)) { if (bridge(wx, wy - 1)) box('rgba(0,15,30,.45)', X0, Y0, T, 24); else walls.push([wx, wy]); }
           }
-          sides.forEach(function (e) {   // 옆면 절벽: 벽 2칸 + 아래 그림자 1칸 = 3칸 깊이
-            var wx = e[0], wy = e[1], d = e[2], Y0 = wy * T, edge = d > 0 ? wx * T : wx * T + T;
-            var col = function (off, w, c) { box(c, d > 0 ? edge + off : edge - off - w, Y0, w, T); };
-            var two = !!out.liq[(wx + d) + ',' + wy], W0 = two ? 32 : 14;
-            col(0, W0, '#6a6672'); col(W0 * 0.4 | 0, W0 * 0.35 | 0, '#55515e'); col(W0 * 0.75 | 0, W0 - (W0 * 0.75 | 0), '#403c49');
-            box('#807b88', d > 0 ? edge + 6 : edge - 14, Y0 + (hsh(wx, wy) * 9 | 0), 8, 4); box('#34313d', d > 0 ? edge + 5 : edge - W0 + 4, Y0 + 12, W0 - 8, 2);
-            col(0, 5, '#4fd0a8'); col(5, 3, '#2f9a80');
-            col(W0, 3, 'rgba(220,255,250,.65)'); col(W0 + 3, 13, 'rgba(0,15,30,.5)');
-            cutW.push(wx + ',' + wy); if (two) cutW.push((wx + d) + ',' + wy);
-          });
           walls.forEach(function (w) {   // 3칸(48px) 높이의 절벽
             var wx = w[0], wy = w[1], X0 = wx * T, Y0 = wy * T, n = 1; while (n < 3 && out.liq[wx + ',' + (wy + n)]) n++;
             var hp = n * T;
@@ -40004,6 +39994,7 @@ function towerFight(r, n) {
     for (k in m.solid) S.solid[gk(k)] = m.solid[k];
     for (k in m.liq) S.liq[gk(k)] = m.liq[k];
     for (k in m.road) S.road[gk(k)] = m.road[k];
+    S.bank = {}; for (k in m.bank || {}) S.bank[gk(k)] = 1;
     S.canopy = {}; for (k in m.canopy || {}) S.canopy[gk(k)] = 1;
     S.raised = {}; for (k in m.raised || {}) S.raised[gk(k)] = 1;   // 물보다 높은 곳 (세계수 섬·다리)
     m.climb.forEach(function (o) {
@@ -40812,6 +40803,20 @@ function towerFight(r, n) {
     return DEXT[dex] || [];
   }
   function lqAt(x, y) { return S.liq[(x / T | 0) + ',' + (y / T | 0)] || null; }
+  // 🌊 호수는 3칸 아래: 물에 있는 몸은 땅·다리 가장자리 너머로 삐져나오지 않고 그 뒤로 가려짐
+  function sink(el, on, fx, fy, x0, y0, w, h, flip) {
+    if (!el) return;
+    var cp = '';
+    if (on && S.bank) {
+      var tx = fx / T | 0, ty = fy / T | 0, i, L = -1e9, R = 1e9, B = 1e9;
+      for (i = 1; i <= 5; i++) if (S.bank[(tx - i) + ',' + ty]) { L = (tx - i + 1) * T; break; }
+      for (i = 1; i <= 5; i++) if (S.bank[(tx + i) + ',' + ty]) { R = (tx + i) * T; break; }
+      for (i = 1; i <= 4; i++) if (S.bank[tx + ',' + (ty + i)]) { B = (ty + i) * T - 22; break; }   // 아래쪽 둑은 다리 부분까지 가림
+      var l = Math.max(0, L - x0), r = Math.max(0, x0 + w - R), b = Math.max(0, y0 + h - B);
+      if (l || r || b) cp = 'inset(-40px ' + ((flip ? l : r) || -40) + 'px ' + (b || -40) + 'px ' + ((flip ? r : l) || -40) + 'px)';
+    }
+    if (el._cp !== cp) { el._cp = cp; el.style.clipPath = cp; el.style.webkitClipPath = cp; }
+  }
   function pzOk(m, x, y) {   // 이 포켓몬이 갈 수 있는 곳인지
     if (x < WX0 || x > WX1 || y < WY0 || y > WY1) return false;
     if (S.wz === 18 && m.v.swim !== 'water' && lqAt(x, y) === 'water') return false;   // 단풍 호수 위는 물 타입만 (비행 타입도 제외)
@@ -40887,6 +40892,7 @@ function towerFight(r, n) {
         var mk = clip ? 'linear-gradient(to bottom,#000 ' + (100 - clip - 14) + '%,rgba(0,0,0,0) ' + (100 - clip) + '%)' : '';
         if (mk !== m.mk) { m.mk = mk; e.webkitMaskImage = mk; e.maskImage = mk; }
         if (v.fade) e.opacity = (0.62 + 0.28 * Math.sin(t / 500 + m.ph)).toFixed(2);
+        sink(m.el, swim && S.wz === 18, m.x, m.y, m.x - m.w / 2, top - 0.98 * m.h, m.w, m.h, m.face < 0);
         if (swim && m.w) {
           if (!m.wv) { m.wv = document.createElement('div'); m.rip = document.createElement('div'); S.world.appendChild(m.wv); S.world.appendChild(m.rip); }
           if (m.wvK !== lq) { m.wvK = lq; m.wv.className = 'rc-wv ' + lq; m.rip.className = 'rc-rip ' + lq; }
@@ -41907,6 +41913,9 @@ function towerFight(r, n) {
     var rsR = S.rsm || 0, rExt = 0;   // 탄 사람은 흔들리지 않고 포켓몬과 함께 부드럽게 이동
     me.top = Math.round((py - $('rcMe').height + 1 + bobP - S.rideH - (S.ride ? (S.rmo || 0) : 0) - rExt - (S.wh || 0)) * s) / s + 'px'; var zf = (S.alt > 0.35 || S.cl > 0.1 || S.jair) && !S.ride ? 3000 : 0; me.zIndex = (p.y | 0) + zf + (S.ride ? 2 : 0);
     shRender(t, px, py, me, 0); dkSitFront(me.zIndex);
+    var deep = S.wz === 18 && swK === 'water', mc = $('rcMe');
+    sink(mc, deep, p.x, p.y, parseFloat(me.left), parseFloat(me.top), mc.offsetWidth, mc.offsetHeight, /scale(X)?\(-1/.test(me.transform));
+    if (S.ride && S.ride.el) { var re = S.ride.el, rw = re.offsetWidth, rh = re.offsetHeight; sink(re, deep, p.x, p.y, parseFloat(re.style.left) - rw / 2, parseFloat(re.style.top) - rh * 0.98, rw, rh, /scale\(-1/.test(re.style.transform)); }
     { var tsu = !S.ride || shRiding() ? SUITS[S.suit | 0] : null, tid = tsu && tsu.id, tcol = TRAIL_COL[tid];   // 👻 고스트 수트=그림자 검정, 🎀 페어리 수트=핑크로 물듦 (타고 있거나·수영·비행·나무/산 위에서는 안 남김)
       var sdw = S.sh && (S.sh.st === 4 || S.sh.st === 6) && !swK && !S.jair; drwFlush(t); var drwG = !!S.drw && tid === 'spirit' && !swK && !S.jair;   // ✍️ 고스트 그리기 모드: 손으로 그린 검은 잔상과 별개로, 내 몸이 지나간 자리·지금 서 있는 자리에 흰빛+보랏빛 선이 그려져 위치를 알 수 있음 (형체가 보일 때도·없을 때도)
       if (drwG && S.tr && S.tr.list && t - (S.drwRs || 0) > 250) { S.drwRs = t; trailStamp(p.x, p.y, GH_WH, t); }
