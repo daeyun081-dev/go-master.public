@@ -40753,7 +40753,8 @@ function towerFight(r, n) {
     var cells = 0;
     for (var cy = Math.floor((camy - 80) / WCELL); cy * WCELL < y1; cy++) for (var cx = Math.floor((camx - 80) / WCELL); cx * WCELL < x1; cx++) wildPeople(cx, cy, t, keep);
     for (var gy = Math.floor(WY0 / WCELL); gy * WCELL < WY1; gy++) for (var gx = Math.floor(WX0 / WCELL); gx * WCELL < WX1; gx++) cells++;
-    var N = S.wz === 18 ? Math.min(cells * WMON + 45, 150) : cells * WMON + 5, zw = WX1 - WX0, zh = WY1 - WY0;   // 한 맵 전체 마릿수 (기존 + 5)
+    var nx = Math.floor((200000 + W / 2 - 24) / WCELL) - Math.floor((200000 - W / 2 + 24) / WCELL) + 1, ny = Math.floor((H - 16) / WCELL) + 1;   // 원래 크기 지역이 차지하는 칸 수
+    var N = S.wz === 18 ? 4 * (nx * ny * WMON + 5) : cells * WMON + 5, zw = WX1 - WX0, zh = WY1 - WY0;   // 한 맵 전체 마릿수 (기존 + 5)
     var cols = Math.max(1, Math.round(Math.sqrt(N * zw / zh))), rows = Math.ceil(N / cols);
     {
       for (var n = 0; n < N; n++) {   // 맵을 바둑판처럼 나눠 한 칸에 한 마리씩
