@@ -34107,7 +34107,7 @@ function ccResolveMon(name, DEX, known) {
       var free = function () {
         for (var n = 0; n < 300; n++) {
           var x = 7 + (r() * (nT - 14) | 0), y = 8 + (r() * (mT - 14) | 0), ok = Math.hypot(x - AR.x, y - AR.y) > 14 && spotsAt.every(function (p) { return Math.hypot(x - p.x, y - p.y) > 17; });
-          if (t === 'all' && (lakeH(x * T, y * T) > 0 || (x > 118 && x < 156 && y > 30 && y < 70))) ok = false;
+          if (t === 'all' && (hillH(HILLS[0], x * T, y * T) > 0 || (x > 118 && x < 156 && y > 30 && y < 70))) ok = false;
           for (var i = -4; ok && i <= 4; i++) for (var j = -3; j <= 3; j++) if (liq(x + i, y + j) || isRoad(x + i, y + j)) { ok = false; break; }
           if (ok) { var p = { x: x, y: y }; spotsAt.push(p); return p; }
         }
@@ -34205,9 +34205,9 @@ function ccResolveMon(name, DEX, known) {
             out.props.push({ url: jurl[id], x: bx * T + 8 - (tr.width / 2 | 0), y: by2 * T + 22 - tr.height, w: tr.width, h: tr.height, by: by2 * T + 22, tx: bx, ty: by2 });
             out.solid[bx + ',' + by2] = 1; out.climb.push({ tx: bx, ty: by2, kind: 'tree', psz: [tr.width, tr.height] });
           }
-        if (trees.length > 50) {   // 🌳 바깥 숲은 50그루만: 서로 가장 먼 나무부터 남겨서 고르게
+        if (trees.length > 1) {   // 🌳 바깥 숲은 처음의 70%만: 서로 가장 먼 나무부터 남겨서 고르게
           var keep = [0], far = trees.map(function () { return 1e9; }), a, n, best;
-          while (keep.length < 50) {
+          while (keep.length < Math.round(trees.length * 0.7)) {
             a = trees[keep[keep.length - 1]]; best = 0;
             for (n = 0; n < trees.length; n++) { far[n] = Math.min(far[n], Math.hypot(trees[n][0] - a[0], trees[n][1] - a[1])); if (far[n] > far[best]) best = n; }
             keep.push(best);
@@ -34324,7 +34324,8 @@ function ccResolveMon(name, DEX, known) {
           out.props.push({ url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv + '</svg>'), x: FX - 40, y: FT - 4, w: 80, h: WH, by: FB, tx: 137, ty: 49, fix: true });
           out.lights.push({ x: FX, y: FB - 20, r: 90, a: 0.6, c: '140,230,255' });
           // ⛰️ 언덕: 바닥 그림을 높이만큼 끌어올려 진짜 솟은 모양으로
-          var HX = 272, HY = 2380, HW = 736, HH2 = 660, src = document.createElement('canvas'); src.width = HW; src.height = HH2;
+          HILLS.forEach(function (q) {
+          var HX = Math.floor((q[0] - q[2] * 1.08) / 4) * 4, HY = Math.floor(q[1] - q[3] * 1.08 - q[4] - 8), HW = Math.ceil(q[2] * 0.54) * 4, HH2 = Math.ceil(q[3] * 2.16 + q[4] + 16), src = document.createElement('canvas'); src.width = HW; src.height = HH2;
           src.getContext('2d').drawImage(cv2, HX, HY, HW, HH2, 0, 0, HW, HH2);
           for (var hx = 0; hx < HW; hx += 4) {
             var prev = HY;
@@ -34341,7 +34342,8 @@ function ccResolveMon(name, DEX, known) {
               prev = dy1;
             }
           }
-          for (var fl0 = 0; fl0 < 40; fl0++) { var fa = hsh(fl0, 71) * 6.283, fd0 = Math.sqrt(hsh(fl0, 72)) * 80; box(['#fff3b0', '#f2b6cc', '#e6fffa'][fl0 % 3], 640 + Math.cos(fa) * fd0 | 0, 2640 + Math.sin(fa) * fd0 * 0.7 | 0, 3, 3); }
+          });
+        for (var fl0 = 0; fl0 < 40; fl0++) { var fa = hsh(fl0, 71) * 6.283, fd0 = Math.sqrt(hsh(fl0, 72)) * 80; box(['#fff3b0', '#f2b6cc', '#e6fffa'][fl0 % 3], 640 + Math.cos(fa) * fd0 | 0, 2640 + Math.sin(fa) * fd0 * 0.7 | 0, 3, 3); }
           out.props.forEach(function (o) { o.y -= lakeH(o.x + o.w / 2, o.by - 6); });
           out.lights.forEach(function (l) { l.y -= lakeH(l.x, l.y); });
         }
@@ -40053,11 +40055,16 @@ function towerFight(r, n) {
   function pzZone(x) { return x > 100000 ? clamp(Math.round((x - 200000) / 20000), 0, 18) : -1; }   // 타입 지역은 내 월드와 같은 크기(W x H)
   function pzK(i) { return i === 18 ? 2 : 1; }
   // ⛰️ 세계수 호수 언덕: 지도 픽셀 좌표 기준의 높이 (가장자리 0 → 꼭대기 h px, 부드러운 곡선)
-  function lakeH(x, y) {
-    var ax = (x - 640) / 352, ay = (y - 2720) / 288, a = Math.atan2(ay, ax), d = Math.hypot(ax, ay) * (1 + 0.07 * Math.sin(3 * a + 1));
-    if (d >= 1) return 0; if (d <= 0.25) return 80;
-    return 40 + 40 * Math.cos(Math.PI * (d - 0.25) / 0.75);
+  var HILLS = [   // [중심x, 중심y, 반지름x, 반지름y, 높이] · 첫 번째가 원래 언덕 · 그리는 영역이 서로 안 겹치게
+    [640, 2720, 352, 288, 80], [520, 520, 360, 280, 56], [1400, 520, 340, 260, 40], [420, 1460, 300, 300, 64],
+    [2450, 1650, 300, 340, 72], [2200, 2900, 380, 300, 56], [1420, 2880, 260, 240, 32]];
+  function hillH(q, x, y) {
+    var ax = (x - q[0]) / q[2], ay = (y - q[1]) / q[3]; if (ax * ax + ay * ay > 1.2) return 0;
+    var d = Math.hypot(ax, ay) * (1 + 0.07 * Math.sin(3 * Math.atan2(ay, ax) + 1));
+    if (d >= 1) return 0; if (d <= 0.25) return q[4];
+    return q[4] / 2 * (1 + Math.cos(Math.PI * (d - 0.25) / 0.75));
   }
+  function lakeH(x, y) { for (var i = 0, h; i < HILLS.length; i++) { h = hillH(HILLS[i], x, y); if (h > 0) return h; } return 0; }
   function elevAt(x, y) { return S.wz === 18 ? lakeH(x - (pzCenter(18).x - W), y) : 0; }
   function lift3(el, h) { var v = h > 0.05 ? '0px ' + (-h).toFixed(1) + 'px' : ''; if (el && el._lift !== v) { el._lift = v; el.style.translate = v; } }
   function pzCenter(i) { return { x: 200000 + i * 20000, y: H * pzK(i) / 2 }; }   // y 는 내 월드와 같은 범위 (효과 겹침 순서가 똑같도록)
