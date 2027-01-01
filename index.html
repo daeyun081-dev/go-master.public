@@ -33784,39 +33784,66 @@ function ccResolveMon(name, DEX, known) {
       g.fillStyle = 'rgba(255,255,255,' + (0.7 + d * 0.3).toFixed(2) + ')'; g.fillRect(Math.round(x), Math.round(y), z, z);
     }
   }
-  function snowUI() {   // ❄️ 눈이 오면 바닥·나무·구조물 위에 눈이 서서히 쌓이고, 그치면 서서히 녹음
-    var w = S.world; if (!w) return;
-    var on = !!(S.wx && S.wx.kind === 'snow'), c = S.snowCv;
-    flakeUI(on);
-    if (!c || c.parentNode !== w) {
-      if (!on) return;
-      var src = w.querySelector('canvas'); if (!src) return;
-      c = S.snowCv = document.createElement('canvas'); c.width = src.width; c.height = src.height;
-      c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity 25s linear';
-      try {
-        var W2 = src.width, H2 = src.height, a = src.getContext('2d').getImageData(0, 0, W2, H2).data, g = c.getContext('2d'), out = g.createImageData(W2, H2), o = out.data, x, y, i;
-        var lum = function (k) { return a[k] * 0.3 + a[k + 1] * 0.59 + a[k + 2] * 0.11; };
-        var put = function (k, al) { if (al > o[k + 3]) { o[k] = 246; o[k + 1] = 250; o[k + 2] = 255; o[k + 3] = al; } };
-        var H = function (x0, y0) { var q = Math.sin(x0 * 127.1 + y0 * 311.7) * 43758.5453; return q - Math.floor(q); };
-        var V = function (x0, y0, sc) { var fx = x0 / sc, fy = y0 / sc, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); var p0 = H(ix, iy), p1 = H(ix + 1, iy), p2 = H(ix, iy + 1), p3 = H(ix + 1, iy + 1); return p0 + (p1 - p0) * u + (p2 - p0) * v + (p0 - p1 - p2 + p3) * u * v; };   // 부드러운 불규칙 무늬
-        for (y = 4; y < H2 - 4; y++) for (x = 0; x < W2; x++) {
-          i = (y * W2 + x) * 4;
-          if (a[i + 3] < 200 || a[i + 2] > a[i] + 55) continue;   // 물처럼 새파란 곳엔 안 쌓임
-          var d = V(x, y * 1.7, 38) * 0.62 + V(x + 91, y * 1.4 + 37, 13) * 0.28 + V(x, y, 4) * 0.1;   // 크고 작은 눈더미가 뒤섞임
-          if (d > 0.66) put(i, 225); else if (d > 0.59) put(i, 165); else if (d > 0.53) put(i, 85); else put(i, 28);
-          if (d > 0.66 && V(x, (y - 3) * 1.7, 4) < 0.35) put(i, 160);   // 더미 안쪽 잔결
-          if (H(x, y) > 0.993) put(i, 190);
-          if (Math.abs(lum(i) - lum(i - W2 * 4)) > 38) {   // 윗모서리: 길이·두께가 들쭉날쭉한 눈 모자
-            var e = V(x, y, 7) * 0.7 + V(x + 17, y, 3) * 0.3;
-            if (e > 0.42) { var th = 1 + Math.floor((e - 0.42) * 9), j; for (j = -1; j < th && y + j < H2; j++) put(i + W2 * 4 * j, j === th - 1 ? 190 : 248); }
-          }
+  function snowLayer(src, w, h, seed, sprite) {   // ❄️ 그림 한 장에 맞는 눈 덮개
+    var t = document.createElement('canvas'); t.width = w; t.height = h; var tg = t.getContext('2d'); tg.drawImage(src, 0, 0, w, h);
+    var a = tg.getImageData(0, 0, w, h).data, out = tg.createImageData(w, h), o = out.data, x, y, i, j, big = sprite && h >= 150;
+    var H = function (x0, y0) { var q = Math.sin(x0 * 127.1 + y0 * 311.7 + seed) * 43758.5453; return q - Math.floor(q); };
+    var V = function (x0, y0, sc) { var fx = x0 / sc, fy = y0 / sc, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); var p = H(ix, iy), q = H(ix + 1, iy), r = H(ix, iy + 1), z = H(ix + 1, iy + 1); return p + (q - p) * u + (r - p) * v + (p - q - r + z) * u * v; };
+    var lum = function (k) { return a[k] * 0.3 + a[k + 1] * 0.59 + a[k + 2] * 0.11; };
+    var put = function (k, al, r, g, b) { if (a[k + 3] > 100 && al > o[k + 3]) { o[k] = r || 246; o[k + 1] = g || 250; o[k + 2] = b || 255; o[k + 3] = al; } };
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = (y * w + x) * 4;
+      if (a[i + 3] < 200 || (!big && a[i + 2] > a[i] + 55)) continue;   // 새파란 물에는 안 쌓임 (세계수는 청록 잎이라 예외)
+      var d = V(x, y * 1.7, 38) * 0.62 + V(x + 91, y * 1.4 + 37, 13) * 0.28 + V(x, y, 4) * 0.1;
+      put(i, d > 0.66 ? (sprite ? 190 : 225) : d > 0.59 ? 150 : d > 0.53 ? 80 : 28);
+      if (H(x, y) > (big ? 0.985 : 0.993)) put(i, big ? 255 : 190);
+      var top = y < 1 ? sprite : sprite && a[i - w * 4 + 3] < 100;
+      if (top || (y > 0 && Math.abs(lum(i) - lum(i - w * 4)) > (big ? 26 : 38))) {   // 윗모서리 눈 모자
+        var e = V(x, y, 7) * 0.7 + V(x + 17, y, 3) * 0.3;
+        if (top || e > 0.42) {
+          var th = (top ? 2 : 1) + Math.floor(Math.max(0, e - 0.42) * (big ? 20 : 9));
+          for (j = 0; j < th && y + j < h; j++) put(i + w * 4 * j, 248);
+          if (big && y + th < h) { put(i + w * 4 * th, 190, 150, 200, 236); if (y + th + 1 < h) put(i + w * 4 * (th + 1), 100, 110, 165, 215); }   // 세계수: 눈 밑 푸른 그늘
         }
-        g.putImageData(out, 0, 0);
-      } catch (e) { return; }
-      w.insertBefore(c, src.nextSibling); c.offsetWidth;
+      }
     }
-    var op = on ? '1' : '0'; if (c.style.opacity !== op) c.style.opacity = op;
+    tg.clearRect(0, 0, w, h); tg.putImageData(out, 0, 0); return t;
   }
+  function snowSprite(el, step) {   // 나무·구조물·세계수: 원본 위에 눈을 합쳐서 교체 (step 0 = 원본)
+    var img = el.tagName === 'IMG', w = img ? el.naturalWidth : el.width, h = img ? el.naturalHeight : el.height;
+    if (!w || !h) return false;
+    if (!el._so) { el._so = document.createElement('canvas'); el._so.width = w; el._so.height = h; el._so.getContext('2d').drawImage(el, 0, 0); }
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(el._so, 0, 0);
+    if (step) { el._sl = el._sl || snowLayer(el._so, w, h, w + h, true); g.globalAlpha = step / 4; g.drawImage(el._sl, 0, 0); }
+    if (img) el.src = c.toDataURL(); else { var eg = el.getContext('2d'); eg.save(); eg.setTransform(1, 0, 0, 1, 0, 0); eg.clearRect(0, 0, w, h); eg.drawImage(c, 0, 0); eg.restore(); }
+    el._ss = step; return true;
+  }
+  function snowUI() {   // ❄️ 눈이 오면 모든 지역의 바닥·나무·구조물·세계수에 서서히 쌓이고, 그치면 녹음
+    var w = S.world; if (!w) return;
+    var on = !!(S.wx && S.wx.kind === 'snow'), now = Date.now(), dt = Math.min(200, now - (S.snowT || now));
+    flakeUI(on); S.snowT = now;
+    S.snowK = Math.max(0, Math.min(1, (S.snowK || 0) + (on ? dt : -dt) / 25000));
+    var first = w.querySelector('canvas'), grounds = [first].concat((S.pzEls || []).filter(function (e) { return e !== first && e.style.imageRendering === 'pixelated'; })).filter(function (e) { return e && e.tagName === 'CANVAS' && e.parentNode === w && e.id !== 'rcMe' && e.id !== 'rcTrail' && !(S.tr && e === S.tr.cv); });
+    S.snowOv = (S.snowOv || []).filter(function (c) { if (c._src.parentNode === w) return true; c.remove(); c._src._ov = null; return false; });
+    var made = 0;
+    grounds.forEach(function (src) {
+      var c = src._ov;
+      if (!c) {
+        if (!S.snowK || made) return; made = 1;
+        try { c = snowLayer(src, src.width, src.height, 0, false); } catch (e) { return; }
+        c.style.cssText = src.style.cssText + ';position:absolute;pointer-events:none'; if (!src.style.left) { c.style.left = '0'; c.style.top = '0'; }
+        c._src = src; src._ov = c; S.snowOv.push(c); w.insertBefore(c, src.nextSibling);
+      }
+      c.style.opacity = S.snowK.toFixed(2);
+    });
+    var step = Math.ceil(S.snowK * 4), n = 0, all = (S.pzList || []).concat(S.objs || [], S.tall || []);
+    for (var k = 0; k < all.length && n < 2; k++) {   // 한 프레임에 2개씩만 (끊김 방지)
+      var el = all[k] && all[k].el;
+      if (!el || (el.tagName !== 'IMG' && el.tagName !== 'CANVAS') || (el._ss || 0) === step) continue;
+      try { if (snowSprite(el, step)) n++; } catch (e) { el._ss = step; }
+    }
+  }
+  function snowTile(cv, seed) { return cv._snow || (cv._snow = snowLayer(cv, cv.width, cv.height, seed, false)); }
   function drawMap(cv) {
     var g = cv.getContext('2d'), r = seeded(5), box = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }, cache = {};
     (S.rk || []).forEach(function (m0) { if (m0.el) m0.el.remove(); }); S.rk = []; S.rkM = {}; S.rkN = {}; S.rkNat = {}; S.rkCc = {}; S.rkOwn = {};
@@ -34164,7 +34191,8 @@ function ccResolveMon(name, DEX, known) {
             for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) if (out.solid[(x + i) + ',' + (y + j)]) return true;
             return spotsAt.some(function (p) { return Math.abs(x - p.x) < 4 && y > p.y && y - p.y < 7; });   // 구조물 앞은 가리지 않게
           };
-          for (qi = 0; qi < cand.length; qi++) {
+          var p0 = out.props.length, c0 = out.climb.length;
+        for (qi = 0; qi < cand.length; qi++) {
             var bx = cand[qi][1], by2 = cand[qi][2], gapT = 4.3 + vn(bx, by2, 11, 64) * 2.5;   /* 나무 간격: 클수록 듬성 */
             if (trees.some(function (q) { return Math.hypot(q[0] - bx, (q[1] - by2) * 1.2) < gapT; }) || blocked(bx, by2)) continue;
             var kind = (hsh(bx + 7, by2) < 0.55 ? 'jgiant|' : 'jtree|') + clamp((vn(bx, by2, 10, 90) * 4 - 0.7) | 0, 0, 2);
@@ -34177,6 +34205,18 @@ function ccResolveMon(name, DEX, known) {
             out.props.push({ url: jurl[id], x: bx * T + 8 - (tr.width / 2 | 0), y: by2 * T + 22 - tr.height, w: tr.width, h: tr.height, by: by2 * T + 22, tx: bx, ty: by2 });
             out.solid[bx + ',' + by2] = 1; out.climb.push({ tx: bx, ty: by2, kind: 'tree', psz: [tr.width, tr.height] });
           }
+        if (trees.length > 50) {   // 🌳 바깥 숲은 50그루만: 서로 가장 먼 나무부터 남겨서 고르게
+          var keep = [0], far = trees.map(function () { return 1e9; }), a, n, best;
+          while (keep.length < 50) {
+            a = trees[keep[keep.length - 1]]; best = 0;
+            for (n = 0; n < trees.length; n++) { far[n] = Math.min(far[n], Math.hypot(trees[n][0] - a[0], trees[n][1] - a[1])); if (far[n] > far[best]) best = n; }
+            keep.push(best);
+          }
+          trees.forEach(function (q, n) { if (keep.indexOf(n) < 0) delete out.solid[q[0] + ',' + q[1]]; });
+          var kept = function (v, n) { return keep.indexOf(n) >= 0; };
+          out.props = out.props.slice(0, p0).concat(out.props.slice(p0).filter(kept));
+          out.climb = out.climb.slice(0, c0).concat(out.climb.slice(c0).filter(kept));
+        }
         }
         if (t === 'all') {   // 🌊 섬과 육지는 같은 높이, 호수만 아래로 파인 모습
           out.raised = {};
@@ -40873,7 +40913,7 @@ function towerFight(r, n) {
     for (var cy = Math.floor(camy / WCELL); cy * WCELL < camy + ph / s; cy++) for (var cx = Math.floor(camx / WCELL); cx * WCELL < camx + pw / s; cx++) {
       var x = cx * WCELL, y = cy * WCELL;
       if (x >= 0 && x + WCELL <= W && y >= 0 && y + WCELL <= H) continue;
-      g.drawImage(wildTile(cx, cy), (x - camx) * s, (y - camy) * s, WCELL * s + 1, WCELL * s + 1);
+      g.drawImage(wildTile(cx, cy), (x - camx) * s, (y - camy) * s, WCELL * s + 1, WCELL * s + 1); if (S.snowK > 0) { g.globalAlpha = S.snowK; g.drawImage(snowTile(wildTile(cx, cy), cx * 13 + cy * 7), (x - camx) * s, (y - camy) * s, WCELL * s + 1, WCELL * s + 1); g.globalAlpha = 1; }
     }
   }
   function wildMons(camx, camy, s, t) {   // 화면에 보이는 칸에만 야생 포켓몬을 둠 (목장 S.doms와는 별개)
