@@ -33779,11 +33779,13 @@ function ccResolveMon(name, DEX, known) {
     for (i = 0; i < n; i++) {
       var d = R(i + 1), cyc = (H2 + 20) / (0.025 + d * d * 0.07), loc = t + R(i + 0.37) * cyc, y = (loc % cyc) / cyc * (H2 + 20) - 10;
       var x = R(i * 1.7 + Math.floor(loc / cyc) * 3.1) * (W2 + 60) - 30 + Math.sin(t / (700 + R(i + 9) * 1300) + i) * (5 + d * 14) + Math.sin(t / 5000) * 24 * d;
+      x = pin(x - (S.fxX || 0), W2 + 60) - 30; y = pin(y - (S.fxY || 0), H2 + 20) - 10;
       var z = d > 0.88 ? 4 : d > 0.55 ? 3 : 2;
       g.fillStyle = 'rgba(95,120,170,.35)'; g.fillRect(Math.round(x) + 1, Math.round(y) + 1, z, z);
       g.fillStyle = 'rgba(255,255,255,' + (0.7 + d * 0.3).toFixed(2) + ')'; g.fillRect(Math.round(x), Math.round(y), z, z);
     }
   }
+  function pin(v, m) { return ((v % m) + m) % m; }   // 📌 화면 밖으로 나간 파티클은 반대편에서 다시
   function snowLayer(src, w, h, seed, sprite) {   // ❄️ 그림 한 장에 맞는 눈 덮개
     var t = document.createElement('canvas'); t.width = w; t.height = h; var tg = t.getContext('2d'); tg.drawImage(src, 0, 0, w, h);
     var a = tg.getImageData(0, 0, w, h).data, out = tg.createImageData(w, h), o = out.data, x, y, i, j, big = sprite && h >= 150;
@@ -33796,7 +33798,7 @@ function ccResolveMon(name, DEX, known) {
       if (a[i + 3] < 200 || (!big && a[i + 2] > a[i] + 55)) continue;   // 새파란 물에는 안 쌓임 (세계수는 청록 잎이라 예외)
       var d = V(x, y * 1.7, 38) * 0.62 + V(x + 91, y * 1.4 + 37, 13) * 0.28 + V(x, y, 4) * 0.1;
       put(i, d > 0.66 ? (sprite ? 190 : 225) : d > 0.59 ? 150 : d > 0.53 ? 80 : 28);
-      if (H(x, y) > (big ? 0.985 : 0.993)) put(i, big ? 255 : 190);
+      if (!sprite && H(x, y) > 0.996) put(i, 110);
       var top = y < 1 ? sprite : sprite && a[i - w * 4 + 3] < 100;
       if (top || (y > 0 && Math.abs(lum(i) - lum(i - w * 4)) > (big ? 26 : 38))) {   // 윗모서리 눈 모자
         var e = V(x, y, 7) * 0.7 + V(x + 17, y, 3) * 0.3;
@@ -36316,6 +36318,7 @@ function towerFight(r, n) {
   }
   function amb(g, t, type, W2, H2, s) {   // 서식지별 분위기 입자 (화면 좌표)
     var tt = t / 1000, z = Math.max(2, Math.round(s)), i, a, b, x, y, al, ph = phase(), glow = ph === 'day' ? 0.45 : 1;
+    var raw = g.fillRect; g.fillRect = function (rx, ry, rw, rh) { raw.call(g, pin(rx - (S.fxX || 0) + 40, W2 + 80) - 40, pin(ry - (S.fxY || 0) + 40, H2 + 80) - 40, rw, rh); };
     var spark = function (cx, cy, col) { g.fillStyle = col; g.fillRect(cx - z, cy, z * 3, z); g.fillRect(cx, cy - z, z, z * 3); };
     for (i = 0; i < 26; i++) {
       a = (i * 0.618034) % 1; b = (i * 0.414214 + 0.27) % 1;
@@ -36358,6 +36361,7 @@ function towerFight(r, n) {
     if (type === 'grass' || type === 'bug' || type === 'fairy') {   // 흩날리는 나뭇잎·꽃잎
       for (i = 0; i < 12; i++) { y = (tt * (14 + (i % 5) * 4) * z + i * 97) % H2; x = ((i * 0.618034) % 1) * W2 + Math.sin(tt * 1.3 + i) * 14 * z; g.globalAlpha = 0.85; g.fillStyle = type === 'fairy' ? (i % 2 ? '#ffc2e2' : '#fff') : i % 3 ? '#7cb342' : '#d4e157'; g.fillRect(x | 0, y | 0, z * 2, z); g.fillRect((x + z) | 0, (y - z) | 0, z, z); }
     }
+    g.fillRect = raw;
     g.globalAlpha = 1;
     if (type === 'electric') {   // 4초마다 번쩍이는 번개
       var cy = Math.floor(tt / 4), ft = tt % 4;
@@ -37556,6 +37560,7 @@ function towerFight(r, n) {
     for (i = 0; i < n; i++) {
       d = wxR(i * 3.17 + 1); sp = (0.4 + d * 0.55 + (storm ? 0.15 : 0)) * (1 + 0.6 * (sz - 1)); len = (5 + d * 12 + wxR(i * 9.1) * 3) * sz; cyc = (H2 + 40) / sp; loc = t + wxR(i * 7.7) * cyc; fr = (loc % cyc) / cyc;
       y = fr * (H2 + 40) - 20; x = wxR(i * 5.3 + Math.floor(loc / cyc) * 17.1 + 2) * (W2 + 80) - 20 + gust * y * 0.6;
+      x = pin(x - (S.fxX || 0), W2 + 80) - 40; y = pin(y - (S.fxY || 0), H2 + 40) - 20;
       j = Math.min(B - 1, (d * B) | 0);
       paths[j].moveTo(x, y); paths[j].lineTo(x - gust * len, y - len);
       if (under && j >= 2) { under.moveTo(x, y); under.lineTo(x - gust * len, y - len); }
@@ -37575,6 +37580,7 @@ function towerFight(r, n) {
       r = (76 + b * 86) * s;
       cx = ((a * span + tt * wind * (0.55 + b * 0.9)) % (span + r * 2)) - r;
       cy = (b * H2 * 1.1 - r * 0.4);
+      cx = pin(cx - (S.fxX || 0) + r, span + r * 2) - r; cy = pin(cy - (S.fxY || 0) + r, H2 + r * 2) - r;
       var grd = g.createRadialGradient(cx, cy, 0, cx, cy, r);
       grd.addColorStop(0, 'rgba(8,16,30,.14)'); grd.addColorStop(.65, 'rgba(8,16,30,.07)'); grd.addColorStop(1, 'rgba(8,16,30,0)');
       g.fillStyle = grd; g.beginPath(); g.ellipse(cx, cy, r, r * 0.52, 0, 0, 6.2832); g.fill();
@@ -37590,6 +37596,7 @@ function towerFight(r, n) {
   function sky(t, px, py, s, zn, cx0, cy0) {
     var c = $('rcSky'), W2 = vw(), H2 = vh(), kq = (S.wx || {}).kind, Q = kq === 'rain' || kq === 'storm' || kq === 'snow' ? 0.75 : 0.5, cw = Math.ceil(W2 * Q), ch = Math.ceil(H2 * Q);   // ⚡ 최적화: 부드러운 빛·어둠 효과라 절반 해상도로 그려도 똑같이 보임 (화면 크기로 늘려서 표시)
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; c.style.width = W2 + 'px'; c.style.height = H2 + 'px'; }
+    S.fxX = cx0 * s; S.fxY = cy0 * s;
     var g = c.getContext('2d'), k = (S.wx || {}).kind, ph = phase(), all = function (col) { g.fillStyle = col; g.fillRect(0, 0, W2, H2); };
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(Q, 0, 0, Q, 0, 0);
     var mbm = '';   // 해 지기 전 노을: 막을 씌우는 대신 color 블렌드로 블록·유닛의 색 자체를 노을빛으로 재채색 (날씨와 무관하게 적용)
@@ -41055,7 +41062,7 @@ function towerFight(r, n) {
     for (var cy = Math.floor((camy - 80) / WCELL); cy * WCELL < y1; cy++) for (var cx = Math.floor((camx - 80) / WCELL); cx * WCELL < x1; cx++) wildPeople(cx, cy, t, keep);
     for (var gy = Math.floor(WY0 / WCELL); gy * WCELL < WY1; gy++) for (var gx = Math.floor(WX0 / WCELL); gx * WCELL < WX1; gx++) cells++;
     var nx = Math.floor((200000 + W / 2 - 24) / WCELL) - Math.floor((200000 - W / 2 + 24) / WCELL) + 1, ny = Math.floor((H - 16) / WCELL) + 1;   // 원래 크기 지역이 차지하는 칸 수
-    var N = S.wz === 18 ? 260 : cells * WMON + 5, zw = WX1 - WX0, zh = WY1 - WY0;   // 한 맵 전체 마릿수 (기존 + 5)
+    var N = S.wz === 18 ? 320 : cells * WMON + 5, zw = WX1 - WX0, zh = WY1 - WY0;   // 한 맵 전체 마릿수 (기존 + 5)
     var cols = Math.max(1, Math.round(Math.sqrt(N * zw / zh))), rows = Math.ceil(N / cols);
     {
       for (var n = 0; n < N; n++) {   // 맵을 바둑판처럼 나눠 한 칸에 한 마리씩
