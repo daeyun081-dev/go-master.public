@@ -34150,18 +34150,27 @@ function ccResolveMon(name, DEX, known) {
         }
         if (t === 'all') {   // 🌊 섬과 육지는 같은 높이, 호수만 아래로 파인 모습
           out.raised = {};
-          var walls = [];
+          var walls = [], sides = [], cutW = [];
           for (var wy = 0; wy < mT; wy++) for (var wx = 0; wx < nT; wx++) {
             var wk = wx + ',' + wy, X0 = wx * T, Y0 = wy * T;
             if (Math.hypot(wx - LC.x, wy - LC.y) < 16 && !out.liq[wk] || bridge(wx, wy) && ld(wx, wy) < 1.05) out.raised[wk] = 1;
             if (!out.liq[wk]) continue;
             var gone = function (dx, dy) { return !out.liq[(wx + dx) + ',' + (wy + dy)]; };
-            if (gone(-1, 0)) { box('#4a4650', X0, Y0, 10, T); box('rgba(0,15,30,.4)', X0 + 10, Y0, 8, T); }
-            if (gone(1, 0)) { box('#4a4650', X0 + T - 10, Y0, 10, T); box('rgba(0,15,30,.4)', X0 - 2, Y0, 8, T); }
+            if (gone(-1, 0)) sides.push([wx, wy, 1]);   // 왼쪽이 땅
+            if (gone(1, 0)) sides.push([wx, wy, -1]);    // 오른쪽이 땅
             if (gone(0, 1)) box('#8ff0d0', X0, Y0 + T - 2, T, 2);
             if (gone(0, -1)) { if (bridge(wx, wy - 1)) box('rgba(0,15,30,.45)', X0, Y0, T, 24); else walls.push([wx, wy]); }
           }
-          var cutW = [];
+          sides.forEach(function (e) {   // 옆면 절벽: 벽 2칸 + 아래 그림자 1칸 = 3칸 깊이
+            var wx = e[0], wy = e[1], d = e[2], Y0 = wy * T, edge = d > 0 ? wx * T : wx * T + T;
+            var col = function (off, w, c) { box(c, d > 0 ? edge + off : edge - off - w, Y0, w, T); };
+            var two = !!out.liq[(wx + d) + ',' + wy], W0 = two ? 32 : 14;
+            col(0, W0, '#6a6672'); col(W0 * 0.4 | 0, W0 * 0.35 | 0, '#55515e'); col(W0 * 0.75 | 0, W0 - (W0 * 0.75 | 0), '#403c49');
+            box('#807b88', d > 0 ? edge + 6 : edge - 14, Y0 + (hsh(wx, wy) * 9 | 0), 8, 4); box('#34313d', d > 0 ? edge + 5 : edge - W0 + 4, Y0 + 12, W0 - 8, 2);
+            col(0, 5, '#4fd0a8'); col(5, 3, '#2f9a80');
+            col(W0, 3, 'rgba(220,255,250,.65)'); col(W0 + 3, 13, 'rgba(0,15,30,.5)');
+            cutW.push(wx + ',' + wy); if (two) cutW.push((wx + d) + ',' + wy);
+          });
           walls.forEach(function (w) {   // 3칸(48px) 높이의 절벽
             var wx = w[0], wy = w[1], X0 = wx * T, Y0 = wy * T, n = 1; while (n < 3 && out.liq[wx + ',' + (wy + n)]) n++;
             var hp = n * T;
@@ -40807,6 +40816,7 @@ function towerFight(r, n) {
     if (x < WX0 || x > WX1 || y < WY0 || y > WY1) return false;
     if (S.wz === 18 && m.v.swim !== 'water' && lqAt(x, y) === 'water') return false;   // 단풍 호수 위는 물 타입만 (비행 타입도 제외)
     if (S.wz === 18 && S.canopy && (S.canopy[(x / T | 0) + ',' + (y / T | 0)] || S.canopy[(x / T | 0) + ',' + ((y - 20) / T | 0)])) return false;   // 나무 위에는 안 올라감 (비행 포함)
+    if (S.wz === 18 && m.v.swim === 'water' && !m.v.fly && (lqAt(x - 18, y) !== 'water' || lqAt(x + 18, y) !== 'water' || lqAt(x, y - 18) !== 'water')) return false;   // 절벽에 걸쳐 헤엄치지 않게
     if (m.v.fly) return true;
     var lq = lqAt(x, y);
     if (lq && lq !== 'ice') return m.v.swim === lq;
@@ -40823,7 +40833,7 @@ function towerFight(r, n) {
     var want = v.swim && !v.fly && (v.aq || wildHash(cx + n, cy + gn) < 0.35);   // 물·용암·독 포켓몬은 주로 그 속에서
     for (i = 0; lake && i < 40 && !found; i++) {   // 호수 안 자리를 바로 고름 (섬 바깥 ~ 호숫가 안쪽)
       var an = wildHash(cx + i * 2.9 + n + gn, cy) * 6.283, rr = wildHash(cx, cy + i * 4.1 + n), C0 = pzCenter(18);
-      x = C0.x + Math.cos(an) * (16 + rr * 19) * T; y = C0.y + Math.sin(an) * (16 + rr * 16) * T; found = lqAt(x, y) === 'water';
+      x = C0.x + Math.cos(an) * (16 + rr * 19) * T; y = C0.y + Math.sin(an) * (16 + rr * 16) * T; found = pzOk(m, x, y) && lqAt(x, y) === 'water';
     }
     for (i = 0; i < 60 && !found; i++) {
       var B = i < 20 ? box : { x: WX0, y: WY0, w: WX1 - WX0, h: WY1 - WY0 };   // 자기 자리에 설 곳이 없으면 맵 전체에서 찾음
