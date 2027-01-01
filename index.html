@@ -33811,38 +33811,48 @@ function ccResolveMon(name, DEX, known) {
     }
     tg.clearRect(0, 0, w, h); tg.putImageData(out, 0, 0); return t;
   }
-  function snowSprite(el, step) {   // 나무·구조물·세계수: 원본 위에 눈을 합쳐서 교체 (step 0 = 원본)
-    var img = el.tagName === 'IMG', w = img ? el.naturalWidth : el.width, h = img ? el.naturalHeight : el.height;
-    if (!w || !h) return false;
-    if (!el._so) { el._so = document.createElement('canvas'); el._so.width = w; el._so.height = h; el._so.getContext('2d').drawImage(el, 0, 0); }
-    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(el._so, 0, 0);
-    if (step) { el._sl = el._sl || snowLayer(el._so, w, h, w + h, true); g.globalAlpha = step / 4; g.drawImage(el._sl, 0, 0); }
-    if (img) el.src = c.toDataURL(); else { var eg = el.getContext('2d'); eg.save(); eg.setTransform(1, 0, 0, 1, 0, 0); eg.clearRect(0, 0, w, h); eg.drawImage(c, 0, 0); eg.restore(); }
-    el._ss = step; return true;
-  }
-  function snowUI() {   // ❄️ 눈이 오면 모든 지역의 바닥·나무·구조물·세계수에 서서히 쌓이고, 그치면 녹음
+  function snowUI() {   // ❄️ 눈은 약 20초에 걸쳐 서서히 쌓이고, 그치면 서서히 녹음
     var w = S.world; if (!w) return;
     var on = !!(S.wx && S.wx.kind === 'snow'), now = Date.now(), dt = Math.min(200, now - (S.snowT || now));
     flakeUI(on); S.snowT = now;
-    S.snowK = Math.max(0, Math.min(1, (S.snowK || 0) + (on ? dt : -dt) / 25000));
-    var first = w.querySelector('canvas'), grounds = [first].concat((S.pzEls || []).filter(function (e) { return e !== first && e.style.imageRendering === 'pixelated'; })).filter(function (e) { return e && e.tagName === 'CANVAS' && e.parentNode === w && e.id !== 'rcMe' && e.id !== 'rcTrail' && !(S.tr && e === S.tr.cv); });
-    S.snowOv = (S.snowOv || []).filter(function (c) { if (c._src.parentNode === w) return true; c.remove(); c._src._ov = null; return false; });
-    var made = 0;
-    grounds.forEach(function (src) {
-      var c = src._ov;
-      if (!c) {
-        if (!S.snowK || made) return; made = 1;
-        try { c = snowLayer(src, src.width, src.height, 0, false); } catch (e) { return; }
-        c.style.cssText = src.style.cssText + ';position:absolute;pointer-events:none'; if (!src.style.left) { c.style.left = '0'; c.style.top = '0'; }
-        c._src = src; src._ov = c; S.snowOv.push(c); w.insertBefore(c, src.nextSibling);
-      }
-      c.style.opacity = S.snowK.toFixed(2);
+    if (S.snowZ !== S.wz) { S.snowZ = S.wz; S.snowK = 0; }   // 지역에 들어가면 처음부터 서서히
+    S.snowK = Math.max(0, Math.min(1, (S.snowK || 0) + (on ? dt : -dt) / 20000));
+    S.snowOv = (S.snowOv || []).filter(function (c) {   // 원본이 사라지면 같이 치우고, 위치·투명도는 따라감
+      var e = c._src;
+      if (e.parentNode !== w || !S.snowK) { c.remove(); e._ov = null; return false; }
+      var op = (S.snowK * (e.style.opacity === '' ? 1 : +e.style.opacity)).toFixed(2), cs = c.style, es = e.style;
+      if (cs.opacity !== op) cs.opacity = op;
+      if (cs.left !== es.left) cs.left = es.left; if (cs.top !== es.top) cs.top = es.top;
+      if (cs.translate !== es.translate) cs.translate = es.translate; if (cs.display !== es.display) cs.display = es.display;
+      return true;
     });
-    var step = Math.ceil(S.snowK * 4), n = 0, all = (S.pzList || []).concat(S.objs || [], S.tall || []);
-    for (var k = 0; k < all.length && n < 2; k++) {   // 한 프레임에 2개씩만 (끊김 방지)
+    if (!S.snowK) return;
+    var add = function (src, c) { c.className = src.className; c.style.cssText = src.style.cssText; c.style.position = 'absolute'; c.style.pointerEvents = 'none'; c.style.opacity = '0'; c._src = src; src._ov = c; S.snowOv.push(c); w.insertBefore(c, src.nextSibling); };
+    var first = w.querySelector('canvas');
+    [first].concat((S.pzEls || []).filter(function (e) { return e !== first && e.style.imageRendering === 'pixelated'; })).forEach(function (src) {
+      if (!src || src.tagName !== 'CANVAS' || src.parentNode !== w || src.id === 'rcMe' || src.id === 'rcTrail' || (S.tr && src === S.tr.cv)) return;
+      if (!src._ov) {
+        var c = document.createElement('canvas'); c.width = src.width / 2 | 0; c.height = src.height / 2 | 0; add(src, c);
+        c.style.width = src.width + 'px'; c.style.height = src.height + 'px'; if (!src.style.left) { c.style.left = '0'; c.style.top = '0'; }
+        c._n = 0;
+      }
+      var o = src._ov, cols = Math.ceil(src.width / 384), rows = Math.ceil(src.height / 384);
+      if (o._n < cols * rows) {   // 바닥 눈은 한 프레임에 한 조각씩 계산 (멈칫 방지)
+        var x = o._n % cols * 384, y = (o._n / cols | 0) * 384, pw = Math.min(384, src.width - x), ph = Math.min(384, src.height - y), t = document.createElement('canvas');
+        o._n++; t.width = pw / 2 | 0; t.height = ph / 2 | 0; if (!t.width || !t.height) return;
+        t.getContext('2d').drawImage(src, x, y, pw, ph, 0, 0, t.width, t.height);
+        try { o.getContext('2d').drawImage(snowLayer(t, t.width, t.height, o._n, false), x / 2, y / 2); } catch (e) {}
+      }
+    });
+    var all = (S.pzList || []).concat(S.objs || [], S.tall || []), made = 0, cache = S.snowC || (S.snowC = {});
+    for (var k = 0; k < all.length && made < 2; k++) {   // 나무·구조물·세계수: 원본 위에 눈 덮개를 얹고 투명도만 서서히 올림
       var el = all[k] && all[k].el;
-      if (!el || (el.tagName !== 'IMG' && el.tagName !== 'CANVAS') || (el._ss || 0) === step) continue;
-      try { if (snowSprite(el, step)) n++; } catch (e) { el._ss = step; }
+      if (!el || el._ov || el.parentNode !== w || (el.tagName !== 'IMG' && el.tagName !== 'CANVAS')) continue;
+      var img = el.tagName === 'IMG', nw = img ? el.naturalWidth : el.width, nh = img ? el.naturalHeight : el.height;
+      if (!nw || !nh || (img && el.src.indexOf('data:image/svg') === 0)) continue;   // 흐르는 물에는 안 쌓임
+      var L = img ? cache[el.src] : el._sl;
+      if (!L) { made++; try { L = snowLayer(el, nw, nh, nw + nh, true); } catch (e) { continue; } if (img) cache[el.src] = L; else el._sl = L; }
+      var ov = document.createElement('canvas'); ov.width = nw; ov.height = nh; ov.getContext('2d').drawImage(L, 0, 0); add(el, ov);
     }
   }
   function snowTile(cv, seed) { return cv._snow || (cv._snow = snowLayer(cv, cv.width, cv.height, seed, false)); }
@@ -40069,6 +40079,7 @@ function towerFight(r, n) {
   function fitHills(road, ld) {   // 🛤️ 산책길·호수·다른 언덕과 안 겹치는 자리와 크기를 찾아 배치 (올라간 모양까지 검사)
     var box = function (q) { return [q[0] - q[2] * 1.1, q[1] - q[3] * 1.1 - q[4] - 16, q[0] + q[2] * 1.1, q[1] + q[3] * 1.1 + 16]; };
     var done = [FALL.slice()];
+    var seen = {}, real = road; road = function (tx, ty) { var key = ty * 1000 + tx, v = seen[key]; return v === undefined ? (seen[key] = !!real(tx, ty)) : v; };
     HILL0.forEach(function (b) {
       var offs = [], dx, dy, k, n;
       for (dx = -384; dx <= 384; dx += 64) for (dy = -384; dy <= 384; dy += 64) offs.push([dx, dy]);
