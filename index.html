@@ -34144,7 +34144,9 @@ function ccResolveMon(name, DEX, known) {
                 var jt = get((hsh(tx + 7, ty) < 0.6 ? 'jgiant|' : 'jtree|') + clamp((vn(tx, ty, 10, 90) * 4 - 0.7) | 0, 0, 2) + (hsh(tx, ty + 9) < 0.6 ? '|G' : '|M'));
                 var cr = Math.max(1, Math.round(jt.width * 0.34 / T)), cu = Math.round((jt.height * 0.85 - 22) / T), cells = [], open = false, ci, cj;
                 if (tx - cr < 2 || tx + cr > nT - 3 || ty - cu < 2) open = true;   // 🌳 맵 가장자리에 걸치면 심지 않음 (잘림 방지)
-                for (ci = -cr; ci <= cr && !open; ci++) for (cj = -cu; cj <= 0; cj++) { if (isRoad(tx + ci, ty + cj) || ld(tx + ci, ty + cj) < 1.35 || clear(tx + ci, ty + cj)) { open = true; break; } cells.push((tx + ci) + ',' + (ty + cj)); }
+                // 🌳 실제 발판(cr,cu)보다 한 칸 더 넓게 검사해서 다른 나무·길과 반드시 한 칸은 떨어지게 함 (히트박스 겹침·길막힘 방지)
+                for (ci = -cr - 1; ci <= cr + 1 && !open; ci++) for (cj = -cu - 1; cj <= 1; cj++) { if (isRoad(tx + ci, ty + cj) || ld(tx + ci, ty + cj) < 1.35 || clear(tx + ci, ty + cj) || out.solid[(tx + ci) + ',' + (ty + cj)] === 1) { open = true; break; } }
+                if (!open) for (ci = -cr; ci <= cr; ci++) for (cj = -cu; cj <= 0; cj++) cells.push((tx + ci) + ',' + (ty + cj));
                 if (!open) { list.push([jt, x + 8 - (jt.width / 2 | 0), y + 22 - jt.height, y + 22]); cells.forEach(function (c3) { out.solid[c3] = 1; out.canopy[c3] = 1; }); }
               }
               continue;
