@@ -34080,6 +34080,7 @@ function ccResolveMon(name, DEX, known) {
         var a = hy(x), b = vx(y); if (y === a || y === a + 1 || x === b || x === b + 1) return true;
         var c = Math.round(by0 + (vn(x, 40, 13, zi + 3) - 0.5) * 18); return (y === c || y === c + 1) && (bdir ? x >= vx(c) : x <= vx(c));
       };
+      if (t === 'all') fitHills(isRoad, ld);
       var AR = t === 'all' ? { x: LC.x, y: LC.y + Math.round(LC.ry * 1.26) } : { x: vx(sy), y: hy(vx(sy)) };
       // 지형별 액체: [종류, 호수 기준(낮을수록 넓음), 강 폭]
       var LQT = { water: ['water', 0.47, 0], fire: ['lava', 0.68, 2.2], grass: ['water', 0.71, 2], normal: ['water', 0.73, 1.8], ice: ['ice', 0.6, 0], poison: ['poison', 0.6, 0],
@@ -34107,7 +34108,7 @@ function ccResolveMon(name, DEX, known) {
       var free = function () {
         for (var n = 0; n < 300; n++) {
           var x = 7 + (r() * (nT - 14) | 0), y = 8 + (r() * (mT - 14) | 0), ok = Math.hypot(x - AR.x, y - AR.y) > 14 && spotsAt.every(function (p) { return Math.hypot(x - p.x, y - p.y) > 17; });
-          if (t === 'all' && (hillH(HILLS[0], x * T, y * T) > 0 || (x > 118 && x < 156 && y > 30 && y < 70))) ok = false;
+          if (t === 'all' && (lakeH(x * T, y * T) > 0 || (x > 118 && x < 156 && y > 30 && y < 70))) ok = false;
           for (var i = -4; ok && i <= 4; i++) for (var j = -3; j <= 3; j++) if (liq(x + i, y + j) || isRoad(x + i, y + j)) { ok = false; break; }
           if (ok) { var p = { x: x, y: y }; spotsAt.push(p); return p; }
         }
@@ -34301,14 +34302,13 @@ function ccResolveMon(name, DEX, known) {
         if (t === 'all') {
           // 💦 나무 폭포: 큰 고목이 선 이끼 절벽에서 물이 연못으로 쏟아져요
           var FX = 137 * T, FT = 42 * T, FB = 50 * T, fxi, fyi;
-          for (var cx0 = -176; cx0 < 176; cx0 += 8) {
-            var e0 = 1 - Math.pow(Math.abs(cx0 + 4) / 180, 2), top = Math.round((FB - (FB - FT) * (0.35 + 0.65 * Math.sqrt(e0)) + (hsh(cx0, 3) - 0.5) * 14) / 2) * 2, X = FX + cx0;
-            box('#55515e', X, top, 8, FB - top); box('#6a6672', X, top, 8, (FB - top) * 0.4 | 0); box('#403c49', X, FB - 14, 8, 14);
-            for (var q5 = top + 12; q5 < FB - 8; q5 += 13) { box('#807b88', X + (hsh(X, q5) * 4 | 0), q5, 5, 3); box('#34313d', X, q5 + 7 + (hsh(q5, X) * 4 | 0), 8, 2); }
-            box('#2f9a80', X, top - 6, 8, 9); box('#4fd0a8', X, top - 8, 8, 4); if (hsh(X, 7) < 0.3) box('#2f9a80', X + 2, top + 3, 3, 10 + hsh(X, 8) * 34 | 0);
-            for (fxi = X; fxi < X + 8; fxi += 8) for (fyi = top + 8; fyi < FB; fyi += T) { var ck0 = (fxi / T | 0) + ',' + (fyi / T | 0); out.solid[ck0] = 1; delete out.liq[ck0]; }
-          }
-          for (var pj = 50; pj <= 58; pj++) for (var pi = 127; pi <= 147; pi++) {
+          for (fyi = 608; fyi < FB; fyi += 4) {   // 꼭대기 샘 → 비탈을 따라 굽이치는 물길 (언덕과 함께 솟아요)
+          var sw0 = FX + Math.round(Math.sin(fyi / 34) * 7 * (FB - fyi) / 180) * 2, hw = fyi < 640 ? 36 : 22 + ((fyi - 640) / 24 | 0);
+          box('#6a6672', sw0 - hw - 8, fyi, hw * 2 + 16, 4); box('#3fb0c4', sw0 - hw, fyi, hw * 2, 4);
+          if (hsh(fyi, 5) < 0.6) box('#bff4ff', sw0 - hw + (hsh(fyi, 9) * (hw * 2 - 8) | 0), fyi, 6, 4);
+          for (fxi = sw0 - hw; fxi < sw0 + hw; fxi += T) { var ck0 = (fxi / T | 0) + ',' + (fyi / T | 0); out.liq[ck0] = 'water'; out.solid[ck0] = 2; }
+        }
+        for (var pj = 50; pj <= 58; pj++) for (var pi = 127; pi <= 147; pi++) {
             var pd = Math.hypot((pi - 137) / 9.5, (pj - 53) / 5); if (pd > 1.12) continue;
             var pk = pi + ',' + pj;
             if (pd > 0.88) { box('#6a6672', pi * T + 1, pj * T + 3, 14, 11); box('#8a8694', pi * T + 3, pj * T + 3, 9, 4); out.solid[pk] = 1; continue; }
@@ -34316,12 +34316,12 @@ function ccResolveMon(name, DEX, known) {
             out.liq[pk] = 'water'; out.solid[pk] = 2;
           }
           var old0 = get('jgiant|1|G'), oc = document.createElement('canvas'); oc.width = old0.width * 1.5 | 0; oc.height = old0.height * 1.5 | 0; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false; og.drawImage(old0, 0, 0, oc.width, oc.height);
-          out.props.push({ url: bright(oc).toDataURL(), x: FX - (oc.width / 2 | 0), y: FT + 10 - oc.height, w: oc.width, h: oc.height, by: FT + 10, tx: 137, ty: 42, fix: true });
-          var WH = FB - FT + 24, sv = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="' + WH + '" shape-rendering="crispEdges"><style>.f{animation:f .55s linear infinite}@keyframes f{to{transform:translateY(32px)}}.m{animation:m .7s steps(2) infinite}@keyframes m{50%{opacity:.35}}</style><clipPath id="c"><path d="M26 0H54L62 ' + (WH - 10) + 'H18Z"/></clipPath><g clip-path="url(#c)"><rect width="80" height="' + WH + '" fill="#58c4dc"/><g class="f">';
+          out.props.push({ url: bright(oc).toDataURL(), x: FX - (oc.width / 2 | 0), y: 600 - oc.height, w: oc.width, h: oc.height, by: 600, tx: 137, ty: 37, fix: true });
+          var FL = 620 - FALL[4], WH = FB - FL + 24, sv = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="' + WH + '" shape-rendering="crispEdges"><style>.f{animation:f .55s linear infinite}@keyframes f{to{transform:translateY(32px)}}.m{animation:m .7s steps(2) infinite}@keyframes m{50%{opacity:.35}}</style><clipPath id="c"><path d="M34 0H46L62 ' + (WH - 10) + 'H18Z"/></clipPath><g clip-path="url(#c)"><rect width="80" height="' + WH + '" fill="#58c4dc" opacity=".55"/><g class="f">';
           for (var wi = 0; wi < 60; wi++) { var wx0 = 18 + (hsh(wi, 11) * 42 | 0), wy0 = (hsh(wi, 12) * (WH + 32) | 0) - 32, wl = 8 + (hsh(wi, 13) * 14 | 0), wc = wi % 3 ? '#bff4ff' : '#2a93b8'; sv += '<rect x="' + wx0 + '" y="' + wy0 + '" width="3" height="' + wl + '" fill="' + wc + '"/><rect x="' + wx0 + '" y="' + (wy0 - 32) + '" width="3" height="' + wl + '" fill="' + wc + '"/>'; }
           sv += '</g></g>';
           for (var fo = 0; fo < 16; fo++) sv += '<rect class="m" style="animation-delay:-' + (fo % 5) * 0.14 + 's" x="' + (10 + fo * 4) + '" y="' + (WH - 16 + (hsh(fo, 5) * 9 | 0)) + '" width="6" height="5" fill="#eaffff"/>';
-          out.props.push({ url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv + '</svg>'), x: FX - 40, y: FT - 4, w: 80, h: WH, by: FB, tx: 137, ty: 49, fix: true });
+          out.props.push({ url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv + '</svg>'), x: FX - 40, y: FL, w: 80, h: WH, by: FB, tx: 137, ty: 49, fix: true });
           out.lights.push({ x: FX, y: FB - 20, r: 90, a: 0.6, c: '140,230,255' });
           // ⛰️ 언덕: 바닥 그림을 높이만큼 끌어올려 진짜 솟은 모양으로
           HILLS.forEach(function (q) {
@@ -34343,7 +34343,7 @@ function ccResolveMon(name, DEX, known) {
             }
           }
           });
-        for (var fl0 = 0; fl0 < 40; fl0++) { var fa = hsh(fl0, 71) * 6.283, fd0 = Math.sqrt(hsh(fl0, 72)) * 80; box(['#fff3b0', '#f2b6cc', '#e6fffa'][fl0 % 3], 640 + Math.cos(fa) * fd0 | 0, 2640 + Math.sin(fa) * fd0 * 0.7 | 0, 3, 3); }
+        for (var fl0 = 0; HILLS[1] && fl0 < 40; fl0++) { var fa = hsh(fl0, 71) * 6.283, fd0 = Math.sqrt(hsh(fl0, 72)) * 80; box(['#fff3b0', '#f2b6cc', '#e6fffa'][fl0 % 3], HILLS[1][0] + Math.cos(fa) * fd0 | 0, HILLS[1][1] - 60 + Math.sin(fa) * fd0 * 0.7 | 0, 3, 3); }
           out.props.forEach(function (o) { o.y -= lakeH(o.x + o.w / 2, o.by - 6); });
           out.lights.forEach(function (l) { l.y -= lakeH(l.x, l.y); });
         }
@@ -40058,6 +40058,30 @@ function towerFight(r, n) {
   var HILLS = [   // [중심x, 중심y, 반지름x, 반지름y, 높이] · 첫 번째가 원래 언덕 · 그리는 영역이 서로 안 겹치게
     [640, 2720, 352, 288, 80], [520, 520, 360, 280, 56], [1400, 520, 340, 260, 40], [420, 1460, 300, 300, 64],
     [2450, 1650, 300, 340, 72], [2200, 2900, 380, 300, 56], [1420, 2880, 260, 240, 32]];
+  var HILL0 = HILLS.map(function (q) { return q.slice(); }), FALL = [2192, 620, 300, 180, 96];   // FALL = 폭포 언덕 (위치 고정)
+  function fitHills(road, ld) {   // 🛤️ 산책길·호수·다른 언덕과 안 겹치는 자리와 크기를 찾아 배치 (올라간 모양까지 검사)
+    var box = function (q) { return [q[0] - q[2] * 1.1, q[1] - q[3] * 1.1 - q[4] - 16, q[0] + q[2] * 1.1, q[1] + q[3] * 1.1 + 16]; };
+    var done = [FALL.slice()];
+    HILL0.forEach(function (b) {
+      var offs = [], dx, dy, k, n;
+      for (dx = -384; dx <= 384; dx += 64) for (dy = -384; dy <= 384; dy += 64) offs.push([dx, dy]);
+      offs.sort(function (p, q) { return Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]); });
+      [1, 0.85, 0.7, 0.55, 0.45].some(function (k) {
+        return offs.some(function (o) {
+          var q = [b[0] + o[0], b[1] + o[1], b[2] * k, b[3] * k, b[4] * k], r = box(q);
+          if (r[0] < 16 || r[1] < 16 || r[2] > 2800 || r[3] > 3504) return false;
+          if (done.some(function (d) { var e = box(d); return r[0] < e[2] && r[2] > e[0] && r[1] < e[3] && r[3] > e[1]; })) return false;
+          for (var y = r[1]; y <= r[3]; y += 16) for (var x = r[0]; x <= r[2]; x += 16) {
+            var ax = (x - q[0]) / (q[2] * 1.15), ay = (y - q[1]) / q[3];
+            var ey = ay > 0 ? ay / 1.12 : (y - q[1]) / (q[3] * 1.12 + q[4]);
+            if (ax * ax + ey * ey <= 1 && (road(x / 16 | 0, y / 16 | 0) || ld(x / 16, y / 16) < 1.1)) return false;
+          }
+          done.push(q); return true;
+        });
+      });
+    });
+    HILLS = done;
+  }
   function hillH(q, x, y) {
     var ax = (x - q[0]) / q[2], ay = (y - q[1]) / q[3]; if (ax * ax + ay * ay > 1.2) return 0;
     var d = Math.hypot(ax, ay) * (1 + 0.07 * Math.sin(3 * Math.atan2(ay, ax) + 1));
