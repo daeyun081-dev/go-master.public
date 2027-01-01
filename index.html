@@ -34080,6 +34080,7 @@ function ccResolveMon(name, DEX, known) {
       var free = function () {
         for (var n = 0; n < 300; n++) {
           var x = 7 + (r() * (nT - 14) | 0), y = 8 + (r() * (mT - 14) | 0), ok = Math.hypot(x - AR.x, y - AR.y) > 14 && spotsAt.every(function (p) { return Math.hypot(x - p.x, y - p.y) > 17; });
+          if (t === 'all' && (lakeH(x * T, y * T) > 0 || (x > 118 && x < 156 && y > 30 && y < 70))) ok = false;
           for (var i = -4; ok && i <= 4; i++) for (var j = -3; j <= 3; j++) if (liq(x + i, y + j) || isRoad(x + i, y + j)) { ok = false; break; }
           if (ok) { var p = { x: x, y: y }; spotsAt.push(p); return p; }
         }
@@ -34092,7 +34093,7 @@ function ccResolveMon(name, DEX, known) {
         scenes.push({ at: { x: LC.x + LC.rx + 1, y: LC.y + 0.5 }, list: ['lantern2', 'lantern2'] });   // 동
         scenes.push({ at: { x: LC.x - LC.rx - 1, y: LC.y + 0.5 }, list: ['lantern2', 'lantern2'] });   // 서
       }
-      var clear = function (x, y) { return Math.hypot(x - AR.x, y - AR.y) < 5 || spotsAt.some(function (p) { return Math.hypot((x - p.x) * 0.8, y - p.y) < 5.5; }); };
+      var clear = function (x, y) { return Math.hypot(x - AR.x, y - AR.y) < 5 || spotsAt.some(function (p) { return Math.hypot((x - p.x) * 0.8, y - p.y) < (t === 'all' ? 2.4 + vn(x, y, 4, 61) * 1.6 : 5.5); }); };
       var list = [];
       g = ctx; S.pzT = t;
       try {
@@ -34136,28 +34137,8 @@ function ccResolveMon(name, DEX, known) {
           var TR = UG && t !== 'electric' ? th.p.filter(function (n) { return TREEK[n]; }) : [];   // 숲 계열은 어디서나 나무 위주
           // 🌴 바깥 정글: 길·물길 주변과 군데군데 빈터만 남기고 전부 빽빽하게 (바닥 그림에 구워서 가볍게)
           if (t === 'all' && ld(tx, ty) > 1.1) {
-            var nr = false; for (var ax = -1; !nr && ax <= 1; ax++) for (var ay = -1; ay <= 3; ay++) if (isRoad(tx + ax, ty - ay)) { nr = true; break; }
-            if (!nr) {
-              if (!clear(tx, ty) && hsh(tx + 61, ty + 27) < 0.35) { var uf = get('bigfern|' + (hsh(tx, ty + 1) * 3 | 0)); list.push([uf, u - uf.width / 2 | 0, y + 16 - uf.height, y]); }
-              var gx3 = tx / 2 | 0, gy3 = ty / 2 | 0;   // 2칸마다 한 그루 → 훨씬 빽빽하게
-              if (tx === gx3 * 2 + (hsh(gx3, gy3 + 5) * 2 | 0) && ty === gy3 * 2 + (hsh(gx3 + 9, gy3) * 2 | 0)) {
-                var jt = get((hsh(tx + 7, ty) < 0.6 ? 'jgiant|' : 'jtree|') + clamp((vn(tx, ty, 10, 90) * 4 - 0.7) | 0, 0, 2) + (hsh(tx, ty + 9) < 0.6 ? '|G' : '|M'));
-                var cr = Math.max(1, Math.round(jt.width * 0.34 / T)), cu = Math.round((jt.height * 0.85 - 22) / T), cells = [], open = false, ci, cj;
-                if (tx - cr < 2 || tx + cr > nT - 3 || ty - cu < 2) open = true;   // 🌳 맵 가장자리에 걸치면 심지 않음 (잘림 방지)
-                // 🌳 실제 발판(cr,cu)보다 한 칸 더 넓게 검사해서 다른 나무·길과 반드시 한 칸은 떨어지게 함 (히트박스 겹침·길막힘 방지)
-                for (ci = -cr - 1; ci <= cr + 1 && !open; ci++) for (cj = -cu - 1; cj <= 1; cj++) { if (isRoad(tx + ci, ty + cj) || ld(tx + ci, ty + cj) < 1.35 || clear(tx + ci, ty + cj) || occ[(tx + ci) + ',' + (ty + cj)]) { open = true; break; } }
-                if (!open) for (ci = -cr; ci <= cr; ci++) for (cj = -cu; cj <= 0; cj++) cells.push((tx + ci) + ',' + (ty + cj));
-                if (!open) {   // 내 월드 나무처럼: 따로 세운 구조물 + 밑동 한 칸만 충돌
-                cells.forEach(function (c3) { occ[c3] = 1; });
-                var ji = jt._pi || (jt._pi = Object.keys(jurl).length + 1);
-                if (!jurl[ji]) { var jc = document.createElement('canvas'); jc.width = jt.width; jc.height = jt.height; jc.getContext('2d').drawImage(jt, 0, 0); jurl[ji] = bright(jc).toDataURL(); }
-                out.props.push({ url: jurl[ji], x: x + 8 - (jt.width / 2 | 0), y: y + 22 - jt.height, w: jt.width, h: jt.height, by: y + 22, tx: tx, ty: ty });
-                out.solid[tx + ',' + ty] = 1; out.climb.push({ tx: tx, ty: ty, kind: 'tree', psz: [jt.width, jt.height] }); out.jn = (out.jn || 0) + 1;
-              }
-              }
-              continue;
-            }
-            continue;   // 길 바로 옆은 비워 둠 (다른 소품을 따로 심지 않음)
+            if (!isRoad(tx, ty) && !clear(tx, ty) && hsh(tx + 61, ty + 27) < 0.16 + vn(tx, ty, 7, 62) * 0.3) { var uf = get('bigfern|' + (hsh(tx, ty + 1) * 3 | 0)); list.push([uf, u - uf.width / 2 | 0, y + 16 - uf.height, y]); }
+            continue;   // 나무는 아래에서 숲 전체에 한 번에 심음
           }
           if (t === 'all' && (ld(tx, ty) < 1.3 && hsh(tx + 4, ty + 6) < 0.5 || Math.hypot(tx - LC.x, ty - LC.y) < 14 || isRoad(tx - 1, ty) || isRoad(tx + 1, ty))) continue;   // 호숫가·길 옆은 트이게
           var k = TR.length && t !== 'all' && hsh(tx + 17, ty + 93) < 0.85 ? TR[hsh(tx + 29, ty + 4) * TR.length | 0] : th.p[clamp(kn * th.p.length | 0, 0, th.p.length - 1)], ck = t === 'all' && /^(jtree|jgiant|fern)$/.test(k) ? k + '|' + (hsh(tx + 19, ty + 3) * 3 | 0) + (k === 'fern' ? '' : '|M') : k, c1 = get(ck), psz = PSZ[k] || [24, 36], cx = x + 8 + (hsh(tx + 2, ty + 2) * 7 | 0) - 3, by = y + 16;
@@ -34169,48 +34150,33 @@ function ccResolveMon(name, DEX, known) {
           var cl = TREEK[k] ? 'tree' : MTNK[k] ? 'mtn' : null; if (cl) out.climb.push({ tx: tx, ty: (by - 8) / T | 0, kind: cl, psz: psz });
           var lit = GLOW[k]; if (lit && (k !== 'bigmush' || t === 'poison' || t === 'fairy')) out.lights.push({ x: cx, y: by - psz[1] * lit.h, r: lit.r, a: 0.8, c: lit.c || dkRgb(acc) });
         }
-        if (t === 'all') {   // 🌴 바깥 정글 나무를 1.7배로: 처음 심은 수의 70%를 빈틈에 더 심음 (잎은 겹쳐도 밑동 사이는 한 칸 이상)
-          var cand = [], more = Math.round((out.jn || 0) * 0.7), ex, ey;
-          for (ey = 2; ey < mT - 1; ey++) for (ex = 2; ex < nT - 2; ex++) if (ld(ex, ey) > 1.35) cand.push([hsh(ex + 31, ey + 57), ex, ey]);
+        if (t === 'all') {   // 🌳 숲: 길가·테두리 구분 없이 같은 규칙으로 한 번에 심음 (간격은 불규칙하게)
+          var cand = [], trees = [], ex, ey, qi;
+          for (ey = 2; ey < mT - 1; ey++) for (ex = 1; ex < nT - 1; ex++) if (ld(ex, ey) > 1.34 + vn(ex, ey, 6, 63) * 0.14) cand.push([hsh(ex + 31, ey + 57), ex, ey]);
           cand.sort(function (a, b) { return a[0] - b[0]; });
-          for (var qi = 0; qi < cand.length && more > 0; qi++) {
-            var ax2 = cand[qi][1], ay2 = cand[qi][2], bad = false, i2, j2;
-            for (i2 = -1; i2 <= 1 && !bad; i2++) for (j2 = -1; j2 <= 1; j2++) if (out.solid[(ax2 + i2) + ',' + (ay2 + j2)]) { bad = true; break; }
-            for (i2 = -1; i2 <= 1 && !bad; i2++) for (j2 = -3; j2 <= 1; j2++) if (isRoad(ax2 + i2, ay2 - j2)) { bad = true; break; }
-            if (bad) continue;
-            var et = get((hsh(ax2 + 7, ay2) < 0.6 ? 'jgiant|' : 'jtree|') + clamp((vn(ax2, ay2, 10, 90) * 4 - 0.7) | 0, 0, 2) + (hsh(ax2, ay2 + 9) < 0.6 ? '|G' : '|M'));
-            var er = Math.max(1, Math.round(et.width * 0.34 / T)), eu = Math.round((et.height * 0.85 - 22) / T);
-            if (ax2 - er < 2 || ax2 + er > nT - 3 || ay2 - eu < 2) continue;
-            for (i2 = -er; i2 <= er && !bad; i2++) for (j2 = -eu; j2 <= 1; j2++) if (isRoad(ax2 + i2, ay2 + j2) || ld(ax2 + i2, ay2 + j2) < 1.35 || clear(ax2 + i2, ay2 + j2)) { bad = true; break; }
-            if (bad) continue;
-            var ei = et._pi || (et._pi = Object.keys(jurl).length + 1);
-            if (!jurl[ei]) { var ec = document.createElement('canvas'); ec.width = et.width; ec.height = et.height; ec.getContext('2d').drawImage(et, 0, 0); jurl[ei] = bright(ec).toDataURL(); }
-            out.props.push({ url: jurl[ei], x: ax2 * T + 8 - (et.width / 2 | 0), y: ay2 * T + 22 - et.height, w: et.width, h: et.height, by: ay2 * T + 22, tx: ax2, ty: ay2 });
-            out.solid[ax2 + ',' + ay2] = 1; out.climb.push({ tx: ax2, ty: ay2, kind: 'tree', psz: [et.width, et.height] }); more--;
-          }
-        }
-        if (t === 'all') {   // 🌳 산책로 옆(길을 덮지 않게) + 맵 테두리에도 나무
-          var treeAt = function (bx, by0, rim) {
-            var a, b, tr = get((hsh(bx + 7, by0) < 0.5 ? 'jgiant|' : 'jtree|') + clamp((vn(bx, by0, 10, 90) * 4 - 0.7) | 0, 0, 2) + (hsh(bx, by0 + 9) < 0.6 ? '|G' : '|M'));
-            var hw = Math.max(1, Math.round(tr.width * 0.34 / T)), up = Math.round((tr.height * 0.85 - 22) / T), gapx = rim ? 1 : 2;
-            for (a = -gapx; a <= gapx; a++) for (b = -1; b <= 1; b++) if (out.solid[(bx + a) + ',' + (by0 + b)]) return;
-            for (a = -hw; a <= hw; a++) for (b = -up; b <= 1; b++) if (isRoad(bx + a, by0 + b) || out.liq[(bx + a) + ',' + (by0 + b)] || clear(bx + a, by0 + b)) return;
+          var blocked = function (x, y) {
+            var i, j;
+            if (clear(x, y)) return true;
+            if (x >= 125 && x <= 149 && y >= 42 && y <= 66) return true;   // 폭포·연못 자리와 그 앞
+            if (lakeH(x * T, y * T) > 76) return true;   // 언덕 꼭대기는 트인 전망터
+            for (i = -2; i <= 2; i++) for (j = -1; j <= 1; j++) if (isRoad(x + i, y + j) || out.liq[(x + i) + ',' + (y + j)]) return true;   // 길에서 두 칸
+            for (i = -1; i <= 1; i++) for (j = 2; j <= 3; j++) if (isRoad(x + i, y - j)) return true;   // 길 아래쪽 나무는 잎이 길을 덮지 않게
+            for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) if (out.solid[(x + i) + ',' + (y + j)]) return true;
+            return spotsAt.some(function (p) { return Math.abs(x - p.x) < 4 && y > p.y && y - p.y < 7; });   // 구조물 앞은 가리지 않게
+          };
+          for (qi = 0; qi < cand.length; qi++) {
+            var bx = cand[qi][1], by2 = cand[qi][2], gapT = 3.1 + vn(bx, by2, 11, 64) * 2.2;
+            if (trees.some(function (q) { return Math.hypot(q[0] - bx, (q[1] - by2) * 1.2) < gapT; }) || blocked(bx, by2)) continue;
+            var kind = (hsh(bx + 7, by2) < 0.55 ? 'jgiant|' : 'jtree|') + clamp((vn(bx, by2, 10, 90) * 4 - 0.7) | 0, 0, 2);
+            var tr = get(kind + (hsh(bx, by2 + 9) < 0.55 ? '|G' : '|M'));
+            if (by2 * T + 22 - tr.height < 0) tr = get(kind + '|M');   // 위쪽 테두리는 작은 나무로 채움
+            if (by2 * T + 22 - tr.height < -T) continue;
             var id = tr._pi || (tr._pi = Object.keys(jurl).length + 1);
             if (!jurl[id]) { var tcv = document.createElement('canvas'); tcv.width = tr.width; tcv.height = tr.height; tcv.getContext('2d').drawImage(tr, 0, 0); jurl[id] = bright(tcv).toDataURL(); }
-            out.props.push({ url: jurl[id], x: bx * T + 8 - (tr.width / 2 | 0), y: by0 * T + 22 - tr.height, w: tr.width, h: tr.height, by: by0 * T + 22, tx: bx, ty: by0 });
-            out.solid[bx + ',' + by0] = 1; out.climb.push({ tx: bx, ty: by0, kind: 'tree', psz: [tr.width, tr.height] });
-          };
-          var road = [], edgeC = [], sx, sy, k1, k2;
-          for (sy = 0; sy < mT; sy++) for (sx = 0; sx < nT; sx++) {
-            if (Math.min(sx, sy, nT - 1 - sx, mT - 1 - sy) <= 2) { edgeC.push([hsh(sx + 5, sy + 91), sx, sy]); continue; }
-            if (ld(sx, sy) < 1.08) continue;
-            var nearR = false;
-            for (k1 = -5; k1 <= 5 && !nearR; k1++) for (k2 = -6; k2 <= 6; k2++) if (isRoad(sx + k1, sy + k2)) { nearR = true; break; }
-            if (nearR) road.push([hsh(sx + 43, sy + 17), sx, sy]);
+            trees.push([bx, by2]);
+            out.props.push({ url: jurl[id], x: bx * T + 8 - (tr.width / 2 | 0), y: by2 * T + 22 - tr.height, w: tr.width, h: tr.height, by: by2 * T + 22, tx: bx, ty: by2 });
+            out.solid[bx + ',' + by2] = 1; out.climb.push({ tx: bx, ty: by2, kind: 'tree', psz: [tr.width, tr.height] });
           }
-          var byH = function (a, b) { return a[0] - b[0]; };
-          road.sort(byH).forEach(function (c) { treeAt(c[1], c[2], false); });
-          edgeC.sort(byH).forEach(function (c) { treeAt(c[1], c[2], true); });
         }
         if (t === 'all') {   // 🌊 섬과 육지는 같은 높이, 호수만 아래로 파인 모습
           out.raised = {};
@@ -34251,7 +34217,7 @@ function ccResolveMon(name, DEX, known) {
         if (t === 'all') {   // 🌳 세계수: 푸른 잎 + 늘어진 빛 덩굴 도트 그림
           var rr = seeded(777), TW = 128, TH2 = 142, TS = 4;   // 세계수 도트 크기 · TS = 확대 배율 (키우려면 5)
           var TPAL = ['#2391a2','#55c4c4','#0b3550','#17647e','#17748c','#2c97a8','#10506e','#0e4a63','#17687c','#092f48','#3b2a2e','#1d8a8c','#6d5054','#b8fff0','#54393f'];
-          var TRLE = '0T150Z0Z1122140Z0X1124180Z0S26142113310Z0P1126152113340Z0L12241622132111330Z0x15021441132216422113221131180Z0p1123142311411b4214221123170723110Z0c1121132113244123174314411125170525150Z13031d26132112431625180425160X11221201311122122115211225142112421421112519321125170V112413241221142114231421164121411223152212224111251341150T112413241221142114221521154111214119261141122314411222120S12221522134113412114211a42122142132412264217421421120Q3141154215421922144114411121124311261221112342174211211221130O3121421344134312412114412213421342112141114311261423441344180N3123452148124122134114421243164211261424491123150M31112443122146114223184512221541122416231147112513410L13261548231745122414211h45122513410J1222122418442416431142122613214118421742142513410J112341184113421d4113542354122142164415431221122314310I122342164212431141184112411121516253216452122142144211431343132118411163520D122343144311431242164223115164536552134622114716551141625262540A13225446221443144224516653645311544223124514536254625463530w62514113516352431124134111461122536653645463521122134117516655635263530q53016451125462524112241241234421112151617152645471625465521541165162516454655262560l566452416352625112411626112211516271536255715665531343145262516454655b0j516351715262537164526252411123132511221151625b715665531248526171526256635961530i65715771645361532513241122416459725e442244537256715e61530h5165725572645361532519215164587351645163554311245462577256715571540g7151657353736354715324831221158361537154746a528412235167557454725373540g71526352775871531182938421128193835278516a518193821221516351645274527653735262520f7257745171577252718196859484517753615371516351819381918211928162526253725461745472615263510f7257726372557581918195869281928372537254625171548294829281928161577156735671615362520d617453746472537582918293849283918193835371516256715292829381948191835572516155746352615362520c5162755464527782a18b93829682546252635371948291829387537361516254715462556153710b5262735162536452758192a182a187a193839583536251655394869383a183745165526151635261547153720b557151645363537151718193a291a187a19283a1958353615265538192889184a18653645365567153720b715271516151645361516352728692a283a286a1819384536152649281a284a49185a183938351645365537452720c7251716252625466527181938292a785a287a181566294a382a49383a2839482526255635378310c31728371567151655281948294a683a387a18157819481a7819382a382a1948355715877320c31518192827154725165528193a181a1819283a99185a282537153829283a38192829183a282a2938455725673370c3181948274835163538292a484a481a39383a481a252725287a1829484a282a3877154725672338291820c3182938692825684a582a3918291819483a282a3517451a185a2829483a282a387a1785472338193830b8191829183a19281938255a184a781a194829284a75175a283a4829283a788a151745172948133918194820a819384a1948192825471a283a691829588a677a681a187a181a3829383a256729483319281948309829184a18194855373a78291839586a77453b171a482a285a1869582a271547184928892829182078b928676a681a1859585a181a4765371b171a883a29384948252758291829282918291a1849382058192839282a185a181918275a384a282a1829383a74372514472b13171ab9582918192835275819385918192a2839184043194825343815242938275a582a586a382a1516152425543b1315342a68195839185a27431829181a183a1829281a2819383a103318192825162524361524291837234a483a281a284a382a1416252435544625242a5819589a2733284435444a1829183a2023181a183415162524361514482a137a5825342a483a2415443526153446145a4829385a281a47233a1825343534486a2023181a4415542544381a337a551625242a382a2314155435643615243a3b1a1835242a44338a155435343a184a18131013282a35347534231a333524432a15543a532435162514452625143534231a1b2a1825542a16251423756435242c141a68134a182c14255455243a14231435343325643a3334351625241524151615342534231b4a14153615843354155425441c14131a141a28234a251c1524253c14351415e4551435243a2b1334358425343315243b25442516146524434425141514256c141544335a151c1524352c142544355415243615242514351465242514151435448534231b1514154426155435143325341524455c15242c144344151c1554151c142574352415161524251445144514455435142544762514353c141524661536151415242536253425441c15341c1443442c15542c1416143c16252314152415162514a3151625141516183534553425244514651c1415241534661554253615446c154c1453441c142536151c15342c1543142314154415247526253948246554161544192824251c15161546152435142544183564561c1514152c15144013341c14255c1425241c1534131c143554252465441819783524361534261519151928193c18252426152415146c14192c18442514551c1524151c151440134c1314254c14293c18392c181314253436252445342819a8245534281925195c18351c145524154c193c193835242314151c15143c15142320233c132415341c141918291c19382c18231415445514462938292a1935292825143534281958192c1819182c15161524251419282c19182c1948251443151c1615142c143320233c13241526151c19382c19481c1918356615244539483a182958343c15142a19282928291c1829181c1615342519481c193c1948351433151c15242c143320332c13241526151c1839181c19481c151918551415161514651819483a181a1958343c143915191829481c184c1524351619382c183c194835192813151c15242c142320531c132425291c19283c1819282c1948292825246518294829181a181948343c1314294c1519183c184c161514351a181915192c183c193849151918241c144c13306e332425191c19382c18194c1819582918252443293819681c1829382a142c13141a18193c19382c184c1534292825182c183c1529283938241c144c13306e333418191c19382c1918292c18291839181918252439282928296c19281c183a142c151918391a1c19481c19381c18152419152925291c18192c1829189a1c14331c109e301324182c1928291c19481c195865143948391c18294c183c183a14131c19483c19283c19381c182429151835291c18291c1839188a1c134c10e32a181c18491c195c19581c184a142918191c15184c1829381c183c183a132c19152928191c1519282c194c18241a192c1918292c193c18493c183a2c134c10f31a181c18491c18194c19581c1915192829381c1819183c181a1915192c183c182a231a1c19151938191c1519282c19381c181a28192c19184c15291c1839282c1918301c104c10ga2c18352c18293c191819282c1915192c18194c1829182c1928292c19182c181a2b2a1c1958191c19382c19282c1918392c19283c1815191c1829481c1918301c104c10ha1c1a392c18491c19185c1825191c18293c182918191c1948191c19182c1a3b2a1c181938291c19184c18391c181918292c19382c18192c1829481c184a1c104c10ha1c1a38191c182a18191c1918392c19183c191829181c182a18191c19482c19182c1a1b4a1c18691c19184c1a18152c19383c19382c18192c181a1819381c184e303c10ic101a282c182a281c18492c1819281c1925291c182a182c1819382c183c1a1b4a1c18691c19184c1a18192c1819382c1829182c181a181c181a185c184e303c10ic102a281c181a381c18393c1918291c181915291c182a281c1829183c182a1c1a1b5c1a184a181c183a2c1a292c192819182c185c1a281c181a185c1a182a1e303c10ic102a3c1a5c181a293c1918291c18194c182a3c1a185c1a3c1b6c1a283a181c182a3c1a292c1935291c182a181a1c1a182c1a483c1a181a206c10ic103a2c1a103a1c1a38192c19182a1c181a19281c182a3c1a283a1c1a3c1b6c1a7c1a5c1b1a18191c19581c182a3c1a3c1a7c1a405e30hc105c105c1a38291c183a1c181a183c182a3c1a6c1a2b1c1b6c1f1b1a5c1a2b3c1b1a181a1c191819381c181a3e3a2c1a102a4c1a306e30hc105c105c102a183c183a1c1a283c181a3b1c1a5b1c1b3c1b6c1f1b6c1b5c1b1a3c181a19381c181a3e302c107c109e30hc105c105c102a282c182a2c1a382c1a2b3c1b6c1b3c1b6c1f1b6c1b5c102a2c1a284c1a301e302c107c10tc105c105c103a281c181a3c1a5c1a201b2c1b6c1b3c1f3b3c1f1b6c1b5c103a1c1a383c1a207c107c10se304c104e302a3c1a4c1a102a2c103b2c1b6c1b2e3f2b2e3b6c1b4e303c1a6c1a108c107c10se303e303e304e3a102c105c104e3b5c1b2e3b4e3b6c1b4e303c102a4c109c107c10se303e303e304e303c105c104e3b5c1b2e3b4e3b5e3b201e303c106c108e306c10ye30ae303c105c104e3b5c1b3f4b4f1b5e3b108c106c108e306c10Rc105c107b5c1b3f4b4f1b5e309c106c108e306c10Rc105c108b4c1b3f4b4f1b70ac106c10ge30Qc104e307b4c1b3f1b7f1b70ac106c10ge30Qc104e308b3c1b3f1b7f1b60bc106c10ge30Qc104e309b2c1b3f1b7f1b50be305c10Z09e30ge3b2f1bc0ce305c10Z09e30ge3b2f1bb0de305c10Z09e30ge3b2f1bb0lc10Z0ub3f1bb0lc10Z0ub2f1bc0lc10Z0ub2f1bc0ke30Z0sb3f1b5f4b40je30Z0sb3f1b5f4b40je30Z0sb3f1b5f4b40Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Nb4f1b5f1b1f1b50Z0Nb4f1b4f1b2f1b50Z0Nb4f1b4f1b2f1b50Z0Nb4f1b4f1b3f1b50Z0Mb4f1b4f1b3f1b50Z0Lb5f1b4f1b3f1b50Z0Lb5f1b4f1b3f1b50Z0Lb4f1b5f1b3f1b50Z0Lb4f1b5f1b4f1b40Z0Lb4f1b5f1b4f1b50Z0Jb5f1b5f1b4f1b50Z0Jb5f1b5f1b4f1b50Z0Jb5f1b5f1b4f1b60Z0Ib5f1b5f1b5f1b50Z0Hb5f1b6f1b5f1b60Z0Gb5f1b7f1b4f1b60Z0Fb6f1b7f1b4f1b70Z0Db7f1b7f1b4f1b80Z0Cb7f1b7f1b5f1b70Z0Bb8f1b7f1b5f1b80Z0zb9f1b7f1b5f1b90Z0xbaf1b7f1b5f1ba0Z0ubbf1b9f1b4f1bc0Z0qbdf1b9f1b5f1bd0Z0mbff1b9f1b5f1bf0Z0ibhf1b9f1b5f1bh0Z0dbV0Z08bZ0Z03bZb60WbZbc0Qbh04bB04bh0Jbi07bB07bi0Sb10cb803bd03b80cb10Z0kb506bb06b50Z0yb409b709b40Z0zb10cb50cb10M';   // 두 글자씩: 색 번호(0 = 투명) + 이어지는 칸 수
+          var TRLE = '0T150Z0Z1122140Z0X1124180Z0S26142113310Z0P1126152113340Z0L12241622132111330Z0x15021441132216422113221131180Z0p1123142311411b4214221123170723110Z0c1121132113244123174314411125170525150Z13031d26132112431625180425160X11221201311122122115211225142112421421112519321125170V112413241221142114231421164121411223152212224111251341150T112413241221142114221521154111214119261141122314411222120S12221522134113412114211a42122142132412264217421421120Q3141154215421922144114411121124311261221112342174211211221130O3121421344134312412114412213421342112141114311261423441344180N3123452148124122134114421243164211261424491123150M31112443122146114223184512221541122416231147112513410L13261548231745122414211h45122513410J1222122418442416431142122613214118421742142513410J112341184113421d4113542354122142164415431221122314310I122342164212431141184112411121516253216452122142144211431343132118411163520D122343144311431242164223115164536552134622114716551141625262540A13225446221443144224516653645311544223124514536254625463530w62514113516352431124134111461122536653645463521122134117516655635263530q53016451125462524112241241234421112151617152645471625465521541165162516454655262560l566452416352625112411626112211516271536255715665531343145262516454655b0j516351715262537164526252411123132511221151625b715665531248526171526256635961530i65715771645361532513241122416459725e442244537256715e61530h5165725572645361532519215164587351645163554311245462577256715571540g7151657353736354715324831221158361537154746a528412235167557454725373540g71526352775871531182938421128193835278516a518193821221516351645274527653735262520f7257745171577252718196859484517753615371516351819381918211928162526253725461745472615263510f7257726372557581918195869281928372537254625171548294829281928161577156735671615362520d617453746472537582918293849283918193835371516256715292829381948191835572516155746352615362520c5162755464527782a18b93829682546252635371948291829387537361516254715462556153710b5262735162536452758192a182a187a193839583536251655394869383a183745165526151635261547153720b557151645363537151718193a291a187a19283a1958353615265538192889184a18653645365567153720b715271516151645361516352728692a283a286a1819384536152649281a284a49185a183938351645365537452720c7251716252625466527181938292a785a287a181566294a382a49383a2839482526255635378310c31728371567151655281948294a683a387a18157819481a7819382a382a1948355715877320c31518192827154725165528193a181a1819283a99185a282537153829283a38192829183a282a2938455725673370c3181948274835163538292a484a481a39383a481a1755287a1829484a282a3877154725672338291820c3182938692825684a582a3918291819483a282517251417351a185a2829483a282a387a1785472338193830b8191829183a19281938255a184a781a194829284a3124171524173a283a4829283a788a151745172948133918194820a819384a1948192825471a283a691829588a15342715141724271a581a11186a181a3829383a256729483319281948309829184a18194855373a78291839586a3715242724172a14172534171a112417281a1869582a271547184928892829182078b928676a681a185958312514172415241524173514172534172524271a29384937352758291829282918291a1849382058192839282a185a181918275a384a111514174928352417153714253427153417251427244729212514171918191134276819385918192a283918404319482534381524172928252714172a48112514271417283a152425372425242715242734273427392125141729171511251427431829181a183a1829281a2819383043181928251625243611251417182715271114173a28141524152417282a2714111514172a171a17144a1447ca191715342718172531351723184435444a1829183a10481a183415162524361125142718141527151124172417144524271a31151417111514171a375a176125172a173a281714472a1724311735171524271527142715244860581a4415542517152427252417152124172417243714371a25111514271114251a374a274a1534172a58172421172a17243524271544152411342715143a1830881a3534671425341715141714171524271124271a175a27152427112417152ac44724272a181a1715241714172a1725442715442721251427103a10e4254125142714153415211714172427212514172a174a1417144715241725142a372a371a171427354417141534276415342725441725342720j410241125142724152415211a171a175524272a54272427342724372a274a275a15171524271534274a171467353417245730l4153427342714152a171a274447211a44101a174a175a14172a1b1a651a272a2725242714573a171a1714472a1714472a14372a1720ja1714575a17153a672427311514172b2a371a373a174a1b5714271a4417244a1714374a141a177a1724273a175a1735142710871417202a1714473a172a27143a675a11273b351a973a1b6a171417153427343a176a2115171a175a376a174a1534172417206534271015177a677a171a372a212514172b211731251a7f1b5a1734577a174a3115141aa73a8117242714172057153427241a175a27151a271a174a2724151a47153417201711251417111514175a1f1b6a171a1714378a642524172a351714271a45142a251125141714174a1044153427341a6544171a8714572447201715341724274a2f1b601a276a642a271a2714372a1511171521173415242724171524112514172a103a171425212427151a34171117152715241a372a1724471a1714372a17144724273a3f1b603a173c1a5714472a276a17151415172a17244754353427104a17142521251427112514171117143534172417141a176c17601714476a3b1f1b602b1a4c1a1b201a177a171a174a14172125172a276a174a1415143720475534272524174a171534172417241a175c1a174a101a178a401b1f1bba2c1b202a273c171a172a6415241715341a176a372a171437304a1744572431242724472a173a6c1a502a2c173a4b202b1f1b7f1b3f1b1c1b104a4c1a9417342715242a5c1a676a105a37144765341734273a1714372a1f1b1c1b107a1c1a3f1bgf1b3f1b1c107a2c101f1a172a17141715242714172514271a4c1a105a174a206a376a17241531276a171534271b2f1c1b306c103f1b2f1bcf1b6c109c1f2b1a3725342744372a201c106a3c1a209a1c174a3c1a14312514173a271534272b2c1b504c103b3f1bbf2b402c106b3c1b4a3715343734273a102c108a1c10cc1a502c1a17142524272a371534272b2c1f2b1f3b201c106b1f1b4f1ba03c105b1f3c1b2f2b3714671a274a103c109c10cc1a304c1a172a171437203714572a1b1c1b5f1b3c106b1f1b4f1ba03c104b1f1b3c1b7714572a2c172a203c109c10cc107c1a271a175a103724373a101c102b7c1b106baf1b404e201b1f2b4c107a1724273a2c1a304c109c10cc107c101a474a103a176a102c104b3f1b1c1b205b2f1b6f2b404e2b1f2b5c107a176a102c107c109c10cc107c102a4c1a204a2c173a202c105b3f1c1b404b1f1b6f1b504b2f1b502c108a1c172a302c107c109c10cc107c106c107a1c1a403c107b2c1b503b1f2b5f1b403b903c109c1a304c107c109c10ce206c106c108c107e207b1c1b1f1b502b1f1b4f1b502b2f1b604c109c107c107c109c10ce206c106c108c107e208e2b1f1b501b1f1ba01b1f2b605c109c107c107c109c10kc106c108c10he2b2f2b401bcf2b507c109c107e206c109c10kc106c108c10kb2f1bgf2b508e208c107e206c109c10kc106c108c10lb2f1b7f1bd09e208c10fc109c10kc106c108c10mb9f1b4f1b70kc10fe208c10ke205e207c10nb2f1baf1b60lc10fe208c10ke205e207c10ob2f1b7f2b60mc10pe20zc10pb2f1b5f2b70mc10pe20zc10pb2f2b4f1b80mc10Z01c10pb3f1bd0me20Zc10pbh0me20Zc10pbh0Z0oe20obh0Z0oe20ob6f1ba0Z0Ob6f1ba0Z0Pbf0Z0Qbf0Z0Qbf0Z0Pb3f1bb0Z0Qb2f1bc0Z0Qb2f1bc0Z0Pb3f1b5f1b1f2b40Z0Ob3f1b5f4b40Z0Ob3f1b5f4b40Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Ob3f1b5f1b1f1b50Z0Nb4f1b5f1b1f1b50Z0Nb4f1b4f1b2f1b50Z0Nb4f1b4f1b2f1b50Z0Nb4f1b4f1b3f1b50Z0Mb4f1b4f1b3f1b50Z0Lb5f1b4f1b3f1b50Z0Lb5f1b4f1b3f1b50Z0Lb4f1b5f1b3f1b50Z0Lb4f1b5f1b4f1b40Z0Lb4f1b5f1b4f1b50Z0Jb5f1b5f1b4f1b50Z0Jb5f1b5f1b4f1b50Z0Jb5f1b5f1b4f1b60Z0Ib5f1b5f1b5f1b50Z0Hb5f1b6f1b5f1b60Z0Gb5f1b7f1b4f1b60Z0Fb6f1b7f1b4f1b70Z0Db7f1b7f1b4f1b80Z0Cb7f1b7f1b5f1b70Z0Bb8f1b7f1b5f1b80Z0zb9f1b7f1b5f1b90Z0xbaf1b7f1b5f1ba0Z0ubbf1b9f1b4f1bc0Z0qbdf1b9f1b5f1bd0Z0mbff1b9f1b5f1bf0Z0ibhf1b9f1b5f1bh0Z0dbV0Z08bZ0Z03bZb60WbZbc0Qbh04bB04bh0Jbi07bB07bi0Sb10cb803bd03b80cb10Z0kb506bb06b50Z0yb409b709b40Z0zb10cb50cb10M';   // 두 글자씩: 색 번호(0 = 투명) + 이어지는 칸 수
           var A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
           var bw = TW * TS, bh = TH2 * TS, tc = document.createElement('canvas'); tc.width = bw; tc.height = bh; var tb = tc.getContext('2d');
           for (var ti = 0, tp = 0; ti < TRLE.length; ti += 2) {
@@ -34292,6 +34258,53 @@ function ccResolveMon(name, DEX, known) {
             if (N.lit) out.lights.push({ x: cx, y: by - h * 0.55, r: Math.max(40, w * 0.9), a: 0.85, c: N.lit });
           });
         });
+        if (t === 'all') {
+          // 💦 나무 폭포: 큰 고목이 선 이끼 절벽에서 물이 연못으로 쏟아져요
+          var FX = 137 * T, FT = 42 * T, FB = 50 * T, fxi, fyi;
+          for (var cx0 = -176; cx0 < 176; cx0 += 8) {
+            var e0 = 1 - Math.pow(Math.abs(cx0 + 4) / 180, 2), top = Math.round((FB - (FB - FT) * (0.35 + 0.65 * Math.sqrt(e0)) + (hsh(cx0, 3) - 0.5) * 14) / 2) * 2, X = FX + cx0;
+            box('#55515e', X, top, 8, FB - top); box('#6a6672', X, top, 8, (FB - top) * 0.4 | 0); box('#403c49', X, FB - 14, 8, 14);
+            for (var q5 = top + 12; q5 < FB - 8; q5 += 13) { box('#807b88', X + (hsh(X, q5) * 4 | 0), q5, 5, 3); box('#34313d', X, q5 + 7 + (hsh(q5, X) * 4 | 0), 8, 2); }
+            box('#2f9a80', X, top - 6, 8, 9); box('#4fd0a8', X, top - 8, 8, 4); if (hsh(X, 7) < 0.3) box('#2f9a80', X + 2, top + 3, 3, 10 + hsh(X, 8) * 34 | 0);
+            for (fxi = X; fxi < X + 8; fxi += 8) for (fyi = top + 8; fyi < FB; fyi += T) { var ck0 = (fxi / T | 0) + ',' + (fyi / T | 0); out.solid[ck0] = 1; delete out.liq[ck0]; }
+          }
+          for (var pj = 50; pj <= 58; pj++) for (var pi = 127; pi <= 147; pi++) {
+            var pd = Math.hypot((pi - 137) / 9.5, (pj - 53) / 5); if (pd > 1.12) continue;
+            var pk = pi + ',' + pj;
+            if (pd > 0.88) { box('#6a6672', pi * T + 1, pj * T + 3, 14, 11); box('#8a8694', pi * T + 3, pj * T + 3, 9, 4); out.solid[pk] = 1; continue; }
+            box(pd < 0.5 ? '#2a93b8' : '#3fb0c4', pi * T, pj * T, T, T); if (hsh(pi, pj) < 0.4) box('#bff4ff', pi * T + (hsh(pj, pi) * 9 | 0), pj * T + 6, 6, 2);
+            out.liq[pk] = 'water'; out.solid[pk] = 2;
+          }
+          var old0 = get('jgiant|1|G'), oc = document.createElement('canvas'); oc.width = old0.width * 1.5 | 0; oc.height = old0.height * 1.5 | 0; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false; og.drawImage(old0, 0, 0, oc.width, oc.height);
+          out.props.push({ url: bright(oc).toDataURL(), x: FX - (oc.width / 2 | 0), y: FT + 10 - oc.height, w: oc.width, h: oc.height, by: FT + 10, tx: 137, ty: 42, fix: true });
+          var WH = FB - FT + 24, sv = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="' + WH + '" shape-rendering="crispEdges"><style>.f{animation:f .55s linear infinite}@keyframes f{to{transform:translateY(32px)}}.m{animation:m .7s steps(2) infinite}@keyframes m{50%{opacity:.35}}</style><clipPath id="c"><path d="M26 0H54L62 ' + (WH - 10) + 'H18Z"/></clipPath><g clip-path="url(#c)"><rect width="80" height="' + WH + '" fill="#58c4dc"/><g class="f">';
+          for (var wi = 0; wi < 60; wi++) { var wx0 = 18 + (hsh(wi, 11) * 42 | 0), wy0 = (hsh(wi, 12) * (WH + 32) | 0) - 32, wl = 8 + (hsh(wi, 13) * 14 | 0), wc = wi % 3 ? '#bff4ff' : '#2a93b8'; sv += '<rect x="' + wx0 + '" y="' + wy0 + '" width="3" height="' + wl + '" fill="' + wc + '"/><rect x="' + wx0 + '" y="' + (wy0 - 32) + '" width="3" height="' + wl + '" fill="' + wc + '"/>'; }
+          sv += '</g></g>';
+          for (var fo = 0; fo < 16; fo++) sv += '<rect class="m" style="animation-delay:-' + (fo % 5) * 0.14 + 's" x="' + (10 + fo * 4) + '" y="' + (WH - 16 + (hsh(fo, 5) * 9 | 0)) + '" width="6" height="5" fill="#eaffff"/>';
+          out.props.push({ url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv + '</svg>'), x: FX - 40, y: FT - 4, w: 80, h: WH, by: FB, tx: 137, ty: 49, fix: true });
+          out.lights.push({ x: FX, y: FB - 20, r: 90, a: 0.6, c: '140,230,255' });
+          // ⛰️ 언덕: 바닥 그림을 높이만큼 끌어올려 진짜 솟은 모양으로
+          var HX = 272, HY = 2380, HW = 736, HH2 = 660, src = document.createElement('canvas'); src.width = HW; src.height = HH2;
+          src.getContext('2d').drawImage(cv2, HX, HY, HW, HH2, 0, 0, HW, HH2);
+          for (var hx = 0; hx < HW; hx += 4) {
+            var prev = HY;
+            for (var hy0 = 0; hy0 < HH2; hy0 += 2) {
+              var wy1 = HY + hy0, hh0 = lakeH(HX + hx + 2, wy1 + 2), dy1 = wy1 + 2 - hh0, sl = lakeH(HX + hx + 2, wy1 + 10) - lakeH(HX + hx + 2, wy1 - 6), sw = lakeH(HX + hx + 10, wy1) - lakeH(HX + hx - 6, wy1);
+              if (dy1 <= prev) continue;
+              var y0 = Math.floor(prev), hgt = Math.ceil(dy1) - y0; ctx.drawImage(src, hx, hy0, 4, 2, HX + hx, y0, 4, hgt);
+              if (hh0 > 0) {
+                var lum = sl * 0.045 + sw * 0.018 + hh0 / 1200;   // 앞쪽 비탈은 그늘, 뒤쪽·왼쪽은 햇빛
+                if (sl < -1) ctx.fillStyle = 'rgba(0,14,26,' + Math.min(0.38, -sl * 0.05 - sw * 0.008).toFixed(3) + ')'; else ctx.fillStyle = 'rgba(225,255,240,' + clamp(lum, 0, 0.24).toFixed(3) + ')';
+                ctx.fillRect(HX + hx, y0, 4, hgt);
+                if (((hh0 + 8) % 20) < 1.3 && sl < -1) { ctx.fillStyle = 'rgba(190,255,225,.3)'; ctx.fillRect(HX + hx, y0, 4, 2); }   // 비탈의 결
+              }
+              prev = dy1;
+            }
+          }
+          for (var fl0 = 0; fl0 < 40; fl0++) { var fa = hsh(fl0, 71) * 6.283, fd0 = Math.sqrt(hsh(fl0, 72)) * 80; box(['#fff3b0', '#f2b6cc', '#e6fffa'][fl0 % 3], 640 + Math.cos(fa) * fd0 | 0, 2640 + Math.sin(fa) * fd0 * 0.7 | 0, 3, 3); }
+          out.props.forEach(function (o) { o.y -= lakeH(o.x + o.w / 2, o.by - 6); });
+          out.lights.forEach(function (l) { l.y -= lakeH(l.x, l.y); });
+        }
         if (t !== 'all') drawHedge(true);   // 단풍 호수는 네모난 울타리 없이 숲이 끝까지 이어짐
       } finally { g = oldG; liq = oldLiq; S.pzT = null; }
       out.start = { x: AR.x * T + 16, y: AR.y * T + 16 };
@@ -34408,6 +34421,7 @@ function ccResolveMon(name, DEX, known) {
     var e = document.createElement('div'), bub = ch === '○';
     if (bub) { e.className = 'rc-bub'; e.style.width = e.style.height = ((size || 7) * 0.8).toFixed(1) + 'px'; } else e.textContent = ch;
     e.style.cssText += ';left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;z-index:9998;font-size:' + (size || 9) + 'px;line-height:1;opacity:1;transition:transform ' + life + 'ms ease-out,opacity ' + life + 'ms ease-in';
+    lift3(e, elevAt(x, y));
     S.world.appendChild(e);
     requestAnimationFrame(function () { requestAnimationFrame(function () { e.style.transform = 'translate(' + dx + 'px,' + dy + 'px)' + (bub ? ' scale(1.3)' : ''); e.style.opacity = 0; }); });
     setTimeout(function () { e.remove(); S.fxN = Math.max(0, (S.fxN || 1) - 1); }, life + 100);
@@ -39998,6 +40012,14 @@ function towerFight(r, n) {
   var PZC = ['#a8a77a','#ee8130','#6390f0','#f7d02c','#7ac74c','#96d9d6','#c22e28','#a33ea1','#e2bf65','#a98ff3','#f95587','#a6b91a','#b6a136','#735797','#6f35fc','#705746','#b7b7ce','#d685ad'];
   function pzZone(x) { return x > 100000 ? clamp(Math.round((x - 200000) / 20000), 0, 18) : -1; }   // 타입 지역은 내 월드와 같은 크기(W x H)
   function pzK(i) { return i === 18 ? 2 : 1; }
+  // ⛰️ 세계수 호수 언덕: 지도 픽셀 좌표 기준의 높이 (가장자리 0 → 꼭대기 h px, 부드러운 곡선)
+  function lakeH(x, y) {
+    var ax = (x - 640) / 352, ay = (y - 2720) / 288, a = Math.atan2(ay, ax), d = Math.hypot(ax, ay) * (1 + 0.07 * Math.sin(3 * a + 1));
+    if (d >= 1) return 0; if (d <= 0.25) return 80;
+    return 40 + 40 * Math.cos(Math.PI * (d - 0.25) / 0.75);
+  }
+  function elevAt(x, y) { return S.wz === 18 ? lakeH(x - (pzCenter(18).x - W), y) : 0; }
+  function lift3(el, h) { var v = h > 0.05 ? '0px ' + (-h).toFixed(1) + 'px' : ''; if (el && el._lift !== v) { el._lift = v; el.style.translate = v; } }
   function pzCenter(i) { return { x: 200000 + i * 20000, y: H * pzK(i) / 2 }; }   // y 는 내 월드와 같은 범위 (효과 겹침 순서가 똑같도록)
   function pzGo(i) {   // 텔레포트 메뉴에서 타입 지역으로
     var c = pzCenter(i); S.wz = i; NOWILD = false; var zw = W * pzK(i), zh = H * pzK(i); WX0 = c.x - zw / 2 + (i === 18 ? 6 : 24); WX1 = c.x + zw / 2 - (i === 18 ? 6 : 24); WY0 = c.y - zh / 2 + (i === 18 ? 20 : 60); WY1 = c.y + zh / 2 - (i === 18 ? 4 : 16);
@@ -41999,7 +42021,7 @@ function towerFight(r, n) {
     var px = Math.round(p.x * s) / s, py = Math.round(p.y * s) / s;
     var drL = S.drw && !S.ride ? S.drw : null;   // 그리기 모드 카메라는 플레이어 고정 (👻 사라진 동안만 예외로 카메라가 자유롭게 움직임)
     if (drL) { drL.cx = px; drL.cy = py - 10; }
-    var ctx0 = px, cty0 = py - 10;
+    var eh = elevAt(p.x, p.y), ctx0 = px, cty0 = py - 10 - eh;
     if (S.drw && S.ride) { S.drw.cx = ctx0; S.drw.cy = cty0; }   // 타고 있는 동안 그리기용 고정 자리를 지금 카메라 자리로 계속 맞춰 둬서, 내리면 그 자리에서 바로 고정
     var shF = S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 5 || S.sh.st === 6), ccx = shF ? S.sh.cx : ctx0, ccy = shF ? S.sh.cy : cty0;   // 👻 사라짐·그리기·나타남 동안엔 카메라가 S.sh.cx/cy를 따라감 (화면 끌기·조이스틱으로 자유 이동)
     var camx = Math.round((ccx - vw() / s / 2) * s) / s, camy = Math.round((ccy - vh() / s / 2) * s) / s; S.camx = camx; S.camy = camy; S.sc = s;
@@ -42100,6 +42122,7 @@ function towerFight(r, n) {
     if (swK !== S.psw) { SND.liq(S.psw, swK); S.psw = swK; fx(px - 4, py - 14, swK === 'lava' ? '🔥' : swK === 'poison' ? '☠️' : swK === 'spirit' ? '✨' : '💦', 0, -12, 10, 800); }
     SND.space(!!S.sh && (S.sh.st === 3 || S.sh.st === 4 || S.sh.st === 6) && suitIs('spirit'));   // 👻 형체 없이 화면 옮길 때도, 잔상을 그릴 때도 똑같이 배경음이 다른 공간처럼
     SND.walk(p, swK, S.alt > 0.35 && !S.ride ? 0 : l, t);
+    [$('rcMe'), S.stk, S.fl, S.htoy, S.fsh].forEach(function (el) { lift3(el, eh); });
     S.world.style.transform = 'scale(' + s + ') translate(' + -camx + 'px,' + -camy + 'px)';
     var zone = null, best = null, bd = S.ride ? pickDist() : 40;   // 🏇 타고 있어도 가까이 가면 자동 표시 (탄 포켓몬 몸집만큼 여유)
     
@@ -42215,7 +42238,7 @@ function towerFight(r, n) {
           S.rmo = hop + (lift - (v.hover || 0)) + bnc;   // 탄 사람이 같이 출렁이도록 기록
         }
         var nL = Math.round((m.x + ox) * s) / s + 'px', nT = Math.round((m.y - hop - lift - bnc + bob) * s) / s + 'px', nZ = (m.y | 0) + (m.zb || 0), nF = 'translate(-50%,-' + (m.foot || 98) + '%) rotate(' + rot.toFixed(1) + 'deg) scale(' + (fc * sx).toFixed(3) + ',' + (st === 'idle' && (S.vis || 0) > 40 ? sy.toFixed(2) : sy.toFixed(3)) + ')';
-        if (nL !== m._l) { m._l = nL; e.left = nL; } if (nT !== m._t) { m._t = nT; e.top = nT; } if (nZ !== m._z) { m._z = nZ; e.zIndex = nZ; } if (nF !== m._f) { m._f = nF; e.transform = nF; }   // ⚡ 안 바뀐 값은 다시 쓰지 않음 (스타일 재계산 줄임)
+        lift3(m.el, elevAt(m.x, m.y)); if (nL !== m._l) { m._l = nL; e.left = nL; } if (nT !== m._t) { m._t = nT; e.top = nT; } if (nZ !== m._z) { m._z = nZ; e.zIndex = nZ; } if (nF !== m._f) { m._f = nF; e.transform = nF; }   // ⚡ 안 바뀐 값은 다시 쓰지 않음 (스타일 재계산 줄임)
         if (m.fb || m.ff) rcxSync(m, e, dig || (clipP > 0));
         // 빛(반짝반짝·아우라)이 있는 포켓몬은 마스크를 쓰면 그림 상자 모양(사각형)으로 빛이 잘려서,
         // 옆·위는 넉넉히 열어 두고 수면 아래만 자르는 clip-path 를 써요. 빛이 없으면 예전처럼 서서히 흐려짐
