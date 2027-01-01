@@ -34013,11 +34013,12 @@ function ccResolveMon(name, DEX, known) {
         look = 'normal'; base = '#a9a85a'; acc = '#e8862c';
         th = { p: ['treeL', 'treeL', 'tree', 'treeL', 'tree', 'bush', 'rock', 'log'], cv: ['tuft', 'flowers', 'pebble', 'tuft'], dn: 0.17, cn: 0.14, a: 0xe8862c };
       }
-      var LEAF = ['#c8412b', '#e8762c', '#e9b62f'];   // 빨강 · 주황 · 노랑 단풍
-      var LC = { x: nT / 2 | 0, y: mT / 2 | 0, rx: 36, ry: 32 };
+      var LEAF = ['#c8412b', '#e8762c', '#e9b62f'];
+      var FOREST = ['#c8412b', '#e8762c', '#e9b62f', '#a83a24', '#6f8f3a', '#4f7a38'];   // 빨강 · 주황 · 노랑 단풍
+      var LC = { x: nT / 2 | 0, y: mT / 2 | 0, rx: 24, ry: 21 };
       var ld = function (x, y) { return Math.hypot((x - LC.x) / LC.rx, (y - LC.y) / LC.ry); };   // 1 = 호숫가
       var bridge = function (x, y) { return Math.abs(x - LC.x) <= 1 && y > LC.y + 6 && ld(x, y) < 1.14; };
-      var get = function (k) { if (cc[k]) return cc[k]; var p = k.split('|'); return (cc[k] = propC(p[0], p[1] || (t === 'electric' && /tree|bush/.test(k) ? '#b9bd2c' : acc))); };
+      var get = function (k) { if (cc[k]) return cc[k]; var p = k.split('|'); var c = propC(p[0], p[1] || (t === 'electric' && /tree|bush/.test(k) ? '#b9bd2c' : acc)); if (p[2]) { var G = document.createElement('canvas'); G.width = Math.round(c.width * 1.7); G.height = Math.round(c.height * 1.7); var gg = G.getContext('2d'); gg.imageSmoothingEnabled = false; gg.drawImage(c, 0, 0, G.width, G.height); c = G; } return (cc[k] = c); };
       var block = function (q) { for (var a = q[0] / T | 0; a <= (q[2] / T | 0); a++) for (var b = q[1] / T | 0; b <= (q[3] / T | 0); b++) out.solid[a + ',' + b] = 1; };
       var later = function (url, x, y, w, h) { var im = new Image(); im.onload = function () { cv2.getContext('2d').drawImage(im, x, y, w, h); }; im.src = url; };
       var vn = function (x, y, sc, k) {   // 부드러운 불규칙 값 (0~1)
@@ -34053,7 +34054,7 @@ function ccResolveMon(name, DEX, known) {
         var cm = coastM(x, y);
         if (!LQT || x < cm || y < cm + 1 || x >= nT - cm || y >= mT - cm || isRoad(x, y)) return null;
         if (Math.hypot(x - AR.x, y - AR.y) < 6) return null;
-        if (t === 'all') { var d = ld(x, y) + (vn(x, y, 7, 23) - 0.5) * 0.14; return d < 1 && ld(x, y) > 0.28 ? 'water' : null; }
+        if (t === 'all') { var d = ld(x, y) + (vn(x, y, 7, 23) - 0.5) * 0.14; return d < 1 && ld(x, y) > 0.38 ? 'water' : null; }
         if (fb(x, y, 13, zi + 11) > LQT[1]) return LQT[0];
         if (LQT[2] && Math.abs(x - (nT * rvx + (vn(0, y, 21, zi + 7) - 0.5) * 34 + (vn(0, y, 7, zi + 8) - 0.5) * 8)) < LQT[2] + vn(0, y, 9, 3)) return LQT[0];
         return null;
@@ -34113,14 +34114,27 @@ function ccResolveMon(name, DEX, known) {
           var UG = { normal: ['tuft', 'flowers', 'fern'], grass: ['bigfern', 'fern', 'tuft', 'bigfern', 'flowers'], bug: ['fern', 'tuft', 'bigfern'], fairy: ['flowers', 'tuft', 'flowers'], electric: ['tuft', 'tuft', 'flowers', 'fern'], all: ['tuft', 'flowers', 'tuft', 'fern'] }[t];
           var c5p = (t === 'rock' || t === 'ghost') ? 0.05 : 0.16;   // 바위·묘지는 바닥 잡동사니(자갈·꽃)를 훨씬 드물게
           if (!UG && !wet && th.cv && hsh(tx + 63, ty + 29) < c5p) { var c5 = get(th.cv[hsh(tx + 9, ty + 18) * th.cv.length | 0]); list.push([c5, Math.round(u - c5.width / 2), y + 16 - c5.height, y]); }   // 바닥 장식 더 촘촘히
-          if (UG && !wet && hsh(tx + 61, ty + 27) < (grove > 0.57 ? 0.55 : 0.1)) { var c2 = get(UG[hsh(tx + 8, ty + 19) * UG.length | 0]); list.push([c2, Math.round(u - c2.width / 2), y + 16 - c2.height + (hsh(ty, tx) * 6 | 0) - 3, y]); }
+          if (UG && !wet && hsh(tx + 61, ty + 27) < (t === 'all' ? 0.24 : grove > 0.57 ? 0.55 : 0.1)) { var c2 = get(UG[hsh(tx + 8, ty + 19) * UG.length | 0]); list.push([c2, Math.round(u - c2.width / 2), y + 16 - c2.height + (hsh(ty, tx) * 6 | 0) - 3, y]); }
           var cell = 3, gx = tx / cell | 0, gy = ty / cell | 0;   // 칸 묶음마다 한 자리씩 → 뭉치거나 비지 않고 고르게
           if (wet || isRoad(tx, ty - 1) || isRoad(tx, ty + 1) || tx !== gx * cell + (hsh(gx + 33, gy + 9) * (cell - 1) | 0) || ty !== gy * cell + (hsh(gx + 7, gy + 51) * (cell - 1) | 0)) continue;
-          if (hsh(gx + 71, gy + 13) >= (UG ? clamp(th.dn * 3, 0.5, 0.88) : 0.86)) continue;
+          if (hsh(gx + 71, gy + 13) >= (t === 'all' ? 0.8 : UG ? clamp(th.dn * 3, 0.5, 0.88) : 0.86)) continue;
           var kn = hsh(tx + 13, ty + 44) < 0.72 ? vn(tx, ty, 12, zi + 41) * 1.8 - 0.4 : hsh(tx + 3, ty + 8);   // 가까운 곳엔 같은 종류가 모임
           var TR = UG && t !== 'electric' ? th.p.filter(function (n) { return TREEK[n]; }) : [];   // 숲 계열은 어디서나 나무 위주
-          if (t === 'all' && (ld(tx, ty) < 1.3 && hsh(tx + 4, ty + 6) < 0.65 || ld(tx, ty) < 0.4 || isRoad(tx - 1, ty) || isRoad(tx + 1, ty))) continue;   // 호숫가·길 옆은 트이게
-          var k = TR.length && t !== 'all' && hsh(tx + 17, ty + 93) < 0.85 ? TR[hsh(tx + 29, ty + 4) * TR.length | 0] : th.p[clamp(kn * th.p.length | 0, 0, th.p.length - 1)], ck = t === 'all' && /^(tree|treeL|bush)$/.test(k) ? k + '|' + LEAF[clamp((vn(tx, ty, 15, 5) * 5 - 1) | 0, 0, 2)] : k, c1 = get(ck), psz = PSZ[k] || [24, 36], cx = x + 8 + (hsh(tx + 2, ty + 2) * 7 | 0) - 3, by = y + 16;
+          // 🌲 바깥 숲: 폭이 들쭉날쭉하고(3~28칸), 안쪽으로 갈수록 나무가 성기어지며 풀밭에 자연스럽게 섞임
+          var fe = Math.min(tx, ty, nT - 1 - tx, mT - 1 - ty), fw = t === 'all' ? 3 + Math.pow(fb(tx, ty, 24, 88), 2) * 34 + (vn(tx, ty, 6, 89) - 0.5) * 8 : 0;
+          if (t === 'all' && fe < Math.max(3, fw)) {
+            var deep = 1 - fe / Math.max(3, fw), nr = isRoad(tx, ty) || isRoad(tx - 1, ty) || isRoad(tx + 1, ty);
+            if (!nr && deep > 0.4) out.solid[key] = 1;
+            if (!nr && hsh(tx + 41, ty + 67) < 0.07 + deep * 0.2) {
+              var fc = get('treeL|' + FOREST[clamp((vn(tx, ty, 11, 90) * 9 - 1.5 + hsh(ty, tx + 2) * 1.6) | 0, 0, FOREST.length - 1)] + (hsh(tx + 7, ty) < 0.15 + deep * 0.55 ? '|G' : ''));
+              var fy = y + 20 + (hsh(tx + 3, ty + 31) * 12 | 0) - 6;
+              list.push([fc, Math.round(x + 8 - fc.width / 2 + hsh(ty, tx) * 16 - 8), fy - fc.height, fy]);
+              out.solid[key] = 1;
+            }
+            if (deep > 0.4) continue;
+          }
+          if (t === 'all' && (ld(tx, ty) < 1.3 && hsh(tx + 4, ty + 6) < 0.5 || ld(tx, ty) < 0.5 || isRoad(tx - 1, ty) || isRoad(tx + 1, ty))) continue;   // 호숫가·길 옆은 트이게
+          var k = TR.length && t !== 'all' && hsh(tx + 17, ty + 93) < 0.85 ? TR[hsh(tx + 29, ty + 4) * TR.length | 0] : th.p[clamp(kn * th.p.length | 0, 0, th.p.length - 1)], ck = t === 'all' && /^(tree|treeL|bush)$/.test(k) ? k + '|' + LEAF[clamp((vn(tx, ty, 15, 5) * 5 - 1) | 0, 0, 2)] + (k === 'treeL' && hsh(tx + 19, ty + 3) < 0.35 ? '|G' : '') : k, c1 = get(ck), psz = PSZ[k] || [24, 36], cx = x + 8 + (hsh(tx + 2, ty + 2) * 7 | 0) - 3, by = y + 16;
           if (NONSOLID[k]) { list.push([c1, Math.round(cx - c1.width / 2), by - c1.height, 0]); continue; }
           var near = false; var gap = 1; for (var ai = -gap; ai <= gap; ai++) for (var aj = -gap; aj <= 1; aj++) if (out.solid[(tx + ai) + ',' + (((by - 8) / T | 0) + aj)] === 1) near = true;
           if (near) continue;   // 사이로 지나갈 수 있게 간격을 둠
@@ -34171,7 +34185,7 @@ function ccResolveMon(name, DEX, known) {
             if (N.lit) out.lights.push({ x: cx, y: by - h * 0.55, r: Math.max(40, w * 0.9), a: 0.85, c: N.lit });
           });
         });
-        drawHedge(true);
+        if (t !== 'all') drawHedge(true);   // 단풍 호수는 네모난 울타리 없이 숲이 끝까지 이어짐
       } finally { g = oldG; liq = oldLiq; S.pzT = null; }
       out.start = { x: AR.x * T + 16, y: AR.y * T + 16 };
       return out;
@@ -40738,6 +40752,7 @@ function towerFight(r, n) {
   function lqAt(x, y) { return S.liq[(x / T | 0) + ',' + (y / T | 0)] || null; }
   function pzOk(m, x, y) {   // 이 포켓몬이 갈 수 있는 곳인지
     if (x < WX0 || x > WX1 || y < WY0 || y > WY1) return false;
+    if (S.wz === 18 && m.v.swim !== 'water' && lqAt(x, y) === 'water') return false;   // 단풍 호수 위는 물 타입만 (비행 타입도 제외)
     if (m.v.fly) return true;
     var lq = lqAt(x, y);
     if (lq && lq !== 'ice') return m.v.swim === lq;
@@ -40748,8 +40763,14 @@ function towerFight(r, n) {
     var ty = dexTypes(dex), v = Object.assign({}, MV[ty[0]] || MV[WILD_TY[S.wz]] || MV.normal);
     if (ty.indexOf('water') >= 0) { v.swim = 'water'; v.aq = 1; v.shallow = 0; }
     if (ty.indexOf('flying') >= 0) { v.hover = 8; v.fly = 1; }
+    var lake = S.wz === 18 && ty.indexOf('water') >= 0;   // 🍁 단풍 호수: 물 타입만 호수 안에 (비행 겸용도 헤엄)
+    if (S.wz === 18) { if (lake) { v.hover = 0; v.fly = 0; } else delete v.swim; }
     var m = { v: v, dex: dex, wet: false, ph: wildHash(cx + n, cy + 9) * 6.28, w: 0, face: 1, wait: wildHash(n, cx) * 3 }, i, x, y, found = false;
     var want = v.swim && !v.fly && (v.aq || wildHash(cx + n, cy + gn) < 0.35);   // 물·용암·독 포켓몬은 주로 그 속에서
+    for (i = 0; lake && i < 40 && !found; i++) {   // 호수 안 자리를 바로 고름 (섬 바깥 ~ 호숫가 안쪽)
+      var an = wildHash(cx + i * 2.9 + n + gn, cy) * 6.283, rr = 0.48 + wildHash(cx, cy + i * 4.1 + n) * 0.42, C0 = pzCenter(18);
+      x = C0.x + Math.cos(an) * rr * 24 * T; y = C0.y + Math.sin(an) * rr * 21 * T; found = lqAt(x, y) === 'water';
+    }
     for (i = 0; i < 60 && !found; i++) {
       var B = i < 20 ? box : { x: WX0, y: WY0, w: WX1 - WX0, h: WY1 - WY0 };   // 자기 자리에 설 곳이 없으면 맵 전체에서 찾음
       x = B.x + (0.1 + 0.8 * wildHash(cx + i * 3.7 + n + gn, cy)) * B.w; y = B.y + (0.1 + 0.8 * wildHash(cx, cy + i * 5.3 + n + gn)) * B.h;
@@ -40777,7 +40798,7 @@ function towerFight(r, n) {
     for (var cy = Math.floor((camy - 80) / WCELL); cy * WCELL < y1; cy++) for (var cx = Math.floor((camx - 80) / WCELL); cx * WCELL < x1; cx++) wildPeople(cx, cy, t, keep);
     for (var gy = Math.floor(WY0 / WCELL); gy * WCELL < WY1; gy++) for (var gx = Math.floor(WX0 / WCELL); gx * WCELL < WX1; gx++) cells++;
     var nx = Math.floor((200000 + W / 2 - 24) / WCELL) - Math.floor((200000 - W / 2 + 24) / WCELL) + 1, ny = Math.floor((H - 16) / WCELL) + 1;   // 원래 크기 지역이 차지하는 칸 수
-    var N = S.wz === 18 ? 4 * (nx * ny * WMON + 5) : cells * WMON + 5, zw = WX1 - WX0, zh = WY1 - WY0;   // 한 맵 전체 마릿수 (기존 + 5)
+    var N = S.wz === 18 ? 110 : cells * WMON + 5, zw = WX1 - WX0, zh = WY1 - WY0;   // 한 맵 전체 마릿수 (기존 + 5)
     var cols = Math.max(1, Math.round(Math.sqrt(N * zw / zh))), rows = Math.ceil(N / cols);
     {
       for (var n = 0; n < N; n++) {   // 맵을 바둑판처럼 나눠 한 칸에 한 마리씩
