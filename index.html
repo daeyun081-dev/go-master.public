@@ -34017,7 +34017,14 @@ function ccResolveMon(name, DEX, known) {
       var FOREST = ['#c8412b', '#e8762c', '#e9b62f', '#a83a24', '#6f8f3a', '#4f7a38'];   // 빨강 · 주황 · 노랑 단풍
       var LC = { x: nT / 2 | 0, y: mT / 2 | 0, rx: 38, ry: 34 };
       var ld = function (x, y) { return Math.hypot((x - LC.x) / LC.rx, (y - LC.y) / LC.ry); };   // 1 = 호숫가
-      var bridge = function (x, y) { return Math.abs(x - LC.x) <= 1 && y > LC.y && Math.hypot(x - LC.x, y - LC.y) > 12 && ld(x, y) < 1.3; };   // 남쪽의 긴 나무다리
+      var bridge = function (x, y) {   // 🌉 동서남북 네 방향 모두로 뻗는 나무다리
+        if (Math.hypot(x - LC.x, y - LC.y) <= 12 || ld(x, y) >= 1.3) return false;
+        if (Math.abs(x - LC.x) <= 1 && y > LC.y) return true;   // 남
+        if (Math.abs(x - LC.x) <= 1 && y < LC.y) return true;   // 북
+        if (Math.abs(y - LC.y) <= 1 && x > LC.x) return true;   // 동
+        if (Math.abs(y - LC.y) <= 1 && x < LC.x) return true;   // 서
+        return false;
+      };
       var bright = function (c) { var b = c.getContext('2d'); b.save(); b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'lighter'; b.globalAlpha = 0.2; b.drawImage(c, 0, 0); b.restore(); return c; };
       var lit2 = function (c) { if (t !== 'all') return c; var n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d').drawImage(c, 0, 0); return bright(n); };
       var get = function (k) { if (cc[k]) return cc[k]; var p = k.split('|'); var c = propC(p[0], p[1] || (t === 'electric' && /tree|bush/.test(k) ? '#b9bd2c' : acc)); if (p[1] && /^j|fern/.test(p[0])) { var cx2 = c.getContext('2d'), im = cx2.getImageData(0, 0, c.width, c.height), dt = im.data, m2 = +p[1]; for (var q2 = 0; q2 < dt.length; q2 += 4) if (dt[q2 + 1] > dt[q2] && dt[q2 + 1] > dt[q2 + 2]) { var gv = dt[q2 + 1]; dt[q2] *= 0.35; dt[q2 + 1] = Math.min(255, gv * [0.9, 1.12, 1.35][m2]); dt[q2 + 2] = Math.min(255, gv * [0.85, 1.0, 1.15][m2]); } cx2.putImageData(im, 0, 0); } if (p[2]) { var G = document.createElement('canvas'), zk = (PSZ.treeL || [24, 36])[1] * (p[2] === 'G' ? 3.2 : 2.4) / c.height; G.width = Math.round(c.width * zk); G.height = Math.round(c.height * zk); var gg = G.getContext('2d'); gg.imageSmoothingEnabled = false; gg.drawImage(c, 0, 0, G.width, G.height); c = G; } return (cc[k] = c); };
@@ -34079,7 +34086,12 @@ function ccResolveMon(name, DEX, known) {
         return null;
       };
       var LS = t === 'all' ? null : free(), scenes = SC.map(function (l) { return { at: free(), list: l }; }), ringAt = t === 'fighting' ? free() : null;
-      if (t === 'all') scenes.push({ at: { x: LC.x + 0.5, y: LC.y + LC.ry + 1 }, list: ['lantern2', 'lantern2'] });   // 다리 입구 등불
+      if (t === 'all') {   // 다리 입구 등불 (동서남북 네 곳)
+        scenes.push({ at: { x: LC.x + 0.5, y: LC.y + LC.ry + 1 }, list: ['lantern2', 'lantern2'] });   // 남
+        scenes.push({ at: { x: LC.x + 0.5, y: LC.y - LC.ry - 1 }, list: ['lantern2', 'lantern2'] });   // 북
+        scenes.push({ at: { x: LC.x + LC.rx + 1, y: LC.y + 0.5 }, list: ['lantern2', 'lantern2'] });   // 동
+        scenes.push({ at: { x: LC.x - LC.rx - 1, y: LC.y + 0.5 }, list: ['lantern2', 'lantern2'] });   // 서
+      }
       var clear = function (x, y) { return Math.hypot(x - AR.x, y - AR.y) < 5 || spotsAt.some(function (p) { return Math.hypot((x - p.x) * 0.8, y - p.y) < 5.5; }); };
       var list = [];
       g = ctx; S.pzT = t;
@@ -34185,7 +34197,7 @@ function ccResolveMon(name, DEX, known) {
           out.lights.push({ x: lcx, y: lcy - 30, r: 84, a: 0.9, c: dkRgb(acc) });
         }
         if (t === 'all') {   // 🌳 세계수: 이전 은행나무의 가로 3배 · 높이 3배
-          var bw = (PSZ.treeL || [24, 36])[0] * 9, bh = (PSZ.treeL || [24, 36])[1] * 9, U3 = bw / 3 | 0, W3 = U3 | 0, H3 = bh / 3 | 0, wt = document.createElement('canvas'); wt.width = W3; wt.height = H3;
+          var bw = (PSZ.treeL || [24, 36])[0] * 9, bh = (PSZ.treeL || [24, 36])[1] * 9, U3 = bw / 3 | 0, W3 = U3 * 1.7 | 0, H3 = bh / 3 | 0, wt = document.createElement('canvas'); wt.width = W3; wt.height = H3;
           var tg = wt.getContext('2d'), rr = seeded(777);
           var disc = function (cx, cy, rad, col) { tg.fillStyle = col; for (var yy = -rad | 0; yy <= rad; yy++) { var hw = Math.sqrt(rad * rad - yy * yy) | 0; tg.fillRect(cx - hw | 0, cy + yy | 0, hw * 2, 1); } };
           var limb = function (x0, y0, x1, y1, w0, w1) { for (var i = 0; i <= 60; i++) { var f = i / 60, lx = x0 + (x1 - x0) * f, ly = y0 + (y1 - y0) * f - Math.sin(f * 3.14) * 6, wd = w0 + (w1 - w0) * f; disc(lx, ly, wd / 2, '#3b2a2e'); disc(lx - wd * 0.16, ly, wd * 0.22, '#5d4448'); } };
