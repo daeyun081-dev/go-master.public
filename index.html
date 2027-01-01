@@ -34152,7 +34152,7 @@ function ccResolveMon(name, DEX, known) {
                 var ji = jt._pi || (jt._pi = Object.keys(jurl).length + 1);
                 if (!jurl[ji]) { var jc = document.createElement('canvas'); jc.width = jt.width; jc.height = jt.height; jc.getContext('2d').drawImage(jt, 0, 0); jurl[ji] = bright(jc).toDataURL(); }
                 out.props.push({ url: jurl[ji], x: x + 8 - (jt.width / 2 | 0), y: y + 22 - jt.height, w: jt.width, h: jt.height, by: y + 22, tx: tx, ty: ty });
-                out.solid[tx + ',' + ty] = 1; out.climb.push({ tx: tx, ty: ty, kind: 'tree', psz: [jt.width, jt.height] });
+                out.solid[tx + ',' + ty] = 1; out.climb.push({ tx: tx, ty: ty, kind: 'tree', psz: [jt.width, jt.height] }); out.jn = (out.jn || 0) + 1;
               }
               }
               continue;
@@ -34168,6 +34168,26 @@ function ccResolveMon(name, DEX, known) {
           block([x + 8, by - 8, x + 8, by - 8]);
           var cl = TREEK[k] ? 'tree' : MTNK[k] ? 'mtn' : null; if (cl) out.climb.push({ tx: tx, ty: (by - 8) / T | 0, kind: cl, psz: psz });
           var lit = GLOW[k]; if (lit && (k !== 'bigmush' || t === 'poison' || t === 'fairy')) out.lights.push({ x: cx, y: by - psz[1] * lit.h, r: lit.r, a: 0.8, c: lit.c || dkRgb(acc) });
+        }
+        if (t === 'all') {   // 🌴 바깥 정글 나무를 1.7배로: 처음 심은 수의 70%를 빈틈에 더 심음 (잎은 겹쳐도 밑동 사이는 한 칸 이상)
+          var cand = [], more = Math.round((out.jn || 0) * 0.7), ex, ey;
+          for (ey = 2; ey < mT - 1; ey++) for (ex = 2; ex < nT - 2; ex++) if (ld(ex, ey) > 1.35) cand.push([hsh(ex + 31, ey + 57), ex, ey]);
+          cand.sort(function (a, b) { return a[0] - b[0]; });
+          for (var qi = 0; qi < cand.length && more > 0; qi++) {
+            var ax2 = cand[qi][1], ay2 = cand[qi][2], bad = false, i2, j2;
+            for (i2 = -1; i2 <= 1 && !bad; i2++) for (j2 = -1; j2 <= 1; j2++) if (out.solid[(ax2 + i2) + ',' + (ay2 + j2)]) { bad = true; break; }
+            for (i2 = -1; i2 <= 1 && !bad; i2++) for (j2 = -3; j2 <= 1; j2++) if (isRoad(ax2 + i2, ay2 - j2)) { bad = true; break; }
+            if (bad) continue;
+            var et = get((hsh(ax2 + 7, ay2) < 0.6 ? 'jgiant|' : 'jtree|') + clamp((vn(ax2, ay2, 10, 90) * 4 - 0.7) | 0, 0, 2) + (hsh(ax2, ay2 + 9) < 0.6 ? '|G' : '|M'));
+            var er = Math.max(1, Math.round(et.width * 0.34 / T)), eu = Math.round((et.height * 0.85 - 22) / T);
+            if (ax2 - er < 2 || ax2 + er > nT - 3 || ay2 - eu < 2) continue;
+            for (i2 = -er; i2 <= er && !bad; i2++) for (j2 = -eu; j2 <= 1; j2++) if (isRoad(ax2 + i2, ay2 + j2) || ld(ax2 + i2, ay2 + j2) < 1.35 || clear(ax2 + i2, ay2 + j2)) { bad = true; break; }
+            if (bad) continue;
+            var ei = et._pi || (et._pi = Object.keys(jurl).length + 1);
+            if (!jurl[ei]) { var ec = document.createElement('canvas'); ec.width = et.width; ec.height = et.height; ec.getContext('2d').drawImage(et, 0, 0); jurl[ei] = bright(ec).toDataURL(); }
+            out.props.push({ url: jurl[ei], x: ax2 * T + 8 - (et.width / 2 | 0), y: ay2 * T + 22 - et.height, w: et.width, h: et.height, by: ay2 * T + 22, tx: ax2, ty: ay2 });
+            out.solid[ax2 + ',' + ay2] = 1; out.climb.push({ tx: ax2, ty: ay2, kind: 'tree', psz: [et.width, et.height] }); more--;
+          }
         }
         if (t === 'all') {   // 🌊 섬과 육지는 같은 높이, 호수만 아래로 파인 모습
           out.raised = {};
@@ -34225,7 +34245,7 @@ function ccResolveMon(name, DEX, known) {
           var tc = document.createElement('canvas'); bw = wt.width * 3; bh = wt.height * 3; tc.width = bw; tc.height = bh; var tb = tc.getContext('2d'); tb.imageSmoothingEnabled = false; tb.drawImage(wt, 0, 0, bw, bh);
           var px0 = LC.x * T + 8, py0 = LC.y * T + 72;
           ctx.save(); for (var sh = 0; sh < 26; sh++) { var sa = rr() * 6.283, sd3 = Math.sqrt(rr()) * 150; ctx.fillStyle = 'rgba(0,18,28,.13)'; ctx.beginPath(); ctx.ellipse(px0 + Math.cos(sa) * sd3, py0 - 50 + Math.sin(sa) * sd3 * 0.7, 80 + rr() * 60, 50 + rr() * 40, 0, 0, 6.283); ctx.fill(); } ctx.restore();   // 가지가 드리운 큰 그늘
-          out.props.push({ url: bright(tc).toDataURL(), x: Math.round(px0 - bw / 2), y: py0 - bh, w: bw, h: bh, by: py0, tx: LC.x, ty: LC.y });
+          var wb2 = bright(tc); out.props.push({ url: wb2.toDataURL(), x: Math.round(px0 - bw / 2), y: py0 - bh, w: bw, h: bh, by: py0, tx: LC.x, ty: LC.y, mask: wb2.getContext('2d').getImageData(0, 0, bw, bh).data });
           block([px0 - 48, py0 - 56, px0 + 48, py0 - 10]);
           [[0, -40], [0, -260], [-130, -350], [130, -350], [0, -440]].forEach(function (l) { out.lights.push({ x: px0 + l[0], y: py0 + l[1], r: 130, a: 0.65, c: '111,245,224' }); });
         }
@@ -39972,6 +39992,12 @@ function towerFight(r, n) {
   function trailAt(ox, k) {   // 👻🎀 잔상 캔버스를 내가 있는 지역 위로
     var T0 = S.tr; if (!T0) return; if (T0.cv.width !== W * (k || 1)) { T0.cv.width = W * (k || 1); T0.cv.height = H * (k || 1); } T0.g.setTransform(1, 0, 0, 1, 0, 0); T0.g.clearRect(0, 0, T0.cv.width, T0.cv.height); T0.g.setTransform(1, 0, 0, 1, -ox, 0); T0.cv.style.left = ox + 'px'; T0.list.length = 0; T0.box = null; T0.lx = T0.ly = null;
   }
+  function maskHid(o, p) {   // 🌳 그림의 불투명한 부분이 내 몸을 실제로 덮을 때만 true (날기·나무 위·점프 중엔 내가 앞이라 false)
+    if (!S.ride && ((S.alt || 0) > 0.35 || (S.cl || 0) > 0.1 || S.jair)) return false;
+    var n = 0, dx, dy, mx, my;
+    for (dx = -6; dx <= 6; dx += 3) for (dy = 2; dy <= 22; dy += 4) { mx = p.x + dx - o.l | 0; my = p.y - dy - o.t | 0; if (mx >= 0 && my >= 0 && mx < o.w && my < o.h && o.mask[(my * o.w + mx) * 4 + 3] > 128) n++; }
+    return n >= 4;
+  }
   function pzClear() { (S.pzEls || []).forEach(function (e) { e.remove(); }); S.pzEls = []; S.pzList = []; S.pzKey = ''; S.tall = (S.tall || []).filter(function (o) { return o.l < 100000; }); }
   function pzCull(camx, camy, s) {   // 🌳 지역 구조물은 화면 근처만 붙이고(렉 방지), 붙은 것만 가림 판정
     if (S.wz == null || !S.pzList) return;
@@ -40045,7 +40071,7 @@ function towerFight(r, n) {
     m.props.forEach(function (o) {
       var e = document.createElement('img'), x = o.x + ox * T; e.src = o.url; e.alt = ''; e.className = 'rc-mon';
       e.style.cssText = 'left:' + x + 'px;top:' + o.y + 'px;width:' + o.w + 'px;height:' + o.h + 'px;z-index:' + (o.by - 2);
-      S.pzEls.push(e); S.pzList.push({ el: e, l: x, t: o.y, w: o.w, h: o.h, z: o.by - 2, f: 0 });
+      S.pzEls.push(e); S.pzList.push({ el: e, l: x, t: o.y, w: o.w, h: o.h, z: o.by - 2, f: 0, mask: o.mask });
       if (!o.fix) S.objs.push({ el: e, key: (o.tx + ox) + ',' + (o.ty + oy), l: x, t: o.y, w: o.w, h: o.h, z: o.by - 2 });
     });
     S.lights = (S.lights || []).filter(function (l) { return l.x < 100000; }).concat(m.lights.map(function (l) { return { x: l.x + ox * T, y: l.y + oy * T, r: l.r, a: l.a, c: l.c }; }));
@@ -42204,6 +42230,7 @@ function towerFight(r, n) {
     var tl = S.tall || [], oi, o, hid;   // 키 큰 나무·건물 뒤로 지나가면 반투명
     for (oi = 0; oi < tl.length; oi++) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
+      if (hid && o.mask) hid = maskHid(o, p);
       if (hid !== o.f) { o.f = hid; o.el.style.opacity = hid ? '0.45' : ''; }
     }
     try {   // ⚠️ 이 블록에서 에러가 나도 아래 호출/해산/이벤트/상호작용 UI 갱신은 반드시 실행되도록 분리 (버튼·상호작용 창이 먹통되는 버그 방지)
