@@ -34092,7 +34092,8 @@ function ccResolveMon(name, DEX, known) {
         var a = hy(x), b = vx(y); if (y === a || y === a + 1 || x === b || x === b + 1) return true;
         var c = Math.round(by0 + (vn(x, 40, 13, zi + 3) - 0.5) * 18); return (y === c || y === c + 1) && (bdir ? x >= vx(c) : x <= vx(c));
       };
-      if (t === 'all') fitHills(isRoad, ld);
+      var riverAt = function (x, y) { return t === 'all' && y >= 56 && y < mT && Math.abs(x - (137 + Math.round(5 * Math.sin((y - 58) / 17)))) <= 3; };   // 🏞️ 폭포 연못에서 남쪽 끝까지 흐르는 계곡
+      if (t === 'all') fitHills(function (x, y) { return isRoad(x, y) || riverAt(x, y); }, ld);
       var AR = t === 'all' ? { x: LC.x, y: LC.y + Math.round(LC.ry * 1.26) } : { x: vx(sy), y: hy(vx(sy)) };
       // 지형별 액체: [종류, 호수 기준(낮을수록 넓음), 강 폭]
       var LQT = { water: ['water', 0.47, 0], fire: ['lava', 0.68, 2.2], grass: ['water', 0.71, 2], normal: ['water', 0.73, 1.8], ice: ['ice', 0.6, 0], poison: ['poison', 0.6, 0],
@@ -34338,6 +34339,24 @@ function ccResolveMon(name, DEX, known) {
             box(pd < 0.5 ? '#2a93b8' : '#3fb0c4', pi * T, pj * T, T, T); if (hsh(pi, pj) < 0.4) box('#bff4ff', pi * T + (hsh(pj, pi) * 9 | 0), pj * T + 6, 6, 2);
             out.liq[pk] = 'water'; out.solid[pk] = 2;
           }
+        for (var ry = 56; ry < mT; ry++) for (var rx = 125; rx < Math.min(nT, 150); rx++) {   // 🏞️ 계곡 물줄기 · 산책길과 만나면 나무다리
+          if (!riverAt(rx, ry)) continue;
+          var rk = rx + ',' + ry, RX = rx * T, RY = ry * T; delete out.solid[rk];
+          if (isRoad(rx, ry)) {
+            delete out.liq[rk]; box('#8a5a34', RX, RY, T, T); box('#b07a48', RX, RY + 1, T, 6); box('#b07a48', RX, RY + 9, T, 6);
+            if (!riverAt(rx, ry - 1) || !isRoad(rx, ry - 1)) box('#5a3820', RX, RY, T, 3);
+            if (!isRoad(rx, ry + 1)) box('#5a3820', RX, RY + T - 3, T, 3);
+            continue;
+          }
+          out.liq[rk] = 'water'; out.solid[rk] = 2; box('#3fb0c4', RX, RY, T, T);
+          if (hsh(rx, ry) < 0.4) box('#bff4ff', RX + (hsh(ry, rx) * 10 | 0), RY + 3 + (hsh(rx + 7, ry) * 9 | 0), 6, 2);
+          if (!riverAt(rx - 1, ry)) { box('#6a6672', RX, RY, 5, T); box('#8a8694', RX + 1, RY + 3, 3, 6); }
+          if (!riverAt(rx + 1, ry)) { box('#6a6672', RX + T - 5, RY, 5, T); box('#8a8694', RX + T - 4, RY + 8, 3, 6); }
+        }
+        var inRv = function (o) { var ax = (o.x + o.w / 2) / T | 0, ay = (o.by - 4) / T | 0; if (o.fix || o.by === undefined || !riverAt(ax, ay)) return false; return true; };
+        var gone2 = out.props.filter(inRv);   // 계곡 자리에 있던 나무·장식은 치움
+        out.props = out.props.filter(function (o) { return gone2.indexOf(o) < 0; });
+        out.climb = out.climb.filter(function (c) { return !riverAt(c.tx, c.ty); });
           var old0 = get('jgiant|1|G'), oc = document.createElement('canvas'); oc.width = old0.width * 1.5 | 0; oc.height = old0.height * 1.5 | 0; var og = oc.getContext('2d'); og.imageSmoothingEnabled = false; og.drawImage(old0, 0, 0, oc.width, oc.height);
           out.props.push({ url: bright(oc).toDataURL(), x: FX - (oc.width / 2 | 0), y: 600 - oc.height, w: oc.width, h: oc.height, by: 600, tx: 137, ty: 37, fix: true });
           var FL = 620 - FALL[4], WH = FB - FL + 24, sv = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="' + WH + '" shape-rendering="crispEdges"><style>.f{animation:f .55s linear infinite}@keyframes f{to{transform:translateY(32px)}}.m{animation:m .7s steps(2) infinite}@keyframes m{50%{opacity:.35}}</style><clipPath id="c"><path d="M34 0H46L62 ' + (WH - 10) + 'H18Z"/></clipPath><g clip-path="url(#c)"><rect width="80" height="' + WH + '" fill="#58c4dc" opacity=".55"/><g class="f">';
