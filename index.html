@@ -40138,8 +40138,9 @@ function towerFight(r, n) {
   function trailAt(ox, k) {   // 👻🎀 잔상 캔버스를 내가 있는 지역 위로
     var T0 = S.tr; if (!T0) return; if (T0.cv.width !== W * (k || 1)) { T0.cv.width = W * (k || 1); T0.cv.height = H * (k || 1); } T0.g.setTransform(1, 0, 0, 1, 0, 0); T0.g.clearRect(0, 0, T0.cv.width, T0.cv.height); T0.g.setTransform(1, 0, 0, 1, -ox, 0); T0.cv.style.left = ox + 'px'; T0.list.length = 0; T0.box = null; T0.lx = T0.ly = null;
   }
-  function maskHid(o, p) {   // 🌳 그림의 불투명한 부분이 내 몸을 실제로 덮을 때만 true (날기·나무 위·점프 중엔 내가 앞이라 false)
-    if (!S.ride && ((S.alt || 0) > 0.35 || (S.cl || 0) > 0.1 || S.jair)) return false;
+  function maskHid(o, p) {   // 🌳 그림의 불투명한 부분이 내 몸을 실제로 덮을 때만 true (나무 위에선 false)
+    if (S.ride ? S.ride.v.fly : (S.alt || 0) > 0.35) return false;   // 🪽 비행 수트·비행 포켓몬을 타고 나는 중엔 어떤 물체에도 불투명
+    if (!S.ride && (S.cl || 0) > 0.1) return false;   // 나무 위에 올라가 있을 때만 예외 (점프 중에도 뒤에 있으면 반투명 유지)
     var n = 0, dx, dy, mx, my;
     for (dx = -6; dx <= 6; dx += 3) for (dy = 2; dy <= 22; dy += 4) { mx = p.x + dx - o.l | 0; my = p.y - dy - o.t | 0; if (mx >= 0 && my >= 0 && mx < o.w && my < o.h && o.mask[(my * o.w + mx) * 4 + 3] > 128) n++; }
     return n >= 4;
@@ -42396,6 +42397,7 @@ function towerFight(r, n) {
     for (oi = 0; oi < tl.length; oi++) {
       o = tl[oi]; hid = Math.abs(o.l + o.w / 2 - p.x) < o.w / 2 + 4 && p.y < o.z && p.y > o.t + 6 && p.y - 24 < o.t + o.h - 8;
       if (hid && o.mask) hid = maskHid(o, p);
+      if (hid && (S.ride ? S.ride.v.fly : (S.alt || 0) > 0.35)) hid = false;   // 🪽 비행 중엔 마스크 없는 물체도 불투명
       if (hid !== o.f) { o.f = hid; o.el.style.opacity = hid ? '0.45' : ''; }
     }
     try {   // ⚠️ 이 블록에서 에러가 나도 아래 호출/해산/이벤트/상호작용 UI 갱신은 반드시 실행되도록 분리 (버튼·상호작용 창이 먹통되는 버그 방지)
