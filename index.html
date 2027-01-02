@@ -41512,7 +41512,7 @@ function towerFight(r, n) {
     (m.climb || []).forEach(function (o, n) {   // 🌳 나무·바위산: 그림자 없이 작은 나무·바위 모양으로 (너무 빽빽하면 솎아서)
       if (n % (lake ? 3 : 2)) return;
       var x = ((o.tx * T + 8) / sx) | 0, y = ((o.ty * T + 8) / sy) | 0;
-      if (o.kind === 'tree') { box(lake ? '#1fc9a8' : '#3f9a4a', x - 1, y - 2, 3, 2); box('#6b4a2a', x, y, 1, 1); }
+      if (o.kind === 'tree') { box(lake ? '#1fc9a8' : '#3f9a4a', x - 1, y - 2, 3, 2); box('#6b4a2a', x, y, 1, 2); }
       else { box('#8a8070', x - 1, y - 1, 3, 2); box('#c0b89c', x, y - 1, 1, 1); }
     });
     if (lake) {
@@ -41534,8 +41534,11 @@ function towerFight(r, n) {
     var monIcon = function (x, y, type, shiny) {   // 🔸 점 대신 타입에 맞는 9×9 픽셀 아이콘 + 배경 빛으로 지형 아이콘과 구분
       var a = Math.round((x - ox) / sx) - 4, b = Math.round(y / sy) - 4;
       if (a < -4 || b < -4 || a > MM_W - 5 || b > MM_H - 5) return;
-      g.fillStyle = shiny ? '#ffe033' : 'rgba(255,255,255,.55)'; g.fillRect(a - 1, b - 1, 11, 11);
-      mmIcon(g, MM_ICON[type] ? type : 'normal', a, b);
+      var k = n > 1 ? Math.round(n * 0.6) / n : 0.67;   // 아이콘 약 60% 크기 (화면 픽셀에 맞춤)
+      g.save(); g.translate(a + 4, b + 4); g.scale(k, k);
+      g.fillStyle = shiny ? '#ffe033' : 'rgba(255,255,255,.55)'; g.fillRect(-5, -5, 11, 11);
+      mmIcon(g, MM_ICON[type] ? type : 'normal', -4, -4);
+      g.restore();
     };
     if (zn != null) for (var k in S.wm || {}) { var w = S.wm[k]; if (w.x == null || !w.dex) continue; if (w.shiny) monIcon(w.x, w.y, dexTypes(w.dex)[0] || 'normal', true); else if (Math.hypot(w.x - S.p.x, w.y - S.p.y) < 420) monIcon(w.x, w.y, dexTypes(w.dex)[0] || 'normal', false); }   /* 지형이 잘 보이게: 가까운 친구 + 이로치만 */
     S.doms.forEach(function (d) { d.mons.forEach(function (m) { if (!m.dead && (zn == null) === (m.x < 100000)) monIcon(m.x, m.y, d.type, !!(m.r && m.r.shiny)); }); });
