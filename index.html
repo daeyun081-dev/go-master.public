@@ -34263,6 +34263,10 @@ function ccResolveMon(name, DEX, known) {
         }
         out.cliff = {};
           cutW.forEach(function (c4) { delete out.liq[c4]; out.solid[c4] = 1; out.cliff[c4] = 1; });
+        Object.keys(out.cliff).forEach(function (ck2) {   // 🌉 다리 양옆(3칸 안) 호숫가로만 올라올 수 있음
+          var p2 = ck2.split(','), ax = +p2[0], ay = +p2[1]; if (ld(ax, ay) < 0.85) return;
+          for (var dx = -3; dx <= 3; dx++) for (var dy = -3; dy <= 3; dy++) if (bridge(ax + dx, ay + dy)) { out.cliff[ck2] = 2; return; }
+        });
         }
         list.sort(function (a, b) { return a[3] - b[3]; }).forEach(function (o) { ctx.drawImage(o[0], o[1], o[2]); });
         if (t === 'all') bright(cv2);   // 맵 밝기 20% 올림
@@ -37712,8 +37716,9 @@ function towerFight(r, n) {
     if (S.wz === 18 && !oob && S.cliff && S.p) {   // 🌊 물에 빠지면 높은 땅으로 못 올라가고, 땅에서는 물로 뛰어내릴 수 있음
       var pk = (S.p.x / T | 0) + ',' + (S.p.y / T | 0), C0 = pzCenter(18);
       if (S.liq[pk] === 'water' && Math.hypot((S.p.x - C0.x) / (38 * T), (S.p.y - C0.y) / (34 * T)) < 1.15) S.wet18 = true;   // 호수에 빠짐
-      else if (!S.liq[pk] && !S.cliff[pk]) S.wet18 = false;   // 땅을 밟고 있음
+      else if ((!S.liq[pk] && !S.cliff[pk]) || S.cliff[pk] === 2) S.wet18 = false;   // 땅을 밟고 있음
       var shark = S.wj && !S.ride, ghost = su && su.ghost, flyRide = S.ride && S.ride.v.fly;
+      if (S.wet18 && S.cliff[tk] === 2) return 0;   // 🌉 다리 옆
       if (S.wet18 && !S.liq[tk] && !shark && !ghost && !flyRide) return 1;
       if (!S.wet18 && S.cliff[tk]) return 0;
     }
@@ -39055,7 +39060,7 @@ function towerFight(r, n) {
       var i = +b.dataset.i;
       if (i === S.suit) { $('rcWd').style.display = 'none'; return; }
       if (S.sh && S.sh.st >= 2) { hint('👻 형체가 없는 동안에는 옷을 갈아입을 수 없어요. 먼저 모습을 되찾아 주세요!'); return; }   // 사라지는 중·잔상 상태·나타나는 중에는 슈트 변경 불가
-      if (inLiquid()) { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
+      if (inLiquid() && SUITS[i].id !== 'water') { hint('수영 중에는 옷을 갈아입을 수 없어요. 뭍으로 나와 주세요!'); return; }
       setSuit(i); $('rcWd').style.display = 'none'; hint(SUITS[i].e + ' ' + SUITS[i].n + ' 착용!');
     };
     $('rcCall').onclick = function () { if (S.gs === 0) callAll(); else if (S.gs === 1) dismissAll(); };
@@ -40208,7 +40213,7 @@ function towerFight(r, n) {
     for (k in m.road) S.road[gk(k)] = m.road[k];
     S.bank = {}; for (k in m.bank || {}) S.bank[gk(k)] = 1;
     S.canopy = {}; for (k in m.canopy || {}) S.canopy[gk(k)] = 1;
-    S.cliff = {}; for (k in m.cliff || {}) S.cliff[gk(k)] = 1;
+    S.cliff = {}; for (k in m.cliff || {}) S.cliff[gk(k)] = m.cliff[k];
     S.raised = {}; for (k in m.raised || {}) S.raised[gk(k)] = 1;   // 물보다 높은 곳 (세계수 섬·다리)
     m.climb.forEach(function (o) {
       var tr = o.kind === 'tree', chh = tr ? clamp(o.psz[1] * 0.5, 16, 38) : clamp(o.psz[1] * 0.55, 18, 42), hw = tr ? 1 : Math.max(1, Math.round(o.psz[0] / 2 / T)), up = tr ? 1 : Math.max(1, Math.round(o.psz[1] * 0.4 / T)), i, j, ck;
