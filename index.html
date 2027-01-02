@@ -34254,7 +34254,14 @@ function ccResolveMon(name, DEX, known) {
             box('rgba(220,255,250,.65)', X0, Y0 + hp, T, 3); box('rgba(0,15,30,.45)', X0, Y0 + hp + 3, T, 14);
             for (var m3 = 0; m3 < n; m3++) cutW.push(wx + ',' + (wy + m3));
           });
-          out.cliff = {};
+          for (var ey = 0; ey < mT; ey++) for (var ex = 0; ex < nT; ex++) {   // 아래·옆 둑: 위쪽처럼 걸어서 못 넘음
+          if (!out.liq[ex + ',' + ey] || ld(ex, ey) >= 1.1) continue;
+          var land = function (dx, dy) { return !out.liq[(ex + dx) + ',' + (ey + dy)] && !bridge(ex + dx, ey + dy); };
+          var lb = land(0, 1), ll = land(-1, 0), lr = land(1, 0); if (!lb && !ll && !lr) continue;
+          if (lb) { box('#6a6672', ex * T, ey * T + T - 10, T, 10); box('#4fd0a8', ex * T, ey * T + T - 3, T, 3); box('rgba(0,15,30,.4)', ex * T, ey * T + T - 16, T, 6); }
+          cutW.push(ex + ',' + ey);
+        }
+        out.cliff = {};
           cutW.forEach(function (c4) { delete out.liq[c4]; out.solid[c4] = 1; out.cliff[c4] = 1; });
         }
         list.sort(function (a, b) { return a[3] - b[3]; }).forEach(function (o) { ctx.drawImage(o[0], o[1], o[2]); });
@@ -37702,6 +37709,7 @@ function towerFight(r, n) {
     if (!S.ride && (S.alt || 0) > 0.35) return x < WX0 || y < WY0 || x > WX1 || y > WY1 ? 1 : 0;   // 🪽 날고 있으면 땅의 장애물·액체를 넘어감
     if (S.wz === 18 && S.raised && !(S.wj && !S.ride) && !(S.ride && S.ride.v.fly) && S.raised[(x / T | 0) + ',' + (y / T | 0)] && S.liq[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)] === 'water') return 1;   // 물에서는 섬·다리로 바로 못 올라감
     var oob = x < WX0 || y < WY0 || x > WX1 || y > WY1, su = S.ride ? null : SUITS[S.suit | 0], ck = su && su.climb, tk = (x / T | 0) + ',' + (y / T | 0);
+    if (S.wz === 18 && !oob && S.cliff && S.cliff[tk] && S.p && !S.liq[(S.p.x / T | 0) + ',' + (S.p.y / T | 0)]) return 0;   // 🪂 땅에서 호수로는 걸어 내려갈 수 있음 (물에서 위로는 못 올라감)
     if (S.wz === 18 && S.wj && !S.ride && !oob && S.cliff && S.cliff[tk]) return 0;   // 🦈 호수 상어 점프: 3칸 절벽을 뛰어넘음
     if (S.jair && !S.ride && !oob && S.solid[tk] === 1 && smallObj(x / T | 0, y / T | 0)) return 0;   // 🥊 점프 중이면 작은 지형지물(나무·바위 등 주변에 붙은 덩어리가 작은 것)은 넘어감
     if (su && su.ghost && !oob && S.solid[tk] === 1) return 0;   // 👻 유령 수트: 물체(나무·바위·건물…)를 그대로 통과
@@ -41038,7 +41046,7 @@ function towerFight(r, n) {
     var ty = dexTypes(dex), v = Object.assign({}, MV[ty[0]] || MV[WILD_TY[S.wz]] || MV.normal);
     if (ty.indexOf('water') >= 0) { v.swim = 'water'; v.aq = 1; v.shallow = 0; }
     if (ty.indexOf('flying') >= 0) { v.hover = 8; v.fly = 1; }
-    var lake = S.wz === 18 && ty.indexOf('water') >= 0;   // 🍁 단풍 호수: 물 타입만 호수 안에 (비행 겸용도 헤엄)
+    var lake = S.wz === 18 && ty.indexOf('water') >= 0 && wildHash(n * 7.7, 3.1) < 0.5;   // 🍁 단풍 호수: 물 타입만 호수 안에 (비행 겸용도 헤엄)
     if (S.wz === 18) { if (lake) { v.hover = 0; v.fly = 0; } else delete v.swim; }
     var m = { v: v, dex: dex, wet: false, ph: wildHash(cx + n, cy + 9) * 6.28, w: 0, face: 1, wait: wildHash(n, cx) * 3 }, i, x, y, found = false;
     var want = v.swim && !v.fly && (v.aq || wildHash(cx + n, cy + gn) < 0.35);   // 물·용암·독 포켓몬은 주로 그 속에서
