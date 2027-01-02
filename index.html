@@ -40297,7 +40297,7 @@ function towerFight(r, n) {
       };
       return q;
     };
-    return [make([520, 3040, 731, 663, 178], false, 544, [0, 1696, 1472, 3520]), make([360, 720, 510, 731, 138], true, 366, [0, 0, 1024, 1872])];   // 🏔️ 예전보다 높이·크기를 줄여서 언덕에 가까운 느낌으로
+    return [make([520, 3040, 640, 580, 226], false, 480, [0, 1696, 1472, 3520]), make([360, 720, 448, 640, 176], true, 323, [0, 0, 1024, 1872])];   // 🏔️ 자리는 더 줄이고 높이는 더 올려서(가파르게) 고도감은 살림
   }
   function hillH(q, x, y) {
     var ax = (x - q[0]) / q[2], ay = (y - q[1]) / q[3]; if (ax * ax + ay * ay > 1.2) return 0;
@@ -40372,6 +40372,14 @@ function towerFight(r, n) {
   }
   function riverMid(y) { var u = y / T, k = clamp((u - 58) / 22, 0, 1); return (137 + (13 + 4 * Math.sin((u - 58) / 17)) * k * k * (3 - 2 * k)) * T + 8; }   // 🌊 계곡 가운데 선 (px)
   function riverEdge(y, side) { return riverMid(y) + side * (54 + Math.sin(y / 37 + side * 2) * 3 + Math.sin(y / 13 + side) * 1.5); }
+  function riverFlowAt(zx, zy) {   // 🌊 세계수 호수 계곡 물줄기가 흐르는 방향·세기 (흐름 밖이면 null) · zx,zy = 그 지역 안의 픽셀 좌표
+    if (zy < 640) return null;
+    var half = zy < 896 ? 40 : 60, cx = riverMid(zy);
+    if (Math.abs(zx - cx) > half) return null;
+    var slope = (riverMid(zy + 6) - riverMid(zy - 6)) / 12, n = Math.hypot(slope, 1);   // 살짝 굽이치는 물길을 따라가는 방향
+    return { dx: slope / n, dy: 1 / n, spd: zy < 896 ? 150 : 95 };
+  }
+  function riverFlowWorld(x, y) { if (S.wz !== 18) return null; return riverFlowAt(x - (pzCenter(18).x - W), y); }   // 🌊 내 월드 좌표 → 지역 안 좌표로 바꿔서 물살 확인
   function paintRiver(ctx, bottom, from) {   // 계단 모양 칸 대신 매끄러운 곡선 물길
     var band = function (inL, col) { ctx.fillStyle = col; for (var y = from || 896; y < bottom; y += 2) { var l = Math.round((riverEdge(y, -1) + inL) / 2) * 2, r = Math.round((riverEdge(y, 1) - inL) / 2) * 2; ctx.fillRect(l, y, r - l, 2); } };
     band(-7, '#2b6f70'); band(-4, '#6a6672'); band(0, '#8fd6d6'); band(4, '#3fb0c4'); band(16, '#35a2bc'); band(32, '#2e93b2');
@@ -42469,7 +42477,8 @@ function towerFight(r, n) {
     var slide = icy && S.iceOn !== false;   // ❄️ 얼음 ON일 때만 미끄러짐 (OFF면 평소처럼 바로 멈춤)
     if (icy) { var im = S.iceM || 1; if (l) im = Math.min(ICE_MAX, im + dt * ICE_RAMP); else im = slide ? Math.max(1, im - dt * 0.3) : 1; S.iceM = im; } else S.iceM = 1;   // 조이스틱을 잡고 있는 동안 속도가 점점 붙음 (ON/OFF 똑같이 적용) · 손을 떼면 OFF는 바로 원래대로, ON은 천천히 줄어듦
     if (!slide) { S.ivx = 0; S.ivy = 0; }
-    if (l || (slide && (S.ivx || S.ivy))) {
+    var rivF = !S.ride ? riverFlowWorld(p.x, p.y) : null; if (rivF && !swimKind(p.x, p.y)) rivF = null;   // 🌊 지금 헤엄치고 있는 자리가 흐르는 물줄기인지
+    if (l || (slide && (S.ivx || S.ivy)) || rivF) {
       var step = swimSpd(swimKind(p.x, p.y)) * elecMul() * (S.gch ? GCH_MUL : 1) * (S.car && suitIs('steel') ? CAR_SPD : 1) * (S.pois > 0 ? POIS_MUL : 1) * (S.dash ? DASH_MUL : 1) * (S.glide ? 1.6 : 1) * (S.wj ? (S.wsup ? 1.3 * 1.5 : 1.3) : 1) * (!S.ride && S.alt > 0.35 ? 1.2 : 1) * power * dt * (icy ? S.iceM : 1) * (S.ride ? clamp(1.0 + (S.ride.v.spd || 18) / 90, 1.1, 1.35) : 1), mx = l ? dx / l * step : 0, my = l ? dy / l * step : 0;
       if (slide) {
         var ivx = S.ivx || 0, ivy = S.ivy || 0, isp = step / dt;   // isp: 목표 속도(px/초)
@@ -42477,6 +42486,7 @@ function towerFight(r, n) {
         else { var fr = Math.exp(-dt * 0.9); ivx *= fr; ivy *= fr; if (Math.hypot(ivx, ivy) < 6) ivx = ivy = 0; }   // 손을 떼면 서서히 감속
         S.ivx = ivx; S.ivy = ivy; mx = ivx * dt; my = ivy * dt;
       }
+      if (rivF) { mx += rivF.dx * rivF.spd * dt; my += rivF.dy * rivF.spd * dt; }   // 🌊 물살: 따라가면 그만큼 빨라지고, 거슬러 가면 그만큼 줄고, 가만히 있으면 물살 속도로 떠내려감
       var dh = elevAt(p.x + mx, p.y + my) - elevAt(p.x, p.y);
       if (dh > 0 && !(S.ride ? S.ride.v.fly : (S.alt || 0) > 0.35)) {   // ⛰ 오르막: 언덕이 솟은 만큼 화면에서 더 빨라 보이던 것을 평지 속도로
         var len = Math.hypot(mx, my), kh = 1, kk;
