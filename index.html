@@ -34203,7 +34203,8 @@ function ccResolveMon(name, DEX, known) {
             if (x >= 125 && x <= 149 && y >= 42 && y <= 66) return true;   // 폭포·연못 자리와 그 앞
             var mq = HILLS.filter(function (q) { return q.fn && q.fn(x * T + 8, y * T + 8) > 0; })[0], lh = lakeH(x * T, y * T);
             if (mq) { if (y * T - lh < 60) return true; if (!mq.north && y * T + 22 - lh - 84 < mq.edge(x * T) - 12) return true; }   // 왼쪽 큰 산은 꼭대기까지 숲 · 남쪽 산 나무는 길을 덮지 않게
-            else if (lh > 76) return true;   // 작은 언덕 꼭대기는 트인 전망터
+            else if (lh > 40) return true;   // 작은 언덕은 중턱 위부터 트인 전망터 (예전보다 낮은 높이부터 트임)
+            else if (lh > 0 && hsh(x + 53, y + 97) < lh / 52) return true;   // 언덕 중턱 이하도 높이에 비례해 나무를 듬성듬성 줄임
             for (i = -2; i <= 2; i++) for (j = -1; j <= 1; j++) if (isRoad(x + i, y + j) || out.liq[(x + i) + ',' + (y + j)]) return true;   // 길에서 두 칸
             for (i = -1; i <= 1; i++) for (j = 2; j <= 3; j++) if (isRoad(x + i, y - j)) return true;   // 길 아래쪽 나무는 잎이 길을 덮지 않게
             for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) if (out.solid[(x + i) + ',' + (y + j)]) return true;
@@ -34211,7 +34212,7 @@ function ccResolveMon(name, DEX, known) {
           };
           var p0 = out.props.length, c0 = out.climb.length;
         for (qi = 0; qi < cand.length; qi++) {
-            var bx = cand[qi][1], by2 = cand[qi][2], gapT = 4.3 + vn(bx, by2, 11, 64) * 2.5;   /* 나무 간격: 클수록 듬성 */
+            var bx = cand[qi][1], by2 = cand[qi][2], gapT = (4.3 + vn(bx, by2, 11, 64) * 2.5) * (lakeH(bx * T, by2 * T) > 0 ? 1.55 : 1);   /* 나무 간격: 클수록 듬성 · 언덕 위는 더 듬성하게 */
             if (trees.some(function (q) { return Math.hypot(q[0] - bx, (q[1] - by2) * 1.2) < gapT; }) || blocked(bx, by2)) continue;
             var kind = (hsh(bx + 7, by2) < 0.55 ? 'jgiant|' : 'jtree|') + clamp((vn(bx, by2, 10, 90) * 4 - 0.7) | 0, 0, 2);
             var tr = get(kind + (hsh(bx, by2 + 9) < 0.55 ? '|G' : '|M'));
@@ -38132,9 +38133,11 @@ function towerFight(r, n) {
   function flameFx(x, y, dx, dy) {   // 🔥 뒤로 뻗는 불길: 동글동글 이모티콘 느낌 대신 → 가장자리 없는 부드러운 불꽃(겉불꽃 붉은색 → 속불꽃 노란 흰색) + 일렁임 + 튀는 불티 + 열기 + 연기
     var n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, px = -uy, py = ux, rr = Math.random;
     var ang = Math.atan2(ux, -uy) * 180 / Math.PI, zb = (y + 8 | 0) - (uy < 0 ? -1 : 1), T = [0, 0.35, 0.7, 1];
+    var eh = elevAt(x, y);   // ⛰️ 언덕 위에서도 고도만큼 들어 올려서 제자리에 뜨게
     var add = function (o) {   // o: w·h 크기 / off 몸에서 떨어진 거리 / side 옆으로 치우침 / d 뒤로 흘러가는 거리 / rise 열기로 떠오르는 높이 / wob 좌우 일렁임 / sx·sy·op 시간별 가로·세로 크기·투명도
       var e = document.createElement('div'), w = o.w, h = o.h || o.w, side = o.side || 0, off = o.off || 0;
       e.style.cssText = 'position:absolute;pointer-events:none;z-index:' + (zb + (o.z || 0)) + ';width:' + w + 'px;height:' + h + 'px;left:' + (x - ux * off + px * side - w / 2) + 'px;top:' + (y - uy * off + py * side - h / 2) + 'px;border-radius:50%;background:' + o.bg + (o.blend ? ';mix-blend-mode:' + o.blend : '');
+      lift3(e, eh);
       var fr = T.map(function (f, i) {
         var wb = i && i < 3 ? (rr() - 0.5) * (o.wob || 0) : 0;
         return { offset: f, opacity: o.op[i], transform: 'translate(' + (-ux * o.d * f + px * wb).toFixed(1) + 'px,' + (-uy * o.d * f + py * wb - (o.rise || 0) * f).toFixed(1) + 'px) rotate(' + ang.toFixed(0) + 'deg) scale(' + o.sx[i] + ',' + o.sy[i] + ')' };
@@ -40294,7 +40297,7 @@ function towerFight(r, n) {
       };
       return q;
     };
-    return [make([520, 3040, 860, 780, 257], false, 640, [0, 1696, 1472, 3520]), make([360, 720, 600, 860, 198], true, 430, [0, 0, 1024, 1872])];
+    return [make([520, 3040, 731, 663, 178], false, 544, [0, 1696, 1472, 3520]), make([360, 720, 510, 731, 138], true, 366, [0, 0, 1024, 1872])];   // 🏔️ 예전보다 높이·크기를 줄여서 언덕에 가까운 느낌으로
   }
   function hillH(q, x, y) {
     var ax = (x - q[0]) / q[2], ay = (y - q[1]) / q[3]; if (ax * ax + ay * ay > 1.2) return 0;
@@ -42483,7 +42486,7 @@ function towerFight(r, n) {
       var grd = 0, ml = Math.hypot(mx, my);
       if (ml > 0.01 && !(S.ride ? S.ride.v.fly : (S.alt || 0) > 0.35)) {   // ⛰ 오르막은 힘겹게 느리게, 내리막은 빠르게
         grd = clamp((elevAt(p.x + mx / ml * 6, p.y + my / ml * 6) - elevAt(p.x, p.y)) / 6, -1, 1);
-        var gk0 = clamp(1 - grd * (grd > 0 ? 0.75 : 0.4), 0.55, 1.25); mx *= gk0; my *= gk0;
+        var gk0 = clamp(1 - grd * (grd > 0 ? 0.22 : 0.4), 0.82, 1.25); mx *= gk0; my *= gk0;   // ⛰️ 오르막 감속 폭을 줄임 (예전엔 최대 45%까지 느려졌는데 최대 18%만)
       }
       S.grd = grd;
       var wasW = S.ub || S.liq[(p.x / T | 0) + ',' + (p.y / T | 0)] === 'water';
