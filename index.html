@@ -41506,7 +41506,7 @@ function towerFight(r, n) {
       box(col, x, y, 1, 1);
       if (lake && col === ground) {   // 🏔 산: 높을수록 밝게 + 등고선
         var h = lakeH((x + 0.5) * sx, (y + 0.5) * sy);
-        if (h > 8) { box('rgba(190,255,214,' + Math.min(0.55, h / 420).toFixed(2) + ')', x, y, 1, 1); var lv = Math.floor(h / 55); if (lv !== Math.floor(lakeH((x + 0.5) * sx, (y + 1.5) * sy) / 55) || lv !== Math.floor(lakeH((x + 1.5) * sx, (y + 0.5) * sy) / 55)) box('rgba(6,40,44,.55)', x, y, 1, 1); }
+        if (h > 8) { box('rgba(190,255,214,' + Math.min(0.55, h / 420).toFixed(2) + ')', x, y, 1, 1); var lv = Math.floor(h / 55); if (lv !== Math.floor(lakeH((x + 0.5) * sx, (y + 1.5) * sy) / 55) || lv !== Math.floor(lakeH((x + 1.5) * sx, (y + 0.5) * sy) / 55)) if ((x + y) % 2 === 0) box('rgba(6,40,44,.55)', x, y, 1, 1); }
       }
     }
     (m.climb || []).forEach(function (o, n) {   // 🌳 나무·바위산: 그림자 없이 작은 나무·바위 모양으로 (너무 빽빽하면 솎아서)
