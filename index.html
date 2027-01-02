@@ -38653,7 +38653,36 @@ function towerFight(r, n) {
     };
     var MOOD = { normal: 'bright', fire: 'ember', water: 'tide', electric: 'spark', grass: 'meadow', ice: 'frost', fighting: 'dojo', poison: 'swamp', ground: 'dune', flying: 'bright', psychic: 'crystal', bug: 'meadow', rock: 'rock', ghost: 'ghost', dragon: 'dragon', dark: 'dark', steel: 'steel', fairy: 'crystal' };
     var mus = { on: false, tm: null, t: 0, i: 0, bar: 0, cur: MODES.bright, pend: null, mi: 3 };
-    function modeFor(d) { return MODES[(d && MOOD[d.type]) || 'bright'] || MODES.bright; }
+    var WTHEME = {   // 🎵 야생 지역 전용 테마
+    normal: '60 92 maj I wave triangle 1400 x...x...x...x... 0.2.4.2.5.4.2...3.2.1.2.4.......',
+    fire: '52 126 phr E sawtooth square 1100 x.xxx.x.x.xxx.x. 0.00.3.4.3.1...0.00.3.5.6.5.4...',
+    water: '57 72 maj W sine sine 1200 x.......x....... 0.2.4.7...6.4...5.4.2.4...1.....',
+    electric: '62 140 maj E square square 2000 x.x.x.x.x.x.x.x. 02.47.4.9.7.4.2.35.7a.7.9742....',
+    grass: '55 100 maj I triangle triangle 1600 x...x.x.x...x.x. 4.5.7.5.4.2.0.2.4.7.9.7.5.4.....',
+    ice: '64 66 lyd W sine sine 2600 x............... 7...9...b...a.9.7...4...6.......',
+    fighting: '50 132 min E sawtooth square 900 xx..xx..xx..x.x. 0..0.34.5..4.3..0..0.34.7..5.4..',
+    poison: '49 84 phr D triangle square 800 x..x..x.x..x..x. 0.1.0..3..1.0...4.3.1..0..1.....',
+    ground: '48 96 phr D triangle triangle 900 x..x..x...x.x... 0..2..4.5.4.2...0..2..6.5.4.2...',
+    flying: '62 112 lyd I sine triangle 2200 x.....x.....x... 0.4.7.9.b...9.7.8.7.4.6.7.......',
+    psychic: '61 78 lyd W sine sine 1800 x.......x....... 0.3.6.3.8.6.3...1.4.7.4.9.7.4...',
+    bug: '59 120 maj I triangle square 1500 x.x...x.x.x...x. 45454.2.34343.1.23232.0.1.2.4...',
+    rock: '45 88 min D sawtooth sawtooth 700 x.x.x...x.x.x... 0...0.2.3...2.0.0...0.3.5...4...',
+    ghost: '59 58 phr D sine sine 900 x............... 7.....6...8.....4.....5...1.....',
+    dragon: '47 104 min E sawtooth triangle 1000 x..xx...x..xx.x. 0...4...7...6.54.5..4..2..7.....',
+    dark: '46 70 phr D triangle sine 700 x.......x..x.... 0..1..0.....3..2..0..1..4.3.....',
+    steel: '55 116 maj E triangle square 1700 x...x...x...x.x. 0.4.7.4.5.9.c.9.7.4.0.4.7.......',
+    fairy: '67 94 maj I sine sine 2400 x.....x.x....... 47b.97.47.9.b.c.b97.45.7..4.....',
+    lake: '57 54 lyd W sine sine 1600 x............... 4.....7.....9...b...a.....8.....' };
+    var WSC = { maj: [0, 2, 4, 7, 9], min: [0, 2, 3, 5, 7, 8, 10], phr: [0, 1, 3, 5, 7, 8, 10], lyd: [0, 2, 4, 6, 7, 9, 11] };
+    var WPR = { I: [[0, 'M'], [5, 'M'], [7, 'M'], [5, 'M']], W: [[0, 'M'], [2, 'M'], [0, 'M'], [7, 'M']], E: [[0, 'm'], [8, 'M'], [10, 'M'], [7, 'm']], D: [[0, 'm'], [1, 'M'], [0, 'm'], [5, 'm']] };
+    var WCACHE = {};
+    function wildMode(k) {
+      if (WCACHE[k]) return WCACHE[k];
+      var p = (WTHEME[k] || WTHEME.normal).split(' ');
+      return (WCACHE[k] = { r: +p[0], bpm: +p[1], sc: WSC[p[2]], pr: WPR[p[3] === 'wave' ? 'I' : p[3]], pd: p[4] === 'triangle' || p[4] === 'sawtooth' ? p[4] : 'sine', pl: p[5], lp: +p[6], bass: p[7], mel: p[8], lake: k === 'lake' });
+    }
+    function modeFor(d) {
+      if (S.wz != null) return wildMode(S.wz === 18 ? 'lake' : ORDER[S.wz]); return MODES[(d && MOOD[d.type]) || 'bright'] || MODES.bright; }
     function padNote(n, t, d, wave, lpf) {
       [-7, 7].forEach(function (det) {
         var os = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
@@ -38730,6 +38759,17 @@ function towerFight(r, n) {
         mus.ct = ct;
       }
       ch = mus.ch; ct = mus.ct; if (!ch || !ct) return; base = M.r + ch[0];
+      if (M.mel && !Z.spc) {   // 🎵 야생 테마: 타입마다 정해진 선율과 베이스
+        var c = M.mel.charAt(mus.i % M.mel.length), soft = M.pl === 'square' || M.pl === 'sawtooth' ? 0.55 : 1;
+        if (M.bass.charAt(s) === 'x') pluck(base - 12, t, 0.07 * vel, 'sine', 0);
+        if (c && c !== '.') {
+          var dg = parseInt(c, 36), note = M.r + 12 + M.sc[dg % M.sc.length] + 12 * Math.floor(dg / M.sc.length);
+          if (M.lake) { bell(note, t, 0.06 * vel); bell(note + 12, t + 0.35, 0.022 * vel); }
+          else pluck(note, t, 0.065 * vel * soft, M.pl, 0.25);
+        }
+        if (M.lake && s % 2 === 0) pluck(ct[(s >> 1) % ct.length] + 12, t, 0.018 * vel, 'sine', 0.5);   // 잔물결
+        return;
+      }
       if (Z.spc) {   // 👻 잔상 상태: 같은 화음 진행·같은 으뜸음 위에서 '음계' 자체를 몽환적으로 — 화음마다 장화음엔 리디안(들뜬 4도 음), 단화음엔 도리안(밝은 6도 음) 색을 입혀서, 평소 음계에 없던 음들이 화음 위에 어울려 흐름 (화음이 같아 듣기엔 편안하게 어우러짐)
         var mn = Q[ch[1]][1] === 3, SCL = mn ? DOR : LYD, col = mn ? [2, 5, 9] : [2, 6, 9];
         var tn = ct.concat(col.map(function (x) { return base + x; })).sort(function (a, c) { return a - c; }), ex = tn.concat(tn.map(function (x) { return x + 12; }));
@@ -40385,7 +40425,7 @@ function towerFight(r, n) {
       var b = e.target.closest('button'); if (!b) return; ov.remove();
       if (b.dataset.c === '1') {
         var d = POKEMON_DB[id], iv = function () { return Math.random() * 16 | 0; }, a = iv(), df = iv(), h = iv(), now = Date.now();
-        var rec = { speciesId: id, dex: w.dex, name: name, nick: '', gender: '', level: lv, cp: npcCpAt(d, lv, [a, df, h]), h: null, w: null, atk: a, def: df, hp: h, shiny: !!w.shiny, bp: false, memo: '와일드 에리어에서 잡음', fast: '', c1: '', c2: '', photos: [], cover: -1, createdAt: now, updatedAt: now };
+        var rec = { speciesId: id, dex: w.dex, name: name, nick: '', gender: '', level: lv, cp: npcCpAt(d, lv, [a, df, h]), h: null, w: null, atk: a, def: df, hp: h, shiny: !!w.shiny, bp: false, memo: (S.wz === 18 ? '세계수 호수' : S.wz != null ? PZN[S.wz] : '와일드 에리어') + '에서 잡음', fast: '', c1: '', c2: '', photos: [], cover: -1, createdAt: now, updatedAt: now };
         col.add(rec).catch(function (er) { alert('저장에 실패했어요 (' + (er.code || er.message) + ')'); });
       }
       done();
@@ -42109,6 +42149,12 @@ function towerFight(r, n) {
         if (l) { var ac = Math.min(1, dt * 1.6); ivx += (dx / l * isp - ivx) * ac; ivy += (dy / l * isp - ivy) * ac; }   // 방향을 틀어도 관성 때문에 천천히 꺾임
         else { var fr = Math.exp(-dt * 0.9); ivx *= fr; ivy *= fr; if (Math.hypot(ivx, ivy) < 6) ivx = ivy = 0; }   // 손을 떼면 서서히 감속
         S.ivx = ivx; S.ivy = ivy; mx = ivx * dt; my = ivy * dt;
+      }
+      var dh = elevAt(p.x + mx, p.y + my) - elevAt(p.x, p.y);
+      if (dh > 0 && !(S.ride ? S.ride.v.fly : (S.alt || 0) > 0.35)) {   // ⛰ 오르막: 언덕이 솟은 만큼 화면에서 더 빨라 보이던 것을 평지 속도로
+        var len = Math.hypot(mx, my), kh = 1, kk;
+        for (kk = 0; kk < 3; kk++) { dh = elevAt(p.x + mx * kh, p.y + my * kh) - elevAt(p.x, p.y); var seen = Math.hypot(mx * kh, my * kh - dh); if (seen > 0.001) kh = clamp(kh * len / seen, 0.35, 1); }
+        mx *= kh; my *= kh;
       }
       var nx = p.x + mx, ny = p.y + my, stuck = pBlock(p.x, p.y), oy = p.y, bkx = pBlock(nx, oy), bky;
       if (stuck || !bkx) p.x = clamp(nx, WX0, WX1); else if (slide) S.ivx = -S.ivx * 0.2;   // 벽에 부딪히면 살짝 튕김
