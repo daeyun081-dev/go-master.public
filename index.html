@@ -41506,7 +41506,7 @@ function towerFight(r, n) {
       box(col, x, y, 1, 1);
       if (lake && col === ground) {   // 🏔 산: 높을수록 밝게 + 등고선
         var h = lakeH((x + 0.5) * sx, (y + 0.5) * sy);
-        if (h > 8) { box('rgba(190,255,214,' + Math.min(0.55, h / 420).toFixed(2) + ')', x, y, 1, 1); if (Math.floor(h / 55) !== Math.floor(lakeH((x + 0.5) * sx, (y + 1.5) * sy) / 55)) box('rgba(6,40,44,.55)', x, y, 1, 1); }
+        if (h > 8) { box('rgba(190,255,214,' + Math.min(0.55, h / 420).toFixed(2) + ')', x, y, 1, 1); var lv = Math.floor(h / 55); if (lv !== Math.floor(lakeH((x + 0.5) * sx, (y + 1.5) * sy) / 55) || lv !== Math.floor(lakeH((x + 1.5) * sx, (y + 0.5) * sy) / 55)) box('rgba(6,40,44,.55)', x, y, 1, 1); }
       }
     }
     (m.climb || []).forEach(function (o, n) {   // 🌳 나무·바위산: 그림자 없이 작은 나무·바위 모양으로 (너무 빽빽하면 솎아서)
@@ -41534,7 +41534,7 @@ function towerFight(r, n) {
     var monIcon = function (x, y, type, shiny) {   // 🔸 점 대신 타입에 맞는 9×9 픽셀 아이콘 + 배경 빛으로 지형 아이콘과 구분
       var a = Math.round((x - ox) / sx) - 4, b = Math.round(y / sy) - 4;
       if (a < -4 || b < -4 || a > MM_W - 5 || b > MM_H - 5) return;
-      var k = n > 1 ? Math.round(n * 0.6) / n : 0.67;   // 아이콘 약 60% 크기 (화면 픽셀에 맞춤)
+      var k = 0.45;   // 아이콘 약 45% 크기
       g.save(); g.translate(a + 4, b + 4); g.scale(k, k);
       g.fillStyle = shiny ? '#ffe033' : 'rgba(255,255,255,.55)'; g.fillRect(-5, -5, 11, 11);
       mmIcon(g, MM_ICON[type] ? type : 'normal', -4, -4);
